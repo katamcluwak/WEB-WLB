@@ -1,0 +1,557 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  X,
+  BookOpen,
+  Upload,
+  Globe,
+  FileText,
+  Layers,
+  Sparkles,
+  CheckCircle2,
+  AlertCircle,
+  Copy,
+  Image as ImageIcon,
+  Trash2,
+  RefreshCw,
+  FileImage
+} from 'lucide-react';
+import { useAdmin } from '../../context/AdminContext';
+import CaptchaBox from '../common/CaptchaBox';
+
+export default function MagazineEditorModal({
+  isOpen,
+  onClose,
+  initialData = null,
+  onSuccess
+}) {
+  const { addMagazine, updateMagazine } = useAdmin();
+
+  const [title, setTitle] = useState('');
+  const [month, setMonth] = useState('');
+  const [year, setYear] = useState('2026');
+  const [edition, setEdition] = useState('');
+  const [cover, setCover] = useState('');
+  const [pdfUrl, setPdfUrl] = useState('');
+  const [platform, setPlatform] = useState('OneDrive');
+  const [pages, setPages] = useState(48);
+  const [badge, setBadge] = useState('Resmi');
+  const [description, setDescription] = useState('');
+  const [buttonText, setButtonText] = useState('Baca Edisi Ini');
+
+  // Cover upload state
+  const fileInputRef = useRef(null);
+  const [coverMode, setCoverMode] = useState('upload'); // 'upload' | 'url'
+  const [coverFileName, setCoverFileName] = useState('');
+  const [coverFileSize, setCoverFileSize] = useState('');
+
+  // Captcha state (default true for authenticated admin)
+  const [isCaptchaValid, setIsCaptchaValid] = useState(true);
+  const [captchaError, setCaptchaError] = useState('');
+
+  useEffect(() => {
+    if (initialData) {
+      setTitle(initialData.title || '');
+      setMonth(initialData.month || '');
+      setYear(initialData.year || '2026');
+      setEdition(initialData.edition || '');
+      setCover(initialData.cover || '');
+      setPdfUrl(initialData.pdfUrl || '');
+      setPlatform(initialData.platform || 'OneDrive');
+      setPages(initialData.pages || 48);
+      setBadge(initialData.badge || 'Resmi');
+      setDescription(initialData.description || '');
+      setButtonText(initialData.buttonText || 'Baca Edisi Ini');
+
+      // Detect if cover is base64 or URL
+      if (initialData.cover?.startsWith('data:image/')) {
+        setCoverMode('upload');
+        setCoverFileName('gambar-sampul-terunggah.png');
+      } else {
+        setCoverMode('url');
+      }
+    } else {
+      setTitle('');
+      setMonth('Oktober 2026');
+      setYear('2026');
+      setEdition('Edisi Baru • 2026');
+      setCover('https://walubi.or.id/wp-content/uploads/2026/10/COVER-WARTA-WALUBI-EDISI-XXV-SEPTEMBER-2026-scaled.png');
+      setPdfUrl('https://1drv.ms/b/c/4fee0bcc6b0ef184/IQABidjTyc1-Spr550gZ2YYgATPgMre5KsUMRpxcVHvAwXo?e=2HweTe');
+      setPlatform('OneDrive');
+      setPages(48);
+      setBadge('Edisi Terbaru');
+      setDescription('');
+      setButtonText('Baca Edisi Ini');
+      setCoverMode('upload');
+      setCoverFileName('');
+      setCoverFileSize('');
+    }
+    setIsCaptchaValid(true);
+    setCaptchaError('');
+  }, [initialData, isOpen]);
+
+  if (!isOpen) return null;
+
+  // Handle Cover File Upload via FileReader
+  const handleCoverFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Mohon pilih berkas gambar (JPG, PNG, atau WebP).');
+      return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      alert('Ukuran berkas gambar maksimal 8MB.');
+      return;
+    }
+
+    setCoverFileName(file.name);
+    setCoverFileSize(`${(file.size / 1024).toFixed(1)} KB`);
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setCover(event.target.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const getPayload = () => ({
+    title: title.trim(),
+    month: month.trim(),
+    year: String(year),
+    edition: edition.trim() || `${title} • ${month}`,
+    cover: cover.trim() || '/images/warta-xxv.png',
+    localCover: '/images/warta-xxv.png',
+    pdfUrl: pdfUrl.trim(),
+    platform,
+    pages: Number(pages) || 36,
+    badge: badge.trim() || 'Resmi',
+    description: description.trim(),
+    buttonText: buttonText.trim() || 'Baca Edisi Ini'
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (!isCaptchaValid) {
+      setCaptchaError('Mohon selesaikan verifikasi captcha keamanan sebelum menyimpan.');
+      return;
+    }
+
+    if (!title.trim()) {
+      alert('Judul Majalah / Tabloid wajib diisi');
+      return;
+    }
+
+    if (!pdfUrl.trim()) {
+      alert('URL Dokumen PDF / Cloud Storage wajib diisi');
+      return;
+    }
+
+    const payload = getPayload();
+
+    if (initialData?.id) {
+      updateMagazine(initialData.id, payload);
+      if (onSuccess) onSuccess(`Edisi "${payload.title}" berhasil diperbarui!`);
+    } else {
+      addMagazine(payload);
+      if (onSuccess) onSuccess(`Edisi baru "${payload.title}" berhasil diterbitkan!`);
+    }
+
+    onClose();
+  };
+
+  // Handle Duplicate directly from inside Modal
+  const handleDuplicateFromModal = (e) => {
+    e.preventDefault();
+
+    if (!isCaptchaValid) {
+      setCaptchaError('Mohon selesaikan verifikasi captcha keamanan sebelum menduplikasi.');
+      return;
+    }
+
+    const payload = getPayload();
+    const duplicatedPayload = {
+      ...payload,
+      title: `${payload.title} (Duplikat)`,
+      edition: `${payload.edition || payload.title} (Salinan)`,
+      badge: payload.badge ? `${payload.badge}` : 'Salinan'
+    };
+
+    addMagazine(duplicatedPayload);
+    if (onSuccess) onSuccess(`Edisi "${payload.title}" berhasil diduplikasi sebagai edisi baru!`);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
+      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden my-6 border border-gray-100 flex flex-col max-h-[92vh]">
+        
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-slate-900 to-[#163a83] text-white sticky top-0 z-20">
+          <div className="flex items-center gap-2.5">
+            <BookOpen className="w-5 h-5 text-amber-400" />
+            <div>
+              <h3 className="text-base sm:text-lg font-black tracking-tight">
+                {initialData?.id ? 'Edit Materi Majalah & Tabloid' : 'Tambah Edisi Majalah & Tabloid Digital'}
+              </h3>
+              <p className="text-[11px] text-blue-200">
+                Pengelolaan publikasi berkala resmi DPP WALUBI
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-5 text-xs text-gray-700">
+          
+          {/* Judul & Edisi */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                Judul Publikasi <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Contoh: WARTA WALUBI Edisi XXVI"
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-bold"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                Bulan & Tahun Rilis <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={month}
+                onChange={(e) => setMonth(e.target.value)}
+                placeholder="Contoh: Oktober 2026"
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="space-y-1.5">
+              <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                Kategori Tahun / Jenis
+              </label>
+              <select
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-semibold"
+              >
+                <option value="2026">Tahun 2026</option>
+                <option value="2025">Tahun 2025</option>
+                <option value="2024">Tahun 2024</option>
+                <option value="2023">Tahun 2023</option>
+                <option value="Tabloid">Tabloid Mingguan</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                Jumlah Halaman
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="500"
+                value={pages}
+                onChange={(e) => setPages(e.target.value)}
+                placeholder="Contoh: 52"
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-semibold"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                Badge Label
+              </label>
+              <input
+                type="text"
+                value={badge}
+                onChange={(e) => setBadge(e.target.value)}
+                placeholder="Contoh: Edisi Terbaru, Resmi"
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-semibold"
+              />
+            </div>
+          </div>
+
+          {/* URL Dokumen PDF & Platform */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2 space-y-1.5">
+              <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                Tautan PDF / Cloud Storage URL <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="url"
+                required
+                value={pdfUrl}
+                onChange={(e) => setPdfUrl(e.target.value)}
+                placeholder="https://1drv.ms/... atau https://drive.google.com/..."
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-mono text-[11px]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                Platform Penyimpanan
+              </label>
+              <select
+                value={platform}
+                onChange={(e) => setPlatform(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-semibold"
+              >
+                <option value="OneDrive">Microsoft OneDrive</option>
+                <option value="Google Drive">Google Drive</option>
+                <option value="Direct PDF">Direct PDF URL</option>
+              </select>
+            </div>
+          </div>
+
+          {/* ================= PENGATURAN GAMBAR SAMPUL COVER (UPLOAD + URL) ================= */}
+          <div className="p-4 rounded-2xl bg-amber-50/40 border border-amber-200/70 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <label className="block font-black text-gray-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                  <ImageIcon className="w-4 h-4 text-amber-600" />
+                  <span>Gambar Sampul Cover Majalah</span>
+                </label>
+                <p className="text-[10px] text-gray-500 mt-0.5">
+                  Unggah berkas gambar sampul langsung dari komputer atau cantumkan URL web
+                </p>
+              </div>
+
+              {/* Mode Switch Pills */}
+              <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-gray-200 shadow-2xs self-start">
+                <button
+                  type="button"
+                  onClick={() => setCoverMode('upload')}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    coverMode === 'upload'
+                      ? 'bg-amber-500 text-white shadow-xs'
+                      : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  <Upload className="w-3 h-3" />
+                  <span>Upload Berkas</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCoverMode('url')}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    coverMode === 'url'
+                      ? 'bg-amber-500 text-white shadow-xs'
+                      : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  <Globe className="w-3 h-3" />
+                  <span>URL Gambar</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Layout: Image Preview + Input Zone */}
+            <div className="flex flex-col sm:flex-row gap-4 items-start pt-1">
+              
+              {/* 3D Cover Thumbnail Preview */}
+              <div className="relative w-24 h-34 rounded-xl overflow-hidden bg-slate-100 border-2 border-amber-300 shrink-0 shadow-md flex items-center justify-center">
+                {cover ? (
+                  <>
+                    <div className="absolute inset-y-0 left-0 w-1.5 bg-black/40 z-10" />
+                    <img
+                      src={cover}
+                      alt="Pratinjau Sampul"
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.target.src = '/images/warta-xxv.png'; }}
+                    />
+                    <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded text-[8px] font-black bg-black/80 text-white">
+                      {pages || 48}p
+                    </span>
+                  </>
+                ) : (
+                  <div className="text-center p-2 text-gray-400">
+                    <FileImage className="w-6 h-6 mx-auto mb-1 opacity-50" />
+                    <span className="text-[9px] font-bold block">Tanpa Sampul</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Input Zone */}
+              <div className="flex-1 w-full space-y-2">
+                {coverMode === 'upload' ? (
+                  <div className="space-y-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/jpg"
+                      onChange={handleCoverFileUpload}
+                      className="hidden"
+                    />
+
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      className="p-4 rounded-xl border-2 border-dashed border-amber-300 hover:border-amber-500 bg-white hover:bg-amber-50/30 transition-all cursor-pointer text-center space-y-1"
+                    >
+                      <Upload className="w-5 h-5 text-amber-600 mx-auto" />
+                      <span className="font-bold text-xs text-gray-900 block">
+                        Klik untuk Pilih Berkas Gambar Sampul
+                      </span>
+                      <span className="text-[10px] text-gray-500 block">
+                        Mendukung format PNG, JPG, JPEG, atau WebP (maks. 8MB)
+                      </span>
+                    </div>
+
+                    {coverFileName && (
+                      <div className="flex items-center justify-between p-2 bg-white rounded-xl border border-gray-200 text-[11px]">
+                        <div className="flex items-center gap-1.5 truncate">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span className="font-bold text-gray-800 truncate">{coverFileName}</span>
+                          {coverFileSize && (
+                            <span className="text-[10px] text-gray-400 font-mono">({coverFileSize})</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCover('');
+                            setCoverFileName('');
+                            setCoverFileSize('');
+                            if (fileInputRef.current) fileInputRef.current.value = '';
+                          }}
+                          className="p-1 text-gray-400 hover:text-red-600 rounded"
+                          title="Hapus sampul ini"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={cover}
+                        onChange={(e) => setCover(e.target.value)}
+                        placeholder="https://walubi.or.id/wp-content/uploads/... atau /images/..."
+                        className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-amber-500 font-mono text-[11px]"
+                      />
+                      {cover && (
+                        <button
+                          type="button"
+                          onClick={() => setCover('')}
+                          className="px-2.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl font-bold text-xs"
+                          title="Kosongkan URL"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-gray-400 block">
+                      Rekomendasi rasio gambar: 3:4 atau format standar A4 (vertikal).
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Deskripsi & Intisari Edisi */}
+          <div className="space-y-1.5">
+            <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+              Ringkasan Rubrik & Liputan Utama Edisi Ini
+            </label>
+            <textarea
+              rows="3"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Uraikan liputan utama, wawancara khusus, dan artikel unggulan pada edisi ini..."
+              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 leading-relaxed"
+            />
+          </div>
+
+          {/* Keamanan Captcha */}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="flex items-center gap-2 text-slate-800 font-bold">
+              <Sparkles className="w-4 h-4 text-red-600" />
+              <span>Verifikasi Keamanan Administrator (Anti-Bot)</span>
+            </div>
+            <CaptchaBox
+              onVerify={(status) => {
+                setIsCaptchaValid(status);
+                if (status) setCaptchaError('');
+              }}
+              inputClassName="py-2 text-xs"
+            />
+            {captchaError && (
+              <p className="text-[11px] text-red-600 font-bold flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>{captchaError}</span>
+              </p>
+            )}
+          </div>
+
+          {/* Actions */}
+          <div className="pt-3 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3 sticky bottom-0 bg-white py-2">
+            <div>
+              {initialData?.id && (
+                <button
+                  type="button"
+                  onClick={handleDuplicateFromModal}
+                  disabled={!isCaptchaValid}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                    isCaptchaValid
+                      ? 'bg-blue-50 hover:bg-blue-100 text-blue-700 cursor-pointer'
+                      : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                  }`}
+                  title="Simpan data saat ini sebagai edisi baru terpisah"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Duplikat sbg Edisi Baru</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={!isCaptchaValid}
+                className={`px-5 py-2.5 rounded-xl font-black text-xs text-white shadow-md transition-all flex items-center gap-2 ${
+                  isCaptchaValid
+                    ? 'bg-red-600 hover:bg-red-700 cursor-pointer'
+                    : 'bg-gray-400 cursor-not-allowed opacity-60'
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{initialData?.id ? 'Simpan Perubahan Edisi' : 'Terbitkan Edisi Baru'}</span>
+              </button>
+            </div>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  );
+}

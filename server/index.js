@@ -1,0 +1,1437 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import pool, { testConnection } from './db.js';
+import {
+  initFileDb,
+  readCollection,
+  writeCollection,
+  getAllSnapshot
+} from './fileDb.js';
+import { fetchAndTranslateBuddhistNews, RSS_SOURCES_INFO } from './buddhistNewsFetcher.js';
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Initialize embedded JSON file database on boot
+await initFileDb();
+
+// ── Muat API Key dari fileDb jika belum ada di env ─────────────────────────
+(function loadSecureConfig() {
+  try {
+    const secureConfig = readCollection('secure_config', {});
+    if (secureConfig.geminiApiKey && !process.env.GEMINI_API_KEY) {
+      process.env.GEMINI_API_KEY = secureConfig.geminiApiKey;
+      console.log('[Config] ✅ Gemini API Key dimuat dari konfigurasi tersimpan.');
+    }
+  } catch (e) {
+    console.warn('[Config] Gagal memuat secure config:', e.message);
+  }
+})();
+
+// Middleware
+app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+// Helper: Logging aktivitas (Dual-engine: MySQL + fileDb)
+async function logActivity(userId, username, action, entityType, entityId, details) {
+  const newLog = {
+    id: Date.now(),
+    user_id: userId || null,
+    username: username || 'System',
+    action,
+    entity_type: entityType,
+    entity_id: entityId,
+    details,
+    created_at: new Date().toISOString()
+  };
+
+  try {
+    const isDbOk = await testConnection();
+    if (isDbOk) {
+      await pool.query(
+        `INSERT INTO activity_logs (user_id, username, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?, ?)`,
+        [userId || null, username || 'System', action, entityType, entityId, details]
+      );
+    }
+  } catch (e) {
+    // MySQL error, silent fallback
+  }
+
+  // Always append to fileDb activity_logs
+  try {
+    const logs = readCollection('activity_logs', []);
+    logs.unshift(newLog);
+    if (logs.length > 500) logs.pop();
+    writeCollection('activity_logs', logs);
+  } catch (e) {
+    console.error('Failed to write activity log to fileDb:', e.message);
+  }
+}
+
+// -------------------------------------------------------------
+// 1. HEALTH CHECK & INFO
+// -------------------------------------------------------------
+app.get('/api/health', async (req, res) => {
+  const isDbOk = await testConnection();
+  res.json({
+    status: 'ok',
+    message: 'DPP WALUBI REST API Server Aktif',
+    database: isDbOk ? 'Connected (MySQL)' : 'Active (Embedded File Database / Fallback)',
+    storage: 'Dual-Engine Persistence Active',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// -------------------------------------------------------------
+// 2. FULL SNAPSHOT SYNC (Single Round-Trip Sync)
+// -------------------------------------------------------------
+app.get('/api/sync/all', async (req, res) => {
+  try {
+    const isDbOk = await testConnection();
+    const snapshot = getAllSnapshot();
+
+    // If MySQL is alive, sync latest articles if available
+    if (isDbOk) {
+      try {
+        const [rows] = await pool.query('SELECT * FROM articles ORDER BY id DESC LIMIT 200');
+        if (rows && rows.length > 0) {
+          snapshot.articles = rows.map(art => ({
+            ...art,
+            category: art.category_name || art.category,
+            author: art.author_name || art.author,
+            readTime: art.read_time || art.readTime,
+            date: art.published_date || art.date,
+            images: typeof art.images === 'string' ? JSON.parse(art.images) : (art.images || [art.image]),
+            hashtags: typeof art.hashtags === 'string' ? JSON.parse(art.hashtags) : (art.hashtags || ['#Walubi'])
+          }));
+        }
+      } catch (err) {
+        // Fall back to snapshot.articles
+      }
+    }
+
+    res.json({
+      success: true,
+      data: snapshot,
+      syncedAt: new Date().toISOString()
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// -------------------------------------------------------------
+// 3. AUTHENTICATION
+// -------------------------------------------------------------
+app.post('/api/auth/login', async (req, res) => {
+  const { username, password } = req.body;
+  const u = (username || '').trim().toLowerCase();
+  const p = (password || '').trim();
+
+  // Validasi kredensial (admin / kontributor)
+  const adminUsers = ['admin', 'walubi_admin', 'dppwalubi@gmail.com', 'walubi', 'superadmin'];
+  const contributorUsers = ['kontributor', 'penulis', 'author', 'wartawan', 'kontributor_walubi'];
+  const validPasswords = ['walubi2026', 'admin123', 'admin', 'walubi', 'kontributor123', 'penulis123'];
+
+  if (adminUsers.includes(u) && validPasswords.includes(p)) {
+    const user = {
+      username: u,
+      name: 'Administrator DPP WALUBI',
+      role: 'Super Administrator',
+      email: 'dppwalubi@gmail.com',
+      avatar: '/logos/walubi-icon.png',
+      canPublishDirectly: true,
+      canExportReports: true
+    };
+    await logActivity(1, u, 'LOGIN', 'USER', '1', 'Login Super Administrator berhasil');
+    return res.json({ success: true, user });
+  }
+
+  if (contributorUsers.includes(u) && validPasswords.includes(p)) {
+    const user = {
+      username: u,
+      name: 'Kontributor Berita WALUBI',
+      role: 'Kontributor Berita',
+      email: 'kontributor@walubi.or.id',
+      avatar: '/logos/walubi-icon.png',
+      canPublishDirectly: false, // Must be validated by admin!
+      canExportReports: false
+    };
+    await logActivity(2, u, 'LOGIN', 'USER', '2', 'Login Kontributor Berita berhasil');
+    return res.json({ success: true, user });
+  }
+
+  res.status(401).json({
+    success: false,
+    error: 'Username atau password salah. Gunakan username: "admin" atau "kontributor", password: "walubi2026"'
+  });
+});
+
+// -------------------------------------------------------------
+// 4. ARTICLES (BERITA & WARTA) - DUAL-ENGINE
+// -------------------------------------------------------------
+
+// GET: Ambil daftar berita dengan filter pencarian & kategori
+app.get('/api/articles', async (req, res) => {
+  try {
+    const { category, search, status, limit = 150, offset = 0 } = req.query;
+    const isDbOk = await testConnection();
+
+    let articles = [];
+
+    if (isDbOk) {
+      try {
+        let sql = 'SELECT * FROM articles WHERE 1=1';
+        const params = [];
+
+        if (status) {
+          sql += ' AND status = ?';
+          params.push(status);
+        }
+
+        if (category && category !== 'Semua') {
+          sql += ' AND (category_name = ? OR category_name LIKE ?)';
+          params.push(category, `%${category}%`);
+        }
+
+        if (search) {
+          sql += ' AND (title LIKE ? OR excerpt LIKE ? OR author_name LIKE ?)';
+          params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+        }
+
+        sql += ' ORDER BY iso_date DESC, id DESC LIMIT ? OFFSET ?';
+        params.push(Number(limit), Number(offset));
+
+        const [rows] = await pool.query(sql, params);
+        articles = rows.map(art => ({
+          ...art,
+          category: art.category_name,
+          author: art.author_name,
+          readTime: art.read_time,
+          date: art.published_date,
+          images: typeof art.images === 'string' ? JSON.parse(art.images) : (art.images || [art.image]),
+          hashtags: typeof art.hashtags === 'string' ? JSON.parse(art.hashtags) : (art.hashtags || ['#Walubi'])
+        }));
+      } catch (err) {
+        // Fallback to fileDb
+        articles = readCollection('articles', []);
+      }
+    } else {
+      articles = readCollection('articles', []);
+    }
+
+    // Apply filtering in memory (for fileDb or combined)
+    let filtered = [...articles];
+    if (status) {
+      filtered = filtered.filter(a => (a.status || 'published') === status);
+    }
+    if (category && category !== 'Semua') {
+      filtered = filtered.filter(a => a.category === category || (a.category && a.category.includes(category)));
+    }
+    if (search) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter(a =>
+        (a.title && a.title.toLowerCase().includes(q)) ||
+        (a.excerpt && a.excerpt.toLowerCase().includes(q)) ||
+        (a.author && a.author.toLowerCase().includes(q))
+      );
+    }
+
+    const paginated = filtered.slice(Number(offset), Number(offset) + Number(limit));
+
+    res.json({
+      success: true,
+      count: paginated.length,
+      total: filtered.length,
+      data: paginated
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// GET: Detail 1 artikel berdasarkan ID atau slug
+app.get('/api/articles/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const articles = readCollection('articles', []);
+    const found = articles.find(a => String(a.id) === String(id) || a.slug === id);
+
+    if (!found) {
+      return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan' });
+    }
+
+    // Increment views
+    found.views = (found.views || 0) + 1;
+    writeCollection('articles', articles);
+
+    res.json({ success: true, data: found });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST: Tambah Berita Baru
+app.post('/api/articles', async (req, res) => {
+  try {
+    const {
+      title,
+      category = 'Warta Walubi',
+      dpd = null,
+      majelis = null,
+      author = 'Admin WALUBI',
+      excerpt = '',
+      content = '',
+      image,
+      images = [],
+      hashtags = ['#Walubi'],
+      quote = null,
+      readTime = '3 min read',
+      status = 'published', // 'published', 'pending', 'rejected'
+      submittedBy = null
+    } = req.body;
+
+    const id = Date.now();
+    const slug = (title || 'berita').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const dateFormatted = new Date().toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+    const isoDate = new Date().toISOString();
+
+    const primaryImage = image || (images[0] || 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200');
+
+    const newArticle = {
+      id,
+      slug,
+      title,
+      category,
+      dpd,
+      majelis,
+      author,
+      excerpt,
+      content,
+      image: primaryImage,
+      images: images.length ? images : [primaryImage],
+      hashtags,
+      quote,
+      readTime,
+      date: dateFormatted,
+      isoDate,
+      views: 0,
+      status: status || 'published',
+      submittedBy: submittedBy || author
+    };
+
+    // Save to fileDb
+    const articles = readCollection('articles', []);
+    articles.unshift(newArticle);
+    writeCollection('articles', articles);
+
+    // Save to MySQL if available
+    try {
+      const isDbOk = await testConnection();
+      if (isDbOk) {
+        await pool.query(
+          `INSERT INTO articles (id, slug, title, category_name, dpd, majelis, author_name, excerpt, content, image, images, hashtags, quote, read_time, published_date, iso_date, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            id, slug, title, category, dpd, majelis, author, excerpt, content,
+            primaryImage, JSON.stringify(newArticle.images), JSON.stringify(hashtags),
+            quote, readTime, dateFormatted, new Date(), newArticle.status
+          ]
+        );
+      }
+    } catch (e) {
+      // MySQL error, fileDb is already safe
+    }
+
+    await logActivity(1, author, 'CREATE_ARTICLE', 'ARTICLE', String(id), `Membuat berita baru: ${title}`);
+
+    res.status(201).json({
+      success: true,
+      message: 'Berita baru berhasil disimpan',
+      data: newArticle
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// PUT: Perbarui Berita
+app.put('/api/articles/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    const articles = readCollection('articles', []);
+    const idx = articles.findIndex(a => String(a.id) === String(id));
+
+    if (idx === -1) {
+      return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan' });
+    }
+
+    articles[idx] = {
+      ...articles[idx],
+      ...updates,
+      id: articles[idx].id // keep id invariant
+    };
+
+    writeCollection('articles', articles);
+
+    // Update in MySQL if available
+    try {
+      const isDbOk = await testConnection();
+      if (isDbOk) {
+        const fields = [];
+        const params = [];
+        if (updates.title) { fields.push('title = ?'); params.push(updates.title); }
+        if (updates.category) { fields.push('category_name = ?'); params.push(updates.category); }
+        if (updates.status) { fields.push('status = ?'); params.push(updates.status); }
+        if (fields.length > 0) {
+          params.push(id);
+          await pool.query(`UPDATE articles SET ${fields.join(', ')} WHERE id = ?`, params);
+        }
+      }
+    } catch (e) {}
+
+    await logActivity(1, updates.author || 'Admin', 'UPDATE_ARTICLE', 'ARTICLE', String(id), `Memperbarui berita ID: ${id}`);
+
+    res.json({
+      success: true,
+      message: 'Berita berhasil diperbarui',
+      data: articles[idx]
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// DELETE: Hapus Berita
+app.delete('/api/articles/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    let articles = readCollection('articles', []);
+    const filtered = articles.filter(a => String(a.id) !== String(id));
+    writeCollection('articles', filtered);
+
+    try {
+      const isDbOk = await testConnection();
+      if (isDbOk) {
+        await pool.query('DELETE FROM articles WHERE id = ?', [id]);
+      }
+    } catch (e) {}
+
+    await logActivity(1, 'Admin', 'DELETE_ARTICLE', 'ARTICLE', String(id), `Menghapus berita ID: ${id}`);
+    res.json({ success: true, message: 'Berita berhasil dihapus' });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// -------------------------------------------------------------
+// 5. DIREKTORI DPD WALUBI - DUAL-ENGINE
+// -------------------------------------------------------------
+app.get('/api/dpd', async (req, res) => {
+  try {
+    const dpds = readCollection('dpd', []);
+    res.json({ success: true, count: dpds.length, data: dpds });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/dpd', async (req, res) => {
+  try {
+    const newDpd = req.body;
+    const dpds = readCollection('dpd', []);
+    const idx = dpds.findIndex(d => d.province === newDpd.province || d.code === newDpd.code);
+    if (idx >= 0) {
+      dpds[idx] = { ...dpds[idx], ...newDpd };
+    } else {
+      dpds.push(newDpd);
+    }
+    writeCollection('dpd', dpds);
+    res.json({ success: true, message: 'Data DPD berhasil disimpan' });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/dpd/import', async (req, res) => {
+  try {
+    const { items = [], mode = 'replace' } = req.body;
+    if (!items.length) {
+      return res.status(400).json({ success: false, error: 'Daftar DPD kosong' });
+    }
+
+    let dpds = mode === 'replace' ? [] : readCollection('dpd', []);
+    items.forEach(item => {
+      const existingIdx = dpds.findIndex(d => d.province === item.province || d.code === item.code);
+      if (existingIdx >= 0) {
+        dpds[existingIdx] = { ...dpds[existingIdx], ...item };
+      } else {
+        dpds.push(item);
+      }
+    });
+
+    writeCollection('dpd', dpds);
+    await logActivity(1, 'Admin', 'IMPORT_DPD', 'DPD', String(items.length), `Mengimpor ${items.length} DPD`);
+    res.json({ success: true, message: `Berhasil mengimpor ${items.length} data DPD` });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// -------------------------------------------------------------
+// 6. MAJELIS ANGGOTA (14 MAJELIS) - DUAL-ENGINE
+// -------------------------------------------------------------
+app.get('/api/majelis', async (req, res) => {
+  try {
+    const majelis = readCollection('majelis', []);
+    res.json({ success: true, count: majelis.length, data: majelis });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.put('/api/majelis/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+    const list = readCollection('majelis', []);
+    const idx = list.findIndex(m => String(m.id) === String(id) || m.code === id);
+    if (idx === -1) {
+      return res.status(404).json({ success: false, error: 'Majelis tidak ditemukan' });
+    }
+    list[idx] = { ...list[idx], ...updates };
+    writeCollection('majelis', list);
+    res.json({ success: true, message: 'Data majelis berhasil diperbarui', data: list[idx] });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// -------------------------------------------------------------
+// 7. SITE MODULES, MENU TITLES & MAINTENANCE MODE (CONTROL ENGINE)
+// -------------------------------------------------------------
+app.get('/api/site-modules', (req, res) => {
+  const modules = readCollection('site_modules', {});
+  res.json({ success: true, data: modules });
+});
+
+app.put('/api/site-modules', (req, res) => {
+  const updates = req.body;
+  const current = readCollection('site_modules', {});
+  const merged = { ...current, ...updates };
+  writeCollection('site_modules', merged);
+  logActivity(1, 'Admin', 'UPDATE_SITE_MODULES', 'SETTINGS', 'MODULES', 'Mengubah konfigurasi On/Off modul');
+  res.json({ success: true, message: 'Status modul berhasil disimpan', data: merged });
+});
+
+app.get('/api/menu-titles', (req, res) => {
+  const titles = readCollection('menu_titles', {});
+  res.json({ success: true, data: titles });
+});
+
+app.put('/api/menu-titles', (req, res) => {
+  const updates = req.body;
+  const current = readCollection('menu_titles', {});
+  const merged = { ...current, ...updates };
+  writeCollection('menu_titles', merged);
+  logActivity(1, 'Admin', 'UPDATE_MENU_TITLES', 'SETTINGS', 'MENUS', 'Mengubah judul label menu navigasi');
+  res.json({ success: true, message: 'Judul menu berhasil disimpan', data: merged });
+});
+
+app.get('/api/maintenance', (req, res) => {
+  const maintenance = readCollection('site_maintenance', {
+    enabled: false,
+    title: 'Website Sedang Dalam Pemeliharaan Berkala',
+    subtitle: 'Dewan Pengurus Pusat Perwakilan Umat Buddha Indonesia (DPP WALUBI)',
+    message: 'Mohon maaf atas ketidaknyamanan Anda. Portal Resmi DPP WALUBI saat ini sedang melakukan pemeliharaan sistem rutin, peningkatan performa, dan pembaruan data untuk kenyamanan serta pelayanan umat yang lebih baik. Kami akan segera kembali online.',
+    estimatedEndTime: 'Segera Kembali',
+    contactEmail: 'dppwalubi@walubi.or.id',
+    contactPhone: '(021) 659-7777 / 0812-1111-2222',
+    allowAdminBypass: true
+  });
+  res.json({ success: true, data: maintenance });
+});
+
+app.put('/api/maintenance', (req, res) => {
+  const updates = req.body;
+  const current = readCollection('site_maintenance', {});
+  const merged = { ...current, ...updates };
+  writeCollection('site_maintenance', merged);
+  logActivity(1, 'Admin', 'UPDATE_MAINTENANCE_MODE', 'SETTINGS', 'MAINTENANCE', `Mengubah status maintenance: ${merged.enabled ? 'AKTIF' : 'NONAKTIF'}`);
+  res.json({ success: true, message: 'Status pemeliharaan website berhasil disimpan', data: merged });
+});
+
+// -------------------------------------------------------------
+// 7.2 IP-BASED WEATHER ENDPOINT (SUHU & CUACA BERDASARKAN IP DAERAH)
+// -------------------------------------------------------------
+let weatherCache = { data: null, timestamp: 0 };
+
+app.get('/api/weather', async (req, res) => {
+  try {
+    const now = Date.now();
+    // Cache memory for 15 minutes per server instance
+    if (weatherCache.data && (now - weatherCache.timestamp < 15 * 60 * 1000)) {
+      return res.json({ success: true, data: weatherCache.data, cached: true });
+    }
+
+    const rawIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '';
+    const clientIp = rawIp.split(',')[0].trim().replace(/^::ffff:/, '');
+    const isLocal = !clientIp || clientIp === '::1' || clientIp === '127.0.0.1' || clientIp.startsWith('192.168.') || clientIp.startsWith('10.');
+
+    const geoUrl = isLocal ? 'https://ipwho.is/' : `https://ipwho.is/${clientIp}`;
+    const geoRes = await fetch(geoUrl, { signal: AbortSignal.timeout(4000) });
+    const geo = await geoRes.json();
+
+    const city = geo.city || 'Jakarta';
+    const region = geo.region || 'DKI Jakarta';
+    const country = geo.country || 'Indonesia';
+    const lat = geo.latitude || -6.2088;
+    const lon = geo.longitude || 106.8456;
+
+    const meteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code`;
+    const meteoRes = await fetch(meteoUrl, { signal: AbortSignal.timeout(4000) });
+    const meteo = await meteoRes.json();
+
+    const temp = meteo?.current?.temperature_2m != null ? Math.round(meteo.current.temperature_2m) : 28;
+    const weatherCode = meteo?.current?.weather_code != null ? meteo.current.weather_code : 2;
+    const humidity = meteo?.current?.relative_humidity_2m || 75;
+
+    const weatherResult = {
+      city,
+      region,
+      country,
+      latitude: lat,
+      longitude: lon,
+      temperature: temp,
+      weatherCode,
+      humidity,
+      ip: geo.ip || clientIp,
+      updatedAt: new Date().toISOString()
+    };
+
+    weatherCache = { data: weatherResult, timestamp: now };
+    res.json({ success: true, data: weatherResult });
+  } catch (error) {
+    console.warn('[Weather API] Error:', error.message);
+    res.json({
+      success: true,
+      data: {
+        city: 'Jakarta',
+        region: 'DKI Jakarta',
+        country: 'Indonesia',
+        temperature: 28,
+        weatherCode: 2,
+        humidity: 75,
+        isFallback: true
+      }
+    });
+  }
+});
+
+// -------------------------------------------------------------
+// 7.3 WORLD BUDDHIST NEWS (AI CURATED DIGEST)
+// -------------------------------------------------------------
+app.get('/api/world-buddhist-news', (req, res) => {
+  const news = readCollection('world_buddhist_news', []);
+  res.json({ success: true, data: news });
+});
+
+app.put('/api/world-buddhist-news', (req, res) => {
+  const updates = req.body;
+  if (Array.isArray(updates)) {
+    writeCollection('world_buddhist_news', updates);
+    logActivity(1, 'Admin', 'UPDATE_WORLD_BUDDHIST_NEWS', 'NEWS', 'GLOBAL', 'Memperbarui data berita Buddhis dunia AI');
+    res.json({ success: true, message: 'Warta Buddhis dunia berhasil disimpan', data: updates });
+  } else {
+    res.status(400).json({ success: false, error: 'Data harus berupa array berita.' });
+  }
+});
+
+// -------------------------------------------------------------
+// 7.4 WARTA DUNIA AI — Sistem Lengkap: Scheduler + Pending Queue + Settings
+// -------------------------------------------------------------
+
+// ── State Scheduler ─────────────────────────────────────────────────────────
+let isSyncInProgress = false;
+let schedulerTimer = null;
+let schedulerState = {
+  lastSync: null,
+  nextSync: null,
+  intervalHours: 6,
+  autoEnabled: true,
+  maxArticles: 30,
+  maxPerSync: 12,
+  isRunning: false
+};
+
+// ── Fungsi Core Sync → hasil masuk PENDING, bukan langsung publish ──────────
+async function runNewsSync(triggeredBy = 'Manual') {
+  if (isSyncInProgress) {
+    console.log('[AutoSync] ⏭ Skip — sinkronisasi sedang berjalan.');
+    return { skipped: true };
+  }
+  isSyncInProgress = true;
+  schedulerState.isRunning = true;
+  const startTime = Date.now();
+
+  try {
+    const settings = readCollection('warta_dunia_settings', {});
+    const geminiApiKey = process.env.GEMINI_API_KEY || null;
+
+    // Gabungkan existing published + pending sebagai referensi dedup
+    const existingPublished = readCollection('world_buddhist_news', []);
+    const existingPending   = readCollection('world_buddhist_news_pending', []);
+    const existingAll = [...existingPublished, ...existingPending];
+
+    const maxPerSync = settings.maxPerSync || schedulerState.maxPerSync;
+    const newArticles = await fetchAndTranslateBuddhistNews(geminiApiKey, existingAll);
+
+    let addedCount = 0;
+    if (newArticles.length > 0) {
+      const capped = newArticles.slice(0, maxPerSync).map(a => ({
+        ...a,
+        status: 'pending',
+        fetchedAt: new Date().toISOString(),
+        triggeredBy
+      }));
+      const pending = [...capped, ...existingPending];
+      writeCollection('world_buddhist_news_pending', pending);
+      addedCount = capped.length;
+      logActivity(1, triggeredBy, 'FETCH_WORLD_BUDDHIST_NEWS', 'NEWS', 'GLOBAL',
+        `${addedCount} berita baru masuk antrian persetujuan admin`);
+    }
+
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    schedulerState.lastSync = new Date().toISOString();
+    return { addedCount, elapsed };
+
+  } catch (err) {
+    console.error('[NewsSync] ❌ Error:', err.message);
+    return { error: err.message };
+  } finally {
+    isSyncInProgress = false;
+    schedulerState.isRunning = false;
+  }
+}
+
+// ── Auto-Scheduler ──────────────────────────────────────────────────────────
+function startScheduler() {
+  if (schedulerTimer) clearInterval(schedulerTimer);
+  const settings = readCollection('warta_dunia_settings', {});
+  const hours = settings.intervalHours || schedulerState.intervalHours;
+  const ms = hours * 60 * 60 * 1000;
+
+  schedulerState.nextSync = new Date(Date.now() + ms).toISOString();
+  schedulerTimer = setInterval(async () => {
+    console.log(`[AutoSync] 🔄 Menjalankan sinkronisasi otomatis (setiap ${hours} jam)...`);
+    const result = await runNewsSync('AutoScheduler');
+    const nextH = readCollection('warta_dunia_settings', {}).intervalHours || schedulerState.intervalHours;
+    schedulerState.nextSync = new Date(Date.now() + nextH * 3600000).toISOString();
+    console.log(`[AutoSync] ✅ Selesai. ${result.addedCount || 0} berita baru ke antrian pending.`);
+  }, ms);
+
+  console.log(`[AutoSync] ⏰ Dijadwalkan setiap ${hours} jam. Sync berikutnya: ${schedulerState.nextSync}`);
+}
+
+// Jalankan scheduler 30 detik setelah server boot
+setTimeout(() => {
+  const settings = readCollection('warta_dunia_settings', {});
+  if (settings.autoEnabled !== false) {
+    startScheduler();
+    // Langsung sync saat startup jika belum pernah sync
+    const existing = readCollection('world_buddhist_news', []);
+    if (existing.length === 0) {
+      console.log('[AutoSync] 📰 Pertama kali — menjalankan sync awal...');
+      runNewsSync('Startup');
+    }
+  }
+}, 30000);
+
+// ── POST /api/world-buddhist-news/sync — Trigger Manual ────────────────────
+app.post('/api/world-buddhist-news/sync', async (req, res) => {
+  if (isSyncInProgress) {
+    return res.status(429).json({ success: false, error: 'Sinkronisasi sedang berjalan. Harap tunggu.' });
+  }
+  const result = await runNewsSync(req.body?.triggeredBy || 'Admin Manual');
+  if (result.error) return res.status(500).json({ success: false, error: result.error });
+
+  const pending = readCollection('world_buddhist_news_pending', []);
+  const published = readCollection('world_buddhist_news', []);
+  res.json({
+    success: true,
+    message: result.addedCount > 0
+      ? `${result.addedCount} berita baru masuk antrian persetujuan admin (${result.elapsed}s).`
+      : `Tidak ada berita baru. Semua sudah terkini (${result.elapsed}s).`,
+    addedCount: result.addedCount || 0,
+    pendingCount: pending.length,
+    publishedCount: published.length,
+    elapsed: `${result.elapsed}s`,
+    sources: RSS_SOURCES_INFO
+  });
+});
+
+// ── GET /api/world-buddhist-news/sources ────────────────────────────────────
+app.get('/api/world-buddhist-news/sources', (req, res) => {
+  res.json({ success: true, data: RSS_SOURCES_INFO });
+});
+
+// ── GET /api/world-buddhist-news/scheduler-status ───────────────────────────
+app.get('/api/world-buddhist-news/scheduler-status', (req, res) => {
+  const settings = readCollection('warta_dunia_settings', {});
+  const pending   = readCollection('world_buddhist_news_pending', []);
+  const published = readCollection('world_buddhist_news', []);
+  res.json({
+    success: true,
+    data: {
+      lastSync:       schedulerState.lastSync,
+      nextSync:       schedulerState.nextSync,
+      isRunning:      schedulerState.isRunning,
+      isSyncInProgress,
+      intervalHours:  settings.intervalHours  || schedulerState.intervalHours,
+      autoEnabled:    settings.autoEnabled    !== false,
+      maxArticles:    settings.maxArticles    || schedulerState.maxArticles,
+      maxPerSync:     settings.maxPerSync     || schedulerState.maxPerSync,
+      pendingCount:   pending.length,
+      publishedCount: published.length,
+      sources:        RSS_SOURCES_INFO,
+      geminiKeySet:   !!(process.env.GEMINI_API_KEY),
+      geminiKeyMasked: readCollection('secure_config', {}).geminiKeyMasked || null
+    }
+  });
+});
+
+// ── GET/PUT /api/world-buddhist-news/settings ────────────────────────────────
+app.get('/api/world-buddhist-news/settings', (req, res) => {
+  const s = readCollection('warta_dunia_settings', {
+    intervalHours: 6, autoEnabled: true, maxArticles: 30, maxPerSync: 12,
+    geminiKeySet: !!(process.env.GEMINI_API_KEY)
+  });
+  s.geminiKeySet = !!(process.env.GEMINI_API_KEY);
+  res.json({ success: true, data: s });
+});
+
+app.put('/api/world-buddhist-news/settings', (req, res) => {
+  const body = req.body || {};
+  const current = readCollection('warta_dunia_settings', {
+    intervalHours: 6, autoEnabled: true, maxArticles: 30, maxPerSync: 12
+  });
+  const updated = {
+    ...current,
+    intervalHours: Number(body.intervalHours) || current.intervalHours,
+    autoEnabled:   body.autoEnabled !== undefined ? Boolean(body.autoEnabled) : current.autoEnabled,
+    maxArticles:   Number(body.maxArticles)   || current.maxArticles,
+    maxPerSync:    Number(body.maxPerSync)    || current.maxPerSync
+  };
+  writeCollection('warta_dunia_settings', updated);
+  // Restart scheduler dengan interval baru
+  if (updated.autoEnabled) startScheduler();
+  else if (schedulerTimer) { clearInterval(schedulerTimer); schedulerTimer = null; schedulerState.nextSync = null; }
+
+  logActivity(1, 'Admin', 'UPDATE_WARTA_DUNIA_SETTINGS', 'SETTINGS', 'GLOBAL',
+    `Pengaturan Warta Dunia AI diperbarui: interval=${updated.intervalHours}j, auto=${updated.autoEnabled}`);
+  res.json({ success: true, message: 'Pengaturan berhasil disimpan.', data: updated });
+});
+
+// ── GET /api/world-buddhist-news/pending ────────────────────────────────────
+app.get('/api/world-buddhist-news/pending', (req, res) => {
+  const pending = readCollection('world_buddhist_news_pending', []);
+  res.json({ success: true, data: pending, count: pending.length });
+});
+
+// ── POST /api/world-buddhist-news/approve/:id ───────────────────────────────
+app.post('/api/world-buddhist-news/approve/:id', (req, res) => {
+  const { id } = req.params;
+  const approvedBy = req.body?.approvedBy || 'Admin';
+  let pending   = readCollection('world_buddhist_news_pending', []);
+  let published = readCollection('world_buddhist_news', []);
+  const settings = readCollection('warta_dunia_settings', { maxArticles: 30 });
+
+  const idx = pending.findIndex(n => n.id === id);
+  if (idx === -1) return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan di antrian.' });
+
+  const article = { ...pending[idx], status: 'published', publishedAt: new Date().toISOString(), approvedBy };
+  pending.splice(idx, 1);
+  published = [article, ...published].slice(0, settings.maxArticles || 30);
+
+  writeCollection('world_buddhist_news_pending', pending);
+  writeCollection('world_buddhist_news', published);
+  logActivity(1, approvedBy, 'APPROVE_WORLD_BUDDHIST_NEWS', 'NEWS', id, `Artikel diterbitkan: ${article.title}`);
+  res.json({ success: true, message: 'Artikel berhasil diterbitkan.', data: article, pendingCount: pending.length, publishedCount: published.length });
+});
+
+// ── POST /api/world-buddhist-news/approve-all ───────────────────────────────
+app.post('/api/world-buddhist-news/approve-all', (req, res) => {
+  const approvedBy = req.body?.approvedBy || 'Admin';
+  const pending  = readCollection('world_buddhist_news_pending', []);
+  let published  = readCollection('world_buddhist_news', []);
+  const settings = readCollection('warta_dunia_settings', { maxArticles: 30 });
+
+  if (pending.length === 0) return res.json({ success: true, message: 'Tidak ada artikel di antrian.', addedCount: 0 });
+
+  const approved = pending.map(a => ({ ...a, status: 'published', publishedAt: new Date().toISOString(), approvedBy }));
+  published = [...approved, ...published].slice(0, settings.maxArticles || 30);
+
+  writeCollection('world_buddhist_news_pending', []);
+  writeCollection('world_buddhist_news', published);
+  logActivity(1, approvedBy, 'APPROVE_ALL_WORLD_BUDDHIST_NEWS', 'NEWS', 'GLOBAL', `${approved.length} artikel diterbitkan sekaligus`);
+  res.json({ success: true, message: `${approved.length} artikel berhasil diterbitkan.`, addedCount: approved.length, publishedCount: published.length });
+});
+
+// ── POST /api/world-buddhist-news/reject/:id ────────────────────────────────
+app.post('/api/world-buddhist-news/reject/:id', (req, res) => {
+  const { id } = req.params;
+  let pending = readCollection('world_buddhist_news_pending', []);
+  const idx = pending.findIndex(n => n.id === id);
+  if (idx === -1) return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan.' });
+  const rejected = pending.splice(idx, 1)[0];
+  writeCollection('world_buddhist_news_pending', pending);
+  logActivity(1, req.body?.rejectedBy || 'Admin', 'REJECT_WORLD_BUDDHIST_NEWS', 'NEWS', id, `Artikel ditolak: ${rejected.title}`);
+  res.json({ success: true, message: 'Artikel berhasil ditolak.', pendingCount: pending.length });
+});
+
+// ── DELETE /api/world-buddhist-news/pending/:id ──────────────────────────────
+app.delete('/api/world-buddhist-news/pending/:id', (req, res) => {
+  let pending = readCollection('world_buddhist_news_pending', []);
+  pending = pending.filter(n => n.id !== req.params.id);
+  writeCollection('world_buddhist_news_pending', pending);
+  res.json({ success: true, pendingCount: pending.length });
+});
+
+// ── DELETE /api/world-buddhist-news/:id — Hapus dari Published ─────────────
+app.delete('/api/world-buddhist-news/:id', (req, res) => {
+  let published = readCollection('world_buddhist_news', []);
+  published = published.filter(n => n.id !== req.params.id);
+  writeCollection('world_buddhist_news', published);
+  logActivity(1, 'Admin', 'DELETE_WORLD_BUDDHIST_NEWS', 'NEWS', req.params.id, 'Berita dihapus dari daftar terbit');
+  res.json({ success: true, publishedCount: published.length });
+});
+
+// -------------------------------------------------------------
+// 7b. CAPTCHA + API KEY MANAGEMENT + CUSTOM RSS SOURCES
+// -------------------------------------------------------------
+
+// ── Captcha System (in-memory, server-side math captcha) ───────────
+const captchaStore = new Map();
+
+app.get('/api/captcha', (req, res) => {
+  const id = Math.random().toString(36).slice(2, 10);
+  const a  = Math.floor(Math.random() * 20) + 1;
+  const b  = Math.floor(Math.random() * 20) + 1;
+  const useAdd = Math.random() > 0.5;
+  const answer   = useAdd ? a + b : Math.abs(a - b);
+  const question = useAdd
+    ? `${a} + ${b} = ?`
+    : `${Math.max(a, b)} - ${Math.min(a, b)} = ?`;
+
+  captchaStore.set(id, { answer, createdAt: Date.now() });
+
+  // Hapus captcha yang sudah lebih dari 10 menit
+  for (const [k, v] of captchaStore.entries()) {
+    if (Date.now() - v.createdAt > 600000) captchaStore.delete(k);
+  }
+
+  res.json({ success: true, data: { id, question } });
+});
+
+// ── POST /api/world-buddhist-news/set-api-key ──────────────────────
+app.post('/api/world-buddhist-news/set-api-key', (req, res) => {
+  const { apiKey, captchaId, captchaAnswer } = req.body || {};
+
+  // Verifikasi captcha
+  const captcha = captchaStore.get(captchaId);
+  if (!captcha) {
+    return res.status(400).json({ success: false, error: 'Captcha kedaluwarsa atau tidak ditemukan. Muat ulang captcha.' });
+  }
+  if (parseInt(captchaAnswer, 10) !== captcha.answer) {
+    captchaStore.delete(captchaId); // single-use; hapus meski salah
+    return res.status(400).json({ success: false, error: 'Jawaban captcha salah. Coba lagi.' });
+  }
+  captchaStore.delete(captchaId); // single-use; hapus setelah sukses
+
+  // Validasi format API key
+  if (!apiKey || !apiKey.trim().startsWith('AIza')) {
+    return res.status(400).json({ success: false, error: 'API Key tidak valid. Harus diawali dengan "AIza...".' });
+  }
+
+  const key = apiKey.trim();
+  const masked = `${key.slice(0, 8)}${'*'.repeat(Math.max(0, key.length - 12))}${key.slice(-4)}`;
+
+  // Simpan ke fileDb (key TIDAK pernah dikembalikan ke frontend dalam plaintext)
+  const secureConfig = readCollection('secure_config', {});
+  secureConfig.geminiApiKey    = key;
+  secureConfig.geminiKeySetAt  = new Date().toISOString();
+  secureConfig.geminiKeyMasked = masked;
+  writeCollection('secure_config', secureConfig);
+
+  // Update env runtime
+  process.env.GEMINI_API_KEY = key;
+
+  logActivity(1, 'Admin', 'SET_GEMINI_API_KEY', 'SETTINGS', 'GLOBAL', 'Gemini API Key diperbarui');
+  res.json({ success: true, message: 'API Key berhasil disimpan!', masked });
+});
+
+// ── DELETE /api/world-buddhist-news/api-key ────────────────────────
+app.delete('/api/world-buddhist-news/api-key', (req, res) => {
+  const secureConfig = readCollection('secure_config', {});
+  delete secureConfig.geminiApiKey;
+  secureConfig.geminiKeySetAt  = null;
+  secureConfig.geminiKeyMasked = null;
+  writeCollection('secure_config', secureConfig);
+  process.env.GEMINI_API_KEY = '';
+  logActivity(1, 'Admin', 'DELETE_GEMINI_API_KEY', 'SETTINGS', 'GLOBAL', 'Gemini API Key dihapus');
+  res.json({ success: true, message: 'API Key berhasil dihapus.' });
+});
+
+// ── GET /api/world-buddhist-news/rss-sources — semua sumber ────────
+app.get('/api/world-buddhist-news/rss-sources', (req, res) => {
+  const custom  = readCollection('custom_rss_sources', []);
+  const builtIn = RSS_SOURCES_INFO.map(s => ({
+    ...s,
+    id: `builtin-${s.name.toLowerCase().replace(/\s+/g, '-')}`,
+    isBuiltIn: true,
+    isCustom:  false
+  }));
+  res.json({ success: true, data: [...builtIn, ...custom.map(s => ({ ...s, isBuiltIn: false, isCustom: true }))] });
+});
+
+// ── POST /api/world-buddhist-news/rss-sources — tambah sumber kustom
+app.post('/api/world-buddhist-news/rss-sources', (req, res) => {
+  const { name, feedUrl, url, country, flag, region } = req.body || {};
+  if (!name?.trim())    return res.status(400).json({ success: false, error: 'Nama sumber wajib diisi.' });
+  if (!feedUrl?.trim()) return res.status(400).json({ success: false, error: 'URL Feed RSS wajib diisi.' });
+
+  const custom = readCollection('custom_rss_sources', []);
+  const newSrc = {
+    id:          `custom-${Date.now()}`,
+    name:        name.trim(),
+    shortSource: name.trim(),
+    feedUrl:     feedUrl.trim(),
+    url:         url?.trim()    || feedUrl.trim(),
+    sourceUrl:   url?.trim()    || feedUrl.trim(),
+    country:     country?.trim()|| 'Global',
+    flag:        flag?.trim()   || '🌍',
+    region:      region?.trim() || 'Global',
+    countryCode: 'XX',
+    isCustom:    true,
+    isBuiltIn:   false,
+    addedAt:     new Date().toISOString()
+  };
+  custom.push(newSrc);
+  writeCollection('custom_rss_sources', custom);
+  logActivity(1, 'Admin', 'ADD_RSS_SOURCE', 'SETTINGS', newSrc.id, `Sumber RSS ditambahkan: ${newSrc.name}`);
+  res.json({ success: true, message: 'Sumber RSS berhasil ditambahkan.', data: newSrc });
+});
+
+// ── DELETE /api/world-buddhist-news/rss-sources/:id ───────────────
+app.delete('/api/world-buddhist-news/rss-sources/:id', (req, res) => {
+  let custom = readCollection('custom_rss_sources', []);
+  const before = custom.length;
+  custom = custom.filter(s => s.id !== req.params.id);
+  if (custom.length === before) {
+    return res.status(404).json({ success: false, error: 'Sumber tidak ditemukan atau merupakan sumber bawaan.' });
+  }
+  writeCollection('custom_rss_sources', custom);
+  logActivity(1, 'Admin', 'DELETE_RSS_SOURCE', 'SETTINGS', req.params.id, 'Sumber RSS dihapus');
+  res.json({ success: true });
+});
+
+// -------------------------------------------------------------
+// 8. AGENDAS, MAGAZINES & VIDEOS
+// -------------------------------------------------------------
+app.get('/api/agendas', (req, res) => {
+  const data = readCollection('agendas', []);
+  res.json({ success: true, data });
+});
+
+app.post('/api/agendas', (req, res) => {
+  const item = req.body;
+  const list = readCollection('agendas', []);
+  item.id = item.id || Date.now();
+  list.unshift(item);
+  writeCollection('agendas', list);
+  res.json({ success: true, message: 'Agenda berhasil ditambahkan', data: item });
+});
+
+app.get('/api/magazines', (req, res) => {
+  const data = readCollection('magazines', []);
+  res.json({ success: true, data });
+});
+
+// -------------------------------------------------------------
+// 8. GALERI VIDEO & SINKRONISASI OTOMATIS YOUTUBE @dppwalubi
+// -------------------------------------------------------------
+const YOUTUBE_WALUBI_CHANNEL_ID = 'UCnoVxXD1xoUY2Reca3UBqSw';
+const YOUTUBE_FEED_URL = `https://www.youtube.com/feeds/videos.xml?channel_id=${YOUTUBE_WALUBI_CHANNEL_ID}`;
+
+let lastYouTubeSyncMeta = {
+  lastSynced: new Date().toISOString(),
+  status: 'initialized',
+  updatedCount: 0,
+  message: 'Layanan auto-sync YouTube @dppwalubi aktif'
+};
+
+function detectVideoCategory(title = '') {
+  const lower = title.toLowerCase();
+  if (lower.includes('waisak') || lower.includes('borobudur') || lower.includes('mendut') || lower.includes('2570') || lower.includes('2569') || lower.includes('2568')) {
+    return 'Waisak Nasional';
+  }
+  if (lower.includes('bakti sosial') || lower.includes('baksos') || lower.includes('pengobatan') || lower.includes('katarak') || lower.includes('kesehatan') || lower.includes('donor')) {
+    return 'Bakti Sosial';
+  }
+  if (lower.includes('prabowo') || lower.includes('presiden') || lower.includes('menteri') || lower.includes('kebangsaan') || lower.includes('tokoh')) {
+    return 'Pesan Tokoh & Kebangsaan';
+  }
+  if (lower.includes('rakernas') || lower.includes('munas') || lower.includes('dpd') || lower.includes('pengurus') || lower.includes('pelantikan') || lower.includes('pasamuan')) {
+    return 'Organisasi & Rakernas';
+  }
+  if (lower.includes('dharma') || lower.includes('ceramah') || lower.includes('biksu') || lower.includes('bhikkhu') || lower.includes('sutra') || lower.includes('meditasi') || lower.includes('puja')) {
+    return 'Dharma & Pembinaan';
+  }
+  if (lower.includes('live') || lower.includes('siaran langsung')) {
+    return 'Siaran Langsung (Live)';
+  }
+  return 'Dokumentasi';
+}
+
+function formatRelativeTime(dateString) {
+  if (!dateString) return 'Baru ditambahkan';
+  const diffMs = Date.now() - new Date(dateString).getTime();
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  if (diffHours < 1) return 'Baru saja';
+  if (diffHours < 24) return `${diffHours} jam lalu`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 7) return `${diffDays} hari lalu`;
+  const diffWeeks = Math.floor(diffDays / 7);
+  if (diffWeeks < 5) return `${diffWeeks} minggu lalu`;
+  const diffMonths = Math.floor(diffDays / 30);
+  if (diffMonths < 12) return `${diffMonths} bulan lalu`;
+  const diffYears = Math.floor(diffDays / 365);
+  return `${diffYears} tahun lalu`;
+}
+
+async function syncYouTubeChannelVideos() {
+  try {
+    const res = await fetch(YOUTUBE_FEED_URL, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; WalubiPortalSync/1.0; +https://walubi.or.id)'
+      }
+    });
+
+    if (!res.ok) {
+      console.warn(`[YouTube Sync] Feed returned HTTP ${res.status}`);
+      lastYouTubeSyncMeta = {
+        lastSynced: new Date().toISOString(),
+        status: 'error',
+        error: `HTTP ${res.status}`,
+        message: 'Gagal menghubungi server feed YouTube'
+      };
+      return { success: false, error: `HTTP ${res.status}` };
+    }
+
+    const xml = await res.text();
+    const entryRegex = /<entry>([\s\S]*?)<\/entry>/g;
+    let match;
+    const fetchedVideos = [];
+
+    while ((match = entryRegex.exec(xml)) !== null) {
+      const entry = match[1];
+      const videoIdMatch = entry.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
+      const titleMatch = entry.match(/<title>([^<]+)<\/title>/);
+      const publishedMatch = entry.match(/<published>([^<]+)<\/published>/);
+      const viewsMatch = entry.match(/views="(\d+)"/);
+      const likesMatch = entry.match(/count="(\d+)"/);
+      const descMatch = entry.match(/<media:description>([\s\S]*?)<\/media:description>/);
+
+      if (videoIdMatch) {
+        const rawTitle = titleMatch ? titleMatch[1] : 'Video Dokumentasi DPP WALUBI';
+        const cleanTitle = rawTitle
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'");
+
+        const rawDesc = descMatch && descMatch[1] ? descMatch[1].trim() : '';
+        const cleanDesc = rawDesc
+          ? rawDesc.slice(0, 180).replace(/\s+/g, ' ')
+          : `Dokumentasi resmi liputan audio-visual kegiatan DPP WALUBI. ${cleanTitle}`;
+
+        const published = publishedMatch ? publishedMatch[1] : new Date().toISOString();
+
+        fetchedVideos.push({
+          id: `yt-${videoIdMatch[1]}`,
+          youtubeId: videoIdMatch[1],
+          title: cleanTitle,
+          subtitle: cleanDesc,
+          author: 'DPP WALUBI',
+          publishedAt: published,
+          timeAgo: formatRelativeTime(published),
+          duration: '10:00',
+          views: viewsMatch ? parseInt(viewsMatch[1], 10).toLocaleString('id-ID') : '100+',
+          likes: likesMatch ? parseInt(likesMatch[1], 10) : 12,
+          comments: 3,
+          category: detectVideoCategory(cleanTitle),
+          type: 'video',
+          url: `https://www.youtube.com/watch?v=${videoIdMatch[1]}`,
+          isFeatured: false
+        });
+      }
+    }
+
+    if (fetchedVideos.length === 0) {
+      lastYouTubeSyncMeta = {
+        lastSynced: new Date().toISOString(),
+        status: 'ok',
+        updatedCount: 0,
+        message: 'Tidak ada video dalam feed YouTube'
+      };
+      return { success: true, updatedCount: 0, message: 'Tidak ada video dalam feed' };
+    }
+
+    const currentList = readCollection('videos', []);
+    const existingIds = new Set(currentList.map(v => v.youtubeId || v.id));
+
+    const newVideos = fetchedVideos.filter(v => !existingIds.has(v.youtubeId));
+
+    if (newVideos.length > 0) {
+      const merged = [...newVideos, ...currentList];
+      writeCollection('videos', merged);
+
+      await logActivity(
+        1,
+        'YouTube-Sync',
+        'SYNC_YOUTUBE',
+        'VIDEO',
+        newVideos[0].id,
+        `Sinkronisasi otomatis berhasil: ${newVideos.length} video baru ditambahkan dari saluran resmi @dppwalubi`
+      );
+
+      lastYouTubeSyncMeta = {
+        lastSynced: new Date().toISOString(),
+        status: 'updated',
+        updatedCount: newVideos.length,
+        totalVideos: merged.length,
+        newVideos,
+        message: `${newVideos.length} video baru berhasil ditambahkan dari @dppwalubi`
+      };
+
+      console.log(`[YouTube Sync] ${newVideos.length} video baru dari @dppwalubi berhasil disimpan! Total: ${merged.length}`);
+      return {
+        success: true,
+        updatedCount: newVideos.length,
+        newVideos,
+        totalVideos: merged.length,
+        lastSynced: lastYouTubeSyncMeta.lastSynced
+      };
+    }
+
+    lastYouTubeSyncMeta = {
+      lastSynced: new Date().toISOString(),
+      status: 'up-to-date',
+      updatedCount: 0,
+      totalVideos: currentList.length,
+      message: 'Koleksi video galeri sudah mutakhir dengan saluran @dppwalubi'
+    };
+
+    return {
+      success: true,
+      updatedCount: 0,
+      totalVideos: currentList.length,
+      message: 'Koleksi video sudah mutakhir sesuai channel @dppwalubi',
+      lastSynced: lastYouTubeSyncMeta.lastSynced
+    };
+  } catch (err) {
+    console.error('[YouTube Sync Exception]:', err.message);
+    lastYouTubeSyncMeta = {
+      lastSynced: new Date().toISOString(),
+      status: 'error',
+      error: err.message,
+      message: 'Gagal menjalankan sinkronisasi YouTube'
+    };
+    return { success: false, error: err.message };
+  }
+}
+
+// Endpoint Ambil Koleksi Video & Status Sinkronisasi
+app.get('/api/videos', (req, res) => {
+  const data = readCollection('videos', []);
+  res.json({
+    success: true,
+    data,
+    syncMeta: lastYouTubeSyncMeta
+  });
+});
+
+// Endpoint Trigger Sinkronisasi Otomatis YouTube On-Demand
+app.all('/api/videos/sync', async (req, res) => {
+  const result = await syncYouTubeChannelVideos();
+  const currentVideos = readCollection('videos', []);
+  res.json({
+    ...result,
+    data: currentVideos,
+    syncMeta: lastYouTubeSyncMeta
+  });
+});
+
+// -------------------------------------------------------------
+// 9. FRONTPAGE LIVE CUSTOMIZER
+// -------------------------------------------------------------
+app.get('/api/frontpage', (req, res) => {
+  const data = readCollection('frontpage_settings', {});
+  res.json({ success: true, data });
+});
+
+app.put('/api/frontpage', (req, res) => {
+  const updates = req.body;
+  const current = readCollection('frontpage_settings', {});
+  const merged = { ...current, ...updates };
+  writeCollection('frontpage_settings', merged);
+  logActivity(1, 'Admin', 'UPDATE_FRONTPAGE', 'SETTINGS', 'FRONTPAGE', 'Memperbarui tampilan beranda');
+  res.json({ success: true, message: 'Pengaturan beranda berhasil disimpan', data: merged });
+});
+
+// -------------------------------------------------------------
+// 10. ASPIRASI & LAYANAN UMAT
+// -------------------------------------------------------------
+app.get('/api/aspirasi', (req, res) => {
+  const list = readCollection('aspirations', []);
+  res.json({ success: true, data: list });
+});
+
+app.post('/api/aspirasi', (req, res) => {
+  try {
+    const { name, phone, email, target, category, message, hp_website } = req.body;
+
+    // Security check: Drop automated spam bot if honeypot trap is filled
+    if (hp_website && hp_website.trim() !== '') {
+      return res.status(400).json({ success: false, error: 'Bot spam prevented by server security.' });
+    }
+
+    const newAspiration = {
+      id: `asp-${Date.now()}`,
+      name: name || '',
+      phone: phone || '',
+      email: email || '',
+      target: target || 'DPP WALUBI Pusat',
+      category: category || 'Pelayanan Umat & Keagamaan',
+      message: message || '',
+      status: 'unread',
+      createdAt: new Date().toISOString()
+    };
+
+    const list = readCollection('aspirations', []);
+    list.unshift(newAspiration);
+    writeCollection('aspirations', list);
+
+    res.json({ success: true, data: newAspiration });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.put('/api/aspirasi/:id/status', (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+  const list = readCollection('aspirations', []);
+  const item = list.find(a => String(a.id) === String(id));
+  if (item) {
+    item.status = status;
+    writeCollection('aspirations', list);
+    return res.json({ success: true, message: 'Status aspirasi diperbarui', data: item });
+  }
+  res.status(404).json({ success: false, error: 'Aspirasi tidak ditemukan' });
+});
+
+// -------------------------------------------------------------
+// 11. PASSWORD CHANGE (DPD & MAJELIS)
+// -------------------------------------------------------------
+app.post('/api/dpd/change-password', (req, res) => {
+  const { dpdId, newPassword } = req.body;
+  if (!dpdId || !newPassword || newPassword.length < 6) {
+    return res.status(400).json({ success: false, error: 'Kata sandi baru minimal 6 karakter.' });
+  }
+  const accounts = readCollection('dpd_accounts', {});
+  accounts[dpdId] = { ...(accounts[dpdId] || {}), password: newPassword, updatedAt: new Date().toISOString() };
+  writeCollection('dpd_accounts', accounts);
+  res.json({ success: true, message: 'Kata sandi DPD berhasil diperbarui' });
+});
+
+app.post('/api/majelis/change-password', (req, res) => {
+  const { majelisId, newPassword } = req.body;
+  if (!majelisId || !newPassword || newPassword.length < 6) {
+    return res.status(400).json({ success: false, error: 'Kata sandi baru minimal 6 karakter.' });
+  }
+  const accounts = readCollection('majelis_accounts', {});
+  accounts[majelisId] = { ...(accounts[majelisId] || {}), password: newPassword, updatedAt: new Date().toISOString() };
+  writeCollection('majelis_accounts', accounts);
+  res.json({ success: true, message: 'Kata sandi akun Majelis berhasil diperbarui' });
+});
+
+// -------------------------------------------------------------
+// 12. BACKUP & RESTORE
+// -------------------------------------------------------------
+app.get('/api/backup/export', async (req, res) => {
+  const snapshot = getAllSnapshot();
+  res.json({
+    success: true,
+    backup: {
+      meta: {
+        app: 'DPP WALUBI Official Portal',
+        source: 'Dual-Engine Server Database (MySQL + FileDb)',
+        version: '2.0.0',
+        exportedAt: new Date().toISOString()
+      },
+      data: snapshot
+    }
+  });
+});
+
+app.post('/api/backup/restore', async (req, res) => {
+  try {
+    const { backup } = req.body;
+    if (!backup || (!backup.data && !backup.tables)) {
+      return res.status(400).json({ success: false, error: 'Format berkas backup tidak valid.' });
+    }
+    const d = backup.data || backup.tables;
+    if (d.articles) writeCollection('articles', d.articles);
+    if (d.dpd) writeCollection('dpd', d.dpd);
+    if (d.majelis) writeCollection('majelis', d.majelis);
+    if (d.site_modules || d.siteModules) writeCollection('site_modules', d.site_modules || d.siteModules);
+    if (d.menu_titles || d.menuTitles) writeCollection('menu_titles', d.menu_titles || d.menuTitles);
+
+    await logActivity(1, 'Admin', 'RESTORE_BACKUP', 'SYSTEM', 'BACKUP', 'Memulihkan data sistem dari berkas cadangan');
+    res.json({ success: true, message: 'Pemulihan data ke server berhasil diproses.' });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Start Server
+app.listen(PORT, async () => {
+  console.log(`🚀 REST API Server DPP WALUBI berjalan di http://localhost:${PORT}`);
+  console.log(`📡 Endpoint Health Check: http://localhost:${PORT}/api/health`);
+  console.log(`⚡ Dual-Engine Persistence: Embedded JSON File Database Ready`);
+  await testConnection();
+
+  // Sinkronisasi otomatis YouTube @dppwalubi pada saat server boot
+  setTimeout(async () => {
+    console.log(`🔄 [YouTube Auto-Sync] Memulai pemeriksaan video baru dari @dppwalubi...`);
+    await syncYouTubeChannelVideos();
+  }, 2500);
+
+  // Interval otomatis berjalan setiap 15 menit
+  setInterval(async () => {
+    console.log(`⏱️ [YouTube Auto-Sync Cron] Menjalankan pemeriksaan berkala video @dppwalubi...`);
+    await syncYouTubeChannelVideos();
+  }, 15 * 60 * 1000);
+});

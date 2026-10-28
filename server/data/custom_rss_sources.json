@@ -1,0 +1,17 @@
+[
+  {
+    "id": "custom-1793157422606",
+    "name": "Buddhist Channel",
+    "shortSource": "Buddhist Channel",
+    "feedUrl": "https://www.buddhistchannel.tv/feed/",
+    "url": "https://www.buddhistchannel.tv",
+    "sourceUrl": "https://www.buddhistchannel.tv",
+    "country": "Malaysia",
+    "flag": "🇲🇾",
+    "region": "Asia Tenggara",
+    "countryCode": "XX",
+    "isCustom": true,
+    "isBuiltIn": false,
+    "addedAt": "2026-10-28T03:17:02.606Z"
+  }
+]

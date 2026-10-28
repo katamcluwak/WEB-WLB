@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --fluid-base: clamp(14px, 0.85rem + 0.3vw, 16.5px);
+  }
+
+  html {
+    font-size: var(--fluid-base);
+    scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  }
+
+  /* Requirement: Buat seluruh artikel justify */
+  .prose,
+  .prose p,
+  article p,
+  .article-body,
+  .article-body p,
+  .article-content,
+  .article-content p {
+    text-align: justify !important;
+    text-justify: inter-word !important;
+  }
+
+  /* Requirement: Semua foto memiliki sudut corner dan bayangan tipis */
+  img {
+    border-radius: 0.875rem; /* ~14px elegant corner */
+    box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Specific exemptions for pure inline icons or logos that should not have box shadows */
+  .no-shadow-img,
+  nav img,
+  footer img,
+  .admin-bar img,
+  .majelis-logo img {
+    box-shadow: none !important;
+  }
+
+  /* Requirement: Tata Letak Gambar Artikel & Kolase Berita Rapi & Proporsional */
+  .prose img,
+  .article-content img {
+    cursor: pointer;
+    border-radius: 1rem;
+  }
+
+  .prose .wp-block-gallery,
+  .prose .wp-block-gallery.is-layout-flex,
+  .article-content .wp-block-gallery {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+    gap: 1.25rem !important;
+    margin: 2rem 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+
+  .prose .wp-block-gallery figure,
+  .prose .wp-block-gallery .wp-block-image,
+  .article-content .wp-block-gallery figure {
+    margin: 0 !important;
+    border-radius: 1rem !important;
+    overflow: hidden !important;
+    background-color: #0f172a;
+    aspect-ratio: 4 / 3 !important;
+    position: relative !important;
+  }
+
+  .prose .wp-block-gallery img,
+  .article-content .wp-block-gallery img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.08) !important;
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+
+  .prose .wp-block-gallery img:hover,
+  .article-content .wp-block-gallery img:hover {
+    transform: scale(1.03) !important;
+  }
+
+  .prose .wp-block-image,
+  .article-content .wp-block-image {
+    margin: 2rem auto !important;
+    max-width: 100% !important;
+  }
+
+  .prose .wp-block-image img,
+  .article-content .wp-block-image img {
+    margin: 0 auto !important;
+    max-height: 520px !important;
+    width: auto !important;
+    max-width: 100% !important;
+    object-fit: cover !important;
+    border-radius: 1.25rem !important;
+  }
+
+  .prose .wp-block-columns,
+  .article-content .wp-block-columns {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 1.25rem !important;
+    margin: 2rem 0 !important;
+  }
+
+  .prose .wp-block-column,
+  .article-content .wp-block-column {
+    flex: 1 1 280px !important;
+    min-width: 0 !important;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Ticker marquee animation */
+@keyframes ticker {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.animate-ticker {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: ticker 40s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+/* Loading animations & Shimmer effects */
+@keyframes progressIndeterminate {
+  0% { transform: translateX(-100%); }
+  50% { transform: translateX(0%); }
+  100% { transform: translateX(100%); }
+}
+
+.animate-progress {
+  animation: progressIndeterminate 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer-bg {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* Smooth fade & slide page transition */
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

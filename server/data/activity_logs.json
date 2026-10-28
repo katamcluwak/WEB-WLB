@@ -1,0 +1,401 @@
+[
+  {
+    "id": 1793164002366,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-28T05:06:42.366Z"
+  },
+  {
+    "id": 1793163524976,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: AKTIF",
+    "created_at": "2026-10-28T04:58:44.976Z"
+  },
+  {
+    "id": 1793163517891,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-28T04:58:37.891Z"
+  },
+  {
+    "id": 1793163416358,
+    "user_id": 1,
+    "username": "Brilian Moktar, S.E., M.M. (DPD WALUBI Sumatera Utara)",
+    "action": "CREATE_ARTICLE",
+    "entity_type": "ARTICLE",
+    "entity_id": "1793163416319",
+    "details": "Membuat berita baru: AMANAH DAYA NUSANTARA",
+    "created_at": "2026-10-28T04:56:56.358Z"
+  },
+  {
+    "id": 1793157422606,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "ADD_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1793157422606",
+    "details": "Sumber RSS ditambahkan: Buddhist Channel",
+    "created_at": "2026-10-28T03:17:02.606Z"
+  },
+  {
+    "id": 1793108450236,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "3 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-10-27T13:40:50.236Z"
+  },
+  {
+    "id": 1793022757133,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_ALL_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "2 artikel diterbitkan sekaligus",
+    "created_at": "2026-10-26T13:52:37.133Z"
+  },
+  {
+    "id": 1793022301359,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "2 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-10-26T13:45:01.359Z"
+  },
+  {
+    "id": 1792998528330,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-26T07:08:48.330Z"
+  },
+  {
+    "id": 1792990856273,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-26T05:00:56.273Z"
+  },
+  {
+    "id": 1792990846121,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-26T05:00:46.121Z"
+  },
+  {
+    "id": 1792987563078,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-26T04:06:03.078Z"
+  },
+  {
+    "id": 1792987563064,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-26T04:06:03.064Z"
+  },
+  {
+    "id": 1792987553537,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: NONAKTIF",
+    "created_at": "2026-10-26T04:05:53.537Z"
+  },
+  {
+    "id": 1792987540288,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: AKTIF",
+    "created_at": "2026-10-26T04:05:40.288Z"
+  },
+  {
+    "id": 1792987518584,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-26T04:05:18.584Z"
+  },
+  {
+    "id": 1792987510752,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: AKTIF",
+    "created_at": "2026-10-26T04:05:10.752Z"
+  },
+  {
+    "id": 1792987492845,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-26T04:04:52.845Z"
+  },
+  {
+    "id": 1792987024255,
+    "user_id": 1,
+    "username": "AI System",
+    "action": "SYNC_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "Sinkronisasi AI berhasil: 12 berita baru dari 6 sumber internasional",
+    "created_at": "2026-10-26T03:57:04.255Z"
+  },
+  {
+    "id": 1792983493675,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-26T02:58:13.675Z"
+  },
+  {
+    "id": 1792983493674,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-26T02:58:13.674Z"
+  },
+  {
+    "id": 1792983493670,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-26T02:58:13.670Z"
+  },
+  {
+    "id": 1792862147398,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: NONAKTIF",
+    "created_at": "2026-10-24T17:15:47.398Z"
+  },
+  {
+    "id": 1792862126334,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: AKTIF",
+    "created_at": "2026-10-24T17:15:26.334Z"
+  },
+  {
+    "id": 1792861194952,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "Memperbarui data berita Buddhis dunia AI",
+    "created_at": "2026-10-24T16:59:54.952Z"
+  },
+  {
+    "id": 1792860286609,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-24T16:44:46.609Z"
+  },
+  {
+    "id": 1792860286605,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-24T16:44:46.605Z"
+  },
+  {
+    "id": 1792860150629,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-24T16:42:30.629Z"
+  },
+  {
+    "id": 1792860145439,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-24T16:42:25.439Z"
+  },
+  {
+    "id": 1792859285872,
+    "user_id": 1,
+    "username": "walubi_4dm1n",
+    "action": "UPDATE_ARTICLE",
+    "entity_type": "ARTICLE",
+    "entity_id": "7648",
+    "details": "Memperbarui berita ID: 7648",
+    "created_at": "2026-10-24T16:28:05.872Z"
+  },
+  {
+    "id": 1792859269982,
+    "user_id": 1,
+    "username": "walubi_4dm1n",
+    "action": "UPDATE_ARTICLE",
+    "entity_type": "ARTICLE",
+    "entity_id": "7870",
+    "details": "Memperbarui berita ID: 7870",
+    "created_at": "2026-10-24T16:27:49.982Z"
+  },
+  {
+    "id": 1792858095687,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-24T16:08:15.687Z"
+  },
+  {
+    "id": 1792857831017,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-24T16:03:51.017Z"
+  },
+  {
+    "id": 1792857668367,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-24T16:01:08.367Z"
+  },
+  {
+    "id": 1792857569504,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-24T15:59:29.504Z"
+  },
+  {
+    "id": 1792856244794,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-24T15:37:24.794Z"
+  },
+  {
+    "id": 1792855939758,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-24T15:32:19.758Z"
+  },
+  {
+    "id": 1792854800039,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-10-24T15:13:20.039Z"
+  },
+  {
+    "id": 1792830173909,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-10-24T08:22:53.909Z"
+  },
+  {
+    "id": 1,
+    "username": "System",
+    "action": "INIT",
+    "entity_type": "SYSTEM",
+    "entity_id": "1",
+    "details": "Sistem database terpadu DPP WALUBI berhasil diinisialisasi",
+    "created_at": "2026-10-24T08:14:38.948Z"
+  }
+]

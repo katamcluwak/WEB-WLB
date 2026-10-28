@@ -1,0 +1,1735 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  Building2,
+  BookOpen,
+  Users,
+  Award,
+  Music,
+  Phone,
+  Home,
+  ChevronRight,
+  Settings,
+  Sparkles,
+  Lock,
+  Edit3,
+  Search,
+  Filter,
+  CheckCircle2,
+  UserCheck,
+  ChevronDown,
+  ChevronUp,
+  Layers,
+  Shield,
+  HeartHandshake,
+  Download,
+  Upload,
+  Printer,
+  Network,
+  LayoutGrid,
+  FileJson,
+  X,
+  AlertCircle,
+  RefreshCw
+} from 'lucide-react';
+import { useAdmin } from '../context/AdminContext';
+import { DEFAULT_ORGANIZATION_CONTENT } from '../data/defaultSiteContent';
+import OrganizationEditorModal from '../components/admin/OrganizationEditorModal';
+import CaptchaBox from '../components/common/CaptchaBox';
+
+// Helper for Majelis colored badges
+export function getMajelisBadgeClass(majelis = '') {
+  const m = String(majelis).toUpperCase();
+  if (m.includes('PALPUNG')) return 'bg-purple-100 text-purple-800 border-purple-200';
+  if (m.includes('MAJUBUTHI')) return 'bg-amber-100 text-amber-900 border-amber-300';
+  if (m.includes('MAJABUMI') || m.includes('TS')) return 'bg-blue-100 text-blue-800 border-blue-200';
+  if (m.includes('MAJUBUMI')) return 'bg-sky-100 text-sky-800 border-sky-200';
+  if (m.includes('MAHABUDHI')) return 'bg-emerald-100 text-emerald-900 border-emerald-300';
+  if (m.includes('MAPANBUMI')) return 'bg-orange-100 text-orange-900 border-orange-200';
+  if (m.includes('MBMI')) return 'bg-rose-100 text-rose-800 border-rose-200';
+  if (m.includes('MABGI')) return 'bg-teal-100 text-teal-800 border-teal-200';
+  if (m.includes('LKBI')) return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+  if (m.includes('MUNI')) return 'bg-yellow-100 text-yellow-900 border-yellow-300';
+  if (m.includes('MARTRISIA') || m.includes('MATRISIA') || m.includes('TRIDHARMA')) return 'bg-cyan-100 text-cyan-900 border-cyan-200';
+  if (m.includes('MADHATANTRI')) return 'bg-violet-100 text-violet-800 border-violet-200';
+  if (m.includes('ZFZ') || m.includes('KASOGATAN')) return 'bg-red-100 text-red-800 border-red-200';
+  if (m.includes('PBDNSI')) return 'bg-blue-100 text-blue-900 border-blue-300';
+  if (m.includes('FO GUAN SAN')) return 'bg-amber-100 text-amber-900 border-amber-300';
+  return 'bg-gray-100 text-gray-700 border-gray-200';
+}
+
+export default function OrganizationPage({ initialSection = 'profil', onNavigate }) {
+  const { organizationContent, importOrganizationContent, currentUser, isAuthenticated } = useAdmin();
+  const [activeTab, setActiveTab] = useState(initialSection);
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [toast, setToast] = useState('');
+
+  // View Mode: 'cards' or 'bagan'
+  const [viewMode, setViewMode] = useState('cards');
+
+  // Filtering states for Struktur Organisasi
+  const [bidangFilter, setBidangFilter] = useState('all');
+  const [bidangSearch, setBidangSearch] = useState('');
+  const [bidangMajelis, setBidangMajelis] = useState('all');
+  const [wasekjenSearch, setWasekjenSearch] = useState('');
+
+  // Subtab for Dewan
+  const [dewanSubTab, setDewanSubTab] = useState('all');
+
+  // Bagan expanded branches state (which bidang branches are open)
+  const [expandedBranches, setExpandedBranches] = useState({});
+
+  // Import Modal State
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importJsonText, setImportJsonText] = useState('');
+  const [importFileError, setImportFileError] = useState('');
+  const [importPreview, setImportPreview] = useState(null);
+  const [isCaptchaValid, setIsCaptchaValid] = useState(false);
+  const [captchaError, setCaptchaError] = useState('');
+  const fileInputRef = useRef(null);
+
+  const content = organizationContent || DEFAULT_ORGANIZATION_CONTENT;
+
+  useEffect(() => {
+    setActiveTab(initialSection || 'profil');
+  }, [initialSection]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeTab]);
+
+  const tabs = [
+    { id: 'profil', label: 'Profil & Sejarah', icon: Building2 },
+    { id: 'adart', label: 'AD / ART', icon: BookOpen },
+    { id: 'struktur', label: 'Struktur Organisasi (2025-2030)', icon: Users },
+    { id: 'dewan', label: 'Dewan WALUBI', icon: Award },
+    { id: 'himne', label: 'Himne WALUBI', icon: Music },
+    { id: 'sekretariat', label: 'Tim Sekretariat', icon: Phone }
+  ];
+
+  const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 4000);
+  };
+
+  // Safe data extraction with fallbacks to 2025-2030 structure
+  const strukturData = content.struktur || DEFAULT_ORGANIZATION_CONTENT.struktur;
+  const dewanData = content.dewan || DEFAULT_ORGANIZATION_CONTENT.dewan;
+
+  const leaders = strukturData.leaders?.length ? strukturData.leaders : DEFAULT_ORGANIZATION_CONTENT.struktur.leaders;
+  const wasekjenList = strukturData.wasekjen?.length ? strukturData.wasekjen : DEFAULT_ORGANIZATION_CONTENT.struktur.wasekjen;
+  const bidangList = strukturData.bidang?.length ? strukturData.bidang : DEFAULT_ORGANIZATION_CONTENT.struktur.bidang;
+
+  const vidyakaSabhaList = dewanData.vidyakaSabha?.length ? dewanData.vidyakaSabha : DEFAULT_ORGANIZATION_CONTENT.dewan.vidyakaSabha;
+  const kehormatanList = dewanData.kehormatan?.length ? dewanData.kehormatan : DEFAULT_ORGANIZATION_CONTENT.dewan.kehormatan;
+  const pengawasList = dewanData.pengawas?.length ? dewanData.pengawas : DEFAULT_ORGANIZATION_CONTENT.dewan.pengawas;
+  const penyantunList = dewanData.penyantun?.length ? dewanData.penyantun : DEFAULT_ORGANIZATION_CONTENT.dewan.penyantun;
+
+  // Flattened bidang members
+  const allBidangMembers = useMemo(() => {
+    const list = [];
+    (bidangList || []).forEach((b) => {
+      (b.members || []).forEach((m) => {
+        list.push({
+          ...m,
+          bidangId: b.id,
+          bidangNumber: b.number,
+          bidangTitle: b.title,
+          bidangShortName: b.shortName
+        });
+      });
+    });
+    return list;
+  }, [bidangList]);
+
+  // Unique Majelis list from bidang members & wasekjen
+  const availableMajelisList = useMemo(() => {
+    const set = new Set();
+    allBidangMembers.forEach((m) => {
+      if (m.majelis) set.add(m.majelis.trim());
+    });
+    wasekjenList.forEach((w) => {
+      if (w.majelis) set.add(w.majelis.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [allBidangMembers, wasekjenList]);
+
+  // Filtered bidang members
+  const filteredBidangMembers = useMemo(() => {
+    return allBidangMembers.filter((item) => {
+      if (bidangFilter !== 'all' && item.bidangId !== bidangFilter) {
+        return false;
+      }
+      if (bidangMajelis !== 'all' && item.majelis?.toLowerCase() !== bidangMajelis.toLowerCase()) {
+        return false;
+      }
+      if (bidangSearch.trim()) {
+        const q = bidangSearch.toLowerCase().trim();
+        const matchName = item.name?.toLowerCase().includes(q);
+        const matchMajelis = item.majelis?.toLowerCase().includes(q);
+        const matchBidang = item.bidangTitle?.toLowerCase().includes(q);
+        if (!matchName && !matchMajelis && !matchBidang) return false;
+      }
+      return true;
+    });
+  }, [allBidangMembers, bidangFilter, bidangMajelis, bidangSearch]);
+
+  // Filtered wasekjen list
+  const filteredWasekjen = useMemo(() => {
+    if (!wasekjenSearch.trim()) return wasekjenList;
+    const q = wasekjenSearch.toLowerCase().trim();
+    return wasekjenList.filter((w) =>
+      w.name?.toLowerCase().includes(q) || w.majelis?.toLowerCase().includes(q)
+    );
+  }, [wasekjenList, wasekjenSearch]);
+
+  // Toggle single branch in Bagan
+  const toggleBranch = (id) => {
+    setExpandedBranches(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  // Expand or collapse all branches in Bagan
+  const toggleAllBranches = (expand) => {
+    const next = {};
+    bidangList.forEach(b => {
+      next[b.id] = expand;
+    });
+    setExpandedBranches(next);
+  };
+
+  // Export JSON Handler
+  const handleExportJson = () => {
+    try {
+      const exportPayload = {
+        metadata: {
+          organization: 'Dewan Pengurus Pusat Perwakilan Umat Buddha Indonesia (WALUBI)',
+          period: 'Masa Bakti 2025 - 2030',
+          exportedAt: new Date().toISOString(),
+          exportedBy: currentUser?.name || 'Administrator',
+          version: '2025-2030-v2'
+        },
+        struktur: strukturData,
+        dewan: dewanData,
+        profil: content.profil,
+        adart: content.adart,
+        himne: content.himne,
+        sekretariat: content.sekretariat
+      };
+
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportPayload, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute('href', dataStr);
+      downloadAnchor.setAttribute('download', `struktur_organisasi_walubi_2025_2030_${Date.now()}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+
+      showToast('Struktur Organisasi WALUBI 2025-2030 berhasil diekspor ke file JSON!');
+    } catch (e) {
+      alert('Gagal mengekspor data: ' + e.message);
+    }
+  };
+
+  // File Upload Handler for Import
+  const handleFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImportFileError('');
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target.result);
+        if (!parsed || typeof parsed !== 'object') {
+          throw new Error('Format JSON tidak valid.');
+        }
+
+        setImportJsonText(JSON.stringify(parsed, null, 2));
+        setImportPreview({
+          leadersCount: parsed.struktur?.leaders?.length || 0,
+          wasekjenCount: parsed.struktur?.wasekjen?.length || 0,
+          bidangCount: parsed.struktur?.bidang?.length || 0,
+          vidyakaCount: parsed.dewan?.vidyakaSabha?.length || 0,
+          period: parsed.metadata?.period || parsed.struktur?.subtitle || '2025 - 2030'
+        });
+      } catch (err) {
+        setImportFileError('Gagal memproses berkas JSON: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  // Execute Import
+  const handleExecuteImport = (e) => {
+    e.preventDefault();
+    if (!isAdmin) {
+      alert('Akses ditolak: Menu impor hanya dapat diakses oleh Administrator.');
+      return;
+    }
+
+    if (!isCaptchaValid) {
+      setCaptchaError('Mohon selesaikan verifikasi captcha keamanan sebelum mengimpor.');
+      return;
+    }
+
+    try {
+      const parsedData = JSON.parse(importJsonText);
+      importOrganizationContent(parsedData);
+      showToast('Struktur Organisasi berhasil diperbarui melalui berkas impor!');
+      setIsImportModalOpen(false);
+      setImportJsonText('');
+      setImportPreview(null);
+    } catch (err) {
+      setImportFileError('Gagal menerapkan data impor: ' + err.message);
+    }
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-200">
+      
+      {/* 1. Breadcrumbs */}
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
+        <button
+          onClick={() => onNavigate('home')}
+          className="hover:text-red-600 flex items-center gap-1 cursor-pointer transition-colors"
+        >
+          <Home className="w-3.5 h-3.5" />
+          <span>Beranda</span>
+        </button>
+        <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+        <span className="text-gray-700 font-bold">Tentang Organisasi</span>
+        <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+        <span className="text-red-600 font-bold uppercase">{activeTab}</span>
+      </nav>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2.5 animate-in slide-in-from-top-2 duration-200 shadow-sm">
+          <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {/* 2. Page Header Banner */}
+      <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl shadow-md space-y-4 relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white inline-block">
+                DPP WALUBI
+              </span>
+              <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-amber-400 text-gray-950 inline-block shadow-xs">
+                Masa Bakti 2025 - 2030
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+              Perwakilan Umat Buddha Indonesia
+            </h1>
+            <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
+              Wadah kebersamaan organisasi umat Buddha Indonesia yang berlandaskan Pancasila, UUD 1945, dan Kitab Suci Tipitaka Sang Buddha.
+            </p>
+          </div>
+
+          {/* Action Toolbar */}
+          <div className="shrink-0 flex flex-wrap items-center gap-2">
+            {/* Export JSON Button */}
+            <button
+              onClick={handleExportJson}
+              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+              title="Ekspor seluruh struktur organisasi ke berkas JSON"
+            >
+              <Download className="w-3.5 h-3.5 text-amber-300" />
+              <span>Ekspor JSON</span>
+            </button>
+
+            {/* Import JSON Button */}
+            {isAdmin && (
+              <button
+                onClick={() => setIsImportModalOpen(true)}
+                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border border-emerald-500 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                title="Impor struktur organisasi dari berkas JSON"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Impor JSON</span>
+              </button>
+            )}
+
+            {/* Admin edit button */}
+            {isAdmin ? (
+              <button
+                onClick={() => setIsEditorOpen(true)}
+                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
+                title="Edit materi organisasi"
+              >
+                <Edit3 className="w-4 h-4" />
+                <span>Edit Materi</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => onNavigate('admin')}
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5 text-amber-300" />
+                <span>Login Pengurus</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Section Tabs */}
+      <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex items-center gap-2 overflow-x-auto scrollbar-none">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
+                isActive
+                  ? 'bg-red-600 text-white shadow-xs'
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 4. Section Content */}
+      <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-10 shadow-xs space-y-8 text-gray-700 leading-relaxed text-sm">
+        
+        {/* SECTION: PROFIL & SEJARAH */}
+        {activeTab === 'profil' && (
+          <div className="space-y-8">
+
+            {/* ── Hero Intro ── */}
+            <div className="p-6 rounded-2xl bg-gradient-to-r from-red-50 to-orange-50 border border-red-100 space-y-3">
+              <span className="text-xs font-bold text-red-600 uppercase tracking-wider">
+                {content.profil?.tagline || 'Profil & Sejarah WALUBI'}
+              </span>
+              <h2 className="text-2xl font-black text-gray-900">
+                {content.profil?.title || 'Perwakilan Umat Buddha Indonesia (WALUBI)'}
+              </h2>
+              <p className="text-gray-700 leading-relaxed font-normal">
+                {content.profil?.overview}
+              </p>
+              {content.profil?.identity?.founded && (
+                <div className="flex flex-wrap gap-4 pt-1 text-xs text-red-700 font-bold">
+                  <span>📅 Didirikan: {content.profil.identity.founded}</span>
+                  {content.profil?.identity?.period && <span>🗓️ {content.profil.identity.period}</span>}
+                </div>
+              )}
+            </div>
+
+            {/* ── Identitas Resmi ── */}
+            <div className="p-6 rounded-2xl bg-gray-50 border border-gray-200 space-y-2">
+              <h3 className="font-bold text-gray-900">Identitas Resmi Organisasi</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2">
+                <div><strong className="text-gray-900">Nama Organisasi:</strong> {content.profil?.identity?.name}</div>
+                <div><strong className="text-gray-900">Sifat:</strong> {content.profil?.identity?.nature}</div>
+                <div><strong className="text-gray-900">Landasan:</strong> {content.profil?.identity?.basis}</div>
+                <div><strong className="text-gray-900">Sekretariat:</strong> {content.profil?.identity?.secretariat}</div>
+                {content.profil?.identity?.founded && <div><strong className="text-gray-900">Didirikan:</strong> {content.profil.identity.founded}</div>}
+                {content.profil?.identity?.period && <div><strong className="text-gray-900">Masa Bakti:</strong> {content.profil.identity.period}</div>}
+              </div>
+            </div>
+
+            {/* ── Sections: Materi Lengkap ── */}
+            {(content.profil?.sections || []).map((sec) => (
+              <div key={sec.id} className="rounded-2xl border border-gray-200 overflow-hidden">
+                <div className="px-6 py-4 bg-gradient-to-r from-red-600 to-red-700">
+                  <h3 className="font-extrabold text-white text-base">{sec.title}</h3>
+                </div>
+                <div className="p-6 space-y-4 text-sm text-gray-700 leading-relaxed">
+
+                  {/* Konten teks utama */}
+                  {sec.content && sec.content.split('\n\n').map((para, i) => (
+                    <p key={i} className="font-normal">{para}</p>
+                  ))}
+
+                  {/* Nilai-nilai (landasan) */}
+                  {sec.values && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                      {sec.values.map((v, i) => (
+                        <div key={i} className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                          <p className="font-extrabold text-amber-900 text-xs mb-1">{v.term}</p>
+                          <p className="text-xs text-amber-800 font-normal leading-relaxed">{v.desc}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Bentuk, Sifat, Fungsi */}
+                  {sec.bentuk && <div className="p-4 rounded-xl bg-blue-50 border border-blue-200"><p className="text-xs font-black text-blue-800 mb-1">Bentuk Organisasi</p><p className="text-xs text-blue-900 font-normal">{sec.bentuk}</p></div>}
+                  {sec.sifat && <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200"><p className="text-xs font-black text-emerald-800 mb-1">Sifat Organisasi</p><p className="text-xs text-emerald-900 font-normal">{sec.sifat}</p></div>}
+                  {sec.functions && (
+                    <ol className="space-y-3 list-none">
+                      {sec.functions.map((f) => (
+                        <li key={f.no} className="flex gap-3">
+                          <span className="shrink-0 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-black flex items-center justify-center">{f.no}</span>
+                          <div><p className="font-bold text-gray-900 text-xs">{f.title}</p><p className="text-xs text-gray-600 font-normal">{f.desc}</p></div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+
+                  {/* Tujuan */}
+                  {sec.goals && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-black text-gray-800">Arah Utama:</p>
+                      <ul className="space-y-1.5 pl-4 list-disc text-xs text-gray-700">
+                        {sec.goals.map((g, i) => <li key={i} className="font-normal">{g}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {sec.efforts && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-black text-gray-800">Upaya yang Difasilitasi:</p>
+                      <ul className="space-y-1.5 pl-4 list-disc text-xs text-gray-700">
+                        {sec.efforts.map((e, i) => <li key={i} className="font-normal">{e}</li>)}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Keanggotaan */}
+                  {sec.requirements && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-black text-gray-800">Persyaratan Keanggotaan Majelis Agama Buddha:</p>
+                      <ul className="space-y-1.5 pl-4 list-disc text-xs text-gray-700">
+                        {sec.requirements.map((r, i) => <li key={i} className="font-normal">{r}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {sec.rights && <div className="p-3 rounded-xl bg-green-50 border border-green-200 text-xs text-green-900"><strong>Hak Anggota:</strong> {sec.rights}</div>}
+                  {sec.obligations && <div className="p-3 rounded-xl bg-orange-50 border border-orange-200 text-xs text-orange-900"><strong>Kewajiban Anggota:</strong> {sec.obligations}</div>}
+
+                  {/* Jenjang Organisasi */}
+                  {sec.levels && (
+                    <div className="space-y-2">
+                      {sec.levels.map((l, i) => (
+                        <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-gray-50 border border-gray-200">
+                          <span className="shrink-0 w-6 h-6 rounded-full bg-red-100 text-red-700 text-[10px] font-black flex items-center justify-center">{i + 1}</span>
+                          <div><p className="text-xs font-black text-gray-900">{l.level}</p><p className="text-[11px] text-gray-500 font-normal">{l.desc}</p></div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Perangkat Organisasi */}
+                  {sec.devices && (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs border-collapse">
+                        <thead>
+                          <tr className="bg-red-600 text-white">
+                            <th className="text-left px-4 py-2.5 font-black w-1/3">Unsur Organisasi</th>
+                            <th className="text-left px-4 py-2.5 font-black">Peran berdasarkan AD/ART</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sec.devices.map((d, i) => (
+                            <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                              <td className="px-4 py-3 font-bold text-gray-900 align-top border-b border-gray-100">{d.name}</td>
+                              <td className="px-4 py-3 text-gray-700 font-normal leading-relaxed align-top border-b border-gray-100">{d.role}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Non-intervensi */}
+                  {sec.commitments && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-black text-gray-800">Setiap anggota WALUBI diharapkan:</p>
+                      <ul className="space-y-1.5 pl-4 list-disc text-xs text-gray-700">
+                        {sec.commitments.map((c, i) => <li key={i} className="font-normal">{c}</li>)}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Dharma */}
+                  {sec.dharmaAgama && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                        <p className="text-xs font-black text-amber-800 mb-1.5">☸ Dharma Agama</p>
+                        <p className="text-xs text-amber-900 font-normal leading-relaxed">{sec.dharmaAgama}</p>
+                      </div>
+                      <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
+                        <p className="text-xs font-black text-blue-800 mb-1.5">🏛️ Dharma Negara</p>
+                        <p className="text-xs text-blue-900 font-normal leading-relaxed">{sec.dharmaNegara}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Catatan / note */}
+                  {sec.note && (
+                    <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800 font-normal italic">
+                      {sec.note}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {/* ── Visi & Misi (tetap ditampilkan) ── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="p-6 rounded-2xl bg-gray-50 border border-gray-200 space-y-3">
+                <h3 className="font-extrabold text-base text-red-600">Visi WALUBI</h3>
+                <p className="text-gray-600 leading-relaxed font-normal">
+                  {content.profil?.vision}
+                </p>
+              </div>
+              <div className="p-6 rounded-2xl bg-gray-50 border border-gray-200 space-y-3">
+                <h3 className="font-extrabold text-base text-red-600">Misi WALUBI</h3>
+                <ul className="space-y-2 text-gray-600 text-xs sm:text-sm list-disc pl-4 font-normal">
+                  {content.profil?.mission?.map((m, idx) => (
+                    <li key={idx}>{m}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* ── Penutup ── */}
+            {content.profil?.closing && (
+              <div className="p-6 rounded-2xl bg-gradient-to-br from-gray-900 to-red-950 text-white space-y-2">
+                <p className="text-xs font-black uppercase tracking-wider text-red-300">Penutup</p>
+                <p className="text-sm leading-relaxed font-normal text-gray-200">{content.profil.closing}</p>
+                <p className="text-[10px] text-gray-400 pt-2">Mengacu AD/ART WALUBI Masa Bakti 2025–2030</p>
+              </div>
+            )}
+
+          </div>
+        )}
+
+        {/* SECTION: AD / ART */}
+        {activeTab === 'adart' && (
+          <div className="space-y-6">
+            <div className="border-b border-gray-200 pb-4">
+              <h2 className="text-2xl font-extrabold text-gray-900">
+                {content.adart?.title || 'Pokok-Pokok Anggaran Dasar & Anggaran Rumah Tangga (AD/ART)'}
+              </h2>
+              <p className="text-xs text-gray-500 mt-1">
+                {content.adart?.subtitle || 'Ketetapan Musyawarah Nasional DPP WALUBI'}
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              {content.adart?.chapters?.map((ch, idx) => (
+                <div key={ch.id || idx} className="p-5 rounded-2xl border border-gray-200 bg-gray-50/50">
+                  <h3 className="font-bold text-red-600 text-base mb-1">{ch.chapter}</h3>
+                  <p className="text-xs text-gray-600 font-normal leading-relaxed">
+                    {ch.content}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* SECTION: STRUKTUR ORGANISASI (MASA BAKTI 2025 - 2030) */}
+        {activeTab === 'struktur' && (
+          <div className="space-y-8">
+            {/* Header, Subtitle & View Switcher */}
+            <div className="border-b border-gray-200 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                    Resmi Masa Bakti 2025 - 2030
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                    DPP WALUBI
+                  </span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
+                  {strukturData.title || 'Pengurus Pusat Perwakilan Umat Buddha Indonesia (WALUBI)'}
+                </h2>
+                <p className="text-xs sm:text-sm text-gray-500 mt-1 font-medium">
+                  {strukturData.subtitle || 'Masa Bakti Tahun 2025 - 2030'}
+                </p>
+              </div>
+
+              {/* View Switcher: Card View vs Bagan View */}
+              <div className="flex items-center gap-2 bg-gray-100 p-1.5 rounded-2xl shrink-0">
+                <button
+                  onClick={() => setViewMode('cards')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    viewMode === 'cards'
+                      ? 'bg-white text-gray-900 shadow-xs'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5 text-red-600" />
+                  <span>Tampilan Kartu</span>
+                </button>
+                <button
+                  onClick={() => setViewMode('bagan')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    viewMode === 'bagan'
+                      ? 'bg-red-600 text-white shadow-xs'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  <Network className="w-3.5 h-3.5" />
+                  <span>Tampilan Bagan (Org Chart)</span>
+                </button>
+              </div>
+            </div>
+
+            {/* ============================================================== */}
+            {/* VIEW MODE 1: BAGAN ORGANISASI INTERAKTIF (ORG CHART VIEW)     */}
+            {/* ============================================================== */}
+            {viewMode === 'bagan' && (
+              <div className="space-y-8 animate-in fade-in duration-300">
+                {/* Bagan Controls Bar */}
+                <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2 text-gray-700 font-bold">
+                    <Network className="w-4 h-4 text-red-600" />
+                    <span>Hierarki Bagan Struktur Organisasi DPP WALUBI</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => toggleAllBranches(true)}
+                      className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 cursor-pointer shadow-2xs"
+                    >
+                      + Buka Semua 12 Bidang
+                    </button>
+                    <button
+                      onClick={() => toggleAllBranches(false)}
+                      className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 cursor-pointer shadow-2xs"
+                    >
+                      - Tutup Semua Bidang
+                    </button>
+                    <button
+                      onClick={() => window.print()}
+                      className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 flex items-center gap-1 cursor-pointer shadow-2xs"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-gray-500" />
+                      <span>Cetak Bagan</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Tree Diagram Container */}
+                <div className="overflow-x-auto p-4 sm:p-6 bg-gradient-to-b from-gray-50/50 via-white to-gray-50/30 rounded-3xl border border-gray-200">
+                  <div className="min-w-[760px] flex flex-col items-center space-y-6">
+
+                    {/* TIER 1: DEWAN TERTINGGI & PERTIMBANGAN */}
+                    <div className="w-full">
+                      <div className="text-center mb-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
+                          Tingkat I : Dewan Pertimbangan & Pengawas Organisasi
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-3">
+                        <div className="p-3 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl border-2 border-amber-300 text-center shadow-xs">
+                          <span className="text-[10px] font-black uppercase text-amber-800">Vidyaka Sabha</span>
+                          <div className="font-bold text-gray-900 text-xs mt-0.5">20 Tokoh Rohaniwan</div>
+                          <span className="text-[9px] text-gray-500">Mahathera / Bhiksu / Lama</span>
+                        </div>
+                        <div className="p-3 bg-purple-50 rounded-2xl border-2 border-purple-300 text-center shadow-xs">
+                          <span className="text-[10px] font-black uppercase text-purple-800">Dewan Kehormatan</span>
+                          <div className="font-bold text-gray-900 text-xs mt-0.5">8 Tokoh Luhur</div>
+                          <span className="text-[9px] text-gray-500">Pimpinan Tradisi</span>
+                        </div>
+                        <div className="p-3 bg-blue-50 rounded-2xl border-2 border-blue-300 text-center shadow-xs">
+                          <span className="text-[10px] font-black uppercase text-blue-800">Dewan Pengawas</span>
+                          <div className="font-bold text-gray-900 text-xs mt-0.5">5 Tokoh Pengawas</div>
+                          <span className="text-[9px] text-gray-500">Pengawas Kebijakan</span>
+                        </div>
+                        <div className="p-3 bg-rose-50 rounded-2xl border-2 border-rose-300 text-center shadow-xs">
+                          <span className="text-[10px] font-black uppercase text-rose-800">Dewan Penyantun</span>
+                          <div className="font-bold text-gray-900 text-xs mt-0.5">14 Ketua Umum DPP</div>
+                          <span className="text-[9px] text-gray-500">Majelis Anggota WALUBI</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Connector Line 1 */}
+                    <div className="w-0.5 h-6 bg-red-400 -my-2"></div>
+
+                    {/* TIER 2: PRESIDIUM PIMPINAN PUSAT */}
+                    <div className="w-full max-w-2xl">
+                      <div className="text-center mb-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-red-700 bg-red-50 px-3 py-1 rounded-full border border-red-200">
+                          Tingkat II : Pimpinan Pusat DPP WALUBI (Presidium)
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-4 bg-gradient-to-br from-red-600 to-red-700 text-white rounded-2xl text-center shadow-md space-y-1">
+                          <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full inline-block">
+                            Ketua Umum
+                          </span>
+                          <h4 className="font-black text-sm sm:text-base">
+                            Dr. (H.C.) Dra. S. Hartati Murdaya
+                          </h4>
+                          <p className="text-[10px] text-red-100 font-normal">Pemimpin Kebijakan Nasional & Internasional</p>
+                        </div>
+                        <div className="p-4 bg-gradient-to-br from-blue-700 to-indigo-800 text-white rounded-2xl text-center shadow-md space-y-1">
+                          <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full inline-block">
+                            Wakil Ketua Umum
+                          </span>
+                          <h4 className="font-black text-sm sm:text-base">
+                            Karuna Murdaya, B.Sc., M.C.P.
+                          </h4>
+                          <p className="text-[10px] text-blue-100 font-normal">Transformasi Digital & Generasi Penerus</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Connector Line 2 */}
+                    <div className="w-0.5 h-6 bg-amber-400 -my-2"></div>
+
+                    {/* TIER 3: PELAKSANA HARIAN DPP WALUBI */}
+                    <div className="w-full max-w-2xl">
+                      <div className="text-center mb-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 bg-amber-100 px-3 py-1 rounded-full border border-amber-300">
+                          Tingkat III : Pelaksana Harian Organisasi
+                        </span>
+                      </div>
+                      <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl border-2 border-amber-400 shadow-xs">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="p-3 bg-white rounded-xl border border-amber-200 text-center space-y-0.5">
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-amber-500 text-gray-950 inline-block">
+                              Pelaksana Harian
+                            </span>
+                            <div className="font-black text-xs text-gray-900">
+                              Bhikkhu Srivisarn Mitgnam Mahathera
+                            </div>
+                            <p className="text-[10px] text-gray-500">Operasional Harian & Keagamaan</p>
+                          </div>
+                          <div className="p-3 bg-white rounded-xl border border-teal-200 text-center space-y-0.5">
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-teal-600 text-white inline-block">
+                              Wakil Pelaksana Harian
+                            </span>
+                            <div className="font-black text-xs text-gray-900">
+                              Jeanne Widjaja
+                            </div>
+                            <p className="text-[10px] text-gray-500">Koordinasi Kerja Lintas Bidang</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Connector Line 3 */}
+                    <div className="w-0.5 h-6 bg-indigo-400 -my-2"></div>
+
+                    {/* TIER 4: SEKRETARIAT JENDERAL & PERBENDAHARAAN */}
+                    <div className="w-full max-w-3xl">
+                      <div className="text-center mb-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-indigo-800 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200">
+                          Tingkat IV : Sekretariat Jenderal & Kebendaharaan
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="p-3.5 bg-indigo-50/80 rounded-2xl border border-indigo-200 text-center space-y-1">
+                          <span className="text-[9px] font-bold uppercase text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded">Sekretaris Jenderal</span>
+                          <div className="font-bold text-xs text-gray-900">YM. Bhikkhu Kamsai Sumano Mahathera</div>
+                        </div>
+                        <div className="p-3.5 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-center space-y-1">
+                          <span className="text-[9px] font-bold uppercase text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">Bendahara Umum</span>
+                          <div className="font-bold text-xs text-gray-900">Kenneth Suhadi Purnama, S.E., M.M.</div>
+                          <span className="text-[9px] text-gray-400">(MAJUBUTHI)</span>
+                        </div>
+                        <div className="p-3.5 bg-sky-50/80 rounded-2xl border border-sky-200 text-center space-y-1">
+                          <span className="text-[9px] font-bold uppercase text-sky-700 bg-sky-100 px-2 py-0.5 rounded">Wakil Bendahara Umum</span>
+                          <div className="font-bold text-xs text-gray-900">Basli Khoo, S.E. & Mellyana Handoko</div>
+                          <span className="text-[9px] text-gray-400">(PALPUNG)</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Connector Line 4 */}
+                    <div className="w-0.5 h-6 bg-blue-400 -my-2"></div>
+
+                    {/* TIER 5: 14 WAKIL SEKRETARIS JENDERAL (WASEKJEN) */}
+                    <div className="w-full">
+                      <div className="text-center mb-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-blue-900 bg-blue-100 px-3 py-1 rounded-full border border-blue-200">
+                          Tingkat V : 14 Wakil Sekretaris Jenderal (Perwakilan 14 Majelis Anggota)
+                        </span>
+                      </div>
+                      <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                          {wasekjenList.map((w, idx) => (
+                            <div key={idx} className="p-2 bg-white rounded-xl border border-gray-200 text-center space-y-0.5">
+                              <span className={`text-[8px] font-bold px-1.5 py-0.2 rounded-full border truncate block ${getMajelisBadgeClass(w.majelis)}`}>
+                                {w.majelis}
+                              </span>
+                              <div className="font-bold text-[11px] text-gray-900 truncate" title={w.name}>
+                                {w.name}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Connector Line 5 */}
+                    <div className="w-0.5 h-6 bg-emerald-400 -my-2"></div>
+
+                    {/* TIER 6: 12 BIDANG KERJA DPP WALUBI */}
+                    <div className="w-full">
+                      <div className="text-center mb-3">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-900 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300">
+                          Tingkat VI : 12 Bidang Kerja DPP WALUBI ({allBidangMembers.length} Personil)
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {bidangList.map((b) => {
+                          const isOpen = Boolean(expandedBranches[b.id]);
+                          return (
+                            <div
+                              key={b.id}
+                              className={`rounded-2xl border transition-all ${
+                                isOpen
+                                  ? 'bg-white border-emerald-400 shadow-md ring-1 ring-emerald-300'
+                                  : 'bg-gray-50/80 border-gray-200 hover:border-emerald-300'
+                              }`}
+                            >
+                              <div
+                                onClick={() => toggleBranch(b.id)}
+                                className="p-3.5 flex items-center justify-between cursor-pointer select-none"
+                              >
+                                <div className="space-y-0.5 pr-2">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[10px] font-black">
+                                      Bidang {b.number}
+                                    </span>
+                                    <span className="text-[10px] text-gray-500 font-bold">
+                                      {b.members?.length || 0} personil
+                                    </span>
+                                  </div>
+                                  <h5 className="font-bold text-gray-900 text-xs line-clamp-1">
+                                    {b.shortName || b.title}
+                                  </h5>
+                                </div>
+                                <button className="p-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-emerald-100 hover:text-emerald-800 transition-colors">
+                                  {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                                </button>
+                              </div>
+
+                              {/* Expanded Branch: Members of this Bidang */}
+                              {isOpen && (
+                                <div className="px-3 pb-3 pt-1 border-t border-gray-100 space-y-1.5 animate-in fade-in duration-200">
+                                  <p className="text-[10px] text-gray-500 line-clamp-2 italic mb-2">
+                                    {b.title}
+                                  </p>
+                                  <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
+                                    {b.members?.map((m, mi) => (
+                                      <div
+                                        key={mi}
+                                        className="p-1.5 rounded-lg bg-gray-50 flex items-center justify-between text-xs"
+                                      >
+                                        <div className="truncate pr-2">
+                                          <span className="text-[10px] text-gray-400 font-bold mr-1">#{m.no || mi + 1}</span>
+                                          <span className="font-bold text-gray-900 text-[11px]">{m.name}</span>
+                                        </div>
+                                        <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full border shrink-0 ${getMajelisBadgeClass(m.majelis)}`}>
+                                          {m.majelis}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================== */}
+            {/* VIEW MODE 2: TAMPILAN KARTU LENGKAP (CARD VIEW)               */}
+            {/* ============================================================== */}
+            {viewMode === 'cards' && (
+              <div className="space-y-10 animate-in fade-in duration-200">
+                {/* Statistics Counters */}
+                <div className="flex flex-wrap items-center justify-between gap-3 text-xs bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                  <div className="flex items-center gap-4">
+                    <div className="border-r border-gray-200 pr-4">
+                      <div className="font-black text-lg text-red-600">{leaders.length}</div>
+                      <div className="text-[10px] text-gray-500 font-semibold uppercase">Pimpinan Inti</div>
+                    </div>
+                    <div className="border-r border-gray-200 pr-4">
+                      <div className="font-black text-lg text-blue-600">{wasekjenList.length}</div>
+                      <div className="text-[10px] text-gray-500 font-semibold uppercase">Wasekjen</div>
+                    </div>
+                    <div>
+                      <div className="font-black text-lg text-emerald-600">{allBidangMembers.length}</div>
+                      <div className="text-[10px] text-gray-500 font-semibold uppercase">{bidangList.length} Bidang Kerja</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleExportJson}
+                      className="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-xs font-bold text-gray-700 flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    >
+                      <Download className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Unduh JSON</span>
+                    </button>
+                    {isAdmin && (
+                      <button
+                        onClick={() => setIsImportModalOpen(true)}
+                        className="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-xs font-bold text-emerald-700 flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Impor JSON</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* 1. Pimpinan Pusat DPP WALUBI */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Shield className="w-5 h-5 text-red-600" />
+                    <h3 className="text-lg font-black text-gray-900 tracking-tight">
+                      Pimpinan Pusat DPP WALUBI (Masa Bakti 2025 - 2030)
+                    </h3>
+                  </div>
+
+                  {/* Ketua Umum & Wakil Ketua Umum */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Ketua Umum */}
+                    <div className="p-6 rounded-3xl bg-gradient-to-br from-red-50 via-orange-50 to-amber-50 border-2 border-red-200 shadow-sm space-y-2 relative overflow-hidden">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-red-600 text-white border border-red-700 shadow-2xs inline-block">
+                        Ketua Umum
+                      </span>
+                      <h4 className="text-xl sm:text-2xl font-black text-gray-900">
+                        Dr. (H.C.) Dra. S. Hartati Murdaya
+                      </h4>
+                      <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                        Memimpin dan mengkoordinasikan seluruh garis kebijakan organisasi, hubungan kemitraan dengan Pemerintah Republik Indonesia, serta lembaga keagamaan internasional.
+                      </p>
+                    </div>
+
+                    {/* Wakil Ketua Umum */}
+                    <div className="p-6 rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200 shadow-sm space-y-2 relative overflow-hidden">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-blue-600 text-white border border-blue-700 shadow-2xs inline-block">
+                        Wakil Ketua Umum
+                      </span>
+                      <h4 className="text-xl sm:text-2xl font-black text-gray-900">
+                        Karuna Murdaya, B.Sc., M.C.P.
+                      </h4>
+                      <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                        Membantu Ketua Umum dalam koordinasi program strategis, transformasi digital keumatan, dan hubungan antargenerasi.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Pelaksana Harian DPP WALUBI (Blok Khusus) */}
+                <div className="space-y-4 pt-2">
+                  <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-amber-50/90 via-orange-50/40 to-amber-100/50 border-2 border-amber-300/90 shadow-sm space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-200/70 pb-3.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-2xl bg-amber-500 text-gray-950 flex items-center justify-center font-black shadow-xs">
+                          <Award className="w-5 h-5 text-gray-950" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-lg sm:text-xl font-black text-gray-900 tracking-tight">
+                              Pelaksana Harian DPP WALUBI
+                            </h3>
+                            <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-400 text-gray-950 border border-amber-500 shadow-2xs">
+                              Operasional Harian
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-600 font-medium mt-0.5">
+                            Pengendali dan penanggung jawab jalannya operasional harian kepengurusan organisasi, pembinaan keagamaan, serta koordinasi antar majelis anggota WALUBI
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Pelaksana Harian */}
+                      <div className="p-5 rounded-2xl bg-white border border-amber-200 shadow-xs space-y-2 hover:border-amber-400 transition-all">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500 text-gray-950 border border-amber-600 shadow-2xs">
+                            Pelaksana Harian
+                          </span>
+                          <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200">
+                            Pimpinan Operasional
+                          </span>
+                        </div>
+                        <h4 className="text-lg font-black text-gray-900">
+                          Bhikkhu Srivisarn Mitgnam Mahathera
+                        </h4>
+                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                          Menjalankan roda operasional harian kepengurusan organisasi, pembinaan keagamaan, dan koordinasi antar majelis anggota.
+                        </p>
+                      </div>
+
+                      {/* Wakil Pelaksana Harian */}
+                      <div className="p-5 rounded-2xl bg-white border border-teal-200 shadow-xs space-y-2 hover:border-teal-400 transition-all">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-teal-600 text-white border border-teal-700 shadow-2xs">
+                            Wakil Pelaksana Harian
+                          </span>
+                          <span className="text-[10px] font-bold text-teal-900 bg-teal-100 px-2 py-0.5 rounded-full border border-teal-200">
+                            Pimpinan Operasional
+                          </span>
+                        </div>
+                        <h4 className="text-lg font-black text-gray-900">
+                          Jeanne Widjaja
+                        </h4>
+                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                          Mendampingi Pelaksana Harian dalam penyelenggaraan operasional harian dan koordinasi kerja bidang-bidang DPP WALUBI.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Kesekretariatan Jenderal & Kebendaharaan */}
+                <div className="space-y-4 pt-2">
+                  <div className="flex items-center gap-2">
+                    <Users className="w-5 h-5 text-indigo-600" />
+                    <h3 className="text-lg font-black text-gray-900 tracking-tight">
+                      Sekretariat Jenderal & Kebendaharaan DPP WALUBI
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {/* Sekjen */}
+                    <div className="p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200 shadow-xs space-y-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-600 text-white border border-indigo-700 inline-block">
+                        Sekretaris Jenderal
+                      </span>
+                      <h4 className="font-black text-gray-900 text-base">
+                        YM. Bhikkhu Kamsai Sumano Mahathera
+                      </h4>
+                      <p className="text-xs text-gray-600 leading-relaxed">
+                        Memimpin kesekretariatan jenderal, tata kelola persuratan, dan fasilitasi persidangan pimpinan.
+                      </p>
+                    </div>
+
+                    {/* Bendum */}
+                    <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 shadow-xs space-y-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-600 text-white border border-emerald-700 inline-block">
+                        Bendahara Umum
+                      </span>
+                      <h4 className="font-black text-gray-900 text-base">
+                        Kenneth Suhadi Purnama, S.E., M.M.
+                      </h4>
+                      <p className="text-xs text-gray-600 leading-relaxed">
+                        Mengelola perbendaharaan, anggaran keuangan, dan pendanaan program nasional WALUBI (MAJUBUTHI).
+                      </p>
+                    </div>
+
+                    {/* Wabendum 1 */}
+                    <div className="p-5 rounded-2xl bg-sky-50/70 border border-sky-200 shadow-xs space-y-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">
+                        Wakil Bendahara Umum
+                      </span>
+                      <h4 className="font-black text-gray-900 text-base">
+                        Basli Khoo, S.E.
+                      </h4>
+                      <p className="text-xs text-gray-600 leading-relaxed">
+                        Membantu tata kelola perbendaharaan dan pencatatan keuangan organisasi (PALPUNG).
+                      </p>
+                    </div>
+
+                    {/* Wabendum 2 */}
+                    <div className="p-5 rounded-2xl bg-sky-50/70 border border-sky-200 shadow-xs space-y-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">
+                        Wakil Bendahara Umum
+                      </span>
+                      <h4 className="font-black text-gray-900 text-base">
+                        Mellyana Handoko
+                      </h4>
+                      <p className="text-xs text-gray-600 leading-relaxed">
+                        Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan (PALPUNG).
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. 14 Wakil Sekretaris Jenderal (Wasekjen) DPP WALUBI */}
+                <div className="space-y-4 pt-4 border-t border-gray-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <UserCheck className="w-5 h-5 text-blue-600" />
+                        <h3 className="text-lg font-black text-gray-900 tracking-tight">
+                          14 Wakil Sekretaris Jenderal (Wasekjen) DPP WALUBI
+                        </h3>
+                      </div>
+                      <p className="text-xs text-gray-500 font-medium mt-0.5">
+                        Masing-masing mewakili 14 Majelis Agama Buddha Anggota WALUBI se-Indonesia
+                      </p>
+                    </div>
+
+                    {/* Quick Search Wasekjen */}
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Cari nama atau majelis wasekjen..."
+                        value={wasekjenSearch}
+                        onChange={(e) => setWasekjenSearch(e.target.value)}
+                        className="w-full pl-9 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {filteredWasekjen.map((w, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-blue-300 hover:shadow-xs transition-all space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black flex items-center justify-center shrink-0">
+                            {w.no || idx + 1}
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[140px] ${getMajelisBadgeClass(w.majelis)}`}>
+                            {w.majelis}
+                          </span>
+                        </div>
+                        <div className="font-bold text-gray-900 text-xs sm:text-sm">
+                          {w.name}
+                        </div>
+                        <div className="text-[11px] text-gray-500 font-medium">
+                          Wakil Sekretaris Jenderal
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 5. 12 Bidang Kerja DPP WALUBI */}
+                <div className="space-y-5 pt-4 border-t border-gray-100">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Layers className="w-5 h-5 text-emerald-600" />
+                        <h3 className="text-lg font-black text-gray-900 tracking-tight">
+                          {bidangList.length} Bidang Kerja DPP WALUBI (Masa Bakti 2025 - 2030)
+                        </h3>
+                      </div>
+                      <p className="text-xs text-gray-500 font-medium mt-0.5">
+                        Total {allBidangMembers.length} pengurus bidang aktif yang merepresentasikan seluruh majelis anggota WALUBI
+                      </p>
+                    </div>
+
+                    {/* Search & Filter Toolbar */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {/* Majelis Filter */}
+                      <div className="relative">
+                        <select
+                          value={bidangMajelis}
+                          onChange={(e) => setBidangMajelis(e.target.value)}
+                          className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 focus:bg-white focus:outline-none cursor-pointer"
+                        >
+                          <option value="all">Semua Majelis ({availableMajelisList.length})</option>
+                          {availableMajelisList.map((m) => (
+                            <option key={m} value={m}>{m}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Live Search */}
+                      <div className="relative w-full sm:w-56">
+                        <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          placeholder="Cari pengurus bidang..."
+                          value={bidangSearch}
+                          onChange={(e) => setBidangSearch(e.target.value)}
+                          className="w-full pl-9 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bidang Selector Tabs */}
+                  <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+                    <button
+                      onClick={() => setBidangFilter('all')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+                        bidangFilter === 'all'
+                          ? 'bg-gray-900 text-white shadow-xs'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
+                    >
+                      Semua Bidang ({allBidangMembers.length})
+                    </button>
+                    {bidangList.map((b) => (
+                      <button
+                        key={b.id}
+                        onClick={() => setBidangFilter(b.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-all ${
+                          bidangFilter === b.id
+                            ? 'bg-emerald-600 text-white shadow-xs'
+                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                      >
+                        Bidang {b.number}: {b.shortName || b.title} ({b.members?.length || 0})
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Members Grid / Table */}
+                  <div className="bg-gray-50/50 rounded-2xl border border-gray-200 overflow-hidden">
+                    <div className="p-3.5 bg-gray-100/80 border-b border-gray-200 flex items-center justify-between text-xs font-bold text-gray-700">
+                      <span>
+                        Menampilkan {filteredBidangMembers.length} Personil Pengurus
+                        {bidangFilter !== 'all' && ` • ${bidangList.find(b => b.id === bidangFilter)?.title}`}
+                        {bidangMajelis !== 'all' && ` • Majelis ${bidangMajelis}`}
+                      </span>
+                      {(bidangFilter !== 'all' || bidangMajelis !== 'all' || bidangSearch) && (
+                        <button
+                          onClick={() => {
+                            setBidangFilter('all');
+                            setBidangMajelis('all');
+                            setBidangSearch('');
+                          }}
+                          className="text-[11px] text-red-600 hover:underline font-bold cursor-pointer"
+                        >
+                          Reset Filter
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:gap-2 p-3">
+                      {filteredBidangMembers.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 bg-white rounded-xl border border-gray-200/80 hover:border-emerald-300 hover:shadow-xs transition-all space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-[10px] font-bold text-gray-400">
+                              #{item.no || idx + 1}
+                            </span>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[140px] ${getMajelisBadgeClass(item.majelis)}`}>
+                              {item.majelis}
+                            </span>
+                          </div>
+                          <div className="font-bold text-gray-900 text-xs sm:text-sm">
+                            {item.name}
+                          </div>
+                          <div className="text-[10px] text-gray-500 font-medium truncate">
+                            Bidang {item.bidangNumber}: {item.bidangShortName || item.bidangTitle}
+                          </div>
+                        </div>
+                      ))}
+
+                      {filteredBidangMembers.length === 0 && (
+                        <div className="col-span-full py-12 text-center text-gray-400 text-xs font-medium">
+                          Tidak ada anggota yang cocok dengan kriteria pencarian / filter Anda.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SECTION: DEWAN WALUBI (VIDYAKA SABHA, KEHORMATAN, PENGAWAS, PENYANTUN) */}
+        {activeTab === 'dewan' && (
+          <div className="space-y-10">
+            {/* Header & Subtabs */}
+            <div className="border-b border-gray-200 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                    Masa Bakti 2025 - 2030
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                    Dewan WALUBI
+                  </span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
+                  {dewanData.title || 'Vidyaka Sabha, Dewan Kehormatan, Dewan Pengawas & Dewan Penyantun'}
+                </h2>
+                <p className="text-xs sm:text-sm text-gray-500 mt-1 font-medium">
+                  {dewanData.subtitle || 'Masa Bakti Tahun 2025 - 2030'}
+                </p>
+              </div>
+
+              {/* Subtabs for Dewan */}
+              <div className="flex items-center gap-1.5 bg-gray-100 p-1.5 rounded-2xl shrink-0 overflow-x-auto">
+                {[
+                  { id: 'all', label: 'Semua' },
+                  { id: 'vidyaka', label: `Vidyaka Sabha (${vidyakaSabhaList.length})` },
+                  { id: 'kehormatan', label: `Kehormatan (${kehormatanList.length})` },
+                  { id: 'pengawas', label: `Pengawas (${pengawasList.length})` },
+                  { id: 'penyantun', label: `Penyantun (${penyantunList.length})` }
+                ].map((st) => (
+                  <button
+                    key={st.id}
+                    onClick={() => setDewanSubTab(st.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                      dewanSubTab === st.id
+                        ? 'bg-white text-gray-900 shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 1. Vidyaka Sabha */}
+            {(dewanSubTab === 'all' || dewanSubTab === 'vidyaka') && (
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Award className="w-5 h-5 text-amber-700" />
+                    <h3 className="text-lg font-black text-gray-900">
+                      Vidyaka Sabha DPP WALUBI ({vidyakaSabhaList.length} Tokoh Rohaniwan)
+                    </h3>
+                  </div>
+                  <p className="text-xs text-gray-600 font-normal">
+                    Badan musyawarah dan pertimbangan rohaniwan luhur yang terdiri dari para Mahathera, Thera, Maha Bhiksu, Mahasthavira, Bhiksuni, dan Lama mewakili berbagai tradisi Sangha Buddhis di Indonesia.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {vidyakaSabhaList.map((m, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-amber-300 hover:shadow-xs transition-all space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black flex items-center justify-center shrink-0">
+                          {m.no || idx + 1}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                          {m.title || 'Rohaniwan'}
+                        </span>
+                      </div>
+                      <div className="font-bold text-gray-900 text-xs sm:text-sm">
+                        {m.name}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 2. Dewan Kehormatan */}
+            {(dewanSubTab === 'all' || dewanSubTab === 'kehormatan') && (
+              <div className="space-y-4 pt-4 border-t border-gray-100">
+                <div className="flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-purple-600" />
+                  <h3 className="text-lg font-black text-gray-900">
+                    Dewan Kehormatan DPP WALUBI ({kehormatanList.length} Tokoh)
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {kehormatanList.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-purple-300 hover:shadow-xs transition-all space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="w-5 h-5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-black flex items-center justify-center shrink-0">
+                          {item.no || idx + 1}
+                        </span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[130px] ${getMajelisBadgeClass(item.majelis)}`}>
+                          {item.majelis}
+                        </span>
+                      </div>
+                      <div className="font-bold text-gray-900 text-xs sm:text-sm">
+                        {item.name}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 3. Dewan Pengawas */}
+            {(dewanSubTab === 'all' || dewanSubTab === 'pengawas') && (
+              <div className="space-y-4 pt-4 border-t border-gray-100">
+                <div className="flex items-center gap-2">
+                  <UserCheck className="w-5 h-5 text-blue-600" />
+                  <h3 className="text-lg font-black text-gray-900">
+                    Dewan Pengawas DPP WALUBI ({pengawasList.length} Tokoh)
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                  {pengawasList.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-blue-300 hover:shadow-xs transition-all space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-900 text-[10px] font-black flex items-center justify-center shrink-0">
+                          {item.no || idx + 1}
+                        </span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[130px] ${getMajelisBadgeClass(item.majelis)}`}>
+                          {item.majelis}
+                        </span>
+                      </div>
+                      <div className="font-bold text-gray-900 text-xs sm:text-sm">
+                        {item.name}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 4. Dewan Penyantun */}
+            {(dewanSubTab === 'all' || dewanSubTab === 'penyantun') && (
+              <div className="space-y-4 pt-4 border-t border-gray-100">
+                <div className="flex items-center gap-2">
+                  <HeartHandshake className="w-5 h-5 text-rose-600" />
+                  <h3 className="text-lg font-black text-gray-900">
+                    Dewan Penyantun DPP WALUBI ({penyantunList.length} Ketua Umum DPP Majelis Anggota)
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {penyantunList.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-rose-300 hover:shadow-xs transition-all space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="w-5 h-5 rounded-full bg-rose-100 text-rose-900 text-[10px] font-black flex items-center justify-center shrink-0">
+                          {item.no || idx + 1}
+                        </span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[130px] ${getMajelisBadgeClass(item.majelis)}`}>
+                          {item.majelis}
+                        </span>
+                      </div>
+                      <div className="font-bold text-gray-900 text-xs sm:text-sm">
+                        {item.title}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SECTION: HIMNE WALUBI */}
+        {activeTab === 'himne' && (
+          <div className="space-y-6">
+            <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-50 to-red-50 border border-amber-200 text-center space-y-4">
+              <span className="text-xs font-black uppercase tracking-widest text-red-600">
+                {content.himne?.label || 'Lirik Resmi'}
+              </span>
+              <h2 className="text-3xl font-black text-gray-900">
+                {content.himne?.title || 'HIMNE WALUBI'}
+              </h2>
+              <p className="text-xs text-gray-500 font-medium">
+                {content.himne?.composer || 'Karya Resmi DPP WALUBI'}
+              </p>
+              
+              <div className="max-w-xl mx-auto space-y-6 text-base font-semibold text-gray-800 leading-relaxed pt-2">
+                {content.himne?.stanzas?.map((stanza, idx) => (
+                  <p key={idx} className="whitespace-pre-line border-b border-amber-200/50 pb-4 last:border-0">
+                    {stanza}
+                  </p>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SECTION: TIM SEKRETARIAT */}
+        {activeTab === 'sekretariat' && (
+          <div className="space-y-6">
+            <div className="border-b border-gray-200 pb-4">
+              <h2 className="text-2xl font-extrabold text-gray-900">
+                {content.sekretariat?.title || 'Tim Sekretariat Jenderal DPP WALUBI'}
+              </h2>
+              <p className="text-xs text-gray-500 mt-1">
+                {content.sekretariat?.subtitle || 'Pelaksana administrasi, pelayanan umat, dan koordinasi nasional'}
+              </p>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border border-gray-200 rounded-2xl overflow-hidden">
+                <thead className="bg-gray-100 font-bold text-gray-800 border-b border-gray-200">
+                  <tr>
+                    <th className="py-3.5 px-4 w-16">No</th>
+                    <th className="py-3.5 px-4">Nama Lengkap</th>
+                    <th className="py-3.5 px-4">Jabatan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {content.sekretariat?.staff?.map((stf, idx) => (
+                    <tr key={idx} className="hover:bg-red-50/40">
+                      <td className="py-3.5 px-4 font-bold">{stf.no || idx + 1}</td>
+                      <td className="py-3.5 px-4 font-bold text-gray-900">{stf.name}</td>
+                      <td className="py-3.5 px-4 text-red-600 font-semibold">{stf.role}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+      </div>
+
+      {/* Organization Content Editor Modal */}
+      <OrganizationEditorModal
+        isOpen={isEditorOpen}
+        onClose={() => setIsEditorOpen(false)}
+        initialSection={activeTab}
+        onSuccess={(msg) => showToast(msg)}
+      />
+
+      {/* IMPORT STRUKTUR ORGANISASI MODAL */}
+      {isImportModalOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
+          <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden my-4 border border-gray-100 flex flex-col max-h-[92vh]">
+            
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white sticky top-0 z-20">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-amber-300">
+                  <Upload className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base">Impor Struktur Organisasi</h3>
+                  <p className="text-xs text-blue-200">Perbarui susunan kepengurusan melalui berkas JSON resmi</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsImportModalOpen(false)}
+                className="p-1.5 rounded-full hover:bg-white/10 text-white/80 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <form onSubmit={handleExecuteImport} className="p-6 overflow-y-auto space-y-5 text-xs text-gray-700">
+              
+              {/* File Upload Box */}
+              <div className="p-5 border-2 border-dashed border-gray-300 rounded-2xl bg-gray-50 text-center space-y-2">
+                <FileJson className="w-8 h-8 text-blue-600 mx-auto" />
+                <p className="font-bold text-gray-900 text-sm">
+                  Pilih Berkas JSON Struktur Organisasi
+                </p>
+                <p className="text-gray-500 text-[11px] max-w-md mx-auto">
+                  Unggah berkas cadangan struktur (*.json) yang telah diekspor sebelumnya untuk memperbarui seluruh susunan kepengurusan.
+                </p>
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  ref={fileInputRef}
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold cursor-pointer transition-colors shadow-xs inline-flex items-center gap-1.5"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Jelajahi Berkas Komputer</span>
+                </button>
+              </div>
+
+              {/* Error Notification */}
+              {importFileError && (
+                <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl flex items-center gap-2 font-medium">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{importFileError}</span>
+                </div>
+              )}
+
+              {/* Preview Box */}
+              {importPreview && (
+                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-2">
+                  <div className="flex items-center gap-2 font-bold text-emerald-900">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>Berkas JSON Valid dan Siap Diterapkan</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px]">
+                    <div className="bg-white p-2.5 rounded-xl border border-emerald-200">
+                      <span className="text-gray-500 block">Periode</span>
+                      <strong className="text-gray-900">{importPreview.period}</strong>
+                    </div>
+                    <div className="bg-white p-2.5 rounded-xl border border-emerald-200">
+                      <span className="text-gray-500 block">Pimpinan</span>
+                      <strong className="text-gray-900">{importPreview.leadersCount} Pimpinan</strong>
+                    </div>
+                    <div className="bg-white p-2.5 rounded-xl border border-emerald-200">
+                      <span className="text-gray-500 block">Wasekjen</span>
+                      <strong className="text-gray-900">{importPreview.wasekjenCount} Tokoh</strong>
+                    </div>
+                    <div className="bg-white p-2.5 rounded-xl border border-emerald-200">
+                      <span className="text-gray-500 block">Bidang</span>
+                      <strong className="text-gray-900">{importPreview.bidangCount} Bidang</strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Security Captcha */}
+              <div className="space-y-1.5 pt-2 border-t border-gray-100">
+                <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                  Verifikasi Keamanan Administrator
+                </label>
+                <CaptchaBox
+                  onValidate={(isValid) => {
+                    setIsCaptchaValid(isValid);
+                    if (isValid) setCaptchaError('');
+                  }}
+                />
+                {captchaError && (
+                  <p className="text-xs text-red-600 font-bold mt-1">{captchaError}</p>
+                )}
+              </div>
+
+              {/* Footer Actions */}
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setIsImportModalOpen(false)}
+                  className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={!importJsonText || !isCaptchaValid}
+                  className={`px-5 py-2.5 rounded-xl font-bold text-white shadow-md flex items-center gap-2 cursor-pointer transition-all ${
+                    importJsonText && isCaptchaValid
+                      ? 'bg-emerald-600 hover:bg-emerald-500 cursor-pointer'
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>Terapkan Struktur Organisasi</span>
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

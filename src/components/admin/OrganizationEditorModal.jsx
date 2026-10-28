@@ -1,0 +1,748 @@
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  Building2,
+  BookOpen,
+  Users,
+  Award,
+  Music,
+  Phone,
+  CheckCircle2,
+  Plus,
+  Trash2,
+  Sparkles
+} from 'lucide-react';
+import { useAdmin } from '../../context/AdminContext';
+import { DEFAULT_ORGANIZATION_CONTENT } from '../../data/defaultSiteContent';
+import CaptchaBox from '../common/CaptchaBox';
+
+export default function OrganizationEditorModal({
+  isOpen,
+  onClose,
+  initialSection = 'profil',
+  onSuccess
+}) {
+  const { organizationContent, updateOrganizationSection, resetOrganizationContent } = useAdmin();
+
+  const [activeTab, setActiveTab] = useState(initialSection);
+
+  // Form states per section
+  // 1. Profil
+  const [profilData, setProfilData] = useState({
+    title: '',
+    tagline: '',
+    overview: '',
+    vision: '',
+    missionText: '',
+    identityName: '',
+    identitySecretariat: ''
+  });
+
+  // 2. AD/ART
+  const [adartData, setAdartData] = useState({
+    title: '',
+    subtitle: '',
+    chapters: []
+  });
+
+  // 3. Struktur
+  const [strukturData, setStrukturData] = useState({
+    title: '',
+    subtitle: '',
+    leaders: [],
+    departments: []
+  });
+
+  // 4. Dewan
+  const [dewanData, setDewanData] = useState({
+    title: '',
+    kehormatan: '',
+    pengawas: '',
+    penyantun: '',
+    vidyaka: ''
+  });
+
+  // 5. Himne
+  const [himneData, setHimneData] = useState({
+    title: '',
+    label: '',
+    composer: '',
+    stanzasText: ''
+  });
+
+  // 6. Sekretariat
+  const [sekretariatData, setSekretariatData] = useState({
+    title: '',
+    subtitle: '',
+    staff: []
+  });
+
+  // Captcha validation (default true for authenticated admin)
+  const [isCaptchaValid, setIsCaptchaValid] = useState(true);
+  const [captchaError, setCaptchaError] = useState('');
+
+  useEffect(() => {
+    setActiveTab(initialSection || 'profil');
+  }, [initialSection, isOpen]);
+
+  useEffect(() => {
+    if (organizationContent) {
+      // 1. Profil
+      const p = organizationContent.profil || {};
+      setProfilData({
+        title: p.title || '',
+        tagline: p.tagline || 'Sekilas Profil',
+        overview: p.overview || '',
+        vision: p.vision || '',
+        missionText: Array.isArray(p.mission) ? p.mission.join('\n') : '',
+        identityName: p.identity?.name || '',
+        identitySecretariat: p.identity?.secretariat || ''
+      });
+
+      // 2. AD/ART
+      const a = organizationContent.adart || {};
+      setAdartData({
+        title: a.title || '',
+        subtitle: a.subtitle || '',
+        chapters: Array.isArray(a.chapters) ? [...a.chapters] : []
+      });
+
+      // 3. Struktur
+      const s = organizationContent.struktur || {};
+      setStrukturData({
+        title: s.title || '',
+        subtitle: s.subtitle || '',
+        leaders: Array.isArray(s.leaders) ? [...s.leaders] : [],
+        departments: Array.isArray(s.departments) ? [...s.departments] : []
+      });
+
+      // 4. Dewan
+      const d = organizationContent.dewan || {};
+      const lists = d.lists || [];
+      const keh = lists.find(l => l.id === 'kehormatan')?.members || [];
+      const peng = lists.find(l => l.id === 'pengawas')?.members || [];
+      const peny = lists.find(l => l.id === 'penyantun')?.members || [];
+      const vid = lists.find(l => l.id === 'vidyaka')?.description || '';
+      setDewanData({
+        title: d.title || '',
+        kehormatan: keh.join('\n'),
+        pengawas: peng.join('\n'),
+        penyantun: peny.join('\n'),
+        vidyaka: vid
+      });
+
+      // 5. Himne
+      const h = organizationContent.himne || {};
+      setHimneData({
+        title: h.title || 'HIMNE WALUBI',
+        label: h.label || 'Lirik Resmi',
+        composer: h.composer || 'Karya Resmi DPP WALUBI',
+        stanzasText: Array.isArray(h.stanzas) ? h.stanzas.join('\n\n---\n\n') : ''
+      });
+
+      // 6. Sekretariat
+      const sek = organizationContent.sekretariat || {};
+      setSekretariatData({
+        title: sek.title || '',
+        subtitle: sek.subtitle || '',
+        staff: Array.isArray(sek.staff) ? [...sek.staff] : []
+      });
+    }
+  }, [organizationContent, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleSave = (e) => {
+    e.preventDefault();
+
+    if (!isCaptchaValid) {
+      setCaptchaError('Mohon selesaikan verifikasi captcha keamanan sebelum menyimpan.');
+      return;
+    }
+
+    if (activeTab === 'profil') {
+      const missions = profilData.missionText.split('\n').map(s => s.trim()).filter(Boolean);
+      updateOrganizationSection('profil', {
+        title: profilData.title,
+        tagline: profilData.tagline,
+        overview: profilData.overview,
+        vision: profilData.vision,
+        mission: missions,
+        identity: {
+          name: profilData.identityName,
+          nature: 'Sosial Keagamaan & Nirlaba',
+          basis: 'Pancasila, UUD 1945 & Kitab Suci Tipitaka',
+          secretariat: profilData.identitySecretariat
+        }
+      });
+    } else if (activeTab === 'adart') {
+      updateOrganizationSection('adart', {
+        title: adartData.title,
+        subtitle: adartData.subtitle,
+        chapters: adartData.chapters
+      });
+    } else if (activeTab === 'struktur') {
+      updateOrganizationSection('struktur', {
+        ...(organizationContent?.struktur || {}),
+        title: strukturData.title,
+        subtitle: strukturData.subtitle,
+        leaders: strukturData.leaders,
+        departments: strukturData.departments,
+        wasekjen: organizationContent?.struktur?.wasekjen || DEFAULT_ORGANIZATION_CONTENT.struktur.wasekjen,
+        bidang: organizationContent?.struktur?.bidang || DEFAULT_ORGANIZATION_CONTENT.struktur.bidang
+      });
+    } else if (activeTab === 'dewan') {
+      updateOrganizationSection('dewan', {
+        ...(organizationContent?.dewan || {}),
+        title: dewanData.title,
+        vidyakaSabha: organizationContent?.dewan?.vidyakaSabha || DEFAULT_ORGANIZATION_CONTENT.dewan.vidyakaSabha,
+        kehormatan: organizationContent?.dewan?.kehormatan || DEFAULT_ORGANIZATION_CONTENT.dewan.kehormatan,
+        pengawas: organizationContent?.dewan?.pengawas || DEFAULT_ORGANIZATION_CONTENT.dewan.pengawas,
+        penyantun: organizationContent?.dewan?.penyantun || DEFAULT_ORGANIZATION_CONTENT.dewan.penyantun,
+        lists: [
+          {
+            id: 'kehormatan',
+            category: 'Dewan Kehormatan',
+            members: dewanData.kehormatan.split('\n').map(s => s.trim()).filter(Boolean)
+          },
+          {
+            id: 'pengawas',
+            category: 'Dewan Pengawas',
+            members: dewanData.pengawas.split('\n').map(s => s.trim()).filter(Boolean)
+          },
+          {
+            id: 'penyantun',
+            category: 'Dewan Penyantun',
+            members: dewanData.penyantun.split('\n').map(s => s.trim()).filter(Boolean)
+          },
+          {
+            id: 'vidyaka',
+            category: 'Vidyaka Sabha (Dewan Cendekiawan)',
+            description: dewanData.vidyaka
+          }
+        ]
+      });
+    } else if (activeTab === 'himne') {
+      const stanzas = himneData.stanzasText.split(/\n\s*---\s*\n/).map(s => s.trim()).filter(Boolean);
+      updateOrganizationSection('himne', {
+        title: himneData.title,
+        label: himneData.label,
+        composer: himneData.composer,
+        stanzas
+      });
+    } else if (activeTab === 'sekretariat') {
+      updateOrganizationSection('sekretariat', {
+        title: sekretariatData.title,
+        subtitle: sekretariatData.subtitle,
+        staff: sekretariatData.staff
+      });
+    }
+
+    if (onSuccess) onSuccess(`Materi bagian "${activeTab.toUpperCase()}" berhasil diperbarui!`);
+    onClose();
+  };
+
+  const tabsConfig = [
+    { id: 'profil', label: 'Profil & Sejarah', icon: Building2 },
+    { id: 'adart', label: 'AD / ART', icon: BookOpen },
+    { id: 'struktur', label: 'Struktur Organisasi', icon: Users },
+    { id: 'dewan', label: 'Dewan WALUBI', icon: Award },
+    { id: 'himne', label: 'Himne WALUBI', icon: Music },
+    { id: 'sekretariat', label: 'Tim Sekretariat', icon: Phone }
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
+      <div className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl overflow-hidden my-6 border border-gray-100 flex flex-col max-h-[92vh]">
+        
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white sticky top-0 z-20">
+          <div className="flex items-center gap-2.5">
+            <Building2 className="w-5 h-5 text-amber-300" />
+            <div>
+              <h3 className="text-base sm:text-lg font-black tracking-tight">
+                Pengaturan Materi Organisasi WALUBI
+              </h3>
+              <p className="text-[11px] text-blue-200">
+                Pembaruan konten halaman Tentang Kami (Profil, AD/ART, Struktur, Dewan, Himne, Sekretariat)
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Section Tabs inside modal */}
+        <div className="bg-gray-100 p-2 border-b border-gray-200 flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+          {tabsConfig.map((t) => {
+            const Icon = t.icon;
+            const isActive = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                type="button"
+                className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-red-600 text-white shadow-xs'
+                    : 'text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Form Content */}
+        <form onSubmit={handleSave} className="overflow-y-auto p-6 space-y-5 text-xs text-gray-700">
+          
+          {/* TAB: PROFIL */}
+          {activeTab === 'profil' && (
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                  Judul Organisasi
+                </label>
+                <input
+                  type="text"
+                  value={profilData.title}
+                  onChange={(e) => setProfilData({ ...profilData, title: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white font-bold"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                  Sekilas Profil & Sejarah Pendirian
+                </label>
+                <textarea
+                  rows="4"
+                  value={profilData.overview}
+                  onChange={(e) => setProfilData({ ...profilData, overview: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white leading-relaxed"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                    Visi WALUBI
+                  </label>
+                  <textarea
+                    rows="3"
+                    value={profilData.vision}
+                    onChange={(e) => setProfilData({ ...profilData, vision: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white leading-relaxed"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                    Misi WALUBI (1 baris per poin misi)
+                  </label>
+                  <textarea
+                    rows="3"
+                    value={profilData.missionText}
+                    onChange={(e) => setProfilData({ ...profilData, missionText: e.target.value })}
+                    placeholder="Contoh: Meningkatkan penghayatan ajaran..."
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white leading-relaxed"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                  Alamat Kantor Sekretariat
+                </label>
+                <input
+                  type="text"
+                  value={profilData.identitySecretariat}
+                  onChange={(e) => setProfilData({ ...profilData, identitySecretariat: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white font-medium"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* TAB: AD/ART */}
+          {activeTab === 'adart' && (
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                  Judul Dokumen AD/ART
+                </label>
+                <input
+                  type="text"
+                  value={adartData.title}
+                  onChange={(e) => setAdartData({ ...adartData, title: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl font-bold"
+                />
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-gray-900 text-xs uppercase tracking-wider">
+                    Daftar Bab & Ketetapan AD/ART ({adartData.chapters.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newChapter = {
+                        id: `bab-${Date.now()}`,
+                        chapter: `Bab Baru`,
+                        content: `Uraian ketetapan pasal...`
+                      };
+                      setAdartData({ ...adartData, chapters: [...adartData.chapters, newChapter] });
+                    }}
+                    className="px-3 py-1 bg-red-50 text-red-700 hover:bg-red-100 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>+ Tambah Bab</span>
+                  </button>
+                </div>
+
+                {adartData.chapters.map((ch, idx) => (
+                  <div key={ch.id || idx} className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <input
+                        type="text"
+                        value={ch.chapter}
+                        onChange={(e) => {
+                          const copy = [...adartData.chapters];
+                          copy[idx].chapter = e.target.value;
+                          setAdartData({ ...adartData, chapters: copy });
+                        }}
+                        className="font-bold text-red-600 bg-white px-2.5 py-1 rounded-lg border border-gray-200 text-xs flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const copy = adartData.chapters.filter((_, i) => i !== idx);
+                          setAdartData({ ...adartData, chapters: copy });
+                        }}
+                        className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <textarea
+                      rows="2"
+                      value={ch.content}
+                      onChange={(e) => {
+                        const copy = [...adartData.chapters];
+                        copy[idx].content = e.target.value;
+                        setAdartData({ ...adartData, chapters: copy });
+                      }}
+                      className="w-full bg-white p-2 rounded-lg border border-gray-200 text-xs leading-relaxed"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB: STRUKTUR */}
+          {activeTab === 'struktur' && (
+            <div className="space-y-4">
+              <div className="space-y-3">
+                <span className="font-bold text-gray-900 text-xs uppercase tracking-wider">
+                  Pimpinan Utama Organisasi
+                </span>
+                {strukturData.leaders.map((ldr, idx) => (
+                  <div key={ldr.id || idx} className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-gray-500 uppercase">Jabatan</label>
+                      <input
+                        type="text"
+                        value={ldr.role}
+                        onChange={(e) => {
+                          const copy = [...strukturData.leaders];
+                          copy[idx].role = e.target.value;
+                          setStrukturData({ ...strukturData, leaders: copy });
+                        }}
+                        className="w-full bg-white px-2 py-1 rounded-lg border border-gray-200 font-bold text-red-600 text-xs mt-1"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-gray-500 uppercase">Nama Lengkap</label>
+                      <input
+                        type="text"
+                        value={ldr.name}
+                        onChange={(e) => {
+                          const copy = [...strukturData.leaders];
+                          copy[idx].name = e.target.value;
+                          setStrukturData({ ...strukturData, leaders: copy });
+                        }}
+                        className="w-full bg-white px-2 py-1 rounded-lg border border-gray-200 font-bold text-gray-900 text-xs mt-1"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-[10px] font-bold text-gray-500 uppercase">Deskripsi Tugas</label>
+                      <input
+                        type="text"
+                        value={ldr.description}
+                        onChange={(e) => {
+                          const copy = [...strukturData.leaders];
+                          copy[idx].description = e.target.value;
+                          setStrukturData({ ...strukturData, leaders: copy });
+                        }}
+                        className="w-full bg-white px-2 py-1 rounded-lg border border-gray-200 text-xs mt-1"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <span className="font-bold text-gray-900 text-xs uppercase tracking-wider">
+                  Bidang-Bidang DPP
+                </span>
+                {strukturData.departments.map((dept, idx) => (
+                  <div key={dept.id || idx} className="p-3 bg-gray-50 rounded-xl border border-gray-200 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={dept.name}
+                      onChange={(e) => {
+                        const copy = [...strukturData.departments];
+                        copy[idx].name = e.target.value;
+                        setStrukturData({ ...strukturData, departments: copy });
+                      }}
+                      className="bg-white px-2 py-1 rounded-lg border border-gray-200 font-bold text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={dept.description}
+                      onChange={(e) => {
+                        const copy = [...strukturData.departments];
+                        copy[idx].description = e.target.value;
+                        setStrukturData({ ...strukturData, departments: copy });
+                      }}
+                      className="bg-white px-2 py-1 rounded-lg border border-gray-200 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB: DEWAN */}
+          {activeTab === 'dewan' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-red-600 uppercase tracking-wider text-[11px]">
+                    Dewan Kehormatan (1 nama per baris)
+                  </label>
+                  <textarea
+                    rows="4"
+                    value={dewanData.kehormatan}
+                    onChange={(e) => setDewanData({ ...dewanData, kehormatan: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white text-xs leading-relaxed"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-red-600 uppercase tracking-wider text-[11px]">
+                    Dewan Pengawas (1 nama per baris)
+                  </label>
+                  <textarea
+                    rows="4"
+                    value={dewanData.pengawas}
+                    onChange={(e) => setDewanData({ ...dewanData, pengawas: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white text-xs leading-relaxed"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-red-600 uppercase tracking-wider text-[11px]">
+                    Dewan Penyantun (1 nama per baris)
+                  </label>
+                  <textarea
+                    rows="3"
+                    value={dewanData.penyantun}
+                    onChange={(e) => setDewanData({ ...dewanData, penyantun: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white text-xs leading-relaxed"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-red-600 uppercase tracking-wider text-[11px]">
+                    Vidyaka Sabha (Dewan Cendekiawan)
+                  </label>
+                  <textarea
+                    rows="3"
+                    value={dewanData.vidyaka}
+                    onChange={(e) => setDewanData({ ...dewanData, vidyaka: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white text-xs leading-relaxed"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB: HIMNE */}
+          {activeTab === 'himne' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                    Judul Himne
+                  </label>
+                  <input
+                    type="text"
+                    value={himneData.title}
+                    onChange={(e) => setHimneData({ ...himneData, title: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl font-bold"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                    Pencipta / Penulis Lagu
+                  </label>
+                  <input
+                    type="text"
+                    value={himneData.composer}
+                    onChange={(e) => setHimneData({ ...himneData, composer: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                  Lirik Bait Himne WALUBI (Pisahkan tiap bait dengan tanda <code>---</code>)
+                </label>
+                <textarea
+                  rows="8"
+                  value={himneData.stanzasText}
+                  onChange={(e) => setHimneData({ ...himneData, stanzasText: e.target.value })}
+                  placeholder="Bait 1...&#10;&#10;---&#10;&#10;Bait 2..."
+                  className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white font-serif text-xs leading-relaxed"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* TAB: SEKRETARIAT */}
+          {activeTab === 'sekretariat' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-1">
+                <span className="font-bold text-gray-900 text-xs uppercase tracking-wider">
+                  Daftar Staf Sekretariat Jenderal ({sekretariatData.staff.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const newStaff = {
+                      no: sekretariatData.staff.length + 1,
+                      name: 'Nama Staf',
+                      role: 'Sekretariat'
+                    };
+                    setSekretariatData({ ...sekretariatData, staff: [...sekretariatData.staff, newStaff] });
+                  }}
+                  className="px-3 py-1 bg-red-50 text-red-700 hover:bg-red-100 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>+ Tambah Staf</span>
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {sekretariatData.staff.map((stf, idx) => (
+                  <div key={idx} className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl border border-gray-200">
+                    <span className="w-6 text-center font-bold text-gray-400">{idx + 1}</span>
+                    <input
+                      type="text"
+                      value={stf.name}
+                      onChange={(e) => {
+                        const copy = [...sekretariatData.staff];
+                        copy[idx].name = e.target.value;
+                        setSekretariatData({ ...sekretariatData, staff: copy });
+                      }}
+                      placeholder="Nama Lengkap Staf"
+                      className="flex-1 bg-white px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-bold"
+                    />
+                    <input
+                      type="text"
+                      value={stf.role}
+                      onChange={(e) => {
+                        const copy = [...sekretariatData.staff];
+                        copy[idx].role = e.target.value;
+                        setSekretariatData({ ...sekretariatData, staff: copy });
+                      }}
+                      placeholder="Jabatan"
+                      className="w-44 bg-white px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs text-red-600 font-semibold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const copy = sekretariatData.staff.filter((_, i) => i !== idx);
+                        setSekretariatData({ ...sekretariatData, staff: copy });
+                      }}
+                      className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Keamanan Captcha */}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="flex items-center gap-2 text-slate-800 font-bold">
+              <Sparkles className="w-4 h-4 text-red-600" />
+              <span>Verifikasi Keamanan Administrator</span>
+            </div>
+            <CaptchaBox
+              onVerify={(status) => {
+                setIsCaptchaValid(status);
+                if (status) setCaptchaError('');
+              }}
+              inputClassName="py-2 text-xs"
+            />
+            {captchaError && (
+              <p className="text-[11px] text-red-600 font-bold">
+                {captchaError}
+              </p>
+            )}
+          </div>
+
+          {/* Actions */}
+          <div className="pt-3 border-t border-gray-200 flex items-center justify-end gap-3 sticky bottom-0 bg-white py-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={!isCaptchaValid}
+              className={`px-5 py-2.5 rounded-xl font-black text-xs text-white shadow-md transition-all flex items-center gap-2 ${
+                isCaptchaValid
+                  ? 'bg-red-600 hover:bg-red-700 cursor-pointer'
+                  : 'bg-gray-400 cursor-not-allowed opacity-60'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Simpan Perubahan Materi</span>
+            </button>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  );
+}
