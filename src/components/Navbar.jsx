@@ -417,7 +417,8 @@ export default function Navbar({
             )}
 
             {/* Admin Login / Dashboard Shortcut */}
-            {isAuthenticated ? (
+            {/* Admin entry point - hanya muncul jika admin telah login (tersembunyi dari pengunjung publik) */}
+            {isAuthenticated && (
               <button
                 onClick={() => {
                   if (onNavigate) onNavigate('admin');
@@ -428,18 +429,6 @@ export default function Navbar({
               >
                 <ShieldCheck className="w-4 h-4 text-red-600" />
                 <span className="hidden sm:inline">Panel Admin</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => {
-                  if (onOpenAdminLogin) onOpenAdminLogin();
-                  else if (onNavigate) onNavigate('admin');
-                }}
-                className="p-2.5 rounded-full text-gray-600 hover:text-red-600 hover:bg-gray-100 transition-colors cursor-pointer"
-                title="Login Administrator"
-                aria-label="Login Administrator"
-              >
-                <Lock className="w-4.5 h-4.5" />
               </button>
             )}
 
@@ -617,19 +606,7 @@ export default function Navbar({
                   </>
                 )}
               </div>
-            ) : (
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  if (onOpenAdminLogin) onOpenAdminLogin();
-                  else if (onNavigate) onNavigate('admin');
-                }}
-                className="w-full text-left px-3 py-2 text-sm font-bold text-gray-700 hover:text-red-600 rounded flex items-center justify-between"
-              >
-                <span>LOGIN ADMINISTRATOR</span>
-                <Lock className="w-4 h-4" />
-              </button>
-            )}
+            ) : null}
           </div>
         </div>
       )}

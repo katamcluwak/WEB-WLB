@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1793164002.3704996,
-    "seen": 1793164483.767918,
-    "ast_hash": "0ff52c7b7e69c7e63725b7011bf2cb8c",
+    "mtime": 1793166165.102461,
+    "seen": 1793166817.644981,
+    "ast_hash": "631e818715cfce0e16976e070be7711d",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "server/data/site_maintenance.json": {
-    "mtime": 1793163524.9763737,
-    "seen": 1793164483.767924,
-    "ast_hash": "471900d132af465a8aeb3d30c6a03e04",
+    "mtime": 1793166165.0981653,
+    "seen": 1793166817.645101,
+    "ast_hash": "b247d9f60b8128c4d5f2d7410514c3fb",
     "semantic_hash": ""
   },
   "server/data/site_modules.json": {
@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "src/App.jsx": {
-    "mtime": 1793164936.6808128,
-    "seen": 1793165026.583704,
-    "ast_hash": "7bfa66848e85ae2b41628f5b320e0bcb",
+    "mtime": 1793166787.7824516,
+    "seen": 1793166817.6452281,
+    "ast_hash": "73b2cd2ea22970282b05edd20d958161",
     "semantic_hash": ""
   },
   "src/components/ActionBanners.jsx": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "src/components/Footer.jsx": {
-    "mtime": 1792855244.4001281,
-    "seen": 1793164483.7679338,
-    "ast_hash": "76fcaa57e534d2b919b876055df35699",
+    "mtime": 1793166659.9195406,
+    "seen": 1793166817.6453278,
+    "ast_hash": "2341230206644bfd10970d3b0969783c",
     "semantic_hash": ""
   },
   "src/components/HeroGrid.jsx": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "src/components/Navbar.jsx": {
-    "mtime": 1792855225.935047,
-    "seen": 1793164483.7679381,
-    "ast_hash": "6ba9b032a9bcf5d9e351536ac842c663",
+    "mtime": 1793166649.4531171,
+    "seen": 1793166817.6454232,
+    "ast_hash": "fc3e03a7ce0401903a748689afeb80be",
     "semantic_hash": ""
   },
   "src/components/NewsArchiveModal.jsx": {
@@ -702,9 +702,9 @@
     "semantic_hash": ""
   },
   "src/pages/BaksosPage.jsx": {
-    "mtime": 1792766897.5217927,
-    "seen": 1793164483.7679849,
-    "ast_hash": "6c067b5341b18d8ee6989e6a1a8aed75",
+    "mtime": 1793166692.5838087,
+    "seen": 1793166817.646616,
+    "ast_hash": "88210212ba037fde6f77d5b704a098ba",
     "semantic_hash": ""
   },
   "src/pages/DpdPage.jsx": {
@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "src/pages/MagazinePage.jsx": {
-    "mtime": 1792859362.0575955,
-    "seen": 1793164483.767987,
-    "ast_hash": "73764628265d53f7e462c4864aae6777",
+    "mtime": 1793166803.390442,
+    "seen": 1793166817.646631,
+    "ast_hash": "775b0cae738c1fd6d34e11100bd383f4",
     "semantic_hash": ""
   },
   "src/pages/MaintenancePage.jsx": {
@@ -738,9 +738,9 @@
     "semantic_hash": ""
   },
   "src/pages/OrganizationPage.jsx": {
-    "mtime": 1793157928.0279515,
-    "seen": 1793164483.767989,
-    "ast_hash": "6b00c7cd6bd9508fc9bf6a659f3789c0",
+    "mtime": 1793166680.5385706,
+    "seen": 1793166817.646676,
+    "ast_hash": "0ba32017a75761c8baac2c424ebb1298",
     "semantic_hash": ""
   },
   "src/pages/SearchPage.jsx": {
@@ -750,15 +750,15 @@
     "semantic_hash": ""
   },
   "src/pages/VideoPage.jsx": {
-    "mtime": 1792857617.8572185,
-    "seen": 1793164483.76799,
-    "ast_hash": "da5824ada474e94465e81723faf4edb6",
+    "mtime": 1793166751.3967347,
+    "seen": 1793166817.646691,
+    "ast_hash": "270c23742ee8d355954b029049faf981",
     "semantic_hash": ""
   },
   "src/pages/WaisakPage.jsx": {
-    "mtime": 1792858961.9132273,
-    "seen": 1793164483.767991,
-    "ast_hash": "1c31a26672e411a25939241f0662dcc0",
+    "mtime": 1793166740.9319456,
+    "seen": 1793166817.646692,
+    "ast_hash": "80936ad01517c3ef0d3a7523dd581c6e",
     "semantic_hash": ""
   },
   "src/services/api.js": {
@@ -927,6 +927,12 @@
     "mtime": 1793165021.2586484,
     "seen": 1793165026.5853162,
     "ast_hash": "67d88e9d0760c3ba54c75dfd9551c1c5",
+    "semantic_hash": ""
+  },
+  "src/utils/domain.js": {
+    "mtime": 1793166598.7612343,
+    "seen": 1793166817.64671,
+    "ast_hash": "6d3d33d6a7e7f76b6390e0be012b1778",
     "semantic_hash": ""
   },
   "package-lock.json": {

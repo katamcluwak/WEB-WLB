@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "title": "Website Sedang Dalam Pemeliharaan Berkala",
   "subtitle": "Dewan Pengurus Pusat Perwakilan Umat Buddha Indonesia (DPP WALUBI)",
   "message": "Mohon maaf atas ketidaknyamanan Anda. Portal Resmi DPP WALUBI saat ini sedang melakukan pemeliharaan sistem rutin, peningkatan performa, dan pembaruan data untuk kenyamanan serta pelayanan umat yang lebih baik. Kami akan segera kembali online.",
@@ -7,6 +7,6 @@
   "contactEmail": "dppwalubi@walubi.or.id",
   "contactPhone": "(021) 659-7777 / 0812-1111-2222",
   "allowAdminBypass": true,
-  "updatedAt": "2026-10-28T04:58:44.968Z",
+  "updatedAt": "2026-10-28T05:42:45.082Z",
   "updatedBy": "Administrator DPP WALUBI"
 }

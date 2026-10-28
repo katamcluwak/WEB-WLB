@@ -312,21 +312,13 @@ export default function VideoPage({ onNavigate }) {
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
 
-            {isAdmin ? (
+            {isAdmin && (
               <button
                 onClick={handleOpenAdd}
                 className="px-4 py-3 rounded-2xl bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 font-bold text-xs border border-emerald-500/40 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4 text-emerald-300" />
                 <span>+ Tambah Video</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => onNavigate('admin')}
-                className="px-4 py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-gray-300 text-xs font-semibold border border-white/10 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Lock className="w-3.5 h-3.5 text-amber-300" />
-                <span>Pengelola Media</span>
               </button>
             )}
           </div>

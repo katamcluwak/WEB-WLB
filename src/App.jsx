@@ -16,6 +16,7 @@ import StatsBar from './components/StatsBar';
 import MajelisLogos from './components/MajelisLogos';
 import Footer from './components/Footer';
 import AdminBar from './components/admin/AdminBar';
+import { isAdminSubdomain } from './utils/domain';
 
 // Lazy-loaded Admin Dashboards & Modals (Code Splitting)
 const AdminLoginModal = lazy(() => import('./components/admin/AdminLoginModal'));
@@ -185,9 +186,17 @@ function MainApp() {
     return (articles || []).filter(a => a.status === 'published' || !a.status);
   }, [articles]);
 
-  // Route State synchronized with URL hash
-  const [route, setRoute] = useState(() => parseHash(window.location.hash));
-  const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
+  // Route State synchronized with URL hash (jika diakses via subdomain admin, default ke halaman admin)
+  const [route, setRoute] = useState(() => {
+    if (isAdminSubdomain() && (!window.location.hash || window.location.hash === '#/')) {
+      return { page: 'admin', params: {} };
+    }
+    return parseHash(window.location.hash);
+  });
+  const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(() => {
+    const initial = parseHash(window.location.hash);
+    return initial.page === 'admin' || (isAdminSubdomain() && !isAuthenticated);
+  });
   const [isAspirationModalOpen, setIsAspirationModalOpen] = useState(false);
 
   // Central Navigation Handler
@@ -269,10 +278,19 @@ function MainApp() {
         e.preventDefault();
         navigate('search');
       }
+      // Pintu Rahasia Admin: Ctrl+Shift+A atau Ctrl+Shift+L membuka login panel admin
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'l')) {
+        e.preventDefault();
+        if (isAuthenticated) {
+          navigate('admin');
+        } else {
+          setIsAdminLoginOpen(true);
+        }
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigate]);
+  }, [navigate, isAuthenticated]);
 
   // Update dynamic document title based on active page
   useEffect(() => {

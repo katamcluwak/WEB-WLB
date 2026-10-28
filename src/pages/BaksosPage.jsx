@@ -79,7 +79,7 @@ export default function BaksosPage({ onNavigate }) {
 
           {/* Admin edit button */}
           <div className="shrink-0 flex items-center gap-2">
-            {isAdmin ? (
+            {isAdmin && (
               <button
                 onClick={() => setIsEditorOpen(true)}
                 className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
@@ -87,14 +87,6 @@ export default function BaksosPage({ onNavigate }) {
               >
                 <Edit3 className="w-4 h-4" />
                 <span>Edit Materi Baksos</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => onNavigate('admin')}
-                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer"
-              >
-                <Lock className="w-3.5 h-3.5 text-amber-300" />
-                <span>Login Pengelola</span>
               </button>
             )}
           </div>

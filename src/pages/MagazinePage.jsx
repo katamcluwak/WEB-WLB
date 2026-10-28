@@ -183,7 +183,7 @@ export default function MagazinePage({ onNavigate }) {
 
           {/* Action Buttons for Administrator */}
           <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            {isAdmin ? (
+            {isAdmin && (
               <>
                 <button
                   onClick={() => onNavigate('admin')}
@@ -202,14 +202,6 @@ export default function MagazinePage({ onNavigate }) {
                   <span>+ Tambah Edisi Majalah</span>
                 </button>
               </>
-            ) : (
-              <button
-                onClick={() => onNavigate('admin')}
-                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Lock className="w-3.5 h-3.5 text-amber-300" />
-                <span>Login Pengelola Media</span>
-              </button>
             )}
           </div>
         </div>

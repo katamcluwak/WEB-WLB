@@ -305,22 +305,14 @@ export default function Footer({
           <div className="flex items-center gap-4">
             <span className="font-semibold text-gray-400 hidden md:inline">Data resmi dikloning dari https://walubi.or.id/</span>
             
-            {/* Admin entry point */}
-            {isAuthenticated ? (
+            {/* Admin entry point - hanya tampil jika admin telah login */}
+            {isAuthenticated && (
               <button
                 onClick={handleAdmin}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 transition-colors cursor-pointer"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Panel Admin (CMS)</span>
-              </button>
-            ) : (
-              <button
-                onClick={handleAdmin}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-red-600 transition-colors cursor-pointer"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                <span>Login Administrator</span>
               </button>
             )}
           </div>
