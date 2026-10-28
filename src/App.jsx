@@ -4,6 +4,7 @@ import { AdminProvider, useAdmin } from './context/AdminContext';
 
 // Common & Utility Components (Eagerly loaded for fast initial layout)
 import LoadingBar from './components/common/LoadingBar';
+import InitialSplashLoader from './components/common/InitialSplashLoader';
 import ErrorBoundary from './components/common/ErrorBoundary';
 
 // Layout & Core Components (Eagerly loaded for instant homepage view)
@@ -343,6 +344,7 @@ function MainApp() {
     if (!isAuthenticated) {
       return (
         <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center p-4 text-white">
+          <InitialSplashLoader />
           <div className="max-w-md w-full text-center space-y-4 bg-gray-900 border border-gray-800 p-8 rounded-3xl shadow-2xl">
             <div className="w-16 h-16 mx-auto rounded-2xl bg-red-600/20 border border-red-500/30 flex items-center justify-center text-red-400">
               <Lock className="w-8 h-8" />
@@ -432,6 +434,9 @@ function MainApp() {
 
   return (
     <div className="min-h-screen bg-[#fafbfc] flex flex-col selection:bg-red-500 selection:text-white relative">
+      {/* Animasi Loading dengan Logo WALUBI saat Akses Pertama Kali */}
+      <InitialSplashLoader />
+
       {/* Dynamic Top Progress Loading Bar */}
       <LoadingBar triggerKey={route.page + (route.params?.id || route.params?.section || route.params?.category || route.params?.query || '')} />
 
