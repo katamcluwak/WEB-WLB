@@ -70,10 +70,8 @@ function playPageFlipSound() {
   }
 }
 
-export { getMagazineEmbedUrl };
-
 // Ekstraksi URL PDF yang optimal (menggunakan proxy backend untuk tautan Google Drive / remote URL agar terbebas dari kendala CORS)
-export function getPdfFetchUrl(magazine) {
+function getPdfFetchUrl(magazine) {
   if (!magazine?.pdfUrl) return '';
   const clean = magazine.pdfUrl.trim();
   const drive = parseGoogleDriveUrl(clean);
