@@ -241,6 +241,7 @@
   margin: 0 auto;
 }
 
+.stf__wrapper,
 .sft__wrapper {
   position: relative;
   width: 100%;
@@ -268,6 +269,20 @@
   display: none;
   position: absolute;
   transform-style: preserve-3d;
+  background-color: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 4px 25px -4px rgba(0, 0, 0, 0.35);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Authentic book spine binding shadow */
+.stf__item.--right {
+  box-shadow: inset 18px 0 26px -12px rgba(0, 0, 0, 0.18), 0 4px 25px -4px rgba(0, 0, 0, 0.35);
+}
+
+.stf__item.--left {
+  box-shadow: inset -18px 0 26px -12px rgba(0, 0, 0, 0.18), 0 4px 25px -4px rgba(0, 0, 0, 0.35);
 }
 
 .stf__outerShadow,
@@ -278,4 +293,5 @@
   left: 0;
   top: 0;
   pointer-events: none;
+  z-index: 20;
 }

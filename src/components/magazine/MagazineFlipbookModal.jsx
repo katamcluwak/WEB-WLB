@@ -12,27 +12,21 @@ import {
   ExternalLink,
   ZoomIn,
   ZoomOut,
-  RotateCcw,
-  Sparkles,
   Share2,
   CheckCircle2,
   ChevronsLeft,
   ChevronsRight,
   FileText,
-  Layers,
   Cloud,
-  Eye,
-  Info,
   Hand,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  Sparkles
 } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
-import pageFlipPkg from 'page-flip';
+import HTMLFlipBook from 'react-pageflip';
 import { parseGoogleDriveUrl, canEmbedInIframe, getMagazineEmbedUrl } from '../../utils/googleDrive';
-
-const PageFlip = pageFlipPkg?.PageFlip || pageFlipPkg?.default?.PageFlip || pageFlipPkg;
 
 if (typeof window !== 'undefined' && pdfjsLib?.GlobalWorkerOptions) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
@@ -44,7 +38,7 @@ function playPageFlipSound() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
     const ctx = new AudioContext();
-    const bufferSize = Math.floor(ctx.sampleRate * 0.09); // 90ms white noise burst
+    const bufferSize = Math.floor(ctx.sampleRate * 0.085); // 85ms crisp paper flutter
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const output = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
@@ -54,12 +48,12 @@ function playPageFlipSound() {
     whiteNoise.buffer = buffer;
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(680, ctx.currentTime);
-    filter.Q.setValueAtTime(1.6, ctx.currentTime);
+    filter.frequency.setValueAtTime(700, ctx.currentTime);
+    filter.Q.setValueAtTime(1.5, ctx.currentTime);
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.24, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.09);
+    gain.gain.setValueAtTime(0.22, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.085);
 
     whiteNoise.connect(filter);
     filter.connect(gain);
@@ -87,6 +81,44 @@ function getPdfFetchUrl(magazine) {
   return clean;
 }
 
+// Komponen Halaman Tunggal untuk Flipbook 3D (harus forwardRef untuk react-pageflip)
+const FlipPage = React.forwardRef(({ number, image, title, isCover }, ref) => {
+  return (
+    <div
+      ref={ref}
+      className="page w-full h-full bg-white relative overflow-hidden select-none flex flex-col justify-between"
+      data-density={isCover ? 'hard' : 'soft'}
+    >
+      {/* Content image / Page render */}
+      <div className="w-full flex-1 relative bg-white flex items-center justify-center overflow-hidden">
+        {image ? (
+          <img
+            src={image}
+            alt={`Halaman ${number}`}
+            className="w-full h-full object-contain pointer-events-none select-none bg-white transition-opacity duration-300"
+            draggable={false}
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-400 p-6 text-center select-none">
+            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-3 animate-pulse shadow-xs">
+              <BookOpen className="w-6 h-6" />
+            </div>
+            <span className="text-xs font-bold text-slate-700">Halaman {number}</span>
+            <span className="text-[11px] text-slate-400 mt-1">Memuat lembaran majalah...</span>
+          </div>
+        )}
+      </div>
+
+      {/* Subtle bottom page number badge */}
+      <div className="px-3 py-1 bg-white/90 backdrop-blur-xs border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500 shrink-0 pointer-events-none select-none">
+        <span className="truncate max-w-[150px] font-medium">{title}</span>
+        <span className="font-bold text-red-600 ml-2">Hal. {number}</span>
+      </div>
+    </div>
+  );
+});
+FlipPage.displayName = 'FlipPage';
+
 export default function MagazineFlipbookModal({
   isOpen,
   magazine,
@@ -94,18 +126,17 @@ export default function MagazineFlipbookModal({
 }) {
   if (!isOpen || !magazine) return null;
 
-  const [pageImages, setPageImages] = useState([]);
+  const [pageUrls, setPageUrls] = useState({});
   const [isPdfLoading, setIsPdfLoading] = useState(true);
   const [pdfLoadProgress, setPdfLoadProgress] = useState(0);
   const [pdfLoadError, setPdfLoadError] = useState(null);
-  const [realTotalPages, setRealTotalPages] = useState(magazine.pages || 48);
+  const [totalPages, setTotalPages] = useState(magazine.pages || 48);
 
-  const totalPages = pageImages.length > 0 ? pageImages.length : (realTotalPages || magazine.pages || 48);
   const driveInfo = useMemo(() => parseGoogleDriveUrl(magazine.pdfUrl), [magazine.pdfUrl]);
   const isEmbeddable = useMemo(() => canEmbedInIframe(magazine.pdfUrl), [magazine.pdfUrl]);
   const embedUrl = useMemo(() => getMagazineEmbedUrl(magazine), [magazine]);
 
-  // View state: 'flipbook3d' (default: Flipbook 3D interaktif dengan animasi tekukan kertas nyata ala FlipHTML5) vs 'file' (Dokumen PDF asli)
+  // View state: 'flipbook3d' (default: Flipbook 3D interaktif animasi tekukan kertas nyata ala FlipHTML5) vs 'file' (Dokumen PDF asli)
   const [activeView, setActiveView] = useState('flipbook3d');
   const [currentPage, setCurrentPage] = useState(1); // 1-indexed
   const [isSoundEnabled, setIsSoundEnabled] = useState(true);
@@ -116,30 +147,32 @@ export default function MagazineFlipbookModal({
   const [iframeLoaded, setIframeLoaded] = useState(false);
 
   const containerRef = useRef(null);
-  const flipbookHostRef = useRef(null);
-  const pageFlipInstanceRef = useRef(null);
+  const flipBookRef = useRef(null);
 
   // Sync state whenever magazine changes
   useEffect(() => {
     setActiveView('flipbook3d');
     setCurrentPage(1);
     setIframeLoaded(false);
-    setPageImages([]);
+    setPageUrls({});
   }, [magazine?.id]);
 
   // Responsive single page vs spread detection
   useEffect(() => {
     const handleResize = () => {
-      setIsSinglePageMobile(window.innerWidth < 820);
+      setIsSinglePageMobile(window.innerWidth < 768);
     };
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // 1. Ekstraksi dan Render Lembaran Majalah Nyata dari File PDF Tautan
+  // 1. Ekstraksi dan Render Lembaran Majalah Nyata dari File PDF Tautan (Progressive Streaming)
   useEffect(() => {
     let isCancelled = false;
+    let loadingTask = null;
+    const objectUrlsToClean = [];
+
     const fetchUrl = getPdfFetchUrl(magazine);
     if (!fetchUrl) {
       setIsPdfLoading(false);
@@ -147,11 +180,44 @@ export default function MagazineFlipbookModal({
     }
 
     setIsPdfLoading(true);
-    setPdfLoadProgress(5);
+    setPdfLoadProgress(10);
     setPdfLoadError(null);
-    setPageImages([]);
+    setPageUrls({});
 
-    const loadingTask = pdfjsLib.getDocument({
+    // Fast helper to render a single PDF page into an Object URL
+    const renderSinglePage = async (doc, pageNum) => {
+      try {
+        const page = await doc.getPage(pageNum);
+        const baseVp = page.getViewport({ scale: 1.0 });
+        // Scale for crisp, sharp text
+        const scale = Math.max(1.2, Math.min(1.8, 1000 / baseVp.width));
+        const viewport = page.getViewport({ scale });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        return await new Promise((resolve) => {
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              resolve(null);
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            objectUrlsToClean.push(url);
+            resolve(url);
+          }, 'image/jpeg', 0.88);
+        });
+      } catch (err) {
+        console.warn(`Gagal render halaman ${pageNum}:`, err);
+        return null;
+      }
+    };
+
+    loadingTask = pdfjsLib.getDocument({
       url: fetchUrl,
       cMapUrl: 'https://unpkg.com/pdfjs-dist@legacy/cmaps/',
       cMapPacked: true
@@ -168,44 +234,48 @@ export default function MagazineFlipbookModal({
       .then(async (doc) => {
         if (isCancelled) return;
         const count = doc.numPages;
-        setRealTotalPages(count);
+        setTotalPages(count);
         setPdfLoadProgress(50);
 
-        const rendered = [];
-        for (let i = 1; i <= count; i++) {
+        // Inisialisasi cover instan
+        const initialUrls = {};
+        if (magazine.cover || magazine.localCover) {
+          initialUrls[1] = magazine.cover || magazine.localCover;
+        }
+
+        // Render 4 lembar pertama secara instan agar Flipbook langsung muncul (<1.5 detik)
+        const initialPagesCount = Math.min(4, count);
+        for (let i = 1; i <= initialPagesCount; i++) {
           if (isCancelled) return;
-          try {
-            const page = await doc.getPage(i);
-            const baseViewport = page.getViewport({ scale: 1.0 });
-            // Skala render tajam untuk teks jernih & foto detail (~1100px lebar canvas)
-            const scale = Math.max(1.3, Math.min(2.0, 1100 / baseViewport.width));
-            const viewport = page.getViewport({ scale });
-
-            const canvas = document.createElement('canvas');
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
-            const ctx = canvas.getContext('2d');
-
-            await page.render({ canvasContext: ctx, viewport }).promise;
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.90);
-            rendered.push(dataUrl);
-
-            const renderProgress = 50 + Math.round((i / count) * 50);
-            setPdfLoadProgress(renderProgress);
-          } catch (err) {
-            console.error(`Gagal render halaman ${i}:`, err);
-            rendered.push(magazine.cover || magazine.localCover);
+          const url = await renderSinglePage(doc, i);
+          if (url) {
+            initialUrls[i] = url;
           }
+          const p = 50 + Math.round((i / initialPagesCount) * 45);
+          setPdfLoadProgress(p);
         }
 
-        if (!isCancelled) {
-          setPageImages(rendered);
-          setIsPdfLoading(false);
-        }
+        if (isCancelled) return;
+        setPageUrls({ ...initialUrls });
+        setPdfLoadProgress(100);
+        setIsPdfLoading(false);
+
+        // Background progressive stream untuk sisa lembaran tanpa mengganggu kelancaran animasi 3D
+        (async () => {
+          for (let i = initialPagesCount + 1; i <= count; i++) {
+            if (isCancelled) return;
+            await new Promise((r) => setTimeout(r, 60)); // yield ke main thread
+            if (isCancelled) return;
+            const url = await renderSinglePage(doc, i);
+            if (url && !isCancelled) {
+              setPageUrls((prev) => ({ ...prev, [i]: url }));
+            }
+          }
+        })();
       })
       .catch((err) => {
         if (!isCancelled) {
-          console.error('Gagal memuat dokumen PDF:', err);
+          console.error('Gagal memuat PDF:', err);
           setPdfLoadError(err.message || 'Gagal memuat dokumen PDF');
           setIsPdfLoading(false);
         }
@@ -214,75 +284,35 @@ export default function MagazineFlipbookModal({
     return () => {
       isCancelled = true;
       try {
-        loadingTask.destroy();
+        if (loadingTask) loadingTask.destroy();
       } catch (e) {}
+      objectUrlsToClean.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [magazine?.id, magazine?.pdfUrl]);
 
-  // 2. Inisialisasi Mesin Flipbook 3D (StPageFlip / FlipHTML5 Engine)
-  useEffect(() => {
-    if (activeView !== 'flipbook3d' || isPdfLoading || !flipbookHostRef.current || pageImages.length === 0) {
-      return;
+  // Turn page handlers with corner peel animation
+  const goToNextPage = useCallback(() => {
+    const pf = flipBookRef.current?.pageFlip?.();
+    if (pf) {
+      pf.flipNext('bottom');
     }
+  }, []);
 
-    // Bersihkan instans lama jika ada
-    if (pageFlipInstanceRef.current) {
-      try {
-        pageFlipInstanceRef.current.destroy();
-      } catch (e) {}
-      pageFlipInstanceRef.current = null;
+  const goToPrevPage = useCallback(() => {
+    const pf = flipBookRef.current?.pageFlip?.();
+    if (pf) {
+      pf.flipPrev('bottom');
     }
+  }, []);
 
-    const host = flipbookHostRef.current;
-    host.innerHTML = '';
-
-    // Buat elemen pembungkus untuk PageFlip
-    const bookContainer = document.createElement('div');
-    bookContainer.className = 'stf__book shadow-2xl';
-    host.appendChild(bookContainer);
-
-    try {
-      const pageFlip = new PageFlip(bookContainer, {
-        width: isSinglePageMobile ? 420 : 520,
-        height: isSinglePageMobile ? 600 : 720,
-        size: 'stretch',
-        minWidth: 300,
-        maxWidth: 900,
-        minHeight: 420,
-        maxHeight: 1250,
-        maxShadowOpacity: 0.55,
-        showCover: true,
-        mobileScrollSupport: false,
-        usePortrait: isSinglePageMobile,
-        startPage: Math.max(0, currentPage - 1),
-        drawShadow: true,
-        flippingTime: 700,
-        useMouseEvents: true,
-        swipeDistance: 25,
-        showPageCorners: true
-      });
-
-      pageFlip.loadFromImages(pageImages);
-
-      pageFlip.on('flip', (e) => {
-        setCurrentPage(e.data + 1);
-        if (isSoundEnabled) playPageFlipSound();
-      });
-
-      pageFlipInstanceRef.current = pageFlip;
-    } catch (err) {
-      console.error('Error initializing PageFlip:', err);
+  const goToPage = useCallback((pageNumber) => {
+    const pf = flipBookRef.current?.pageFlip?.();
+    if (pf) {
+      const pageIndex = Math.max(0, Math.min(totalPages - 1, pageNumber - 1));
+      pf.turnToPage(pageIndex);
+      setCurrentPage(pageIndex + 1);
     }
-
-    return () => {
-      if (pageFlipInstanceRef.current) {
-        try {
-          pageFlipInstanceRef.current.destroy();
-        } catch (e) {}
-        pageFlipInstanceRef.current = null;
-      }
-    };
-  }, [pageImages, activeView, isPdfLoading, isSinglePageMobile]);
+  }, [totalPages]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -307,28 +337,7 @@ export default function MagazineFlipbookModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeView, totalPages]);
-
-  // Turn page handlers
-  const goToNextPage = useCallback(() => {
-    if (pageFlipInstanceRef.current) {
-      pageFlipInstanceRef.current.flipNext('bottom');
-    }
-  }, []);
-
-  const goToPrevPage = useCallback(() => {
-    if (pageFlipInstanceRef.current) {
-      pageFlipInstanceRef.current.flipPrev('bottom');
-    }
-  }, []);
-
-  const goToPage = useCallback((pageNumber) => {
-    if (pageFlipInstanceRef.current) {
-      const pageIndex = Math.max(0, Math.min(totalPages - 1, pageNumber - 1));
-      pageFlipInstanceRef.current.turnToPage(pageIndex);
-      setCurrentPage(pageIndex + 1);
-    }
-  }, [totalPages]);
+  }, [activeView, totalPages, goToNextPage, goToPrevPage, goToPage, onClose]);
 
   // Fullscreen toggle
   const toggleFullscreen = () => {
@@ -391,7 +400,7 @@ export default function MagazineFlipbookModal({
               </h2>
             </div>
             <p className="text-[11px] text-slate-400 hidden sm:block truncate">
-              {magazine.edition || magazine.month} • {totalPages} Halaman
+              {magazine.edition || magazine.month} • {totalPages} Halaman Real PDF
             </p>
           </div>
         </div>
@@ -471,7 +480,7 @@ export default function MagazineFlipbookModal({
       </header>
 
       {/* 2. MAIN READING ARENA */}
-      <main className="flex-1 relative flex items-center justify-center p-2 sm:p-4 md:p-6 min-h-[560px]">
+      <main className="flex-1 relative flex items-center justify-center p-2 sm:p-4 md:p-6 min-h-[580px] overflow-hidden">
         
         {/* ================= MODE 1: DOKUMEN PDF ASLI ================= */}
         {activeView === 'file' ? (
@@ -561,7 +570,7 @@ export default function MagazineFlipbookModal({
         ) : (
           /* ================= MODE 2: SIMULASI FLIPBOOK 3D NYATA (FLIPHTML5 / STPAGEFLIP ENGINE) ================= */
           isPdfLoading ? (
-            /* Loading State Saat Mengekstrak & Merender Seluruh Halaman PDF */
+            /* Loading State Saat Mengekstrak & Menyiapkan Lembaran PDF Asli */
             <div className="w-full max-w-md mx-auto p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-white/15 text-center space-y-5 shadow-2xl backdrop-blur-md animate-in fade-in">
               <div className="relative w-28 h-40 mx-auto rounded-2xl overflow-hidden shadow-2xl border border-white/20 bg-slate-800">
                 <img
@@ -580,7 +589,7 @@ export default function MagazineFlipbookModal({
                   <span>Menyiapkan Lembaran PDF Asli... {pdfLoadProgress}%</span>
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Membaca setiap halaman langsung dari file PDF tautan agar tampil nyata di Flipbook 3D
+                  Membaca setiap halaman langsung dari berkas PDF tautan agar tampil nyata di Flipbook 3D
                 </p>
               </div>
               <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
@@ -619,7 +628,7 @@ export default function MagazineFlipbookModal({
               </div>
             </div>
           ) : (
-            /* Flipbook 3D Arena dengan Real Canvas Corner Curl & Page Peeling Engine */
+            /* Flipbook 3D Arena dengan Real 3D Corner Curl & Paper Peeling Engine */
             <div className="w-full h-full relative flex flex-col items-center justify-center select-none">
               
               {/* Gesture Hint Pill */}
@@ -660,18 +669,52 @@ export default function MagazineFlipbookModal({
                 <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7" />
               </button>
 
-              {/* Host DOM Node untuk PageFlip Canvas Engine */}
+              {/* 3D Flipbook Container with dynamic zoom */}
               <div
                 style={{
                   transform: `scale(${zoomLevel})`,
-                  transition: 'transform 0.2s ease-out'
+                  transformOrigin: 'center center',
+                  transition: 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
                 }}
-                className="relative max-h-[82vh] h-[550px] sm:h-[640px] md:h-[720px] w-full max-w-5xl flex items-center justify-center p-2"
+                className="w-full flex items-center justify-center my-auto py-2"
               >
-                <div
-                  ref={flipbookHostRef}
-                  className="w-full h-full flex items-center justify-center select-none"
-                />
+                <HTMLFlipBook
+                  ref={flipBookRef}
+                  width={isSinglePageMobile ? 360 : 450}
+                  height={isSinglePageMobile ? 520 : 640}
+                  size="stretch"
+                  minWidth={isSinglePageMobile ? 260 : 280}
+                  maxWidth={isSinglePageMobile ? 480 : 540}
+                  minHeight={isSinglePageMobile ? 370 : 400}
+                  maxHeight={isSinglePageMobile ? 700 : 780}
+                  maxShadowOpacity={0.6}
+                  showCover={true}
+                  mobileScrollSupport={false}
+                  usePortrait={isSinglePageMobile}
+                  flippingTime={650}
+                  useMouseEvents={true}
+                  swipeDistance={25}
+                  showPageCorners={true}
+                  drawShadow={true}
+                  className="mx-auto shadow-2xl"
+                  onFlip={(e) => {
+                    setCurrentPage(e.data + 1);
+                    if (isSoundEnabled) playPageFlipSound();
+                  }}
+                >
+                  {Array.from({ length: totalPages }).map((_, idx) => {
+                    const pageNum = idx + 1;
+                    return (
+                      <FlipPage
+                        key={pageNum}
+                        number={pageNum}
+                        image={pageUrls[pageNum] || (pageNum === 1 ? (magazine.cover || magazine.localCover) : null)}
+                        title={magazine.title}
+                        isCover={pageNum === 1 || pageNum === totalPages}
+                      />
+                    );
+                  })}
+                </HTMLFlipBook>
               </div>
             </div>
           )
