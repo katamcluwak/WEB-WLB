@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1793166165.102461,
-    "seen": 1793166817.644981,
-    "ast_hash": "631e818715cfce0e16976e070be7711d",
+    "mtime": 1793209656.490466,
+    "seen": 1793246940.7185862,
+    "ast_hash": "5914e9f8737b68d3df587bbd5dfb906e",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "server/data/world_buddhist_news_pending.json": {
-    "mtime": 1793108450.236716,
-    "seen": 1793164483.767927,
-    "ast_hash": "b6fe60aa8282b30ba0175196b36c06d6",
+    "mtime": 1793209656.4753017,
+    "seen": 1793246940.718752,
+    "ast_hash": "4bfa8e6757b928c785b1fc234113ee07",
     "semantic_hash": ""
   },
   "server/db.js": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/MagazineEditorModal.jsx": {
-    "mtime": 1792857339.8838131,
-    "seen": 1793164483.7679539,
-    "ast_hash": "04edad4858b0792e326d0454937cff30",
+    "mtime": 1793178216.387553,
+    "seen": 1793246940.7193549,
+    "ast_hash": "4d66b4c33c5b6c9ac30900531fb3f403",
     "semantic_hash": ""
   },
   "src/components/admin/MajelisAccountManager.jsx": {
@@ -624,9 +624,9 @@
     "semantic_hash": ""
   },
   "src/components/magazine/MagazineFlipbookModal.jsx": {
-    "mtime": 1792859860.649614,
-    "seen": 1793164483.767977,
-    "ast_hash": "99a4e93edcfec000c567a56f11c41cef",
+    "mtime": 1793177839.933644,
+    "seen": 1793246940.719915,
+    "ast_hash": "d12662887ccf71d508e1f821d9e9f359",
     "semantic_hash": ""
   },
   "src/context/AdminContext.jsx": {
@@ -666,9 +666,9 @@
     "semantic_hash": ""
   },
   "src/data/walubiData.js": {
-    "mtime": 1792817228.4444351,
-    "seen": 1793164483.767982,
-    "ast_hash": "c9d6cb6549dcb7ac9fb6d25af32c7ecb",
+    "mtime": 1793177761.8882263,
+    "seen": 1793246940.719998,
+    "ast_hash": "22cd02e58194809f50d744c5b3c37634",
     "semantic_hash": ""
   },
   "src/data/worldBuddhistNewsData.js": {
@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "src/pages/MagazinePage.jsx": {
-    "mtime": 1793166803.390442,
-    "seen": 1793166817.646631,
-    "ast_hash": "775b0cae738c1fd6d34e11100bd383f4",
+    "mtime": 1793246911.4643223,
+    "seen": 1793246940.7201002,
+    "ast_hash": "1d30678a9d8ef8ba32e6c26b4913e186",
     "semantic_hash": ""
   },
   "src/pages/MaintenancePage.jsx": {
@@ -937,37 +937,37 @@
   },
   "data/pages.json": {
     "mtime": 1792686301.03019,
-    "seen": 1793166823.049,
+    "seen": 1793170211.377003,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "data/posts.json": {
     "mtime": 1792686280.7960088,
-    "seen": 1793166823.049002,
+    "seen": 1793170211.3770041,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/majelis_database.sql": {
     "mtime": 1792735609.6119988,
-    "seen": 1793166823.049005,
+    "seen": 1793170211.3770082,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/schema.sql": {
     "mtime": 1792735577.996535,
-    "seen": 1793166823.049005,
+    "seen": 1793170211.377009,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/walubi_database.sql": {
     "mtime": 1792737359.4934595,
-    "seen": 1793166823.049006,
+    "seen": 1793170211.377009,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "server/data/articles.json": {
     "mtime": 1793163416.3553236,
-    "seen": 1793166823.049014,
+    "seen": 1793170211.377017,
     "ast_hash": "",
     "semantic_hash": ""
   },
@@ -975,6 +975,12 @@
     "mtime": 1793170112.9682443,
     "seen": 1793170197.186871,
     "ast_hash": "dcb58832ed2e5f5383d4408556fa06fc",
+    "semantic_hash": ""
+  },
+  "src/utils/googleDrive.js": {
+    "mtime": 1793177700.4821894,
+    "seen": 1793246940.7202282,
+    "ast_hash": "db63ddb268bb71b02086aa9bba2b25cf",
     "semantic_hash": ""
   },
   "package-lock.json": {

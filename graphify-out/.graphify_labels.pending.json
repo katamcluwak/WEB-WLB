@@ -5,14 +5,13 @@
   "3": "useAdmin",
   "4": "walubiData.js",
   "5": "package.json",
-  "6": "AdminContext.jsx",
+  "6": "DpdUserDashboard.jsx",
   "7": "2. Struktur Tabel & Skema Relasi",
-  "8": "DpdPage.jsx",
+  "8": "MagazinePage.jsx",
   "9": "fetch_all_data.py",
   "11": "TopTicker.jsx",
   "12": "manifest.json",
   "13": "sw.js",
   "14": "GEMINI.md",
-  "15": "DpdUserDashboard.jsx",
   "16": "App.jsx"
 }

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import CaptchaBox from '../common/CaptchaBox';
+import { parseGoogleDriveUrl } from '../../utils/googleDrive';
 
 export default function MagazineEditorModal({
   isOpen,
@@ -32,7 +33,7 @@ export default function MagazineEditorModal({
   const [edition, setEdition] = useState('');
   const [cover, setCover] = useState('');
   const [pdfUrl, setPdfUrl] = useState('');
-  const [platform, setPlatform] = useState('OneDrive');
+  const [platform, setPlatform] = useState('Google Drive');
   const [pages, setPages] = useState(48);
   const [badge, setBadge] = useState('Resmi');
   const [description, setDescription] = useState('');
@@ -56,7 +57,7 @@ export default function MagazineEditorModal({
       setEdition(initialData.edition || '');
       setCover(initialData.cover || '');
       setPdfUrl(initialData.pdfUrl || '');
-      setPlatform(initialData.platform || 'OneDrive');
+      setPlatform(initialData.platform || 'Google Drive');
       setPages(initialData.pages || 48);
       setBadge(initialData.badge || 'Resmi');
       setDescription(initialData.description || '');
@@ -75,8 +76,8 @@ export default function MagazineEditorModal({
       setYear('2026');
       setEdition('Edisi Baru • 2026');
       setCover('https://walubi.or.id/wp-content/uploads/2026/10/COVER-WARTA-WALUBI-EDISI-XXV-SEPTEMBER-2026-scaled.png');
-      setPdfUrl('https://1drv.ms/b/c/4fee0bcc6b0ef184/IQABidjTyc1-Spr550gZ2YYgATPgMre5KsUMRpxcVHvAwXo?e=2HweTe');
-      setPlatform('OneDrive');
+      setPdfUrl('https://drive.google.com/file/d/12dXQUjGOHY3Lqo3VpZ_YTopVAzgL1kIV/view');
+      setPlatform('Google Drive');
       setPages(48);
       setBadge('Edisi Terbaru');
       setDescription('');
@@ -293,17 +294,43 @@ export default function MagazineEditorModal({
           {/* URL Dokumen PDF & Platform */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
-                Tautan PDF / Cloud Storage URL <span className="text-red-500">*</span>
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
+                  Tautan Materi Media / Dokumen <span className="text-red-500">*</span>
+                </label>
+                {parseGoogleDriveUrl(pdfUrl).isGoogleDrive && (
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                    <span>Google Drive Terdeteksi</span>
+                  </span>
+                )}
+              </div>
               <input
                 type="url"
                 required
                 value={pdfUrl}
-                onChange={(e) => setPdfUrl(e.target.value)}
-                placeholder="https://1drv.ms/... atau https://drive.google.com/..."
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPdfUrl(val);
+                  const drive = parseGoogleDriveUrl(val);
+                  if (drive.isGoogleDrive) {
+                    setPlatform('Google Drive');
+                  }
+                }}
+                placeholder="https://drive.google.com/file/d/... atau https://1drv.ms/..."
                 className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-mono text-[11px]"
               />
+              <p className="text-[10px] text-gray-500 leading-normal">
+                {parseGoogleDriveUrl(pdfUrl).isGoogleDrive ? (
+                  <span className="text-emerald-700 font-medium">
+                    ✓ ID Google Drive: <code className="bg-emerald-100 px-1 py-0.5 rounded text-[10px]">{parseGoogleDriveUrl(pdfUrl).fileId}</code> (Siap dipratinjau langsung di Flipbook & Viewer Resmi).
+                  </span>
+                ) : (
+                  <span>
+                    Mendukung link Google Drive (Sharing), direct PDF URL, atau OneDrive. Pastikan akses Google Drive diatur ke <em>"Siapa saja yang memiliki link"</em>.
+                  </span>
+                )}
+              </p>
             </div>
 
             <div className="space-y-1.5">
@@ -315,8 +342,8 @@ export default function MagazineEditorModal({
                 onChange={(e) => setPlatform(e.target.value)}
                 className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-semibold"
               >
+                <option value="Google Drive">Google Drive (Utama)</option>
                 <option value="OneDrive">Microsoft OneDrive</option>
-                <option value="Google Drive">Google Drive</option>
                 <option value="Direct PDF">Direct PDF URL</option>
               </select>
             </div>

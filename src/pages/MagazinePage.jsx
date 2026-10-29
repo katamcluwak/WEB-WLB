@@ -18,12 +18,14 @@ import {
   Settings,
   Lock,
   RotateCcw,
-  Copy
+  Copy,
+  Cloud
 } from 'lucide-react';
 import { MAGAZINES_DATA } from '../data/walubiData';
 import { useAdmin } from '../context/AdminContext';
 import MagazineEditorModal from '../components/admin/MagazineEditorModal';
 import MagazineFlipbookModal from '../components/magazine/MagazineFlipbookModal';
+import { parseGoogleDriveUrl } from '../utils/googleDrive';
 
 export default function MagazinePage({ onNavigate }) {
   const {
@@ -46,6 +48,8 @@ export default function MagazinePage({ onNavigate }) {
   const [toast, setToast] = useState('');
   const [isFlipbookOpen, setIsFlipbookOpen] = useState(false);
   const [flipbookMagazine, setFlipbookMagazine] = useState(null);
+
+  const selectedDrive = useMemo(() => parseGoogleDriveUrl(selectedMag?.pdfUrl), [selectedMag?.pdfUrl]);
 
   const handleOpenFlipbook = (mag) => {
     setFlipbookMagazine(mag || selectedMag);
@@ -282,8 +286,13 @@ export default function MagazinePage({ onNavigate }) {
                   <Layers className="w-3.5 h-3.5" />
                   <span>{selectedMag.pages || 48} Halaman</span>
                 </span>
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                  {selectedMag.platform || 'OneDrive'} Direct
+                <span className={`px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1 ${
+                  selectedDrive.isGoogleDrive
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-purple-100 text-purple-800 border-purple-200'
+                }`}>
+                  <Cloud className="w-3.5 h-3.5" />
+                  <span>{selectedDrive.isGoogleDrive ? 'Google Drive Resmi' : (selectedMag.platform || 'Digital')}</span>
                 </span>
               </div>
 
@@ -309,29 +318,30 @@ export default function MagazinePage({ onNavigate }) {
                   className="px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-700 hover:from-red-700 hover:to-rose-800 text-white font-bold text-xs flex items-center gap-2 shadow-md hover:shadow-lg transition-all cursor-pointer ring-2 ring-red-400/30 active:scale-95"
                 >
                   <BookOpen className="w-4 h-4" />
-                  <span>Baca Langsung Flipbook</span>
+                  <span>Baca Langsung Flipbook 3D</span>
                   <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                 </button>
 
                 <a
-                  href={selectedMag.pdfUrl}
+                  href={selectedDrive.isGoogleDrive ? selectedDrive.viewUrl : selectedMag.pdfUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold text-xs flex items-center gap-2 shadow-md hover:shadow-lg transition-all cursor-pointer"
                 >
-                  <span>Buka Versi Lengkap di {selectedMag.platform || 'OneDrive'}</span>
+                  <Cloud className="w-3.5 h-3.5" />
+                  <span>{selectedDrive.isGoogleDrive ? 'Buka di Google Drive' : `Buka di ${selectedMag.platform || 'Cloud'}`}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
 
                 <a
-                  href={selectedMag.pdfUrl}
+                  href={selectedDrive.isGoogleDrive ? selectedDrive.downloadUrl : selectedMag.pdfUrl}
                   target="_blank"
                   rel="noreferrer"
                   download
                   className="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Unduh Majalah</span>
+                  <span>Unduh Dokumen</span>
                 </a>
 
                 <button
@@ -467,8 +477,17 @@ export default function MagazinePage({ onNavigate }) {
 
                     <div className="pt-2 flex items-center justify-between text-[11px] gap-2">
                       <span className="font-bold text-slate-600 flex items-center gap-1">
-                        <FileText className="w-3 h-3 text-slate-400" />
-                        <span>{mag.platform || 'Online'}</span>
+                        {parseGoogleDriveUrl(mag.pdfUrl).isGoogleDrive ? (
+                          <>
+                            <Cloud className="w-3 h-3 text-emerald-600" />
+                            <span className="text-emerald-700">Google Drive</span>
+                          </>
+                        ) : (
+                          <>
+                            <FileText className="w-3 h-3 text-slate-400" />
+                            <span>{mag.platform || 'Online'}</span>
+                          </>
+                        )}
                       </span>
                       <button
                         type="button"
