@@ -212,7 +212,7 @@ export const DEFAULT_MENU_TITLES = {
   arsipBerita: 'Seluruh Arsip Berita',
   agenda: 'Agenda & Kalender Kegiatan',
   waisak: 'WAISAK 2026 BOROBUDUR',
-  waisakTabProsesi: 'Rangkaian Prosesi',
+  waisakTabProsesi: 'Rundown Acara',
   waisakTabStreaming: 'Live Streaming',
   waisakTabTema: 'Tema & Makna Waisak',
   waisakTabPanduan: 'Panduan Umat & Parkir',
@@ -965,10 +965,15 @@ export function AdminProvider({ children }) {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
+          const tabTitles = { ...DEFAULT_WAISAK_CONTENT.tabTitles, ...(parsed.tabTitles || {}) };
+          if (tabTitles.prosesi === 'Rangkaian Prosesi') {
+            tabTitles.prosesi = 'Rundown Acara';
+          }
           return {
             ...DEFAULT_WAISAK_CONTENT,
             ...parsed,
-            tabTitles: { ...DEFAULT_WAISAK_CONTENT.tabTitles, ...(parsed.tabTitles || {}) },
+            tabTitles,
+            rundownPdf: parsed.rundownPdf || DEFAULT_WAISAK_CONTENT.rundownPdf,
             documents: Array.isArray(parsed.documents) ? parsed.documents : DEFAULT_WAISAK_CONTENT.documents,
             customTabs: Array.isArray(parsed.customTabs) ? parsed.customTabs : (DEFAULT_WAISAK_CONTENT.customTabs || [])
           };
@@ -1209,7 +1214,11 @@ export function AdminProvider({ children }) {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
-          return { ...DEFAULT_MENU_TITLES, ...parsed };
+          const merged = { ...DEFAULT_MENU_TITLES, ...parsed };
+          if (merged.waisakTabProsesi === 'Rangkaian Prosesi') {
+            merged.waisakTabProsesi = 'Rundown Acara';
+          }
+          return merged;
         }
       }
     } catch (e) {
@@ -1247,7 +1256,7 @@ export function AdminProvider({ children }) {
       setWaisakContent(wc => ({
         ...wc,
         tabTitles: {
-          prosesi: newTitles.waisakTabProsesi || wc?.tabTitles?.prosesi || 'Rangkaian Prosesi',
+          prosesi: newTitles.waisakTabProsesi || wc?.tabTitles?.prosesi || 'Rundown Acara',
           streaming: newTitles.waisakTabStreaming || wc?.tabTitles?.streaming || 'Live Streaming',
           tema: newTitles.waisakTabTema || wc?.tabTitles?.tema || 'Tema & Makna Waisak',
           panduan: newTitles.waisakTabPanduan || wc?.tabTitles?.panduan || 'Panduan Umat & Parkir'
@@ -2348,7 +2357,7 @@ export function AdminProvider({ children }) {
       if (data.tabTitles) {
         setMenuTitles(mt => ({
           ...mt,
-          waisakTabProsesi: data.tabTitles.prosesi || mt?.waisakTabProsesi || 'Rangkaian Prosesi',
+          waisakTabProsesi: data.tabTitles.prosesi || mt?.waisakTabProsesi || 'Rundown Acara',
           waisakTabStreaming: data.tabTitles.streaming || mt?.waisakTabStreaming || 'Live Streaming',
           waisakTabTema: data.tabTitles.tema || mt?.waisakTabTema || 'Tema & Makna Waisak',
           waisakTabPanduan: data.tabTitles.panduan || mt?.waisakTabPanduan || 'Panduan Umat & Parkir'

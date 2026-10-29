@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
   MapPin,
@@ -24,15 +24,17 @@ import {
 import { useAdmin } from '../context/AdminContext';
 import { DEFAULT_WAISAK_CONTENT } from '../data/defaultSiteContent';
 import WaisakEditorModal from '../components/admin/WaisakEditorModal';
+import { parseGoogleDriveUrl } from '../utils/googleDrive';
 
 export default function WaisakPage({ onNavigate }) {
-  const { waisakContent, currentUser, isAuthenticated, menuTitles } = useAdmin();
+  const { waisakContent, updateWaisakContent, currentUser, isAuthenticated, menuTitles } = useAdmin();
   const [activeTab, setActiveTab] = useState('prosesi');
   const [editorInitialTab, setEditorInitialTab] = useState('prosesi');
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [selectedPdfId, setSelectedPdfId] = useState(null);
   const [customTabSelectedPdfId, setCustomTabSelectedPdfId] = useState(null);
+  const rundownFileInputRef = useRef(null);
 
   const content = waisakContent || DEFAULT_WAISAK_CONTENT;
 
@@ -45,6 +47,46 @@ export default function WaisakPage({ onNavigate }) {
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 4000);
+  };
+
+  const handleDirectRundownUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+      alert('Harap pilih berkas dengan format PDF (.pdf).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target.result;
+      const formattedSize = file.size > 1024 * 1024 
+        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB` 
+        : `${Math.round(file.size / 1024)} KB`;
+      const updatedPdf = {
+        id: `doc-rundown-${Date.now()}`,
+        title: file.name,
+        fileName: file.name,
+        fileType: 'pdf',
+        fileSize: formattedSize,
+        uploadedAt: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+        url: dataUrl,
+        description: 'Berkas resmi Rundown Acara Waisak Nasional terunggah.'
+      };
+
+      if (updateWaisakContent) {
+        updateWaisakContent({
+          ...content,
+          rundownPdf: updatedPdf,
+          documents: [
+            updatedPdf,
+            ...(Array.isArray(content.documents) ? content.documents.filter(d => d.id !== content.rundownPdf?.id && d.id !== 'doc-waisak-1') : [])
+          ]
+        });
+        showToast('Berkas PDF Rundown Acara berhasil diperbarui dan ditampilkan langsung!');
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   return (
@@ -114,7 +156,7 @@ export default function WaisakPage({ onNavigate }) {
                 : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
             }`}
           >
-            {content.tabTitles?.prosesi || menuTitles?.waisakTabProsesi || 'Rangkaian Prosesi'}
+            {content.tabTitles?.prosesi || menuTitles?.waisakTabProsesi || 'Rundown Acara'}
           </button>
           <button
             onClick={() => setActiveTab('streaming')}
@@ -194,251 +236,181 @@ export default function WaisakPage({ onNavigate }) {
       {/* 4. Tab Content */}
       <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-10 shadow-xs space-y-6 text-sm text-gray-700">
         
-        {/* TAB 1: Rangkaian Prosesi */}
+        {/* TAB 1: Rundown Acara */}
         {activeTab === 'prosesi' && (() => {
-          const prosesiPdfDocs = Array.isArray(content.documents)
-            ? content.documents.filter(
-                (d) =>
-                  d.fileType === 'pdf' ||
-                  (d.fileName && d.fileName.toLowerCase().endsWith('.pdf')) ||
-                  (d.title && d.title.toLowerCase().endsWith('.pdf'))
-              )
-            : [];
-          const activeProsesiPdf =
-            prosesiPdfDocs.find((d) => d.id === selectedPdfId) ||
-            prosesiPdfDocs[0] ||
-            null;
+          const activeRundownPdf = content.rundownPdf || (Array.isArray(content.documents) ? content.documents.find(
+            (d) =>
+              d.fileType === 'pdf' ||
+              (d.fileName && d.fileName.toLowerCase().endsWith('.pdf')) ||
+              (d.title && d.title.toLowerCase().endsWith('.pdf'))
+          ) : null) || {
+            id: "doc-rundown-waisak-2026",
+            title: "Rundown Resmi Rangkaian Acara Tri Suci Waisak 2568 BE / 2026.pdf",
+            fileName: "Rundown_Waisak_Nasional_2026.pdf",
+            fileType: "pdf",
+            fileSize: "2.4 MB",
+            uploadedAt: "Mei 2026",
+            url: "https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/preview",
+            description: "Jadwal resmi dan susunan rangkaian acara Tri Suci Waisak Nasional Candi Borobudur."
+          };
+
+          const driveInfo = parseGoogleDriveUrl(activeRundownPdf?.url);
+          const pdfEmbedUrl = driveInfo.isGoogleDrive
+            ? driveInfo.previewUrl
+            : activeRundownPdf?.url?.startsWith('data:application/pdf')
+              ? activeRundownPdf.url
+              : `${activeRundownPdf?.url}#toolbar=1&navpanes=0&view=FitH`;
+
+          const pdfViewUrl = driveInfo.isGoogleDrive ? driveInfo.viewUrl : activeRundownPdf?.url;
+          const pdfDownloadUrl = driveInfo.isGoogleDrive ? driveInfo.downloadUrl : activeRundownPdf?.url;
 
           return (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-gray-100">
-                <h2 className="font-extrabold text-xl text-gray-900">
-                  Jadwal & Agenda Prosesi Candi Agung Borobudur
-                </h2>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditorInitialTab('prosesi');
-                      setIsEditorOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-amber-700" />
-                    <span>+ Kelola Berkas Dokumen</span>
-                  </button>
-                )}
-              </div>
-
-              {/* SEKSI DOKUMEN UNDUHAN RUNDOWN (PDF & EXCEL) */}
-              {Array.isArray(content.documents) && content.documents.length > 0 && (
-                <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-amber-50/70 via-red-50/30 to-slate-50 border border-amber-200/80 shadow-xs space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-xs shrink-0">
-                        <Paperclip className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h3 className="font-black text-sm sm:text-base text-gray-900">
-                          Unduhan Dokumen Resmi Rundown Waisak
-                        </h3>
-                        <p className="text-xs text-gray-600">
-                          Berkas panduan jadwal, rute kirab, dan tabel koordinasi resmi dalam format PDF & Excel
-                        </p>
-                      </div>
+            <div className="space-y-5 animate-in fade-in duration-200">
+              {/* Header Bar */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-900 via-rose-900 to-amber-900 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center shrink-0 border border-white/20">
+                    <FileText className="w-6 h-6 text-amber-300" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                      <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-400 text-gray-950 shadow-xs">
+                        Dokumen Resmi PDF
+                      </span>
+                      {activeRundownPdf?.fileSize && (
+                        <span className="text-[11px] text-amber-100 font-medium">
+                          Ukuran: {activeRundownPdf.fileSize}
+                        </span>
+                      )}
+                      {activeRundownPdf?.uploadedAt && (
+                        <span className="text-[11px] text-amber-200/80">
+                          • Diperbarui: {activeRundownPdf.uploadedAt}
+                        </span>
+                      )}
                     </div>
-                    {isAdmin && (
+                    <h2 className="font-extrabold text-base sm:text-lg text-white leading-tight">
+                      {activeRundownPdf?.title || 'Rundown Resmi Rangkaian Acara Tri Suci Waisak'}
+                    </h2>
+                    {activeRundownPdf?.description && (
+                      <p className="text-xs text-rose-100/90 mt-0.5 line-clamp-1">
+                        {activeRundownPdf.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Action Toolbar */}
+                <div className="flex items-center gap-2 flex-wrap shrink-0">
+                  {isAdmin && (
+                    <>
+                      <input
+                        ref={rundownFileInputRef}
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        className="hidden"
+                        onChange={handleDirectRundownUpload}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => rundownFileInputRef.current?.click()}
+                        className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 text-xs font-black flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-95"
+                        title="Unggah berkas PDF baru untuk mengganti Rundown Acara"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>+ Unggah / Ganti PDF</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => {
                           setEditorInitialTab('prosesi');
                           setIsEditorOpen(true);
                         }}
-                        className="text-xs font-bold text-red-600 hover:text-red-800 flex items-center gap-1 cursor-pointer"
+                        className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                        title="Kelola Pengaturan Dokumen Rundown"
                       >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        <span>Ubah Dokumen</span>
+                        <Settings className="w-4 h-4" />
                       </button>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
-                    {content.documents.map((doc, idx) => {
-                      const isPdf = doc.fileType === 'pdf' || (doc.fileName && doc.fileName.toLowerCase().endsWith('.pdf'));
-                      return (
-                        <div
-                          key={doc.id || idx}
-                          className={`p-4 rounded-2xl border bg-white shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3 ${
-                            isPdf
-                              ? activeProsesiPdf?.id === doc.id
-                                ? 'border-red-500 ring-2 ring-red-400/30 shadow-sm'
-                                : 'border-red-200/80 hover:border-red-400'
-                              : 'border-emerald-200/80 hover:border-emerald-400'
-                          }`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <div
-                              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                                isPdf ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'
-                              }`}
-                            >
-                              {isPdf ? (
-                                <FileText className="w-6 h-6" />
-                              ) : (
-                                <FileSpreadsheet className="w-6 h-6" />
-                              )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                <span
-                                  className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                                    isPdf ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
-                                  }`}
-                                >
-                                  {isPdf ? 'DOKUMEN PDF' : 'EXCEL SPREADSHEET'}
-                                </span>
-                                {doc.fileSize && (
-                                  <span className="text-[11px] text-gray-500 font-medium">
-                                    {doc.fileSize}
-                                  </span>
-                                )}
-                              </div>
-                              <h4 className="font-bold text-sm text-gray-900 leading-snug line-clamp-2">
-                                {doc.title}
-                              </h4>
-                              {doc.description && (
-                                <p className="text-xs text-gray-600 mt-1 line-clamp-2 leading-relaxed">
-                                  {doc.description}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-xs gap-2">
-                            <span className="text-[11px] text-gray-400 truncate">
-                              {doc.uploadedAt ? `Diperbarui: ${doc.uploadedAt}` : 'Berkas Resmi WALUBI'}
-                            </span>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {isPdf && (
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedPdfId(doc.id)}
-                                  className={`px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 transition-all cursor-pointer ${
-                                    activeProsesiPdf?.id === doc.id
-                                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                                      : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-                                  }`}
-                                  title="Tampilkan dokumen langsung di halaman ini"
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>{activeProsesiPdf?.id === doc.id ? 'Ditampilkan' : 'Tampilkan'}</span>
-                                </button>
-                              )}
-                              <a
-                                href={doc.url}
-                                download={doc.fileName || doc.title}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
-                                  isPdf
-                                    ? 'bg-red-600 hover:bg-red-700 text-white shadow-xs'
-                                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
-                                }`}
-                              >
-                                <Download className="w-3.5 h-3.5" />
-                                <span>{isPdf ? 'Unduh PDF' : 'Unduh Excel'}</span>
-                              </a>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* PRATINJAU LANGSUNG FILE PDF RUNDOWN DI HALAMAN INI */}
-                  {activeProsesiPdf && activeProsesiPdf.url && (
-                    <div className="rounded-2xl sm:rounded-3xl border-2 border-red-300 overflow-hidden bg-white shadow-md space-y-0 mt-5 animate-in fade-in duration-200">
-                      <div className="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-[#991b1b] via-[#881337] to-[#7f1d1d] text-white flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                            <FileText className="w-4 h-4 text-amber-300" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-400 text-gray-950">
-                                Pratinjau Dokumen Langsung
-                              </span>
-                              <h4 className="font-bold text-xs sm:text-sm text-white truncate max-w-xs sm:max-w-md">
-                                {activeProsesiPdf.title}
-                              </h4>
-                            </div>
-                            <p className="text-[11px] text-red-200 mt-0.5 hidden sm:block">
-                              Dokumen ditampilkan langsung. Anda dapat membaca, memperbesar (zoom), menggulir halaman, atau mencetak berkas ini.
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <a
-                            href={activeProsesiPdf.url}
-                            download={activeProsesiPdf.fileName || activeProsesiPdf.title}
-                            className="px-3.5 py-1.5 rounded-xl bg-white text-red-800 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Unduh PDF</span>
-                          </a>
-                          <a
-                            href={activeProsesiPdf.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
-                            title="Buka Dokumen di Tab Baru (Layar Penuh)"
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
-                        </div>
-                      </div>
-
-                      {/* Frame Penampil PDF Langsung */}
-                      <div className="w-full h-[650px] sm:h-[820px] bg-slate-100 relative">
-                        <iframe
-                          src={`${activeProsesiPdf.url}#toolbar=1&navpanes=0&view=FitH`}
-                          title={activeProsesiPdf.title}
-                          className="w-full h-full border-0"
-                        />
-                      </div>
-                    </div>
+                    </>
                   )}
 
+                  {activeRundownPdf?.url && (
+                    <>
+                      <a
+                        href={pdfDownloadUrl}
+                        download={activeRundownPdf.fileName || activeRundownPdf.title || 'Rundown_Waisak_2026.pdf'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold flex items-center gap-1.5 border border-white/20 shadow-xs transition-colors cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Unduh PDF</span>
+                      </a>
+
+                      <a
+                        href={pdfViewUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        title="Buka Dokumen di Tab Baru (Layar Penuh)"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Layar Penuh</span>
+                      </a>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Direct Embedded PDF Viewer */}
+              {activeRundownPdf?.url ? (
+                <div className="rounded-2xl sm:rounded-3xl border border-gray-200 overflow-hidden bg-slate-900 shadow-md">
+                  <div className="w-full h-[750px] sm:h-[880px] lg:h-[960px] bg-slate-800 relative">
+                    <iframe
+                      src={pdfEmbedUrl}
+                      title={activeRundownPdf.title || 'Rundown Acara Waisak'}
+                      className="w-full h-full border-0"
+                      allow="autoplay; fullscreen"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="py-16 text-center border-2 border-dashed border-gray-200 rounded-3xl bg-gray-50/70 p-8 space-y-3">
+                  <FileText className="w-12 h-12 text-gray-300 mx-auto" />
+                  <h3 className="font-bold text-gray-700 text-base">Belum Ada Berkas PDF Rundown Acara</h3>
+                  <p className="text-xs text-gray-500 max-w-md mx-auto">
+                    Berkas PDF Rundown resmi perayaan Tri Suci Waisak belum diunggah oleh Administrator.
+                  </p>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => rundownFileInputRef.current?.click()}
+                      className="mt-2 inline-flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                    >
+                      <Upload className="w-4 h-4" />
+                      <span>Unggah Berkas PDF Sekarang</span>
+                    </button>
+                  )}
                 </div>
               )}
 
-              <div className="space-y-4">
-              {content.processions?.map((p, idx) => (
-                <div
-                  key={p.id || idx}
-                  className={`p-5 rounded-2xl border transition-colors ${
-                    p.isPeak
-                      ? 'border-red-200 bg-red-50/60 shadow-xs'
-                      : 'border-gray-200 bg-gray-50/50 hover:border-red-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-xs font-bold text-red-600 mb-1">
-                    <span>{p.dayLabel}</span>
-                    <span>{p.venue}</span>
-                  </div>
-                  <h3 className="font-bold text-base text-gray-900">
-                    {p.title}
-                  </h3>
-                  <p className="text-xs text-gray-600 mt-1.5 leading-relaxed font-normal">
-                    {p.description}
-                  </p>
-                </div>
-              ))}
+              {/* Discreet Bottom Note */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between text-[11px] text-gray-500 px-2 py-1 gap-2">
+                <span>* Berkas resmi dari Dewan Pengurus Pusat Perwakilan Umat Buddha Indonesia (WALUBI).</span>
+                {activeRundownPdf?.url && (
+                  <a
+                    href={pdfViewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-red-600 hover:underline font-semibold flex items-center gap-1"
+                  >
+                    Kendala pratinjau? Buka dokumen langsung di sini <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
             </div>
-          </div>
-        );
-      })()}
+          );
+        })()}
 
         {/* TAB 2: Live Streaming */}
         {activeTab === 'streaming' && (

@@ -1067,6 +1067,52 @@ app.get('/api/magazines', (req, res) => {
   res.json({ success: true, data });
 });
 
+// Endpoint Proxy PDF untuk Flipbook Majalah Real
+// Mengalirkan berkas PDF asli dari Google Drive / Cloud URL agar bisa dirender langsung via PDF.js di Flipbook tanpa kendala CORS
+app.get('/api/pdf-proxy', async (req, res) => {
+  const { url, id } = req.query;
+  let targetUrl = url;
+  if (!targetUrl && id) {
+    targetUrl = `https://drive.google.com/uc?export=download&id=${id}`;
+  }
+  if (!targetUrl) {
+    return res.status(400).json({ error: 'Parameter url atau id berkas diperlukan' });
+  }
+
+  // Jika berupa tautan Google Drive, ekstrak file ID
+  const matchFileD = targetUrl.match(/\/(?:file|document|presentation|spreadsheets)\/d\/([a-zA-Z0-9_-]+)/);
+  const matchIdParam = targetUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  const fileId = id || matchFileD?.[1] || matchIdParam?.[1];
+
+  if (fileId && (targetUrl.includes('drive.google.com') || targetUrl.includes('docs.google.com') || !url)) {
+    targetUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;
+  }
+
+  try {
+    const upstream = await fetch(targetUrl, {
+      redirect: 'follow',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      }
+    });
+
+    if (!upstream.ok) {
+      return res.status(upstream.status).send(`Gagal mengambil berkas PDF dari server upstream: ${upstream.statusText}`);
+    }
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+    
+    const arrayBuffer = await upstream.arrayBuffer();
+    res.send(Buffer.from(arrayBuffer));
+  } catch (err) {
+    console.error('PDF proxy error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // -------------------------------------------------------------
 // 8. GALERI VIDEO & SINKRONISASI OTOMATIS YOUTUBE @dppwalubi
 // -------------------------------------------------------------

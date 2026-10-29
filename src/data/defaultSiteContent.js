@@ -752,9 +752,9 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
 
 export const DEFAULT_WAISAK_CONTENT = {
   title: "Tri Suci Waisak Nasional 2568 BE / 2026",
-  subtitle: "Rangkaian Prosesi Suci Candi Mendut, Candi Pawon, dan Candi Agung Borobudur, Magelang, Jawa Tengah.",
+  subtitle: "Rangkaian Acara Suci Candi Mendut, Candi Pawon, dan Candi Agung Borobudur, Magelang, Jawa Tengah.",
   tabTitles: {
-    prosesi: "Rangkaian Prosesi",
+    prosesi: "Rundown Acara",
     streaming: "Live Streaming",
     tema: "Tema & Makna Waisak",
     panduan: "Panduan Umat & Parkir"
@@ -800,6 +800,16 @@ export const DEFAULT_WAISAK_CONTENT = {
       isPeak: true
     }
   ],
+  rundownPdf: {
+    id: "doc-rundown-waisak-2026",
+    title: "Rundown Resmi Rangkaian Acara Tri Suci Waisak 2568 BE / 2026.pdf",
+    fileName: "Rundown_Waisak_Nasional_2026.pdf",
+    fileType: "pdf",
+    fileSize: "2.4 MB",
+    uploadedAt: "Mei 2026",
+    url: "https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/preview",
+    description: "Jadwal resmi dan susunan rangkaian acara Tri Suci Waisak Nasional Candi Borobudur."
+  },
   documents: [
     {
       id: "doc-waisak-1",

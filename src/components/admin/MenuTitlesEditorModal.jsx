@@ -629,7 +629,7 @@ export default function MenuTitlesEditorModal({ isOpen, onClose, onSuccess }) {
                 {/* Live Visual Preview matching the exact screenshot */}
                 <div className="p-3 bg-white/90 backdrop-blur-xs rounded-xl border border-amber-200/80 shadow-inner flex flex-wrap items-center gap-2">
                   <span className="px-4 py-2 rounded-full text-xs font-extrabold bg-red-600 text-white shadow-xs">
-                    {form.waisakTabProsesi || 'Rangkaian Prosesi'}
+                    {form.waisakTabProsesi || 'Rundown Acara'}
                   </span>
                   <span className="px-4 py-2 rounded-full text-xs font-bold text-gray-700 bg-gray-100 border border-gray-200">
                     {form.waisakTabStreaming || 'Live Streaming'}
@@ -649,7 +649,7 @@ export default function MenuTitlesEditorModal({ isOpen, onClose, onSuccess }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-gray-700 flex items-center justify-between">
-                    <span>Judul Tab 1: Rangkaian Prosesi</span>
+                    <span>Judul Tab 1: Rundown Acara</span>
                     <span className="text-[10px] font-mono text-gray-400">waisakTabProsesi</span>
                   </label>
                   <input
@@ -657,11 +657,11 @@ export default function MenuTitlesEditorModal({ isOpen, onClose, onSuccess }) {
                     value={form.waisakTabProsesi || ''}
                     onChange={(e) => handleChange('waisakTabProsesi', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-bold"
-                    placeholder="Rangkaian Prosesi"
+                    placeholder="Rundown Acara"
                     required
                   />
                   <p className="text-[10px] text-gray-500">
-                    Tab agenda prosesi perayaan Waisak Candi Borobudur
+                    Tab berkas PDF rundown dan susunan acara resmi Waisak Candi Borobudur
                   </p>
                 </div>
 

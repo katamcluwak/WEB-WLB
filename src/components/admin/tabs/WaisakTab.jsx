@@ -14,7 +14,7 @@ export default function WaisakTab({
             <span>Manajemen Acara & Materi Waisak Nasional Borobudur</span>
           </h3>
           <p className="text-xs text-gray-500 mt-0.5">
-            Kelola rangkaian prosesi, live streaming, tema resmi nasional, dan panduan umat
+            Kelola rundown acara, berkas PDF, live streaming, tema resmi nasional, dan panduan umat
           </p>
         </div>
 

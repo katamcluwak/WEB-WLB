@@ -48,7 +48,7 @@ export default function WaisakEditorModal({
 
   // 4 Tab Titles (Editable by Admin)
   const [tabTitles, setTabTitles] = useState({
-    prosesi: 'Rangkaian Prosesi',
+    prosesi: 'Rundown Acara',
     streaming: 'Live Streaming',
     tema: 'Tema & Makna Waisak',
     panduan: 'Panduan Umat & Parkir'
@@ -127,7 +127,7 @@ export default function WaisakEditorModal({
       setGeneralSubtitle(waisakContent.subtitle || '');
 
       setTabTitles({
-        prosesi: waisakContent.tabTitles?.prosesi || 'Rangkaian Prosesi',
+        prosesi: waisakContent.tabTitles?.prosesi || 'Rundown Acara',
         streaming: waisakContent.tabTitles?.streaming || 'Live Streaming',
         tema: waisakContent.tabTitles?.tema || 'Tema & Makna Waisak',
         panduan: waisakContent.tabTitles?.panduan || 'Panduan Umat & Parkir'
@@ -432,7 +432,7 @@ export default function WaisakEditorModal({
       title: generalTitle.trim(),
       subtitle: generalSubtitle.trim(),
       tabTitles: {
-        prosesi: tabTitles.prosesi.trim() || 'Rangkaian Prosesi',
+        prosesi: tabTitles.prosesi.trim() || 'Rundown Acara',
         streaming: tabTitles.streaming.trim() || 'Live Streaming',
         tema: tabTitles.tema.trim() || 'Tema & Makna Waisak',
         panduan: tabTitles.panduan.trim() || 'Panduan Umat & Parkir'
@@ -460,7 +460,7 @@ export default function WaisakEditorModal({
 
   const handleResetTabTitles = () => {
     setTabTitles({
-      prosesi: 'Rangkaian Prosesi',
+      prosesi: 'Rundown Acara',
       streaming: 'Live Streaming',
       tema: 'Tema & Makna Waisak',
       panduan: 'Panduan Umat & Parkir'
@@ -504,7 +504,7 @@ export default function WaisakEditorModal({
         <div className="bg-gray-100 p-2 border-b border-gray-200 flex items-center justify-between gap-1.5 overflow-x-auto scrollbar-none">
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
             {[
-              { id: 'prosesi', label: tabTitles.prosesi || 'Rangkaian Prosesi' },
+              { id: 'prosesi', label: tabTitles.prosesi || 'Rundown Acara' },
               { id: 'streaming', label: tabTitles.streaming || 'Live Streaming' },
               { id: 'tema', label: tabTitles.tema || 'Tema & Makna Waisak' },
               { id: 'panduan', label: tabTitles.panduan || 'Panduan Umat & Parkir' }
@@ -606,7 +606,7 @@ export default function WaisakEditorModal({
                 {/* Visual Live Preview of the buttons */}
                 <div className="p-3 bg-white/90 backdrop-blur-xs rounded-xl border border-amber-200/80 shadow-inner flex flex-wrap items-center gap-2">
                   <span className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-red-600 text-white shadow-xs">
-                    {tabTitles.prosesi || 'Rangkaian Prosesi'}
+                    {tabTitles.prosesi || 'Rundown Acara'}
                   </span>
                   <span className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 border border-gray-200">
                     {tabTitles.streaming || 'Live Streaming'}
@@ -641,7 +641,7 @@ export default function WaisakEditorModal({
                 
                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-1.5 focus-within:bg-white focus-within:border-red-500 focus-within:ring-1 focus-within:ring-red-500 transition-all">
                   <label className="block font-black text-gray-900 uppercase tracking-wider text-[11px] flex items-center justify-between">
-                    <span>Judul Tab 1 (Prosesi)</span>
+                    <span>Judul Tab 1 (Rundown Acara)</span>
                     <span className="text-[10px] font-mono text-gray-400">Tab #1</span>
                   </label>
                   <input
@@ -649,11 +649,11 @@ export default function WaisakEditorModal({
                     required
                     value={tabTitles.prosesi}
                     onChange={(e) => setTabTitles({ ...tabTitles, prosesi: e.target.value })}
-                    placeholder="Contoh: Rangkaian Prosesi"
+                    placeholder="Contoh: Rundown Acara"
                     className="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl font-bold text-xs text-gray-900"
                   />
                   <p className="text-[10px] text-gray-500">
-                    Menampilkan daftar agenda & prosesi suci Candi Mendut ke Borobudur.
+                    Menampilkan berkas PDF Rundown Acara resmi yang ditampilkan langsung di halaman.
                   </p>
                 </div>
 
