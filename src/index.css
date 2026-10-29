@@ -190,3 +190,42 @@
 .animate-page-enter {
   animation: pageFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* 3D Flipbook Page Turning Animations */
+@keyframes pageFlipNext {
+  0% {
+    transform: perspective(2200px) rotateY(0deg);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  }
+  50% {
+    transform: perspective(2200px) rotateY(-90deg);
+    box-shadow: -25px 0 45px rgba(0, 0, 0, 0.45);
+  }
+  100% {
+    transform: perspective(2200px) rotateY(-180deg);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  }
+}
+
+@keyframes pageFlipPrev {
+  0% {
+    transform: perspective(2200px) rotateY(0deg);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  }
+  50% {
+    transform: perspective(2200px) rotateY(90deg);
+    box-shadow: 25px 0 45px rgba(0, 0, 0, 0.45);
+  }
+  100% {
+    transform: perspective(2200px) rotateY(180deg);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.animate-page-flip-next {
+  animation: pageFlipNext 0.52s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
+}
+
+.animate-page-flip-prev {
+  animation: pageFlipPrev 0.52s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
+}

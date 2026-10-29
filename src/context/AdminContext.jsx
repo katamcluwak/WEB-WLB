@@ -865,7 +865,22 @@ export function AdminProvider({ children }) {
       const saved = localStorage.getItem('walubi_custom_magazines');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // If cached items still contain old OneDrive links, automatically update them to official Google Drive links
+          const hasOldLinks = parsed.some(m => m.platform === 'OneDrive' || (m.pdfUrl && m.pdfUrl.includes('1drv.ms')));
+          if (hasOldLinks) {
+            const upgraded = parsed.map(m => {
+              const official = MAGAZINES_DATA.find(o => o.id === m.id);
+              if (official && (m.platform === 'OneDrive' || (m.pdfUrl && m.pdfUrl.includes('1drv.ms')))) {
+                return { ...m, pdfUrl: official.pdfUrl, platform: 'Google Drive' };
+              }
+              return m;
+            });
+            localStorage.setItem('walubi_custom_magazines', JSON.stringify(upgraded));
+            return upgraded;
+          }
+          return parsed;
+        }
       }
     } catch (e) {
       console.error(e);
