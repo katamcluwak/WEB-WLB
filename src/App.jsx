@@ -620,7 +620,9 @@ function MainApp() {
           {/* DEDICATED BAKTI SOSIAL PAGE */}
           {route.page === 'baksos' && (
             (!isModuleEnabled || isModuleEnabled('baksos')) ? (
-              <BaksosPage onNavigate={navigate} />
+              <ErrorBoundary onReset={() => navigate('home')}>
+                <BaksosPage onNavigate={navigate} />
+              </ErrorBoundary>
             ) : (
               <ModuleDisabledNotice moduleName="Bakti Sosial" onBack={() => navigate('home')} />
             )

@@ -20,7 +20,8 @@ import {
   MapPin,
   Calendar,
   Eye,
-  Award
+  Award,
+  Info
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { DEFAULT_BAKSOS_CONTENT } from '../data/defaultSiteContent';
