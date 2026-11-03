@@ -10,11 +10,53 @@ import {
   CheckCircle2,
   Plus,
   Trash2,
-  Sparkles
+  Sparkles,
+  Upload,
+  Camera,
+  User,
+  Sliders,
+  Scissors
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import { DEFAULT_ORGANIZATION_CONTENT } from '../../data/defaultSiteContent';
 import CaptchaBox from '../common/CaptchaBox';
+
+// Helper kompresi gambar client-side (maksimum 600px, JPEG 85%) agar ramah penyimpanan
+function compressImageFile(file, maxWidth = 600, quality = 0.85) {
+  return new Promise((resolve) => {
+    if (!file || !file.type.startsWith('image/')) {
+      resolve('');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => resolve('');
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => resolve(e.target?.result || '');
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve(dataUrl);
+        } catch {
+          resolve(e.target?.result || '');
+        }
+      };
+      img.src = e.target?.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function OrganizationEditorModal({
   isOpen,
@@ -495,29 +537,167 @@ export default function OrganizationEditorModal({
                         className="w-full bg-white px-2 py-1 rounded-lg border border-gray-200 text-xs mt-1"
                       />
                     </div>
-                    <div className="sm:col-span-2">
-                      <label className="text-[10px] font-bold text-gray-500 uppercase">URL Foto Pengurus (Sudut Curve)</label>
-                      <div className="flex items-center gap-2.5 mt-1">
-                        <input
-                          type="text"
-                          placeholder="Contoh: /images/leaders/hartati-murdaya.png atau URL gambar online"
-                          value={ldr.photo || ''}
-                          onChange={(e) => {
-                            const copy = [...strukturData.leaders];
-                            copy[idx].photo = e.target.value;
-                            setStrukturData({ ...strukturData, leaders: copy });
-                          }}
-                          className="flex-1 bg-white px-2.5 py-1 rounded-lg border border-gray-200 text-xs"
-                        />
+                    {/* PENGATURAN EDIT FOTO PENGURUS */}
+                    <div className="sm:col-span-2 bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
+                      <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <div className="flex items-center gap-1.5">
+                          <Camera className="w-3.5 h-3.5 text-red-600" />
+                          <span className="text-[11px] font-bold text-gray-900 uppercase tracking-wider">
+                            Pengaturan Edit Foto Pengurus
+                          </span>
+                        </div>
                         {ldr.photo ? (
-                          <div className="w-10 h-12 rounded-xl overflow-hidden border border-gray-300 shadow-2xs shrink-0 bg-gray-100">
-                            <img src={ldr.photo} alt="Preview" className="w-full h-full object-cover object-top" />
-                          </div>
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                            Foto Terpasang
+                          </span>
                         ) : (
-                          <div className="w-10 h-12 rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-[10px] text-gray-400 font-bold shrink-0 bg-white">
-                            No Foto
-                          </div>
+                          <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                            Inisial / Monogram
+                          </span>
                         )}
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-4 items-start">
+                        {/* Preview Box dengan Sudut Curve Interaktif */}
+                        <div className="flex flex-col items-center gap-1.5 shrink-0 self-center sm:self-start">
+                          <div
+                            className={`w-20 h-26 sm:w-24 sm:h-30 ${ldr.photoCurve || 'rounded-2xl'} overflow-hidden border-2 border-red-200/90 shadow-sm relative bg-gradient-to-br from-amber-50 to-orange-100 flex items-center justify-center transition-all`}
+                          >
+                            {ldr.photo ? (
+                              <img
+                                src={ldr.photo}
+                                alt={ldr.name || 'Pratinjau'}
+                                className={`w-full h-full ${ldr.photoFit || 'object-cover object-top'}`}
+                              />
+                            ) : (
+                              <div className="text-center p-2">
+                                <User className="w-6 h-6 text-gray-400 mx-auto mb-1" />
+                                <span className="text-[9px] font-bold text-gray-400 block leading-tight">Inisial Aktif</span>
+                              </div>
+                            )}
+                          </div>
+                          <span className="text-[9px] font-semibold text-gray-500">
+                            Pratinjau Curve
+                          </span>
+                        </div>
+
+                        {/* Kontrol Edit Foto */}
+                        <div className="flex-1 space-y-2.5 w-full">
+                          {/* Tombol Aksi Upload & Preset */}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="cursor-pointer bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-all">
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>Unggah Berkas Foto</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  const compressed = await compressImageFile(file);
+                                  const copy = [...strukturData.leaders];
+                                  copy[idx].photo = compressed;
+                                  setStrukturData({ ...strukturData, leaders: copy });
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+
+                            {ldr.id === 'ketum' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const copy = [...strukturData.leaders];
+                                  copy[idx].photo = '/images/leaders/hartati-murdaya.png';
+                                  setStrukturData({ ...strukturData, leaders: copy });
+                                }}
+                                className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-all"
+                                title="Gunakan Foto Resmi Ketua Umum WALUBI"
+                              >
+                                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                                <span>Foto Resmi Ketum</span>
+                              </button>
+                            )}
+
+                            {ldr.photo && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const copy = [...strukturData.leaders];
+                                  copy[idx].photo = '';
+                                  setStrukturData({ ...strukturData, leaders: copy });
+                                }}
+                                className="px-2.5 py-1.5 bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 border border-gray-200 hover:border-red-200 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Hapus Foto</span>
+                              </button>
+                            )}
+                          </div>
+
+                          {/* Input URL Foto */}
+                          <div>
+                            <label className="text-[10px] font-bold text-gray-500 uppercase block">Atau Masukkan Tautan / URL Foto</label>
+                            <input
+                              type="text"
+                              placeholder="Contoh: /images/leaders/... atau https://..."
+                              value={ldr.photo || ''}
+                              onChange={(e) => {
+                                const copy = [...strukturData.leaders];
+                                copy[idx].photo = e.target.value;
+                                setStrukturData({ ...strukturData, leaders: copy });
+                              }}
+                              className="w-full bg-gray-50 focus:bg-white px-2.5 py-1.5 rounded-xl border border-gray-200 text-xs mt-1 focus:ring-1 focus:ring-red-500 focus:outline-none"
+                            />
+                          </div>
+
+                          {/* Pilihan Sudut Curve & Posisi Fokus Foto */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-gray-100">
+                            {/* Sudut Curve */}
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase flex items-center gap-1 mb-1">
+                                <Sliders className="w-3 h-3 text-gray-400" />
+                                <span>Bentuk Sudut (Curve)</span>
+                              </label>
+                              <select
+                                value={ldr.photoCurve || 'rounded-2xl'}
+                                onChange={(e) => {
+                                  const copy = [...strukturData.leaders];
+                                  copy[idx].photoCurve = e.target.value;
+                                  setStrukturData({ ...strukturData, leaders: copy });
+                                }}
+                                className="w-full bg-gray-50 px-2 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold cursor-pointer focus:bg-white"
+                              >
+                                <option value="rounded-2xl">Curve Sedang (16px - Direkomendasikan)</option>
+                                <option value="rounded-3xl">Curve Kuat (24px)</option>
+                                <option value="rounded-xl">Curve Halus (12px)</option>
+                                <option value="rounded-full">Membulat Penuh (Lingkaran)</option>
+                              </select>
+                            </div>
+
+                            {/* Posisi Fokus */}
+                            <div>
+                              <label className="text-[10px] font-bold text-gray-500 uppercase flex items-center gap-1 mb-1">
+                                <Scissors className="w-3 h-3 text-gray-400" />
+                                <span>Posisi Fokus / Pemotongan</span>
+                              </label>
+                              <select
+                                value={ldr.photoFit || 'object-cover object-top'}
+                                onChange={(e) => {
+                                  const copy = [...strukturData.leaders];
+                                  copy[idx].photoFit = e.target.value;
+                                  setStrukturData({ ...strukturData, leaders: copy });
+                                }}
+                                className="w-full bg-gray-50 px-2 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold cursor-pointer focus:bg-white"
+                              >
+                                <option value="object-cover object-top">Fokus Atas / Wajah (Potret Formal)</option>
+                                <option value="object-cover object-center">Fokus Tengah (Center)</option>
+                                <option value="object-contain bg-white">Muat Utuh (Tanpa Terpotong)</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>

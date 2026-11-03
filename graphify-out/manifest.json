@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/OrganizationEditorModal.jsx": {
-    "mtime": 1793702681.8021293,
-    "seen": 1793703084.153318,
-    "ast_hash": "82296d3d764e6b698a99acd2a36a0520",
+    "mtime": 1793703474.787221,
+    "seen": 1793703650.3292139,
+    "ast_hash": "69f130f384ab970adb9e3d9ed50bea0f",
     "semantic_hash": ""
   },
   "src/components/admin/QuickArticleModal.jsx": {
@@ -738,9 +738,9 @@
     "semantic_hash": ""
   },
   "src/pages/OrganizationPage.jsx": {
-    "mtime": 1793702959.1267238,
-    "seen": 1793703084.154156,
-    "ast_hash": "b9137e9483777dc85a31b0cd3b8e7b7d",
+    "mtime": 1793703602.7414353,
+    "seen": 1793703650.3301,
+    "ast_hash": "880cb7bb3f96e04c18d3a46d921fef75",
     "semantic_hash": ""
   },
   "src/pages/SearchPage.jsx": {
@@ -937,37 +937,37 @@
   },
   "data/pages.json": {
     "mtime": 1792686301.03019,
-    "seen": 1793701850.022965,
+    "seen": 1793703106.682671,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "data/posts.json": {
     "mtime": 1792686280.7960088,
-    "seen": 1793701850.022968,
+    "seen": 1793703106.682673,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/majelis_database.sql": {
     "mtime": 1792735609.6119988,
-    "seen": 1793701850.0229719,
+    "seen": 1793703106.682676,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/schema.sql": {
     "mtime": 1792735577.996535,
-    "seen": 1793701850.0229728,
+    "seen": 1793703106.682677,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/walubi_database.sql": {
     "mtime": 1792737359.4934595,
-    "seen": 1793701850.0229728,
+    "seen": 1793703106.682677,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "server/data/articles.json": {
     "mtime": 1793163416.3553236,
-    "seen": 1793701850.0229828,
+    "seen": 1793703106.682685,
     "ast_hash": "",
     "semantic_hash": ""
   },

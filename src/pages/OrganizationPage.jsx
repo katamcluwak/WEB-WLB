@@ -83,19 +83,33 @@ export function LeaderPhoto({
   role = '',
   theme = 'red',
   size = 'xl',
+  curve,
+  fit,
   className = ''
 }) {
   const [imgError, setImgError] = useState(false);
   const initials = getLeaderInitials(name);
 
-  // Ukuran presisi dengan sudut curve (rounded-2xl hingga rounded-3xl)
+  // Ukuran presisi
   const sizeClasses = {
-    xl: 'w-24 h-32 sm:w-32 sm:h-40 md:w-36 md:h-44 rounded-2xl sm:rounded-3xl',
-    lg: 'w-20 h-28 sm:w-28 sm:h-36 rounded-2xl sm:rounded-3xl',
-    md: 'w-16 h-22 sm:w-20 sm:h-28 rounded-2xl',
-    sm: 'w-12 h-14 sm:w-14 sm:h-16 rounded-xl',
-    xs: 'w-10 h-11 rounded-xl'
-  }[size] || 'w-20 h-28 rounded-2xl';
+    xl: 'w-24 h-32 sm:w-32 sm:h-40 md:w-36 md:h-44',
+    lg: 'w-20 h-28 sm:w-28 sm:h-36',
+    md: 'w-16 h-22 sm:w-20 sm:h-28',
+    sm: 'w-12 h-14 sm:w-14 sm:h-16',
+    xs: 'w-10 h-11'
+  }[size] || 'w-20 h-28';
+
+  // Sudut curve default jika tidak disetel khusus via editor
+  const defaultCurve = {
+    xl: 'rounded-2xl sm:rounded-3xl',
+    lg: 'rounded-2xl sm:rounded-3xl',
+    md: 'rounded-2xl',
+    sm: 'rounded-xl',
+    xs: 'rounded-xl'
+  }[size] || 'rounded-2xl';
+
+  const curveClass = curve || defaultCurve;
+  const fitClass = fit || 'object-cover object-top';
 
   const themeClasses = {
     red: {
@@ -148,7 +162,7 @@ export function LeaderPhoto({
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden border-2 ${themeClasses.border} ${themeClasses.bg} ${sizeClasses} flex items-center justify-center transition-all group shadow-sm ${className}`}
+      className={`relative shrink-0 overflow-hidden border-2 ${themeClasses.border} ${themeClasses.bg} ${sizeClasses} ${curveClass} flex items-center justify-center transition-all group shadow-sm ${className}`}
       title={name}
     >
       {hasPhoto ? (
@@ -156,7 +170,7 @@ export function LeaderPhoto({
           src={src}
           alt={name}
           onError={() => setImgError(true)}
-          className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+          className={`w-full h-full ${fitClass} transition-transform duration-500 group-hover:scale-105`}
           loading="lazy"
         />
       ) : (
@@ -1134,6 +1148,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         role={ketum.role || 'Ketua Umum'}
                         theme="red"
                         size="xl"
+                        curve={ketum.photoCurve}
+                        fit={ketum.photoFit}
                       />
                       <div className="space-y-2 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-red-600 text-white border border-red-700 shadow-2xs inline-block">
@@ -1156,6 +1172,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         role={waketum.role || 'Wakil Ketua Umum'}
                         theme="blue"
                         size="xl"
+                        curve={waketum.photoCurve}
+                        fit={waketum.photoFit}
                       />
                       <div className="space-y-2 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-blue-600 text-white border border-blue-700 shadow-2xs inline-block">
@@ -1205,6 +1223,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           role={pelaksanaHarian.role || 'Pelaksana Harian'}
                           theme="amber"
                           size="lg"
+                          curve={pelaksanaHarian.photoCurve}
+                          fit={pelaksanaHarian.photoFit}
                         />
                         <div className="space-y-1.5 flex-1 min-w-0">
                           <div className="flex flex-wrap items-center justify-between gap-1">
@@ -1232,6 +1252,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           role={wakilPelaksanaHarian.role || 'Wakil Pelaksana Harian'}
                           theme="teal"
                           size="lg"
+                          curve={wakilPelaksanaHarian.photoCurve}
+                          fit={wakilPelaksanaHarian.photoFit}
                         />
                         <div className="space-y-1.5 flex-1 min-w-0">
                           <div className="flex flex-wrap items-center justify-between gap-1">
@@ -1272,6 +1294,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         role={sekjen.role || 'Sekretaris Jenderal'}
                         theme="indigo"
                         size="md"
+                        curve={sekjen.photoCurve}
+                        fit={sekjen.photoFit}
                       />
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-600 text-white border border-indigo-700 inline-block">
@@ -1294,6 +1318,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         role={bendum.role || 'Bendahara Umum'}
                         theme="emerald"
                         size="md"
+                        curve={bendum.photoCurve}
+                        fit={bendum.photoFit}
                       />
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-600 text-white border border-emerald-700 inline-block">
@@ -1316,6 +1342,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         role={wabendum1.role || 'Wakil Bendahara Umum'}
                         theme="sky"
                         size="md"
+                        curve={wabendum1.photoCurve}
+                        fit={wabendum1.photoFit}
                       />
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">
@@ -1338,6 +1366,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         role={wabendum2.role || 'Wakil Bendahara Umum'}
                         theme="sky"
                         size="md"
+                        curve={wabendum2.photoCurve}
+                        fit={wabendum2.photoFit}
                       />
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">

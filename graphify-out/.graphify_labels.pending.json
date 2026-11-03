@@ -2,18 +2,17 @@
   "0": "react",
   "1": "AdminContext.jsx",
   "2": "index.js",
-  "3": "MagazinePage.jsx",
   "4": "walubiData.js",
   "5": "package.json",
-  "6": "ArticlePreviewModal.jsx",
   "7": "2. Struktur Tabel & Skema Relasi",
   "8": "DpdPage.jsx",
   "9": "fetch_all_data.py",
-  "10": "AdminContext.jsx",
+  "10": "CaptchaBox",
   "11": "TopTicker.jsx",
   "12": "manifest.json",
   "13": "sw.js",
   "14": "GEMINI.md",
   "15": "BaksosPage.jsx",
-  "16": "App.jsx"
+  "16": "App.jsx",
+  "17": "defaultSiteContent.js"
 }
