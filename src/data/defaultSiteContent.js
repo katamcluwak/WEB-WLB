@@ -918,18 +918,25 @@ export const DEFAULT_BAKSOS_CONTENT = {
   ],
   activities: [
     {
+      id: "act-waisak-2025",
+      badge: "Candi Borobudur, Jawa Tengah · Mei 2025",
+      badgeColor: "amber",
+      title: "Bakti Sosial Kesehatan Akbar Waisak 2569 TB (7.109 Pasien)",
+      desc: "Pelayanan kesehatan akbar selama 2 hari di Taman Lumbini Borobudur bersama Puskes TNI, Pusdokkes POLRI, PERDAMI, dan PDGI melayani ribuan pasien katarak, poli gigi, bedah minor, dan pengobatan umum."
+    },
+    {
+      id: "act-waisak-2024",
+      badge: "Candi Borobudur, Jawa Tengah · Mei 2024",
+      badgeColor: "amber",
+      title: "Pengobatan Massal & Pembagian 1.524 Kacamata Waisak 2568 TB",
+      desc: "Menjangkau 7.808 pasien prasejahtera dengan tindakan operasi katarak, bibir sumbing, pembersihan karang gigi, serta pembagian kacamata baca gratis."
+    },
+    {
       id: "act-1",
       badge: "Semarang, Jawa Tengah · Oktober 2026",
       badgeColor: "red",
       title: "Bakti Kesehatan di Pondok Pesantren Putri Bondolan Wetan",
       desc: "Tim Medis WALUBI bersama relawan dokter menggelar layanan kesehatan gratis, pemeriksaan gigi, dan pembagian vitamin untuk 1.200 santriwati dan masyarakat sekitar pondok pesantren, memperkuat jalinan kerukunan lintas agama."
-    },
-    {
-      id: "act-2",
-      badge: "Bandung, Jawa Barat · September 2026",
-      badgeColor: "blue",
-      title: "Penyaluran 325 Kacamata Baca Jambore Kader PKK Kabupaten Bandung",
-      desc: "Dukungan nyata bagi para kader posyandu dan PKK garda terdepan berupa pemeriksaan refraksi mata dan pembagian kacamata baca berkualitas secara gratis."
     },
     {
       id: "act-3",
@@ -939,11 +946,18 @@ export const DEFAULT_BAKSOS_CONTENT = {
       desc: "Kolaborasi pelayanan kesehatan gigi dan mulut berskala besar menjangkau masyarakat pelosok Pulau Sumba, memberikan senyum sehat bagi ribuan anak-anak dan lansia."
     },
     {
-      id: "act-4",
-      badge: "Kawasan Candi Borobudur · Rutin Tahunan",
-      badgeColor: "amber",
-      title: "Pengobatan Massal & Operasi Katarak Waisak Nasional",
-      desc: "Program unggulan tahunan menyambut Waisak yang melayani lebih dari 5.000 pasien dhuafa setiap tahunnya melalui kerja sama dengan TNI, POLRI, dan RS rujukan."
+      id: "act-2",
+      badge: "Bandung, Jawa Barat · September 2026",
+      badgeColor: "blue",
+      title: "Penyaluran 325 Kacamata Baca Jambore Kader PKK Kabupaten Bandung",
+      desc: "Dukungan nyata bagi para kader posyandu dan PKK garda terdepan berupa pemeriksaan refraksi mata dan pembagian kacamata baca berkualitas secara gratis."
+    },
+    {
+      id: "act-disaster",
+      badge: "Palu, Donggala & Lombok · Aksi Cepat Tanggap",
+      badgeColor: "red",
+      title: "Tanggap Darurat Medis & Dapur Umum Bencana Gempa Tsunami",
+      desc: "Pemberangkatan satgas medis darurat WALUBI, pendirian posko dapur umum mandiri, serta penyaluran ratusan ton beras dan air bersih untuk penyintas bencana alam di Sulawesi Tengah dan Nusa Tenggara Barat."
     }
   ],
   donation: {

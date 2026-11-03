@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1793209656.490466,
-    "seen": 1793246940.7185862,
-    "ast_hash": "5914e9f8737b68d3df587bbd5dfb906e",
+    "mtime": 1793543720.1976397,
+    "seen": 1793701382.650111,
+    "ast_hash": "fa444a483562874c9c9094443988c768",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "server/data/world_buddhist_news_pending.json": {
-    "mtime": 1793209656.4753017,
-    "seen": 1793246940.718752,
-    "ast_hash": "4bfa8e6757b928c785b1fc234113ee07",
+    "mtime": 1793543720.180151,
+    "seen": 1793701382.650306,
+    "ast_hash": "349864bae3f01624785796f798a48c44",
     "semantic_hash": ""
   },
   "server/db.js": {
@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "src/data/defaultSiteContent.js": {
-    "mtime": 1793248452.4778702,
-    "seen": 1793249395.700564,
-    "ast_hash": "093b9201978e72f3b68831c3b900da97",
+    "mtime": 1793701357.5464456,
+    "seen": 1793701382.651683,
+    "ast_hash": "e2726be676edfdc32ab3ed6aa11cec40",
     "semantic_hash": ""
   },
   "src/data/dpdAccounts.js": {
@@ -702,9 +702,9 @@
     "semantic_hash": ""
   },
   "src/pages/BaksosPage.jsx": {
-    "mtime": 1793166692.5838087,
-    "seen": 1793166817.646616,
-    "ast_hash": "88210212ba037fde6f77d5b704a098ba",
+    "mtime": 1793701311.7655928,
+    "seen": 1793701382.651833,
+    "ast_hash": "bd8df528eba5ac709e768495eacba9fa",
     "semantic_hash": ""
   },
   "src/pages/DpdPage.jsx": {
@@ -937,37 +937,37 @@
   },
   "data/pages.json": {
     "mtime": 1792686301.03019,
-    "seen": 1793249488.487123,
+    "seen": 1793250362.030636,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "data/posts.json": {
     "mtime": 1792686280.7960088,
-    "seen": 1793249488.487124,
+    "seen": 1793250362.030637,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/majelis_database.sql": {
     "mtime": 1792735609.6119988,
-    "seen": 1793249488.487127,
+    "seen": 1793250362.0306401,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/schema.sql": {
     "mtime": 1792735577.996535,
-    "seen": 1793249488.487128,
+    "seen": 1793250362.0306401,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/walubi_database.sql": {
     "mtime": 1792737359.4934595,
-    "seen": 1793249488.487129,
+    "seen": 1793250362.0306408,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "server/data/articles.json": {
     "mtime": 1793163416.3553236,
-    "seen": 1793249488.487136,
+    "seen": 1793250362.0306492,
     "ast_hash": "",
     "semantic_hash": ""
   },
@@ -981,6 +981,18 @@
     "mtime": 1793177700.4821894,
     "seen": 1793246940.7202282,
     "ast_hash": "db63ddb268bb71b02086aa9bba2b25cf",
+    "semantic_hash": ""
+  },
+  "src/components/baksos/BaksosChartsSection.jsx": {
+    "mtime": 1793701249.429853,
+    "seen": 1793701382.6514308,
+    "ast_hash": "2ae63a4672b20cff2e7ae348b2d4c931",
+    "semantic_hash": ""
+  },
+  "src/data/baksosData.js": {
+    "mtime": 1793701150.908636,
+    "seen": 1793701382.6516821,
+    "ast_hash": "b5906b4b3212d0a94280c9ceb8d43219",
     "semantic_hash": ""
   },
   "package-lock.json": {
