@@ -495,6 +495,31 @@ export default function OrganizationEditorModal({
                         className="w-full bg-white px-2 py-1 rounded-lg border border-gray-200 text-xs mt-1"
                       />
                     </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-[10px] font-bold text-gray-500 uppercase">URL Foto Pengurus (Sudut Curve)</label>
+                      <div className="flex items-center gap-2.5 mt-1">
+                        <input
+                          type="text"
+                          placeholder="Contoh: /images/leaders/hartati-murdaya.png atau URL gambar online"
+                          value={ldr.photo || ''}
+                          onChange={(e) => {
+                            const copy = [...strukturData.leaders];
+                            copy[idx].photo = e.target.value;
+                            setStrukturData({ ...strukturData, leaders: copy });
+                          }}
+                          className="flex-1 bg-white px-2.5 py-1 rounded-lg border border-gray-200 text-xs"
+                        />
+                        {ldr.photo ? (
+                          <div className="w-10 h-12 rounded-xl overflow-hidden border border-gray-300 shadow-2xs shrink-0 bg-gray-100">
+                            <img src={ldr.photo} alt="Preview" className="w-full h-full object-cover object-top" />
+                          </div>
+                        ) : (
+                          <div className="w-10 h-12 rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-[10px] text-gray-400 font-bold shrink-0 bg-white">
+                            No Foto
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>

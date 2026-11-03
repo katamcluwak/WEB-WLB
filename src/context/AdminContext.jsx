@@ -918,7 +918,10 @@ export function AdminProvider({ children }) {
               ...(parsed.struktur || {}),
               pelaksanaHarian: parsed.struktur?.pelaksanaHarian || DEFAULT_ORGANIZATION_CONTENT.struktur.pelaksanaHarian,
               leaders: (parsed.struktur?.leaders && parsed.struktur.leaders.length >= 8 && parsed.struktur.leaders.some(l => (l.role || '').toLowerCase().includes('pelaksana harian')))
-                ? parsed.struktur.leaders
+                ? parsed.struktur.leaders.map((ldr) => {
+                    const def = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders.find(dl => dl.id === ldr.id);
+                    return { ...def, ...ldr, photo: ldr.photo !== undefined ? ldr.photo : (def?.photo || '') };
+                  })
                 : DEFAULT_ORGANIZATION_CONTENT.struktur.leaders,
               wasekjen: (parsed.struktur?.wasekjen && parsed.struktur.wasekjen.length > 0)
                 ? parsed.struktur.wasekjen

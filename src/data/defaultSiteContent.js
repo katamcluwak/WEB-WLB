@@ -186,12 +186,14 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
           id: "ph-1",
           role: "Pelaksana Harian",
           name: "Bhikkhu Srivisarn Mitgnam Mahathera",
+          photo: "",
           description: "Menjalankan roda operasional harian kepengurusan organisasi, pembinaan keagamaan, dan koordinasi antar majelis anggota."
         },
         {
           id: "ph-2",
           role: "Wakil Pelaksana Harian",
           name: "Jeanne Widjaja",
+          photo: "",
           description: "Mendampingi Pelaksana Harian dalam penyelenggaraan operasional harian dan koordinasi kerja bidang-bidang DPP WALUBI."
         }
       ]
@@ -201,48 +203,56 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
         id: "ketum",
         role: "Ketua Umum",
         name: "Dr. (H.C.) Dra. S. Hartati Murdaya",
+        photo: "/images/leaders/hartati-murdaya.png",
         description: "Memimpin dan mengkoordinasikan seluruh garis kebijakan organisasi, hubungan kemitraan dengan Pemerintah Republik Indonesia, serta lembaga keagamaan internasional."
       },
       {
         id: "waketum",
         role: "Wakil Ketua Umum",
         name: "Karuna Murdaya, B.Sc., M.C.P.",
+        photo: "",
         description: "Membantu Ketua Umum dalam koordinasi program strategis, transformasi digital keumatan, dan hubungan antargenerasi."
       },
       {
         id: "pelaksana-harian",
         role: "Pelaksana Harian",
         name: "Bhikkhu Srivisarn Mitgnam Mahathera",
+        photo: "",
         description: "Menjalankan roda operasional harian kepengurusan organisasi, pembinaan keagamaan, dan koordinasi antar majelis anggota."
       },
       {
         id: "wakil-pelaksana-harian",
         role: "Wakil Pelaksana Harian",
         name: "Jeanne Widjaja",
+        photo: "",
         description: "Mendampingi Pelaksana Harian dalam penyelenggaraan operasional harian dan koordinasi kerja bidang-bidang DPP WALUBI."
       },
       {
         id: "sekjen",
         role: "Sekretaris Jenderal",
         name: "YM. Bhikkhu Kamsai Sumano Mahathera",
+        photo: "",
         description: "Memimpin kesekretariatan jenderal, koordinasi operasional harian, tata kelola persuratan, dan fasilitasi persidangan pimpinan."
       },
       {
         id: "bendum",
         role: "Bendahara Umum",
         name: "Kenneth Suhadi Purnama, S.E., M.M. (MAJUBUTHI)",
+        photo: "",
         description: "Mengelola perbendaharaan, anggaran keuangan organisasi, akuntabilitas, dan pendanaan program nasional."
       },
       {
         id: "wabendum-1",
         role: "Wakil Bendahara Umum",
         name: "Basli Khoo, S.E. (PALPUNG)",
+        photo: "",
         description: "Membantu tata kelola perbendaharaan dan pencatatan keuangan organisasi."
       },
       {
         id: "wabendum-2",
         role: "Wakil Bendahara Umum",
         name: "Mellyana Handoko (PALPUNG)",
+        photo: "",
         description: "Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan."
       }
     ],

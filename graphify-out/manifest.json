@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1793543720.1976397,
-    "seen": 1793701382.650111,
-    "ast_hash": "fa444a483562874c9c9094443988c768",
+    "mtime": 1793702439.1949635,
+    "seen": 1793703084.152406,
+    "ast_hash": "16202196b2a2f149d18df63a27725396",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "server/data/menu_titles.json": {
-    "mtime": 1792998528.3304367,
-    "seen": 1793164483.7679229,
-    "ast_hash": "97f7134e0de00261bd9c6a6e0695b97c",
+    "mtime": 1793702439.1899936,
+    "seen": 1793703084.152521,
+    "ast_hash": "a14b3c957b781aaf9efed4b8b321897e",
     "semantic_hash": ""
   },
   "server/data/site_maintenance.json": {
@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/OrganizationEditorModal.jsx": {
-    "mtime": 1792857373.4733562,
-    "seen": 1793164483.767957,
-    "ast_hash": "a78098482ac8d42a50d511c9b09a15b8",
+    "mtime": 1793702681.8021293,
+    "seen": 1793703084.153318,
+    "ast_hash": "82296d3d764e6b698a99acd2a36a0520",
     "semantic_hash": ""
   },
   "src/components/admin/QuickArticleModal.jsx": {
@@ -630,15 +630,15 @@
     "semantic_hash": ""
   },
   "src/context/AdminContext.jsx": {
-    "mtime": 1793248506.08464,
-    "seen": 1793249395.700563,
-    "ast_hash": "58a3d7385f5b90b344dd545888e4bb79",
+    "mtime": 1793702660.167468,
+    "seen": 1793703084.153905,
+    "ast_hash": "e13bc90d52f9bff3de048972fcc0f29b",
     "semantic_hash": ""
   },
   "src/data/defaultSiteContent.js": {
-    "mtime": 1793701357.5464456,
-    "seen": 1793701382.651683,
-    "ast_hash": "e2726be676edfdc32ab3ed6aa11cec40",
+    "mtime": 1793702650.2365716,
+    "seen": 1793703084.153922,
+    "ast_hash": "5ffb3f869da0ba2e35a286bca1615c96",
     "semantic_hash": ""
   },
   "src/data/dpdAccounts.js": {
@@ -738,9 +738,9 @@
     "semantic_hash": ""
   },
   "src/pages/OrganizationPage.jsx": {
-    "mtime": 1793166680.5385706,
-    "seen": 1793166817.646676,
-    "ast_hash": "0ba32017a75761c8baac2c424ebb1298",
+    "mtime": 1793702959.1267238,
+    "seen": 1793703084.154156,
+    "ast_hash": "b9137e9483777dc85a31b0cd3b8e7b7d",
     "semantic_hash": ""
   },
   "src/pages/SearchPage.jsx": {
@@ -937,37 +937,37 @@
   },
   "data/pages.json": {
     "mtime": 1792686301.03019,
-    "seen": 1793701404.584363,
+    "seen": 1793701850.022965,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "data/posts.json": {
     "mtime": 1792686280.7960088,
-    "seen": 1793701404.5843651,
+    "seen": 1793701850.022968,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/majelis_database.sql": {
     "mtime": 1792735609.6119988,
-    "seen": 1793701404.5843682,
+    "seen": 1793701850.0229719,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/schema.sql": {
     "mtime": 1792735577.996535,
-    "seen": 1793701404.584369,
+    "seen": 1793701850.0229728,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "database/walubi_database.sql": {
     "mtime": 1792737359.4934595,
-    "seen": 1793701404.58437,
+    "seen": 1793701850.0229728,
     "ast_hash": "",
     "semantic_hash": ""
   },
   "server/data/articles.json": {
     "mtime": 1793163416.3553236,
-    "seen": 1793701404.584379,
+    "seen": 1793701850.0229828,
     "ast_hash": "",
     "semantic_hash": ""
   },
@@ -993,6 +993,12 @@
     "mtime": 1793701150.908636,
     "seen": 1793701382.6516821,
     "ast_hash": "b5906b4b3212d0a94280c9ceb8d43219",
+    "semantic_hash": ""
+  },
+  "public/images/leaders/hartati-murdaya.png": {
+    "mtime": 1793702415.6292531,
+    "seen": 1793703084.1543438,
+    "ast_hash": "2c9029b38b1d7b66cb1eb254f1461aa1",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -29,7 +29,9 @@ import {
   FileJson,
   X,
   AlertCircle,
-  RefreshCw
+  RefreshCw,
+  User,
+  Camera
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { DEFAULT_ORGANIZATION_CONTENT } from '../data/defaultSiteContent';
@@ -55,6 +57,125 @@ export function getMajelisBadgeClass(majelis = '') {
   if (m.includes('PBDNSI')) return 'bg-blue-100 text-blue-900 border-blue-300';
   if (m.includes('FO GUAN SAN')) return 'bg-amber-100 text-amber-900 border-amber-300';
   return 'bg-gray-100 text-gray-700 border-gray-200';
+}
+
+// Ekstraksi inisial terhormat tanpa gelar akademik/keagamaan
+export function getLeaderInitials(name = '') {
+  if (!name) return 'WL';
+  const cleaned = name
+    .replace(/\b(Dr|H\.C|Dra|Drs|S\.Ag|M\.LAP|M\.Sos|M\.Pd|B\.Sc|M\.C\.P|YM|Bhikkhu|Mahathera|S\.E|M\.M|S\.H|M\.Kn|Lama|Rinpoche)\b\.?/gi, '')
+    .replace(/[\(\),\.]/g, ' ')
+    .trim();
+  const words = cleaned.split(/\s+/).filter((w) => w.length > 1);
+  if (words.length >= 2) {
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+  if (words.length === 1 && words[0].length >= 2) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+  return 'WL';
+}
+
+// Komponen Kolom Foto Pengurus dengan Sudut Curve Elegan (rounded-2xl / rounded-3xl)
+export function LeaderPhoto({
+  src,
+  name = '',
+  role = '',
+  theme = 'red',
+  size = 'xl',
+  className = ''
+}) {
+  const [imgError, setImgError] = useState(false);
+  const initials = getLeaderInitials(name);
+
+  // Ukuran presisi dengan sudut curve (rounded-2xl hingga rounded-3xl)
+  const sizeClasses = {
+    xl: 'w-24 h-32 sm:w-32 sm:h-40 md:w-36 md:h-44 rounded-2xl sm:rounded-3xl',
+    lg: 'w-20 h-28 sm:w-28 sm:h-36 rounded-2xl sm:rounded-3xl',
+    md: 'w-16 h-22 sm:w-20 sm:h-28 rounded-2xl',
+    sm: 'w-12 h-14 sm:w-14 sm:h-16 rounded-xl',
+    xs: 'w-10 h-11 rounded-xl'
+  }[size] || 'w-20 h-28 rounded-2xl';
+
+  const themeClasses = {
+    red: {
+      border: 'border-red-200/90 hover:border-red-400 shadow-sm',
+      bg: 'bg-gradient-to-br from-amber-100/90 via-orange-50 to-red-100/90',
+      text: 'text-red-700'
+    },
+    blue: {
+      border: 'border-blue-200/90 hover:border-blue-400 shadow-sm',
+      bg: 'bg-gradient-to-br from-blue-100/90 via-indigo-50 to-sky-100/90',
+      text: 'text-blue-700'
+    },
+    amber: {
+      border: 'border-amber-300/90 hover:border-amber-400 shadow-sm',
+      bg: 'bg-gradient-to-br from-amber-100/90 via-yellow-50 to-orange-100/90',
+      text: 'text-amber-800'
+    },
+    teal: {
+      border: 'border-teal-200/90 hover:border-teal-400 shadow-sm',
+      bg: 'bg-gradient-to-br from-teal-100/90 via-emerald-50 to-cyan-100/90',
+      text: 'text-teal-800'
+    },
+    indigo: {
+      border: 'border-indigo-200/90 hover:border-indigo-400 shadow-sm',
+      bg: 'bg-gradient-to-br from-indigo-100/90 via-purple-50 to-blue-100/90',
+      text: 'text-indigo-800'
+    },
+    emerald: {
+      border: 'border-emerald-200/90 hover:border-emerald-400 shadow-sm',
+      bg: 'bg-gradient-to-br from-emerald-100/90 via-teal-50 to-green-100/90',
+      text: 'text-emerald-800'
+    },
+    sky: {
+      border: 'border-sky-200/90 hover:border-sky-400 shadow-sm',
+      bg: 'bg-gradient-to-br from-sky-100/90 via-blue-50 to-cyan-100/90',
+      text: 'text-sky-800'
+    },
+    gray: {
+      border: 'border-gray-200 hover:border-gray-300 shadow-2xs',
+      bg: 'bg-gradient-to-br from-gray-100 via-gray-50 to-slate-100',
+      text: 'text-gray-700'
+    }
+  }[theme] || {
+    border: 'border-gray-200 shadow-sm',
+    bg: 'bg-gray-50',
+    text: 'text-gray-700'
+  };
+
+  const hasPhoto = Boolean(src && !imgError);
+
+  return (
+    <div
+      className={`relative shrink-0 overflow-hidden border-2 ${themeClasses.border} ${themeClasses.bg} ${sizeClasses} flex items-center justify-center transition-all group shadow-sm ${className}`}
+      title={name}
+    >
+      {hasPhoto ? (
+        <img
+          src={src}
+          alt={name}
+          onError={() => setImgError(true)}
+          className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+          loading="lazy"
+        />
+      ) : (
+        <div className="w-full h-full flex flex-col items-center justify-center p-1 sm:p-2 text-center select-none relative">
+          <div className={`${size === 'xs' || size === 'sm' ? 'w-6 h-6 text-[10px]' : 'w-9 h-9 sm:w-11 sm:h-11 text-xs sm:text-sm'} rounded-full bg-white/95 shadow-2xs flex items-center justify-center font-black text-gray-800 border border-white/80 shrink-0`}>
+            {initials}
+          </div>
+          <div className="flex items-center justify-center opacity-40 mt-1">
+            <User className={`${size === 'xs' || size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'} text-gray-700`} />
+          </div>
+          {(size === 'xl' || size === 'lg') && (
+            <span className="absolute bottom-1 sm:bottom-1.5 inset-x-1.5 text-[8px] sm:text-[9px] font-black uppercase text-center tracking-wider py-0.5 rounded-md bg-white/90 backdrop-blur-xs text-gray-700 shadow-2xs border border-white/70 truncate">
+              DPP WALUBI
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function OrganizationPage({ initialSection = 'profil', onNavigate }) {
@@ -120,6 +241,16 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
   const leaders = strukturData.leaders?.length ? strukturData.leaders : DEFAULT_ORGANIZATION_CONTENT.struktur.leaders;
   const wasekjenList = strukturData.wasekjen?.length ? strukturData.wasekjen : DEFAULT_ORGANIZATION_CONTENT.struktur.wasekjen;
   const bidangList = strukturData.bidang?.length ? strukturData.bidang : DEFAULT_ORGANIZATION_CONTENT.struktur.bidang;
+
+  // Resolusi pimpinan inti terstruktur
+  const ketum = leaders.find(l => l.id === 'ketum' || ((l.role || '').toLowerCase().includes('ketua umum') && !(l.role || '').toLowerCase().includes('wakil'))) || leaders[0] || {};
+  const waketum = leaders.find(l => l.id === 'waketum' || (l.role || '').toLowerCase().includes('wakil ketua')) || leaders[1] || {};
+  const pelaksanaHarian = leaders.find(l => l.id === 'pelaksana-harian' || ((l.role || '').toLowerCase().includes('pelaksana harian') && !(l.role || '').toLowerCase().includes('wakil'))) || leaders[2] || {};
+  const wakilPelaksanaHarian = leaders.find(l => l.id === 'wakil-pelaksana-harian' || (l.role || '').toLowerCase().includes('wakil pelaksana')) || leaders[3] || {};
+  const sekjen = leaders.find(l => l.id === 'sekjen' || (l.role || '').toLowerCase().includes('sekretaris jenderal')) || leaders[4] || {};
+  const bendum = leaders.find(l => l.id === 'bendum' || ((l.role || '').toLowerCase().includes('bendahara umum') && !(l.role || '').toLowerCase().includes('wakil'))) || leaders[5] || {};
+  const wabendum1 = leaders.find(l => l.id === 'wabendum-1' || ((l.role || '').toLowerCase().includes('wakil bendahara') && (l.name || '').toLowerCase().includes('basli'))) || leaders[6] || {};
+  const wabendum2 = leaders.find(l => l.id === 'wabendum-2' || ((l.role || '').toLowerCase().includes('wakil bendahara') && (l.name || '').toLowerCase().includes('mellyana'))) || leaders[7] || {};
 
   const vidyakaSabhaList = dewanData.vidyakaSabha?.length ? dewanData.vidyakaSabha : DEFAULT_ORGANIZATION_CONTENT.dewan.vidyakaSabha;
   const kehormatanList = dewanData.kehormatan?.length ? dewanData.kehormatan : DEFAULT_ORGANIZATION_CONTENT.dewan.kehormatan;
@@ -996,29 +1127,47 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   {/* Ketua Umum & Wakil Ketua Umum */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Ketua Umum */}
-                    <div className="p-6 rounded-3xl bg-gradient-to-br from-red-50 via-orange-50 to-amber-50 border-2 border-red-200 shadow-sm space-y-2 relative overflow-hidden">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-red-600 text-white border border-red-700 shadow-2xs inline-block">
-                        Ketua Umum
-                      </span>
-                      <h4 className="text-xl sm:text-2xl font-black text-gray-900">
-                        Dr. (H.C.) Dra. S. Hartati Murdaya
-                      </h4>
-                      <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                        Memimpin dan mengkoordinasikan seluruh garis kebijakan organisasi, hubungan kemitraan dengan Pemerintah Republik Indonesia, serta lembaga keagamaan internasional.
-                      </p>
+                    <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-red-50 via-orange-50 to-amber-50 border-2 border-red-200 shadow-sm relative overflow-hidden flex items-start gap-4 sm:gap-5">
+                      <LeaderPhoto
+                        src={ketum.photo || '/images/leaders/hartati-murdaya.png'}
+                        name={ketum.name || 'Dr. (H.C.) Dra. S. Hartati Murdaya'}
+                        role={ketum.role || 'Ketua Umum'}
+                        theme="red"
+                        size="xl"
+                      />
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-red-600 text-white border border-red-700 shadow-2xs inline-block">
+                          {ketum.role || 'Ketua Umum'}
+                        </span>
+                        <h4 className="text-xl sm:text-2xl font-black text-gray-900 leading-tight">
+                          {ketum.name || 'Dr. (H.C.) Dra. S. Hartati Murdaya'}
+                        </h4>
+                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                          {ketum.description || 'Memimpin dan mengkoordinasikan seluruh garis kebijakan organisasi, hubungan kemitraan dengan Pemerintah Republik Indonesia, serta lembaga keagamaan internasional.'}
+                        </p>
+                      </div>
                     </div>
 
                     {/* Wakil Ketua Umum */}
-                    <div className="p-6 rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200 shadow-sm space-y-2 relative overflow-hidden">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-blue-600 text-white border border-blue-700 shadow-2xs inline-block">
-                        Wakil Ketua Umum
-                      </span>
-                      <h4 className="text-xl sm:text-2xl font-black text-gray-900">
-                        Karuna Murdaya, B.Sc., M.C.P.
-                      </h4>
-                      <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                        Membantu Ketua Umum dalam koordinasi program strategis, transformasi digital keumatan, dan hubungan antargenerasi.
-                      </p>
+                    <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200 shadow-sm relative overflow-hidden flex items-start gap-4 sm:gap-5">
+                      <LeaderPhoto
+                        src={waketum.photo}
+                        name={waketum.name || 'Karuna Murdaya, B.Sc., M.C.P.'}
+                        role={waketum.role || 'Wakil Ketua Umum'}
+                        theme="blue"
+                        size="xl"
+                      />
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-blue-600 text-white border border-blue-700 shadow-2xs inline-block">
+                          {waketum.role || 'Wakil Ketua Umum'}
+                        </span>
+                        <h4 className="text-xl sm:text-2xl font-black text-gray-900 leading-tight">
+                          {waketum.name || 'Karuna Murdaya, B.Sc., M.C.P.'}
+                        </h4>
+                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                          {waketum.description || 'Membantu Ketua Umum dalam koordinasi program strategis, transformasi digital keumatan, dan hubungan antargenerasi.'}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1049,39 +1198,57 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Pelaksana Harian */}
-                      <div className="p-5 rounded-2xl bg-white border border-amber-200 shadow-xs space-y-2 hover:border-amber-400 transition-all">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500 text-gray-950 border border-amber-600 shadow-2xs">
-                            Pelaksana Harian
-                          </span>
-                          <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200">
-                            Pimpinan Operasional
-                          </span>
+                      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-amber-200 shadow-xs hover:border-amber-400 transition-all flex items-start gap-3.5 sm:gap-4">
+                        <LeaderPhoto
+                          src={pelaksanaHarian.photo}
+                          name={pelaksanaHarian.name || 'Bhikkhu Srivisarn Mitgnam Mahathera'}
+                          role={pelaksanaHarian.role || 'Pelaksana Harian'}
+                          theme="amber"
+                          size="lg"
+                        />
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center justify-between gap-1">
+                            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500 text-gray-950 border border-amber-600 shadow-2xs">
+                              {pelaksanaHarian.role || 'Pelaksana Harian'}
+                            </span>
+                            <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200">
+                              Pimpinan Operasional
+                            </span>
+                          </div>
+                          <h4 className="text-base sm:text-lg font-black text-gray-900 leading-snug">
+                            {pelaksanaHarian.name || 'Bhikkhu Srivisarn Mitgnam Mahathera'}
+                          </h4>
+                          <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                            {pelaksanaHarian.description || 'Menjalankan roda operasional harian kepengurusan organisasi, pembinaan keagamaan, dan koordinasi antar majelis anggota.'}
+                          </p>
                         </div>
-                        <h4 className="text-lg font-black text-gray-900">
-                          Bhikkhu Srivisarn Mitgnam Mahathera
-                        </h4>
-                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                          Menjalankan roda operasional harian kepengurusan organisasi, pembinaan keagamaan, dan koordinasi antar majelis anggota.
-                        </p>
                       </div>
 
                       {/* Wakil Pelaksana Harian */}
-                      <div className="p-5 rounded-2xl bg-white border border-teal-200 shadow-xs space-y-2 hover:border-teal-400 transition-all">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-teal-600 text-white border border-teal-700 shadow-2xs">
-                            Wakil Pelaksana Harian
-                          </span>
-                          <span className="text-[10px] font-bold text-teal-900 bg-teal-100 px-2 py-0.5 rounded-full border border-teal-200">
-                            Pimpinan Operasional
-                          </span>
+                      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-teal-200 shadow-xs hover:border-teal-400 transition-all flex items-start gap-3.5 sm:gap-4">
+                        <LeaderPhoto
+                          src={wakilPelaksanaHarian.photo}
+                          name={wakilPelaksanaHarian.name || 'Jeanne Widjaja'}
+                          role={wakilPelaksanaHarian.role || 'Wakil Pelaksana Harian'}
+                          theme="teal"
+                          size="lg"
+                        />
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center justify-between gap-1">
+                            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-teal-600 text-white border border-teal-700 shadow-2xs">
+                              {wakilPelaksanaHarian.role || 'Wakil Pelaksana Harian'}
+                            </span>
+                            <span className="text-[10px] font-bold text-teal-900 bg-teal-100 px-2 py-0.5 rounded-full border border-teal-200">
+                              Pimpinan Operasional
+                            </span>
+                          </div>
+                          <h4 className="text-base sm:text-lg font-black text-gray-900 leading-snug">
+                            {wakilPelaksanaHarian.name || 'Jeanne Widjaja'}
+                          </h4>
+                          <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                            {wakilPelaksanaHarian.description || 'Mendampingi Pelaksana Harian dalam penyelenggaraan operasional harian dan koordinasi kerja bidang-bidang DPP WALUBI.'}
+                          </p>
                         </div>
-                        <h4 className="text-lg font-black text-gray-900">
-                          Jeanne Widjaja
-                        </h4>
-                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                          Mendampingi Pelaksana Harian dalam penyelenggaraan operasional harian dan koordinasi kerja bidang-bidang DPP WALUBI.
-                        </p>
                       </div>
                     </div>
                   </div>
@@ -1098,55 +1265,91 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {/* Sekjen */}
-                    <div className="p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200 shadow-xs space-y-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-600 text-white border border-indigo-700 inline-block">
-                        Sekretaris Jenderal
-                      </span>
-                      <h4 className="font-black text-gray-900 text-base">
-                        YM. Bhikkhu Kamsai Sumano Mahathera
-                      </h4>
-                      <p className="text-xs text-gray-600 leading-relaxed">
-                        Memimpin kesekretariatan jenderal, tata kelola persuratan, dan fasilitasi persidangan pimpinan.
-                      </p>
+                    <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200 shadow-xs flex items-start gap-3">
+                      <LeaderPhoto
+                        src={sekjen.photo}
+                        name={sekjen.name || 'YM. Bhikkhu Kamsai Sumano Mahathera'}
+                        role={sekjen.role || 'Sekretaris Jenderal'}
+                        theme="indigo"
+                        size="md"
+                      />
+                      <div className="space-y-1.5 flex-1 min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-600 text-white border border-indigo-700 inline-block">
+                          {sekjen.role || 'Sekretaris Jenderal'}
+                        </span>
+                        <h4 className="font-black text-gray-900 text-sm sm:text-base leading-snug">
+                          {sekjen.name || 'YM. Bhikkhu Kamsai Sumano Mahathera'}
+                        </h4>
+                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                          {sekjen.description || 'Memimpin kesekretariatan jenderal, tata kelola persuratan, dan fasilitasi persidangan pimpinan.'}
+                        </p>
+                      </div>
                     </div>
 
                     {/* Bendum */}
-                    <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 shadow-xs space-y-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-600 text-white border border-emerald-700 inline-block">
-                        Bendahara Umum
-                      </span>
-                      <h4 className="font-black text-gray-900 text-base">
-                        Kenneth Suhadi Purnama, S.E., M.M.
-                      </h4>
-                      <p className="text-xs text-gray-600 leading-relaxed">
-                        Mengelola perbendaharaan, anggaran keuangan, dan pendanaan program nasional WALUBI (MAJUBUTHI).
-                      </p>
+                    <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 shadow-xs flex items-start gap-3">
+                      <LeaderPhoto
+                        src={bendum.photo}
+                        name={bendum.name || 'Kenneth Suhadi Purnama, S.E., M.M.'}
+                        role={bendum.role || 'Bendahara Umum'}
+                        theme="emerald"
+                        size="md"
+                      />
+                      <div className="space-y-1.5 flex-1 min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-600 text-white border border-emerald-700 inline-block">
+                          {bendum.role || 'Bendahara Umum'}
+                        </span>
+                        <h4 className="font-black text-gray-900 text-sm sm:text-base leading-snug">
+                          {bendum.name || 'Kenneth Suhadi Purnama, S.E., M.M.'}
+                        </h4>
+                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                          {bendum.description || 'Mengelola perbendaharaan, anggaran keuangan, dan pendanaan program nasional WALUBI (MAJUBUTHI).'}
+                        </p>
+                      </div>
                     </div>
 
                     {/* Wabendum 1 */}
-                    <div className="p-5 rounded-2xl bg-sky-50/70 border border-sky-200 shadow-xs space-y-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">
-                        Wakil Bendahara Umum
-                      </span>
-                      <h4 className="font-black text-gray-900 text-base">
-                        Basli Khoo, S.E.
-                      </h4>
-                      <p className="text-xs text-gray-600 leading-relaxed">
-                        Membantu tata kelola perbendaharaan dan pencatatan keuangan organisasi (PALPUNG).
-                      </p>
+                    <div className="p-4 sm:p-5 rounded-2xl bg-sky-50/70 border border-sky-200 shadow-xs flex items-start gap-3">
+                      <LeaderPhoto
+                        src={wabendum1.photo}
+                        name={wabendum1.name || 'Basli Khoo, S.E.'}
+                        role={wabendum1.role || 'Wakil Bendahara Umum'}
+                        theme="sky"
+                        size="md"
+                      />
+                      <div className="space-y-1.5 flex-1 min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">
+                          {wabendum1.role || 'Wakil Bendahara Umum'}
+                        </span>
+                        <h4 className="font-black text-gray-900 text-sm sm:text-base leading-snug">
+                          {wabendum1.name || 'Basli Khoo, S.E.'}
+                        </h4>
+                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                          {wabendum1.description || 'Membantu tata kelola perbendaharaan dan pencatatan keuangan organisasi (PALPUNG).'}
+                        </p>
+                      </div>
                     </div>
 
                     {/* Wabendum 2 */}
-                    <div className="p-5 rounded-2xl bg-sky-50/70 border border-sky-200 shadow-xs space-y-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">
-                        Wakil Bendahara Umum
-                      </span>
-                      <h4 className="font-black text-gray-900 text-base">
-                        Mellyana Handoko
-                      </h4>
-                      <p className="text-xs text-gray-600 leading-relaxed">
-                        Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan (PALPUNG).
-                      </p>
+                    <div className="p-4 sm:p-5 rounded-2xl bg-sky-50/70 border border-sky-200 shadow-xs flex items-start gap-3">
+                      <LeaderPhoto
+                        src={wabendum2.photo}
+                        name={wabendum2.name || 'Mellyana Handoko'}
+                        role={wabendum2.role || 'Wakil Bendahara Umum'}
+                        theme="sky"
+                        size="md"
+                      />
+                      <div className="space-y-1.5 flex-1 min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">
+                          {wabendum2.role || 'Wakil Bendahara Umum'}
+                        </span>
+                        <h4 className="font-black text-gray-900 text-sm sm:text-base leading-snug">
+                          {wabendum2.name || 'Mellyana Handoko'}
+                        </h4>
+                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                          {wabendum2.description || 'Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan (PALPUNG).'}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1183,21 +1386,30 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                     {filteredWasekjen.map((w, idx) => (
                       <div
                         key={idx}
-                        className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-blue-300 hover:shadow-xs transition-all space-y-1.5"
+                        className="p-3 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-blue-300 hover:shadow-xs transition-all flex items-center gap-3"
                       >
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black flex items-center justify-center shrink-0">
-                            {w.no || idx + 1}
-                          </span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[140px] ${getMajelisBadgeClass(w.majelis)}`}>
-                            {w.majelis}
-                          </span>
-                        </div>
-                        <div className="font-bold text-gray-900 text-xs sm:text-sm">
-                          {w.name}
-                        </div>
-                        <div className="text-[11px] text-gray-500 font-medium">
-                          Wakil Sekretaris Jenderal
+                        <LeaderPhoto
+                          src={w.photo}
+                          name={w.name}
+                          role="Wakil Sekretaris Jenderal"
+                          theme="blue"
+                          size="sm"
+                        />
+                        <div className="space-y-1 flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black flex items-center justify-center shrink-0">
+                              {w.no || idx + 1}
+                            </span>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[125px] ${getMajelisBadgeClass(w.majelis)}`}>
+                              {w.majelis}
+                            </span>
+                          </div>
+                          <div className="font-bold text-gray-900 text-xs sm:text-sm truncate" title={w.name}>
+                            {w.name}
+                          </div>
+                          <div className="text-[11px] text-gray-500 font-medium">
+                            Wakil Sekretaris Jenderal
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1302,21 +1514,30 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                       {filteredBidangMembers.map((item, idx) => (
                         <div
                           key={idx}
-                          className="p-3 bg-white rounded-xl border border-gray-200/80 hover:border-emerald-300 hover:shadow-xs transition-all space-y-1.5"
+                          className="p-3 bg-white rounded-xl border border-gray-200/80 hover:border-emerald-300 hover:shadow-xs transition-all flex items-center gap-3"
                         >
-                          <div className="flex items-center justify-between gap-1.5">
-                            <span className="text-[10px] font-bold text-gray-400">
-                              #{item.no || idx + 1}
-                            </span>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[140px] ${getMajelisBadgeClass(item.majelis)}`}>
-                              {item.majelis}
-                            </span>
-                          </div>
-                          <div className="font-bold text-gray-900 text-xs sm:text-sm">
-                            {item.name}
-                          </div>
-                          <div className="text-[10px] text-gray-500 font-medium truncate">
-                            Bidang {item.bidangNumber}: {item.bidangShortName || item.bidangTitle}
+                          <LeaderPhoto
+                            src={item.photo}
+                            name={item.name}
+                            role={`Bidang ${item.bidangNumber}`}
+                            theme="emerald"
+                            size="xs"
+                          />
+                          <div className="space-y-1 flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="text-[10px] font-bold text-gray-400">
+                                #{item.no || idx + 1}
+                              </span>
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[130px] ${getMajelisBadgeClass(item.majelis)}`}>
+                                {item.majelis}
+                              </span>
+                            </div>
+                            <div className="font-bold text-gray-900 text-xs sm:text-sm truncate" title={item.name}>
+                              {item.name}
+                            </div>
+                            <div className="text-[10px] text-gray-500 font-medium truncate">
+                              Bidang {item.bidangNumber}: {item.bidangShortName || item.bidangTitle}
+                            </div>
                           </div>
                         </div>
                       ))}
@@ -1399,18 +1620,27 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   {vidyakaSabhaList.map((m, idx) => (
                     <div
                       key={idx}
-                      className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-amber-300 hover:shadow-xs transition-all space-y-2"
+                      className="p-3 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-amber-300 hover:shadow-xs transition-all flex items-center gap-3"
                     >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black flex items-center justify-center shrink-0">
-                          {m.no || idx + 1}
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                          {m.title || 'Rohaniwan'}
-                        </span>
-                      </div>
-                      <div className="font-bold text-gray-900 text-xs sm:text-sm">
-                        {m.name}
+                      <LeaderPhoto
+                        src={m.photo}
+                        name={m.name}
+                        role={m.title || 'Rohaniwan'}
+                        theme="amber"
+                        size="xs"
+                      />
+                      <div className="space-y-1 flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black flex items-center justify-center shrink-0">
+                            {m.no || idx + 1}
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 truncate max-w-[120px]">
+                            {m.title || 'Rohaniwan'}
+                          </span>
+                        </div>
+                        <div className="font-bold text-gray-900 text-xs sm:text-sm truncate" title={m.name}>
+                          {m.name}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -1432,18 +1662,27 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   {kehormatanList.map((item, idx) => (
                     <div
                       key={idx}
-                      className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-purple-300 hover:shadow-xs transition-all space-y-2"
+                      className="p-3 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-purple-300 hover:shadow-xs transition-all flex items-center gap-3"
                     >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="w-5 h-5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-black flex items-center justify-center shrink-0">
-                          {item.no || idx + 1}
-                        </span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[130px] ${getMajelisBadgeClass(item.majelis)}`}>
-                          {item.majelis}
-                        </span>
-                      </div>
-                      <div className="font-bold text-gray-900 text-xs sm:text-sm">
-                        {item.name}
+                      <LeaderPhoto
+                        src={item.photo}
+                        name={item.name}
+                        role={item.majelis || 'Kehormatan'}
+                        theme="indigo"
+                        size="xs"
+                      />
+                      <div className="space-y-1 flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-black flex items-center justify-center shrink-0">
+                            {item.no || idx + 1}
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[120px] ${getMajelisBadgeClass(item.majelis)}`}>
+                            {item.majelis}
+                          </span>
+                        </div>
+                        <div className="font-bold text-gray-900 text-xs sm:text-sm truncate" title={item.name}>
+                          {item.name}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -1461,22 +1700,31 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   </h3>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   {pengawasList.map((item, idx) => (
                     <div
                       key={idx}
-                      className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-blue-300 hover:shadow-xs transition-all space-y-2"
+                      className="p-3 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-blue-300 hover:shadow-xs transition-all flex items-center gap-3"
                     >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-900 text-[10px] font-black flex items-center justify-center shrink-0">
-                          {item.no || idx + 1}
-                        </span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[130px] ${getMajelisBadgeClass(item.majelis)}`}>
-                          {item.majelis}
-                        </span>
-                      </div>
-                      <div className="font-bold text-gray-900 text-xs sm:text-sm">
-                        {item.name}
+                      <LeaderPhoto
+                        src={item.photo}
+                        name={item.name}
+                        role={item.majelis || 'Pengawas'}
+                        theme="blue"
+                        size="xs"
+                      />
+                      <div className="space-y-1 flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-900 text-[10px] font-black flex items-center justify-center shrink-0">
+                            {item.no || idx + 1}
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[120px] ${getMajelisBadgeClass(item.majelis)}`}>
+                            {item.majelis}
+                          </span>
+                        </div>
+                        <div className="font-bold text-gray-900 text-xs sm:text-sm truncate" title={item.name}>
+                          {item.name}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -1498,18 +1746,27 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   {penyantunList.map((item, idx) => (
                     <div
                       key={idx}
-                      className="p-3.5 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-rose-300 hover:shadow-xs transition-all space-y-2"
+                      className="p-3 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-rose-300 hover:shadow-xs transition-all flex items-center gap-3"
                     >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="w-5 h-5 rounded-full bg-rose-100 text-rose-900 text-[10px] font-black flex items-center justify-center shrink-0">
-                          {item.no || idx + 1}
-                        </span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[130px] ${getMajelisBadgeClass(item.majelis)}`}>
-                          {item.majelis}
-                        </span>
-                      </div>
-                      <div className="font-bold text-gray-900 text-xs sm:text-sm">
-                        {item.title}
+                      <LeaderPhoto
+                        src={item.photo}
+                        name={item.title}
+                        role={item.majelis || 'Penyantun'}
+                        theme="red"
+                        size="xs"
+                      />
+                      <div className="space-y-1 flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="w-5 h-5 rounded-full bg-rose-100 text-rose-900 text-[10px] font-black flex items-center justify-center shrink-0">
+                            {item.no || idx + 1}
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[120px] ${getMajelisBadgeClass(item.majelis)}`}>
+                            {item.majelis}
+                          </span>
+                        </div>
+                        <div className="font-bold text-gray-900 text-xs sm:text-sm truncate" title={item.title}>
+                          {item.title}
+                        </div>
                       </div>
                     </div>
                   ))}
