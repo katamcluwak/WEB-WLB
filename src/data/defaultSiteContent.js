@@ -210,7 +210,7 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
         id: "waketum",
         role: "Wakil Ketua Umum",
         name: "Karuna Murdaya, B.Sc., M.C.P.",
-        photo: "",
+        photo: "/images/leaders/karuna-murdaya.jpg",
         description: "Membantu Ketua Umum dalam koordinasi program strategis, transformasi digital keumatan, dan hubungan antargenerasi."
       },
       {

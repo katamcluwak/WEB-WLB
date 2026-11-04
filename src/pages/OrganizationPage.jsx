@@ -1312,7 +1312,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                     {/* Wakil Ketua Umum */}
                     <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200 shadow-sm relative overflow-hidden flex items-start gap-4 sm:gap-5">
                       <LeaderPhoto
-                        src={waketum.photo}
+                        src={waketum.photo || '/images/leaders/karuna-murdaya.jpg'}
                         name={waketum.name || 'Karuna Murdaya, B.Sc., M.C.P.'}
                         role={waketum.role || 'Wakil Ketua Umum'}
                         theme="blue"
