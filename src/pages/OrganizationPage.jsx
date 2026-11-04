@@ -95,6 +95,11 @@ export function LeaderPhoto({
   const [imgError, setImgError] = useState(false);
   const initials = getLeaderInitials(name);
 
+  // Reset flag error jika src gambar diperbarui
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
+
   // Ukuran presisi
   const sizeClasses = {
     xl: 'w-24 h-32 sm:w-32 sm:h-40 md:w-36 md:h-44',
@@ -194,47 +199,54 @@ export function LeaderPhoto({
         </div>
       )}
 
-      {/* Upload Overlay untuk Administrator */}
+      {/* Upload Kontrol & Input untuk Administrator */}
       {canUpload && (
-        <label
-          className={`absolute inset-0 bg-black/65 backdrop-blur-2xs opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white cursor-pointer transition-opacity z-20 p-2 text-center ${
-            isUploading ? '!opacity-100 cursor-wait' : ''
-          }`}
-          title={`Ganti foto untuk ${name || role}`}
-        >
-          {isUploading ? (
-            <div className="flex flex-col items-center gap-1.5">
-              <Loader2 className="w-6 h-6 animate-spin text-amber-300" />
-              <span className="text-[10px] font-black text-amber-200 leading-tight">Mengunggah...</span>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-1">
-              <div className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center shadow-md">
-                <Camera className="w-4 h-4 text-white" />
-              </div>
-              <span className="text-[10px] font-black text-white leading-tight">Ganti Foto</span>
-              <span className="text-[8px] text-amber-200 hidden sm:inline">Pilih Berkas</span>
-            </div>
-          )}
+        <>
+          {/* File Input Asli Menutupi Seluruh Avatar - Bekerja 100% di semua Browser (Safari, Chrome, Firefox, Mobile) */}
           <input
             type="file"
             accept="image/*"
-            className="hidden"
             disabled={isUploading}
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file && onUpload) onUpload(file);
+              if (file && onUpload) {
+                onUpload(file);
+              }
               e.target.value = '';
             }}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30 disabled:cursor-not-allowed"
+            title={`Klik untuk mengunggah / mengganti foto ${name || role}`}
           />
-        </label>
-      )}
 
-      {/* Badge Ikon Kamera Penanda Admin */}
-      {canUpload && !isUploading && (
-        <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-white/95 text-red-600 shadow-xs flex items-center justify-center pointer-events-none group-hover:opacity-0 transition-opacity z-10 border border-gray-200/90">
-          <Camera className="w-3 h-3 text-red-600" />
-        </div>
+          {/* Overlay Visual Interaktif saat Hover */}
+          <div
+            className={`absolute inset-0 bg-black/60 backdrop-blur-2xs opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity z-20 p-2 text-center pointer-events-none ${
+              isUploading ? '!opacity-100' : ''
+            }`}
+          >
+            {isUploading ? (
+              <div className="flex flex-col items-center gap-1.5">
+                <Loader2 className="w-6 h-6 animate-spin text-amber-300" />
+                <span className="text-[10px] font-black text-amber-200 leading-tight">Mengunggah...</span>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-1">
+                <div className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center shadow-md">
+                  <Camera className="w-4 h-4 text-white" />
+                </div>
+                <span className="text-[10px] font-black text-white leading-tight">Ganti Foto</span>
+                <span className="text-[8px] text-amber-200">Klik di sini</span>
+              </div>
+            )}
+          </div>
+
+          {/* Badge Ikon Kamera Penanda Admin (Selalu Tampak Jelas di Sudut Kanan Atas) */}
+          {!isUploading && (
+            <div className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white text-red-600 shadow-md flex items-center justify-center pointer-events-none z-20 border border-gray-200">
+              <Camera className="w-3.5 h-3.5 text-red-600" />
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -310,20 +322,52 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
       showToast('Sedang memproses dan mengunggah foto pengurus...');
       const res = await uploadFile(file, 'leaders');
 
-      const currentStruktur = content.struktur || DEFAULT_ORGANIZATION_CONTENT.struktur;
+      // Helper pencocokan pimpinan yang akurat berdasarkan id, role, atau nama
+      const matchLeader = (l, targetId) => {
+        if (!l) return false;
+        if (l.id && l.id === targetId) return true;
+        const role = (l.role || '').toLowerCase();
+        const name = (l.name || '').toLowerCase();
+        if (targetId === 'ketum') return role.includes('ketua umum') && !role.includes('wakil');
+        if (targetId === 'waketum') return role.includes('wakil ketua') || name.includes('karuna');
+        if (targetId === 'pelaksana-harian') return role.includes('pelaksana harian') && !role.includes('wakil');
+        if (targetId === 'wakil-pelaksana-harian') return role.includes('wakil pelaksana') || name.includes('jeanne');
+        if (targetId === 'sekjen') return role.includes('sekretaris jenderal') || name.includes('kamsai');
+        if (targetId === 'bendum') return (role.includes('bendahara umum') && !role.includes('wakil')) || name.includes('kenneth');
+        if (targetId === 'wabendum-1') return role.includes('wakil bendahara') && name.includes('basli');
+        if (targetId === 'wabendum-2') return role.includes('wakil bendahara') && name.includes('mellyana');
+        return false;
+      };
+
       const defaultLeaders = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders || [];
-      const currentLeaders = Array.isArray(currentStruktur.leaders) && currentStruktur.leaders.length > 0
+      const currentStruktur = content.struktur || DEFAULT_ORGANIZATION_CONTENT.struktur;
+      const rawLeaders = Array.isArray(currentStruktur.leaders) && currentStruktur.leaders.length > 0
         ? [...currentStruktur.leaders]
         : [...defaultLeaders];
 
-      const idx = currentLeaders.findIndex(l => l.id === leaderId);
+      // Sinkronkan seluruh default leaders dengan data yang tersimpan
+      const currentLeaders = defaultLeaders.map((dl) => {
+        const found = rawLeaders.find((cl) => matchLeader(cl, dl.id));
+        return found ? { ...dl, ...found, id: dl.id } : dl;
+      });
+
+      // Tambahkan anggota kustom jika ada
+      rawLeaders.forEach((rl) => {
+        if (!currentLeaders.some((cl) => cl.id === rl.id || (cl.role && rl.role && cl.role.toLowerCase() === rl.role.toLowerCase()))) {
+          currentLeaders.push(rl);
+        }
+      });
+
+      // Cari indeks pimpinan yang sedang diunggah
+      const idx = currentLeaders.findIndex((l) => matchLeader(l, leaderId));
       if (idx !== -1) {
         currentLeaders[idx] = {
           ...currentLeaders[idx],
+          id: leaderId,
           photo: res.url
         };
       } else {
-        const dl = defaultLeaders.find(l => l.id === leaderId) || { id: leaderId };
+        const dl = defaultLeaders.find((l) => l.id === leaderId) || { id: leaderId };
         currentLeaders.push({
           ...dl,
           photo: res.url

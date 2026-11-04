@@ -918,12 +918,22 @@ export function AdminProvider({ children }) {
               ...DEFAULT_ORGANIZATION_CONTENT.struktur,
               ...(parsed.struktur || {}),
               pelaksanaHarian: parsed.struktur?.pelaksanaHarian || DEFAULT_ORGANIZATION_CONTENT.struktur.pelaksanaHarian,
-              leaders: (parsed.struktur?.leaders && parsed.struktur.leaders.length >= 8 && parsed.struktur.leaders.some(l => (l.role || '').toLowerCase().includes('pelaksana harian')))
-                ? parsed.struktur.leaders.map((ldr) => {
-                    const def = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders.find(dl => dl.id === ldr.id);
-                    return { ...def, ...ldr, photo: ldr.photo !== undefined ? ldr.photo : (def?.photo || '') };
-                  })
-                : DEFAULT_ORGANIZATION_CONTENT.struktur.leaders,
+              leaders: (() => {
+                const defaultLeaders = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders || [];
+                const savedLeaders = Array.isArray(parsed.struktur?.leaders) ? parsed.struktur.leaders : [];
+                if (savedLeaders.length === 0) return defaultLeaders;
+                
+                const merged = defaultLeaders.map(dl => {
+                  const found = savedLeaders.find(sl => 
+                    (sl.id && sl.id === dl.id) ||
+                    (sl.role && dl.role && sl.role.toLowerCase().trim() === dl.role.toLowerCase().trim()) ||
+                    (sl.name && dl.name && sl.name.toLowerCase().trim() === dl.name.toLowerCase().trim())
+                  );
+                  return found ? { ...dl, ...found, id: dl.id, photo: found.photo !== undefined ? found.photo : (dl.photo || '') } : dl;
+                });
+                const extra = savedLeaders.filter(sl => !merged.some(m => m.id === sl.id || (sl.role && m.role && sl.role.toLowerCase().trim() === m.role.toLowerCase().trim())));
+                return [...merged, ...extra];
+              })(),
               wasekjen: (parsed.struktur?.wasekjen && parsed.struktur.wasekjen.length > 0)
                 ? parsed.struktur.wasekjen
                 : DEFAULT_ORGANIZATION_CONTENT.struktur.wasekjen,

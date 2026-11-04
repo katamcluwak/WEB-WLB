@@ -607,7 +607,7 @@ export default function OrganizationEditorModal({
                         <div className="flex-1 space-y-2.5 w-full">
                           {/* Tombol Aksi Upload & Preset */}
                           <div className="flex flex-wrap items-center gap-2">
-                            <label className={`cursor-pointer ${uploadingLeaderIdx === idx ? 'bg-red-400 cursor-wait' : 'bg-red-600 hover:bg-red-700'} text-white px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-all`}>
+                            <label className={`relative overflow-hidden cursor-pointer ${uploadingLeaderIdx === idx ? 'bg-red-400 cursor-wait' : 'bg-red-600 hover:bg-red-700'} text-white px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-all`}>
                               {uploadingLeaderIdx === idx ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                               ) : (
@@ -617,7 +617,7 @@ export default function OrganizationEditorModal({
                               <input
                                 type="file"
                                 accept="image/*"
-                                className="hidden"
+                                className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                                 disabled={uploadingLeaderIdx === idx}
                                 onChange={async (e) => {
                                   const file = e.target.files?.[0];

@@ -313,7 +313,7 @@ export default function WaisakPage({ onNavigate }) {
                         ref={rundownFileInputRef}
                         type="file"
                         accept=".pdf,application/pdf"
-                        className="hidden"
+                        className="sr-only"
                         onChange={handleDirectRundownUpload}
                       />
                       <button

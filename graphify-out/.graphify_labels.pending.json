@@ -14,8 +14,9 @@
   "12": "manifest.json",
   "13": "sw.js",
   "14": "GEMINI.md",
-  "15": "db.js",
+  "15": "defaultSiteContent.js",
   "16": "App.jsx",
   "17": "defaultSiteContent.js",
-  "18": "scripts"
+  "18": "scripts",
+  "19": "fileDb.js"
 }
