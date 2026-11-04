@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, MapPin, Search, UserCheck, ShieldCheck, Instagram, Map, LayoutGrid } from 'lucide-react';
 import { DPD_DATA } from '../data/walubiData';
+import { getLeaderInitials } from '../pages/DpdPage';
 import IndonesiaMap from './common/IndonesiaMap';
 
 function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
@@ -136,56 +137,77 @@ export default function DpdModal({ isOpen, onClose, dpdList = null }) {
                 {filtered.map((dpd, idx) => (
                   <div
                     key={`dpd-modal-${idx}`}
-                    className="p-5 rounded-2xl border border-gray-200 bg-white hover:border-red-300 hover:shadow-md transition-all space-y-3"
+                    className="p-4 sm:p-5 rounded-2xl border border-gray-200 bg-white hover:border-red-300 hover:shadow-md transition-all flex flex-col justify-between space-y-3"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-[10px] font-bold text-red-600 uppercase tracking-wider bg-red-50 px-2 py-0.5 rounded">
-                          {dpd.location}
-                        </span>
-                        <h3 className="text-base font-extrabold text-gray-900 mt-1">
+                    <div className="flex items-start gap-3 sm:gap-3.5">
+                      {/* Kolom Foto Ketua DPD (Sebelah Kiri) */}
+                      <div className="relative shrink-0 w-16 sm:w-20 h-22 sm:h-26 rounded-2xl overflow-hidden border-2 border-red-200/90 bg-gradient-to-br from-amber-50 via-orange-50 to-red-50 flex items-center justify-center shadow-xs">
+                        {(dpd.leaderPhoto || dpd.photo) ? (
+                          <img
+                            src={dpd.leaderPhoto || dpd.photo}
+                            alt={dpd.leader}
+                            className="w-full h-full object-cover object-top"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center p-1 text-center select-none relative">
+                            <div className="w-8 h-8 rounded-full bg-white/95 shadow-2xs flex items-center justify-center font-black text-xs text-gray-800 border border-white/80 shrink-0">
+                              {getLeaderInitials(dpd.leader)}
+                            </div>
+                            <span className="absolute bottom-1 inset-x-1 text-[7px] font-black uppercase text-center tracking-wider py-0.5 rounded-md bg-white/90 backdrop-blur-xs text-red-700 shadow-2xs border border-white/70 truncate">
+                              KETUA DPD
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Kolom Informasi DPD (Sebelah Kanan) */}
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <div className="flex items-start justify-between gap-1.5 flex-wrap">
+                          <span className="text-[10px] font-black text-red-700 uppercase tracking-wider bg-red-50/90 px-2 py-0.5 rounded-md border border-red-200/60 shadow-2xs">
+                            {dpd.location}
+                          </span>
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap border border-emerald-200/80 shadow-2xs">
+                            {dpd.status || 'Aktif'}
+                          </span>
+                        </div>
+
+                        <h3 className="text-sm sm:text-base font-black text-gray-900 leading-snug tracking-tight">
                           DPD WALUBI {dpd.province}
                         </h3>
+
+                        <p className="text-xs text-gray-500 font-medium line-clamp-2 leading-relaxed">
+                          {dpd.address}
+                        </p>
+
+                        <div className="pt-0.5 flex items-center gap-1.5 text-xs text-gray-800 font-bold">
+                          <UserCheck className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                          <span className="truncate" title={dpd.leader}>
+                            Ketua: {dpd.leader}
+                          </span>
+                        </div>
                       </div>
-                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap">
-                        {dpd.status || 'Aktif'}
-                      </span>
                     </div>
 
-                    <p className="text-xs text-gray-600 leading-relaxed font-medium">
-                      {dpd.address}
-                    </p>
-
-                    <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-1.5 text-gray-700 font-semibold">
-                        <UserCheck className="w-3.5 h-3.5 text-red-600" />
-                        <span>Ketua: {dpd.leader}</span>
-                      </div>
-                      {dpd.instagram ? (
+                    {dpd.instagram ? (
+                      <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs">
                         <a
                           href={`https://instagram.com/${dpd.instagram.replace('@', '')}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-1 text-pink-600 font-bold hover:underline"
+                          className="inline-flex items-center gap-1.5 text-pink-600 font-bold hover:underline"
                         >
                           <InstagramIcon className="w-3.5 h-3.5" />
                           <span>{dpd.instagram}</span>
                         </a>
-                      ) : (
-                        <span className="text-[11px] text-gray-400">IG: Menunggu Registrasi</span>
-                      )}
-                    </div>
+                      </div>
+                    ) : null}
                   </div>
                 ))}
               </div>
             </div>
           )}
         </div>
-
-      </div>
-    </div>
-  );
-}
 
       </div>
     </div>

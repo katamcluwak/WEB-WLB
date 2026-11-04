@@ -17,9 +17,13 @@ import {
   AlertCircle,
   ShieldAlert,
   Settings,
-  Plus
+  Plus,
+  User,
+  Camera,
+  Loader2
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
+import { uploadFile } from '../utils/fileUploadHelper';
 import QuickArticleModal from '../components/admin/QuickArticleModal';
 import AdminLoginModal from '../components/admin/AdminLoginModal';
 import DpdSettingsModal from '../components/admin/DpdSettingsModal';
@@ -33,8 +37,123 @@ function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
   );
 }
 
+// Ekstraksi inisial ketua DPD secara rapi tanpa gelar
+export function getLeaderInitials(name = '') {
+  if (!name) return 'DPD';
+  const cleaned = name
+    .replace(/\b(Dr|H\.C|Dra|Drs|S\.Ag|M\.LAP|M\.Sos|M\.Pd|B\.Sc|M\.C\.P|YM|Bhikkhu|Mahathera|S\.E|M\.M|S\.H|M\.Kn|Lama|Rinpoche|S\.Kom|Ir)\b\.?/gi, '')
+    .replace(/[\(\),\.]/g, ' ')
+    .trim();
+  const words = cleaned.split(/\s+/).filter((w) => w.length > 1);
+  if (words.length >= 2) {
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+  if (words.length === 1 && words[0].length >= 2) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+  return 'DPD';
+}
+
+// Komponen Kolom Foto Ketua DPD WALUBI dengan Sudut Curve Elegan (rounded-2xl)
+export function DpdLeaderPhoto({
+  src,
+  name = '',
+  province = '',
+  canUpload = false,
+  onUpload,
+  isUploading = false,
+  className = ''
+}) {
+  const [imgError, setImgError] = useState(false);
+  const initials = getLeaderInitials(name);
+
+  // Reset status error jika src foto diperbarui
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
+
+  const hasPhoto = Boolean(src && !imgError);
+
+  return (
+    <div
+      className={`relative shrink-0 w-20 sm:w-24 h-26 sm:h-30 rounded-2xl overflow-hidden border-2 border-red-200/90 hover:border-red-400 bg-gradient-to-br from-amber-50 via-orange-50 to-red-50 flex items-center justify-center transition-all group shadow-xs ${className}`}
+      title={`Ketua DPD: ${name || province}`}
+    >
+      {hasPhoto ? (
+        <img
+          src={src}
+          alt={name || `Ketua DPD ${province}`}
+          onError={() => setImgError(true)}
+          className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+          loading="lazy"
+        />
+      ) : (
+        <div className="w-full h-full flex flex-col items-center justify-center p-1 text-center select-none relative">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 shadow-2xs flex items-center justify-center font-black text-xs text-gray-800 border border-white/80 shrink-0">
+            {initials}
+          </div>
+          <div className="flex items-center justify-center opacity-40 mt-1">
+            <User className="w-3.5 h-3.5 text-gray-700" />
+          </div>
+          <span className="absolute bottom-1 inset-x-1 text-[8px] font-black uppercase text-center tracking-wider py-0.5 rounded-md bg-white/90 backdrop-blur-xs text-red-700 shadow-2xs border border-white/70 truncate">
+            KETUA DPD
+          </span>
+        </div>
+      )}
+
+      {/* Upload Kontrol & Input untuk Administrator / Pengurus DPD */}
+      {canUpload && (
+        <>
+          <input
+            type="file"
+            accept="image/*"
+            disabled={isUploading}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file && onUpload) {
+                onUpload(file);
+              }
+              e.target.value = '';
+            }}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30 disabled:cursor-not-allowed"
+            title={`Klik untuk mengunggah / mengganti foto Ketua DPD ${province}`}
+          />
+
+          <div
+            className={`absolute inset-0 bg-black/60 backdrop-blur-2xs opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity z-20 p-1 text-center pointer-events-none ${
+              isUploading ? '!opacity-100' : ''
+            }`}
+          >
+            {isUploading ? (
+              <div className="flex flex-col items-center gap-1">
+                <Loader2 className="w-5 h-5 animate-spin text-amber-300" />
+                <span className="text-[9px] font-bold text-amber-200 leading-tight">Mengunggah...</span>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-0.5">
+                <div className="w-6 h-6 rounded-full bg-red-600 flex items-center justify-center shadow-md">
+                  <Camera className="w-3.5 h-3.5 text-white" />
+                </div>
+                <span className="text-[9px] font-black text-white leading-tight">Ganti Foto</span>
+                <span className="text-[7px] text-amber-200">Klik di sini</span>
+              </div>
+            )}
+          </div>
+
+          {!isUploading && (
+            <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/95 text-red-600 shadow-xs flex items-center justify-center pointer-events-none z-20 border border-gray-200">
+              <Camera className="w-3 h-3 text-red-600" />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function DpdPage({ onNavigate }) {
-  const { dpdList, articles, currentUser } = useAdmin();
+  const { dpdList, updateDpd, articles, currentUser, isAuthenticated } = useAdmin();
+  const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
   const [search, setSearch] = useState("");
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
@@ -42,6 +161,34 @@ export default function DpdPage({ onNavigate }) {
   const [authNotice, setAuthNotice] = useState(null);
   const [targetDpd, setTargetDpd] = useState('');
   const [toastMessage, setToastMessage] = useState('');
+  const [uploadingDpdProvince, setUploadingDpdProvince] = useState(null);
+
+  const handleQuickDpdPhotoUpload = async (province, targetIndex, file) => {
+    if (!file) return;
+    try {
+      setUploadingDpdProvince(province);
+      setToastMessage(`Sedang mengunggah foto Ketua DPD ${province}...`);
+      const res = await uploadFile(file, 'leaders');
+
+      const realIndex = targetIndex >= 0 ? targetIndex : dpdList.findIndex(d => d.province === province);
+      if (realIndex !== -1 && updateDpd) {
+        const updatedItem = {
+          ...dpdList[realIndex],
+          leaderPhoto: res.url,
+          photo: res.url
+        };
+        updateDpd(realIndex, updatedItem);
+        setToastMessage(`Foto Ketua DPD ${province} berhasil diperbarui!`);
+        setTimeout(() => setToastMessage(''), 4000);
+      }
+    } catch (err) {
+      console.error(err);
+      setToastMessage(`Gagal mengunggah foto: ${err.message || 'Terjadi kesalahan'}`);
+      setTimeout(() => setToastMessage(''), 5000);
+    } finally {
+      setUploadingDpdProvince(null);
+    }
+  };
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -240,65 +387,84 @@ export default function DpdPage({ onNavigate }) {
         </div>
       </div>
 
-      {/* 4. DPD Cards Grid */}
+      {/* 4. DPD Cards Grid dengan Kolom Foto Ketua Umum DPD di Sebelah Kiri */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filtered.map((dpd, idx) => (
-          <div
-            key={`dpd-page-card-${idx}`}
-            className="bg-white p-5 rounded-2xl border border-gray-200 hover:border-red-300 hover:shadow-lg transition-all duration-200 space-y-3.5 flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-[10px] font-bold text-red-600 uppercase tracking-wider bg-red-50 px-2 py-0.5 rounded">
-                  {dpd.location}
-                </span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap">
-                  {dpd.status}
-                </span>
-              </div>
-              <h3 className="text-base font-extrabold text-gray-900 mt-2">
-                DPD WALUBI {dpd.province}
-              </h3>
-              <p className="text-xs text-gray-500 font-medium line-clamp-2 mt-1">
-                {dpd.address}
-              </p>
-            </div>
+        {filtered.map((dpd, idx) => {
+          const originalIndex = dpdList.findIndex(d => d.province === dpd.province);
 
-            <div className="pt-3 border-t border-gray-100 space-y-2 text-xs">
-              <div className="flex items-center gap-1.5 text-gray-800 font-semibold">
-                <UserCheck className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                <span className="truncate">Ketua: {dpd.leader}</span>
-              </div>
+          return (
+            <div
+              key={`dpd-page-card-${idx}`}
+              className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-200/90 hover:border-red-300 hover:shadow-xl transition-all duration-300 flex flex-col justify-between gap-3.5 group/card"
+            >
+              {/* Bagian Atas: Kolom Foto Ketua di Kiri + Informasi Wilayah DPD di Kanan */}
+              <div className="flex items-start gap-3.5 sm:gap-4">
+                {/* Kolom Foto Ketua DPD (Sebelah Kiri) */}
+                <DpdLeaderPhoto
+                  src={dpd.leaderPhoto || dpd.photo}
+                  name={dpd.leader}
+                  province={dpd.province}
+                  canUpload={isAdmin || (currentUser?.role === 'Pengurus DPD' && currentUser?.province === dpd.province)}
+                  isUploading={uploadingDpdProvince === dpd.province}
+                  onUpload={(file) => handleQuickDpdPhotoUpload(dpd.province, originalIndex, file)}
+                />
 
-              {/* Instagram account format - phone completely removed */}
-              {dpd.instagram ? (
-                <div className="flex items-center justify-between">
-                  <a
-                    href={`https://instagram.com/${dpd.instagram.replace('@', '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 text-pink-600 hover:text-pink-700 font-semibold transition-colors group"
-                  >
-                    <InstagramIcon className="w-3.5 h-3.5 text-pink-500 group-hover:scale-110 transition-transform shrink-0" />
-                    <span>{dpd.instagram}</span>
-                  </a>
+                {/* Kolom Informasi DPD (Sebelah Kanan) */}
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex items-start justify-between gap-1.5 flex-wrap">
+                    <span className="text-[10px] font-black text-red-700 uppercase tracking-wider bg-red-50/90 px-2 py-0.5 rounded-md border border-red-200/60 shadow-2xs">
+                      {dpd.location}
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full whitespace-nowrap border border-emerald-200/80 shadow-2xs">
+                      {dpd.status || 'Aktif'}
+                    </span>
+                  </div>
+
+                  <h3 className="text-base font-black text-gray-900 leading-snug tracking-tight">
+                    DPD WALUBI {dpd.province}
+                  </h3>
+
+                  <p className="text-xs text-gray-500 font-medium line-clamp-2 leading-relaxed">
+                    {dpd.address}
+                  </p>
+
+                  <div className="pt-0.5 flex items-center gap-1.5 text-xs text-gray-800 font-bold">
+                    <UserCheck className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                    <span className="truncate" title={dpd.leader}>
+                      Ketua: {dpd.leader}
+                    </span>
+                  </div>
+
+                  {dpd.instagram && (
+                    <div className="pt-0.5">
+                      <a
+                        href={`https://instagram.com/${dpd.instagram.replace('@', '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[11px] text-pink-600 hover:text-pink-700 font-semibold transition-colors group"
+                      >
+                        <InstagramIcon className="w-3.5 h-3.5 text-pink-500 group-hover:scale-110 transition-transform shrink-0" />
+                        <span className="truncate">{dpd.instagram}</span>
+                      </a>
+                    </div>
+                  )}
                 </div>
-              ) : null}
+              </div>
 
-              {/* Direct upload news action button for this DPD */}
-              <div className="pt-2 flex items-center justify-between">
+              {/* Bagian Bawah: Aksi Upload Berita DPD */}
+              <div className="pt-2.5 border-t border-gray-100 flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => handleOpenUpload(dpd.province)}
-                  className="w-full py-1.5 px-3 rounded-xl bg-gray-50 hover:bg-red-50 text-gray-700 hover:text-red-700 border border-gray-200 hover:border-red-200 font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full py-2 px-3 rounded-xl bg-gray-50 hover:bg-red-50 text-gray-700 hover:text-red-700 border border-gray-200 hover:border-red-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-98"
                 >
-                  <PlusCircle className="w-3 h-3 text-red-600" />
+                  <PlusCircle className="w-3.5 h-3.5 text-red-600" />
                   <span>+ Upload Berita DPD Ini</span>
                 </button>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* 5. Dedicated Warta Khusus DPD Section */}

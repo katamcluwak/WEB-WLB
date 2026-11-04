@@ -455,11 +455,14 @@ export default function AdminDashboard({ onExitToWebsite }) {
     const formData = new FormData(e.target);
     const rawIg = formData.get('instagram');
     const igFormatted = rawIg ? (rawIg.startsWith('@') ? rawIg : `@${rawIg}`) : '';
+    const leaderPhoto = (formData.get('leaderPhoto') || '').trim() || (editingDpd?.data?.leaderPhoto || editingDpd?.data?.photo || '');
 
     const data = {
       province: formData.get('province'),
       location: formData.get('location'),
       leader: formData.get('leader'),
+      leaderPhoto: leaderPhoto,
+      photo: leaderPhoto,
       instagram: igFormatted,
       address: formData.get('address'),
       status: formData.get('status')

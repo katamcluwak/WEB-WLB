@@ -15,10 +15,16 @@ import {
   RotateCcw,
   Sparkles,
   Lock,
-  Globe
+  Globe,
+  Camera,
+  Upload,
+  User,
+  Loader2
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import { ALL_INDONESIA_PROVINCES } from '../../data/indonesiaMapData';
+import { uploadFile } from '../../utils/fileUploadHelper';
+import { getLeaderInitials } from '../../pages/DpdPage';
 import CaptchaBox from '../common/CaptchaBox';
 
 function InstagramIcon({ className = "w-3.5 h-3.5" }) {
@@ -30,7 +36,8 @@ function InstagramIcon({ className = "w-3.5 h-3.5" }) {
 }
 
 export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
-  const { dpdList, addDpd, updateDpd, deleteDpd, dpdAccounts, addDpdAccount } = useAdmin();
+  const { dpdList, addDpd, updateDpd, deleteDpd, dpdAccounts, addDpdAccount, currentUser, isAuthenticated } = useAdmin();
+  const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
 
   const [activeTab, setActiveTab] = useState('add'); // 'add' | 'manage'
   const [editingIndex, setEditingIndex] = useState(null);
@@ -42,6 +49,8 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
   const [customProvince, setCustomProvince] = useState('');
   const [location, setLocation] = useState('');
   const [leader, setLeader] = useState('');
+  const [leaderPhoto, setLeaderPhoto] = useState('');
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [address, setAddress] = useState('');
   const [instagram, setInstagram] = useState('');
   const [status, setStatus] = useState('Aktif');
@@ -73,6 +82,7 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
     setCustomProvince('');
     setLocation('');
     setLeader('');
+    setLeaderPhoto('');
     setAddress('');
     setInstagram('');
     setStatus('Aktif');
@@ -88,6 +98,7 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
     setProvince(dpd.province || '');
     setLocation(dpd.location || '');
     setLeader(dpd.leader || '');
+    setLeaderPhoto(dpd.leaderPhoto || dpd.photo || '');
     setAddress(dpd.address || '');
     setInstagram(dpd.instagram || '');
     setStatus(dpd.status || 'Aktif');
@@ -109,14 +120,16 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
       return;
     }
 
-    // Verify Captcha
-    if (!captchaInput.trim()) {
-      setCaptchaError('Mohon masukkan kode verifikasi captcha keamanan.');
-      return;
-    }
-    if (!isCaptchaValid) {
-      setCaptchaError('Kode verifikasi captcha tidak cocok. Silakan ulangi.');
-      return;
+    // Verify Captcha (Bypass jika terautentikasi sebagai Admin)
+    if (!isAdmin) {
+      if (!captchaInput.trim()) {
+        setCaptchaError('Mohon masukkan kode verifikasi captcha keamanan.');
+        return;
+      }
+      if (!isCaptchaValid) {
+        setCaptchaError('Kode verifikasi captcha tidak cocok. Silakan ulangi.');
+        return;
+      }
     }
 
     const cleanInstagram = instagram.trim()
@@ -127,6 +140,8 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
       province: targetProvince,
       location: location.trim() || 'Ibukota Provinsi',
       leader: leader.trim(),
+      leaderPhoto: leaderPhoto.trim(),
+      photo: leaderPhoto.trim(),
       address: address.trim() || `Sekretariat DPD WALUBI ${targetProvince}`,
       instagram: cleanInstagram,
       status: status || 'Aktif'
@@ -342,6 +357,98 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
                 </div>
               </div>
 
+              {/* Pengaturan Foto Ketua Umum DPD */}
+              <div className="bg-gray-50/90 p-3.5 rounded-2xl border border-gray-200 space-y-2.5">
+                <div className="flex items-center justify-between border-b border-gray-200/70 pb-2">
+                  <div className="flex items-center gap-1.5">
+                    <Camera className="w-3.5 h-3.5 text-red-600" />
+                    <span className="text-[11px] font-bold text-gray-900 uppercase tracking-wider">
+                      Foto Ketua Umum DPD (Sudut Curve)
+                    </span>
+                  </div>
+                  {leaderPhoto ? (
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      Foto Terpasang
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                      Monogram Aktif
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3.5 items-start">
+                  {/* Pratinjau Foto */}
+                  <div className="w-20 h-26 rounded-2xl overflow-hidden border-2 border-red-200 bg-gradient-to-br from-amber-50 to-orange-100 flex items-center justify-center shrink-0 self-center sm:self-start shadow-xs relative">
+                    {leaderPhoto ? (
+                      <img
+                        src={leaderPhoto}
+                        alt={leader || 'Ketua DPD'}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    ) : (
+                      <div className="text-center p-1">
+                        <User className="w-6 h-6 text-gray-400 mx-auto mb-1" />
+                        <span className="text-[9px] font-bold text-gray-400 block leading-tight">Monogram</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Kontrol Upload & URL Foto */}
+                  <div className="flex-1 space-y-2 w-full">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className={`relative overflow-hidden cursor-pointer ${isUploadingPhoto ? 'bg-red-400 cursor-wait' : 'bg-red-600 hover:bg-red-700'} text-white px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-all`}>
+                        {isUploadingPhoto ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5" />
+                        )}
+                        <span>{isUploadingPhoto ? 'Mengunggah Foto...' : 'Unggah Berkas Foto'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={isUploadingPhoto}
+                          className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            try {
+                              setIsUploadingPhoto(true);
+                              const res = await uploadFile(file, 'leaders');
+                              setLeaderPhoto(res.url);
+                            } catch (err) {
+                              alert('Gagal mengunggah foto: ' + (err.message || 'Terjadi kesalahan'));
+                            } finally {
+                              setIsUploadingPhoto(false);
+                              e.target.value = '';
+                            }
+                          }}
+                        />
+                      </label>
+
+                      {leaderPhoto && (
+                        <button
+                          type="button"
+                          onClick={() => setLeaderPhoto('')}
+                          className="px-2.5 py-1.5 bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 border border-gray-200 hover:border-red-200 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Hapus</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <input
+                      type="text"
+                      placeholder="Atau tempel URL foto online (/uploads/... atau https://...)"
+                      value={leaderPhoto}
+                      onChange={(e) => setLeaderPhoto(e.target.value)}
+                      className="w-full px-3 py-1.5 text-xs bg-white border border-gray-200 rounded-xl focus:ring-1 focus:ring-red-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* Row 3: Alamat Sekretariat */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1">
@@ -477,34 +584,51 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
                       key={`manage-dpd-${dpd.province}-${idx}`}
                       className="p-4 rounded-2xl border border-gray-200 bg-white hover:border-red-300 hover:shadow-md transition-all flex flex-col justify-between space-y-2.5"
                     >
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="text-[10px] font-bold text-red-600 uppercase tracking-wider bg-red-50 px-2 py-0.5 rounded">
-                            {dpd.location}
-                          </span>
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                            {dpd.status || 'Aktif'}
-                          </span>
-                        </div>
-
-                        <h4 className="text-sm font-extrabold text-gray-900 mt-1">
-                          DPD WALUBI {dpd.province}
-                        </h4>
-                        <p className="text-xs text-gray-500 line-clamp-2 mt-0.5">
-                          {dpd.address}
-                        </p>
-
-                        <div className="pt-2 text-xs text-gray-700 space-y-1">
-                          <div className="flex items-center gap-1 font-semibold">
-                            <UserCheck className="w-3.5 h-3.5 text-red-600" />
-                            <span>Ketua: {dpd.leader}</span>
-                          </div>
-                          {dpd.instagram && (
-                            <div className="flex items-center gap-1 text-[11px] text-pink-600 font-medium">
-                              <InstagramIcon className="w-3 h-3 text-pink-500" />
-                              <span>{dpd.instagram}</span>
+                      <div className="flex items-start gap-3">
+                        {/* Foto Ketua DPD di Kiri */}
+                        <div className="w-16 h-20 rounded-xl overflow-hidden border border-red-200/80 bg-gradient-to-br from-amber-50 to-orange-100 flex items-center justify-center shrink-0 shadow-2xs">
+                          {(dpd.leaderPhoto || dpd.photo) ? (
+                            <img
+                              src={dpd.leaderPhoto || dpd.photo}
+                              alt={dpd.leader}
+                              className="w-full h-full object-cover object-top"
+                            />
+                          ) : (
+                            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center font-black text-xs text-gray-800 shadow-2xs border border-gray-200">
+                              {getLeaderInitials(dpd.leader)}
                             </div>
                           )}
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-[10px] font-bold text-red-600 uppercase tracking-wider bg-red-50 px-2 py-0.5 rounded">
+                              {dpd.location}
+                            </span>
+                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                              {dpd.status || 'Aktif'}
+                            </span>
+                          </div>
+
+                          <h4 className="text-sm font-extrabold text-gray-900 mt-1">
+                            DPD WALUBI {dpd.province}
+                          </h4>
+                          <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
+                            {dpd.address}
+                          </p>
+
+                          <div className="pt-1.5 text-xs text-gray-700 space-y-0.5">
+                            <div className="flex items-center gap-1 font-semibold">
+                              <UserCheck className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                              <span className="truncate">Ketua: {dpd.leader}</span>
+                            </div>
+                            {dpd.instagram && (
+                              <div className="flex items-center gap-1 text-[11px] text-pink-600 font-medium">
+                                <InstagramIcon className="w-3 h-3 text-pink-500 shrink-0" />
+                                <span className="truncate">{dpd.instagram}</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
 

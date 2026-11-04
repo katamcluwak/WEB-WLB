@@ -1,5 +1,6 @@
 import React from 'react';
-import { Key, FileSpreadsheet, Settings, Plus } from 'lucide-react';
+import { Key, FileSpreadsheet, Settings, Plus, User } from 'lucide-react';
+import { getLeaderInitials } from '../../../pages/DpdPage';
 
 export default function DpdTab({
   dpdList,
@@ -71,26 +72,44 @@ export default function DpdTab({
         {dpdList.map((dpd, idx) => (
           <div
             key={`dpd-item-${idx}`}
-            className="p-4 rounded-xl border border-gray-200 hover:border-red-300 transition-all space-y-2 flex flex-col justify-between"
+            className="p-4 rounded-2xl border border-gray-200 hover:border-red-300 hover:shadow-xs transition-all space-y-2.5 flex flex-col justify-between bg-white"
           >
-            <div>
-              <div className="flex items-start justify-between">
-                <span className="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">
-                  {dpd.location}
-                </span>
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                  {dpd.status}
-                </span>
+            <div className="flex items-start gap-3">
+              {/* Kolom Foto Ketua DPD (Sebelah Kiri) */}
+              <div className="w-14 h-18 rounded-xl overflow-hidden border border-red-200/80 bg-gradient-to-br from-amber-50 to-orange-100 flex items-center justify-center shrink-0 shadow-2xs">
+                {(dpd.leaderPhoto || dpd.photo) ? (
+                  <img
+                    src={dpd.leaderPhoto || dpd.photo}
+                    alt={dpd.leader}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center font-black text-[11px] text-gray-800 shadow-2xs border border-gray-200">
+                    {getLeaderInitials(dpd.leader)}
+                  </div>
+                )}
               </div>
-              <h4 className="font-bold text-sm text-gray-900 mt-1">
-                DPD WALUBI {dpd.province}
-              </h4>
-              <p className="text-xs text-gray-500 line-clamp-2 mt-0.5 font-normal">
-                {dpd.address}
-              </p>
-              <p className="text-xs text-gray-700 font-semibold mt-1">
-                Ketua: {dpd.leader} • IG: {dpd.instagram || '-'}
-              </p>
+
+              {/* Kolom Info DPD (Sebelah Kanan) */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-1">
+                  <span className="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">
+                    {dpd.location}
+                  </span>
+                  <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                    {dpd.status || 'Aktif'}
+                  </span>
+                </div>
+                <h4 className="font-bold text-sm text-gray-900 mt-1">
+                  DPD WALUBI {dpd.province}
+                </h4>
+                <p className="text-xs text-gray-500 line-clamp-1 mt-0.5 font-normal">
+                  {dpd.address}
+                </p>
+                <p className="text-xs text-gray-700 font-semibold mt-1 truncate">
+                  Ketua: {dpd.leader} • IG: {dpd.instagram || '-'}
+                </p>
+              </div>
             </div>
 
             <div className="pt-2 border-t border-gray-100 flex items-center justify-end gap-2">
