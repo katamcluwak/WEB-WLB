@@ -23,6 +23,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
+import { uploadFile } from '../../utils/fileUploadHelper';
 import CaptchaBox from '../common/CaptchaBox';
 
 export default function WaisakEditorModal({
@@ -157,7 +158,7 @@ export default function WaisakEditorModal({
   }, [waisakContent, isOpen]);
 
   // Document Handlers (PDF & Excel)
-  const handleFileSelected = (e) => {
+  const handleFileSelected = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -177,45 +178,31 @@ export default function WaisakEditorModal({
       return;
     }
 
-    if (file.size > 15 * 1024 * 1024) {
-      setUploadError('Ukuran berkas melebihi 15MB. Silakan gunakan opsi "+ Tautan Cloud" (Google Drive / URL publik).');
-      if (docInputRef.current) docInputRef.current.value = '';
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const formattedSize =
-        file.size > 1024 * 1024
-          ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
-          : `${Math.round(file.size / 1024)} KB`;
-
+    try {
+      const uploadResult = await uploadFile(file, 'pdf');
       const newDoc = {
         id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title: file.name,
-        fileName: file.name,
+        fileName: uploadResult.fileName || file.name,
         fileType: detectedType,
-        fileSize: formattedSize,
+        fileSize: uploadResult.fileSize || 'Dokumen PDF',
         uploadedAt: new Date().toLocaleDateString('id-ID', {
           day: 'numeric',
           month: 'short',
           year: 'numeric'
         }),
-        url: event.target.result,
+        url: uploadResult.url,
         description: `Berkas resmi ${detectedType === 'pdf' ? 'PDF' : 'Excel Spreadsheet'} rundown Waisak Nasional.`
       };
 
       setDocuments((prev) => [newDoc, ...prev]);
       setUploadError('');
+    } catch (err) {
+      console.error(err);
+      setUploadError('Gagal mengunggah berkas dokumen: ' + err.message);
+    } finally {
       if (docInputRef.current) docInputRef.current.value = '';
-    };
-
-    reader.onerror = () => {
-      setUploadError('Gagal membaca berkas dokumen. Silakan coba kembali.');
-      if (docInputRef.current) docInputRef.current.value = '';
-    };
-
-    reader.readAsDataURL(file);
+    }
   };
 
   const handleAddCloudDoc = (e) => {
@@ -288,7 +275,7 @@ export default function WaisakEditorModal({
     }
   };
 
-  const handleCustomTabFileUpload = (tabId, e) => {
+  const handleCustomTabFileUpload = async (tabId, e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -308,31 +295,20 @@ export default function WaisakEditorModal({
       return;
     }
 
-    if (file.size > 15 * 1024 * 1024) {
-      setCustomDocError('Ukuran berkas melebihi 15MB. Silakan gunakan opsi "+ Tautan Cloud".');
-      if (customTabDocInputRef.current) customTabDocInputRef.current.value = '';
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const formattedSize =
-        file.size > 1024 * 1024
-          ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
-          : `${Math.round(file.size / 1024)} KB`;
-
+    try {
+      const uploadResult = await uploadFile(file, 'pdf');
       const newDoc = {
         id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title: file.name,
-        fileName: file.name,
+        fileName: uploadResult.fileName || file.name,
         fileType: detectedType,
-        fileSize: formattedSize,
+        fileSize: uploadResult.fileSize || 'Dokumen PDF',
         uploadedAt: new Date().toLocaleDateString('id-ID', {
           day: 'numeric',
           month: 'short',
           year: 'numeric'
         }),
-        url: event.target.result,
+        url: uploadResult.url,
         description: `Berkas resmi ${detectedType === 'pdf' ? 'PDF' : 'Excel Spreadsheet'} sub-menu Waisak.`
       };
 
@@ -344,15 +320,12 @@ export default function WaisakEditorModal({
         )
       );
       setCustomDocError('');
+    } catch (err) {
+      console.error(err);
+      setCustomDocError('Gagal mengunggah berkas dokumen: ' + err.message);
+    } finally {
       if (customTabDocInputRef.current) customTabDocInputRef.current.value = '';
-    };
-
-    reader.onerror = () => {
-      setCustomDocError('Gagal membaca berkas dokumen. Silakan coba kembali.');
-      if (customTabDocInputRef.current) customTabDocInputRef.current.value = '';
-    };
-
-    reader.readAsDataURL(file);
+    }
   };
 
   const handleCustomTabAddCloudDoc = (tabId, e) => {

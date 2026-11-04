@@ -25,6 +25,7 @@ import { useAdmin } from '../context/AdminContext';
 import { DEFAULT_WAISAK_CONTENT } from '../data/defaultSiteContent';
 import WaisakEditorModal from '../components/admin/WaisakEditorModal';
 import { parseGoogleDriveUrl } from '../utils/googleDrive';
+import { uploadFile } from '../utils/fileUploadHelper';
 
 export default function WaisakPage({ onNavigate }) {
   const { waisakContent, updateWaisakContent, currentUser, isAuthenticated, menuTitles } = useAdmin();
@@ -34,6 +35,7 @@ export default function WaisakPage({ onNavigate }) {
   const [toast, setToast] = useState('');
   const [selectedPdfId, setSelectedPdfId] = useState(null);
   const [customTabSelectedPdfId, setCustomTabSelectedPdfId] = useState(null);
+  const [isUploadingRundown, setIsUploadingRundown] = useState(false);
   const rundownFileInputRef = useRef(null);
 
   const content = waisakContent || DEFAULT_WAISAK_CONTENT;
@@ -49,27 +51,27 @@ export default function WaisakPage({ onNavigate }) {
     setTimeout(() => setToast(''), 4000);
   };
 
-  const handleDirectRundownUpload = (e) => {
+  const handleDirectRundownUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
       alert('Harap pilih berkas dengan format PDF (.pdf).');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target.result;
-      const formattedSize = file.size > 1024 * 1024 
-        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB` 
-        : `${Math.round(file.size / 1024)} KB`;
+
+    setIsUploadingRundown(true);
+    showToast('Sedang memproses dan mengunggah berkas PDF Rundown...');
+
+    try {
+      const uploadResult = await uploadFile(file, 'pdf');
       const updatedPdf = {
         id: `doc-rundown-${Date.now()}`,
         title: file.name,
-        fileName: file.name,
+        fileName: uploadResult.fileName || file.name,
         fileType: 'pdf',
-        fileSize: formattedSize,
+        fileSize: uploadResult.fileSize || 'Dokumen PDF',
         uploadedAt: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-        url: dataUrl,
+        url: uploadResult.url,
         description: 'Berkas resmi Rundown Acara Waisak Nasional terunggah.'
       };
 
@@ -84,9 +86,13 @@ export default function WaisakPage({ onNavigate }) {
         });
         showToast('Berkas PDF Rundown Acara berhasil diperbarui dan ditampilkan langsung!');
       }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+    } catch (err) {
+      console.error(err);
+      alert('Gagal mengunggah berkas PDF: ' + err.message);
+    } finally {
+      setIsUploadingRundown(false);
+      e.target.value = '';
+    }
   };
 
   return (
@@ -312,12 +318,22 @@ export default function WaisakPage({ onNavigate }) {
                       />
                       <button
                         type="button"
+                        disabled={isUploadingRundown}
                         onClick={() => rundownFileInputRef.current?.click()}
-                        className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 text-xs font-black flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-95"
+                        className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 text-xs font-black flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-95 disabled:opacity-60"
                         title="Unggah berkas PDF baru untuk mengganti Rundown Acara"
                       >
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>+ Unggah / Ganti PDF</span>
+                        {isUploadingRundown ? (
+                          <>
+                            <span className="w-3.5 h-3.5 border-2 border-gray-950 border-t-transparent rounded-full animate-spin" />
+                            <span>Mengunggah PDF...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>+ Unggah / Ganti PDF</span>
+                          </>
+                        )}
                       </button>
 
                       <button

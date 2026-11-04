@@ -1,6 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import pool, { testConnection } from './db.js';
 import {
   initFileDb,
@@ -11,6 +14,9 @@ import {
 import { fetchAndTranslateBuddhistNews, RSS_SOURCES_INFO } from './buddhistNewsFetcher.js';
 
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -35,6 +41,13 @@ await initFileDb();
 app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+// Static uploads serving
+const uploadsDir = path.join(__dirname, '../public/uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+app.use('/uploads', express.static(uploadsDir));
 
 // Helper: Logging aktivitas (Dual-engine: MySQL + fileDb)
 async function logActivity(userId, username, action, entityType, entityId, details) {
@@ -1060,6 +1073,82 @@ app.post('/api/agendas', (req, res) => {
   list.unshift(item);
   writeCollection('agendas', list);
   res.json({ success: true, message: 'Agenda berhasil ditambahkan', data: item });
+});
+
+// -------------------------------------------------------------
+// Endpoint Unggah Berkas Fisik (PDF Dokumen Rundown, Foto Pengurus, dll)
+// Menulis langsung ke storage /public/uploads/ agar bebas batas 5MB localStorage
+// -------------------------------------------------------------
+app.post('/api/upload', (req, res) => {
+  try {
+    const { fileName, fileData, category = 'general' } = req.body;
+    if (!fileData) {
+      return res.status(400).json({ success: false, message: 'Tidak ada data berkas yang dikirim.' });
+    }
+
+    const targetSubDir = category === 'pdf' ? 'pdf' : (category === 'leaders' ? 'leaders' : 'general');
+    const destDir = path.join(uploadsDir, targetSubDir);
+    if (!fs.existsSync(destDir)) {
+      fs.mkdirSync(destDir, { recursive: true });
+    }
+
+    let base64Content = fileData;
+    let detectedExt = '';
+    const matches = fileData.match(/^data:([A-Za-z-+/0-9.]+);base64,(.+)$/);
+    if (matches && matches.length === 3) {
+      const mime = matches[1].toLowerCase();
+      base64Content = matches[2];
+      if (mime.includes('pdf')) detectedExt = '.pdf';
+      else if (mime.includes('jpeg') || mime.includes('jpg')) detectedExt = '.jpg';
+      else if (mime.includes('png')) detectedExt = '.png';
+      else if (mime.includes('webp')) detectedExt = '.webp';
+      else if (mime.includes('gif')) detectedExt = '.gif';
+      else if (mime.includes('spreadsheet') || mime.includes('excel') || mime.includes('sheet')) detectedExt = '.xlsx';
+    }
+
+    const originalName = (fileName || `file_${Date.now()}`)
+      .replace(/[^a-zA-Z0-9._-]/g, '_');
+    
+    let safeName = originalName;
+    if (detectedExt && !safeName.toLowerCase().endsWith(detectedExt)) {
+      safeName += detectedExt;
+    }
+
+    const uniqueName = `${Date.now()}_${safeName}`;
+    const filePath = path.join(destDir, uniqueName);
+
+    const buffer = Buffer.from(base64Content, 'base64');
+    fs.writeFileSync(filePath, buffer);
+
+    // Also mirror to dist/uploads if dist exists
+    try {
+      const distDir = path.join(__dirname, '../dist/uploads', targetSubDir);
+      if (fs.existsSync(path.join(__dirname, '../dist'))) {
+        fs.mkdirSync(distDir, { recursive: true });
+        fs.writeFileSync(path.join(distDir, uniqueName), buffer);
+      }
+    } catch (e) {
+      // ignore
+    }
+
+    const publicUrl = `/uploads/${targetSubDir}/${uniqueName}`;
+    const formattedSize = buffer.length > 1024 * 1024
+      ? `${(buffer.length / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.round(buffer.length / 1024)} KB`;
+
+    console.log(`[Upload API] Berkas tersimpan: ${publicUrl} (${formattedSize})`);
+
+    return res.json({
+      success: true,
+      url: publicUrl,
+      fileName: fileName || safeName,
+      fileSize: formattedSize,
+      sizeBytes: buffer.length
+    });
+  } catch (err) {
+    console.error('[Upload API Error]', err);
+    return res.status(500).json({ success: false, message: 'Gagal memproses berkas: ' + err.message });
+  }
 });
 
 app.get('/api/magazines', (req, res) => {

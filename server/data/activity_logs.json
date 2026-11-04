@@ -1,5 +1,175 @@
 [
   {
+    "id": 1793765709505,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-11-04T04:15:09.505Z"
+  },
+  {
+    "id": 1793765671231,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: NONAKTIF",
+    "created_at": "2026-11-04T04:14:31.231Z"
+  },
+  {
+    "id": 1793765656989,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: AKTIF",
+    "created_at": "2026-11-04T04:14:16.989Z"
+  },
+  {
+    "id": 1793765636583,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-11-04T04:13:56.583Z"
+  },
+  {
+    "id": 1793765490675,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-11-04T04:11:30.675Z"
+  },
+  {
+    "id": 1793765352415,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-11-04T04:09:12.415Z"
+  },
+  {
+    "id": 1793765143329,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-11-04T04:05:43.329Z"
+  },
+  {
+    "id": 1793764814221,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793294275108-4niae",
+    "details": "Artikel diterbitkan: Morning Meditation — Have you eaten breakfast?",
+    "created_at": "2026-11-04T04:00:14.221Z"
+  },
+  {
+    "id": 1793764805355,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793209656450-jzg5a",
+    "details": "Artikel diterbitkan: Morning meditation — It’s Sometimes Easy.",
+    "created_at": "2026-11-04T04:00:05.355Z"
+  },
+  {
+    "id": 1793742706551,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "1 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-03T21:51:46.551Z"
+  },
+  {
+    "id": 1793718435854,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "5 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-03T15:07:15.854Z"
+  },
+  {
+    "id": 1793702439190,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-11-03T10:40:39.190Z"
+  },
+  {
+    "id": 1793543720180,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "2 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-01T14:35:20.180Z"
+  },
+  {
+    "id": 1793450894102,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "2 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-10-31T12:48:14.102Z"
+  },
+  {
+    "id": 1793361923713,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "3 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-10-30T12:05:23.713Z"
+  },
+  {
+    "id": 1793317882776,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "1 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-10-29T23:51:22.776Z"
+  },
+  {
+    "id": 1793294275123,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "1 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-10-29T17:17:55.123Z"
+  },
+  {
     "id": 1793209656475,
     "user_id": 1,
     "username": "AutoScheduler",

@@ -31,10 +31,12 @@ import {
   AlertCircle,
   RefreshCw,
   User,
-  Camera
+  Camera,
+  Loader2
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { DEFAULT_ORGANIZATION_CONTENT } from '../data/defaultSiteContent';
+import { uploadFile } from '../utils/fileUploadHelper';
 import OrganizationEditorModal from '../components/admin/OrganizationEditorModal';
 import CaptchaBox from '../components/common/CaptchaBox';
 
@@ -85,7 +87,10 @@ export function LeaderPhoto({
   size = 'xl',
   curve,
   fit,
-  className = ''
+  className = '',
+  canUpload = false,
+  onUpload,
+  isUploading = false
 }) {
   const [imgError, setImgError] = useState(false);
   const initials = getLeaderInitials(name);
@@ -188,15 +193,65 @@ export function LeaderPhoto({
           )}
         </div>
       )}
+
+      {/* Upload Overlay untuk Administrator */}
+      {canUpload && (
+        <label
+          className={`absolute inset-0 bg-black/65 backdrop-blur-2xs opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white cursor-pointer transition-opacity z-20 p-2 text-center ${
+            isUploading ? '!opacity-100 cursor-wait' : ''
+          }`}
+          title={`Ganti foto untuk ${name || role}`}
+        >
+          {isUploading ? (
+            <div className="flex flex-col items-center gap-1.5">
+              <Loader2 className="w-6 h-6 animate-spin text-amber-300" />
+              <span className="text-[10px] font-black text-amber-200 leading-tight">Mengunggah...</span>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-1">
+              <div className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center shadow-md">
+                <Camera className="w-4 h-4 text-white" />
+              </div>
+              <span className="text-[10px] font-black text-white leading-tight">Ganti Foto</span>
+              <span className="text-[8px] text-amber-200 hidden sm:inline">Pilih Berkas</span>
+            </div>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            disabled={isUploading}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file && onUpload) onUpload(file);
+              e.target.value = '';
+            }}
+          />
+        </label>
+      )}
+
+      {/* Badge Ikon Kamera Penanda Admin */}
+      {canUpload && !isUploading && (
+        <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-white/95 text-red-600 shadow-xs flex items-center justify-center pointer-events-none group-hover:opacity-0 transition-opacity z-10 border border-gray-200/90">
+          <Camera className="w-3 h-3 text-red-600" />
+        </div>
+      )}
     </div>
   );
 }
 
 export default function OrganizationPage({ initialSection = 'profil', onNavigate }) {
-  const { organizationContent, importOrganizationContent, currentUser, isAuthenticated } = useAdmin();
+  const {
+    organizationContent,
+    updateOrganizationSection,
+    importOrganizationContent,
+    currentUser,
+    isAuthenticated
+  } = useAdmin();
   const [activeTab, setActiveTab] = useState(initialSection);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [uploadingLeaderId, setUploadingLeaderId] = useState(null);
 
   // View Mode: 'cards' or 'bagan'
   const [viewMode, setViewMode] = useState('cards');
@@ -246,6 +301,49 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 4000);
+  };
+
+  const handleQuickLeaderPhotoUpload = async (leaderId, file) => {
+    if (!file) return;
+    try {
+      setUploadingLeaderId(leaderId);
+      showToast('Sedang memproses dan mengunggah foto pengurus...');
+      const res = await uploadFile(file, 'leaders');
+
+      const currentStruktur = content.struktur || DEFAULT_ORGANIZATION_CONTENT.struktur;
+      const defaultLeaders = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders || [];
+      const currentLeaders = Array.isArray(currentStruktur.leaders) && currentStruktur.leaders.length > 0
+        ? [...currentStruktur.leaders]
+        : [...defaultLeaders];
+
+      const idx = currentLeaders.findIndex(l => l.id === leaderId);
+      if (idx !== -1) {
+        currentLeaders[idx] = {
+          ...currentLeaders[idx],
+          photo: res.url
+        };
+      } else {
+        const dl = defaultLeaders.find(l => l.id === leaderId) || { id: leaderId };
+        currentLeaders.push({
+          ...dl,
+          photo: res.url
+        });
+      }
+
+      if (updateOrganizationSection) {
+        updateOrganizationSection('struktur', {
+          ...currentStruktur,
+          leaders: currentLeaders
+        });
+      }
+
+      showToast('Foto pengurus berhasil diperbarui!');
+    } catch (err) {
+      console.error('Gagal memperbarui foto pimpinan:', err);
+      showToast(`Gagal mengunggah foto: ${err.message || 'Terjadi kesalahan'}`);
+    } finally {
+      setUploadingLeaderId(null);
+    }
   };
 
   // Safe data extraction with fallbacks to 2025-2030 structure
@@ -1150,6 +1248,9 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         size="xl"
                         curve={ketum.photoCurve}
                         fit={ketum.photoFit}
+                        canUpload={isAdmin}
+                        isUploading={uploadingLeaderId === (ketum.id || 'ketum')}
+                        onUpload={(file) => handleQuickLeaderPhotoUpload(ketum.id || 'ketum', file)}
                       />
                       <div className="space-y-2 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-red-600 text-white border border-red-700 shadow-2xs inline-block">
@@ -1174,6 +1275,9 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         size="xl"
                         curve={waketum.photoCurve}
                         fit={waketum.photoFit}
+                        canUpload={isAdmin}
+                        isUploading={uploadingLeaderId === (waketum.id || 'waketum')}
+                        onUpload={(file) => handleQuickLeaderPhotoUpload(waketum.id || 'waketum', file)}
                       />
                       <div className="space-y-2 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-blue-600 text-white border border-blue-700 shadow-2xs inline-block">
@@ -1225,6 +1329,9 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           size="lg"
                           curve={pelaksanaHarian.photoCurve}
                           fit={pelaksanaHarian.photoFit}
+                          canUpload={isAdmin}
+                          isUploading={uploadingLeaderId === (pelaksanaHarian.id || 'pelaksana-harian')}
+                          onUpload={(file) => handleQuickLeaderPhotoUpload(pelaksanaHarian.id || 'pelaksana-harian', file)}
                         />
                         <div className="space-y-1.5 flex-1 min-w-0">
                           <div className="flex flex-wrap items-center justify-between gap-1">
@@ -1254,6 +1361,9 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           size="lg"
                           curve={wakilPelaksanaHarian.photoCurve}
                           fit={wakilPelaksanaHarian.photoFit}
+                          canUpload={isAdmin}
+                          isUploading={uploadingLeaderId === (wakilPelaksanaHarian.id || 'wakil-pelaksana-harian')}
+                          onUpload={(file) => handleQuickLeaderPhotoUpload(wakilPelaksanaHarian.id || 'wakil-pelaksana-harian', file)}
                         />
                         <div className="space-y-1.5 flex-1 min-w-0">
                           <div className="flex flex-wrap items-center justify-between gap-1">
@@ -1296,6 +1406,9 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         size="md"
                         curve={sekjen.photoCurve}
                         fit={sekjen.photoFit}
+                        canUpload={isAdmin}
+                        isUploading={uploadingLeaderId === (sekjen.id || 'sekjen')}
+                        onUpload={(file) => handleQuickLeaderPhotoUpload(sekjen.id || 'sekjen', file)}
                       />
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-600 text-white border border-indigo-700 inline-block">
@@ -1320,6 +1433,9 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         size="md"
                         curve={bendum.photoCurve}
                         fit={bendum.photoFit}
+                        canUpload={isAdmin}
+                        isUploading={uploadingLeaderId === (bendum.id || 'bendum')}
+                        onUpload={(file) => handleQuickLeaderPhotoUpload(bendum.id || 'bendum', file)}
                       />
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-600 text-white border border-emerald-700 inline-block">
@@ -1344,6 +1460,9 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         size="md"
                         curve={wabendum1.photoCurve}
                         fit={wabendum1.photoFit}
+                        canUpload={isAdmin}
+                        isUploading={uploadingLeaderId === (wabendum1.id || 'wabendum-1')}
+                        onUpload={(file) => handleQuickLeaderPhotoUpload(wabendum1.id || 'wabendum-1', file)}
                       />
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">
@@ -1368,6 +1487,9 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         size="md"
                         curve={wabendum2.photoCurve}
                         fit={wabendum2.photoFit}
+                        canUpload={isAdmin}
+                        isUploading={uploadingLeaderId === (wabendum2.id || 'wabendum-2')}
+                        onUpload={(file) => handleQuickLeaderPhotoUpload(wabendum2.id || 'wabendum-2', file)}
                       />
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">

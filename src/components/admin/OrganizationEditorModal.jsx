@@ -15,10 +15,12 @@ import {
   Camera,
   User,
   Sliders,
-  Scissors
+  Scissors,
+  Loader2
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import { DEFAULT_ORGANIZATION_CONTENT } from '../../data/defaultSiteContent';
+import { uploadFile } from '../../utils/fileUploadHelper';
 import CaptchaBox from '../common/CaptchaBox';
 
 // Helper kompresi gambar client-side (maksimum 600px, JPEG 85%) agar ramah penyimpanan
@@ -64,9 +66,18 @@ export default function OrganizationEditorModal({
   initialSection = 'profil',
   onSuccess
 }) {
-  const { organizationContent, updateOrganizationSection, resetOrganizationContent } = useAdmin();
+  const {
+    organizationContent,
+    updateOrganizationSection,
+    resetOrganizationContent,
+    currentUser,
+    isAuthenticated
+  } = useAdmin();
 
+  const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
   const [activeTab, setActiveTab] = useState(initialSection);
+  const [uploadingLeaderIdx, setUploadingLeaderIdx] = useState(null);
+  const [uploadError, setUploadError] = useState('');
 
   // Form states per section
   // 1. Profil
@@ -151,10 +162,21 @@ export default function OrganizationEditorModal({
 
       // 3. Struktur
       const s = organizationContent.struktur || {};
+      const defaultLeaders = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders || [];
+      const currentLeaders = Array.isArray(s.leaders) && s.leaders.length > 0 ? s.leaders : defaultLeaders;
+      
+      // Auto-merge agar pimpinan inti (termasuk waketum Karuna Murdaya) selalu lengkap dan dapat diedit
+      const mergedLeaders = defaultLeaders.map(dl => {
+        const found = currentLeaders.find(cl => cl.id === dl.id || cl.role === dl.role);
+        return found ? { ...dl, ...found } : dl;
+      });
+      const extraLeaders = currentLeaders.filter(cl => !defaultLeaders.some(dl => dl.id === cl.id || dl.role === cl.role));
+      const finalLeaders = [...mergedLeaders, ...extraLeaders];
+
       setStrukturData({
         title: s.title || '',
         subtitle: s.subtitle || '',
-        leaders: Array.isArray(s.leaders) ? [...s.leaders] : [],
+        leaders: finalLeaders,
         departments: Array.isArray(s.departments) ? [...s.departments] : []
       });
 
@@ -197,7 +219,7 @@ export default function OrganizationEditorModal({
   const handleSave = (e) => {
     e.preventDefault();
 
-    if (!isCaptchaValid) {
+    if (!isCaptchaValid && !isAdmin) {
       setCaptchaError('Mohon selesaikan verifikasi captcha keamanan sebelum menyimpan.');
       return;
     }
@@ -585,21 +607,35 @@ export default function OrganizationEditorModal({
                         <div className="flex-1 space-y-2.5 w-full">
                           {/* Tombol Aksi Upload & Preset */}
                           <div className="flex flex-wrap items-center gap-2">
-                            <label className="cursor-pointer bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-all">
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>Unggah Berkas Foto</span>
+                            <label className={`cursor-pointer ${uploadingLeaderIdx === idx ? 'bg-red-400 cursor-wait' : 'bg-red-600 hover:bg-red-700'} text-white px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-all`}>
+                              {uploadingLeaderIdx === idx ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Upload className="w-3.5 h-3.5" />
+                              )}
+                              <span>{uploadingLeaderIdx === idx ? 'Mengunggah...' : 'Unggah Berkas Foto'}</span>
                               <input
                                 type="file"
                                 accept="image/*"
                                 className="hidden"
+                                disabled={uploadingLeaderIdx === idx}
                                 onChange={async (e) => {
                                   const file = e.target.files?.[0];
                                   if (!file) return;
-                                  const compressed = await compressImageFile(file);
-                                  const copy = [...strukturData.leaders];
-                                  copy[idx].photo = compressed;
-                                  setStrukturData({ ...strukturData, leaders: copy });
-                                  e.target.value = '';
+                                  try {
+                                    setUploadingLeaderIdx(idx);
+                                    setUploadError('');
+                                    const uploadResult = await uploadFile(file, 'leaders');
+                                    const copy = [...strukturData.leaders];
+                                    copy[idx].photo = uploadResult.url;
+                                    setStrukturData({ ...strukturData, leaders: copy });
+                                  } catch (err) {
+                                    console.error('Gagal mengunggah foto pengurus:', err);
+                                    setUploadError(err.message || 'Gagal mengunggah foto');
+                                  } finally {
+                                    setUploadingLeaderIdx(null);
+                                    e.target.value = '';
+                                  }
                                 }}
                               />
                             </label>
@@ -904,20 +940,36 @@ export default function OrganizationEditorModal({
 
           {/* Keamanan Captcha */}
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-            <div className="flex items-center gap-2 text-slate-800 font-bold">
-              <Sparkles className="w-4 h-4 text-red-600" />
-              <span>Verifikasi Keamanan Administrator</span>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-slate-800 font-bold">
+                <Sparkles className="w-4 h-4 text-red-600" />
+                <span>Verifikasi Keamanan Administrator</span>
+              </div>
+              {isAdmin && (
+                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                  Admin Terverifikasi
+                </span>
+              )}
             </div>
-            <CaptchaBox
-              onVerify={(status) => {
-                setIsCaptchaValid(status);
-                if (status) setCaptchaError('');
-              }}
-              inputClassName="py-2 text-xs"
-            />
-            {captchaError && (
-              <p className="text-[11px] text-red-600 font-bold">
-                {captchaError}
+            {!isAdmin ? (
+              <>
+                <CaptchaBox
+                  onVerify={(status) => {
+                    setIsCaptchaValid(status);
+                    if (status) setCaptchaError('');
+                  }}
+                  inputClassName="py-2 text-xs"
+                />
+                {captchaError && (
+                  <p className="text-[11px] text-red-600 font-bold">
+                    {captchaError}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-gray-500">
+                Anda masuk sebagai administrator terdaftar ({currentUser?.name || currentUser?.role || 'Admin'}). Verifikasi captcha otomatis terpenuhi.
               </p>
             )}
           </div>
@@ -933,9 +985,9 @@ export default function OrganizationEditorModal({
             </button>
             <button
               type="submit"
-              disabled={!isCaptchaValid}
+              disabled={!isCaptchaValid && !isAdmin}
               className={`px-5 py-2.5 rounded-xl font-black text-xs text-white shadow-md transition-all flex items-center gap-2 ${
-                isCaptchaValid
+                isCaptchaValid || isAdmin
                   ? 'bg-red-600 hover:bg-red-700 cursor-pointer'
                   : 'bg-gray-400 cursor-not-allowed opacity-60'
               }`}
