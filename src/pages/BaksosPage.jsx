@@ -30,7 +30,7 @@ import BaksosChartsSection from '../components/baksos/BaksosChartsSection';
 import { BAKSOS_HIGHLIGHT_MISSIONS, BAKSOS_SUMMARY_METRICS } from '../data/baksosData';
 
 export default function BaksosPage({ onNavigate }) {
-  const { baksosContent, currentUser, isAuthenticated } = useAdmin();
+  const { baksosContent, currentUser, isAuthenticated, updateBaksosContent } = useAdmin();
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [copiedAccount, setCopiedAccount] = useState(false);
@@ -300,8 +300,8 @@ export default function BaksosPage({ onNavigate }) {
         </div>
       </div>
 
-      {/* 7. Rekening Donasi WALUBI Peduli & Tombol Konfirmasi WhatsApp */}
-      {content.donation && (
+      {/* 7. Rekening Donasi WALUBI Peduli & Tombol Konfirmasi WhatsApp (Dapat diaktifkan/dinonaktifkan) */}
+      {content.donation && content.donation.enabled !== false ? (
         <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 space-y-5 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -369,6 +369,54 @@ export default function BaksosPage({ onNavigate }) {
             </p>
           )}
         </div>
+      ) : (
+        /* Status Banner Khusus Administrator saat Nomor Rekening OFF */
+        isAdmin && (
+          <div className="p-5 sm:p-6 rounded-3xl bg-amber-50/70 border border-dashed border-amber-300 space-y-3 animate-in fade-in">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <CreditCard className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-gray-900 text-sm">
+                      Partisipasi & Gotong Royong (Nomor Rekening)
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-gray-200 text-gray-700 border border-gray-300">
+                      Status: Nonaktif (OFF)
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-0.5">
+                    Seksi nomor rekening donasi saat ini dinonaktifkan (OFF) dan disembunyikan dari pengunjung publik.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateBaksosContent({
+                      donation: { ...(content.donation || {}), enabled: true }
+                    });
+                    showToast('Seksi Rekening Donasi berhasil diaktifkan kembali (ON)!');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition hover:scale-102 active:scale-95 cursor-pointer"
+                >
+                  Aktifkan Rekening (ON)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditorOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 font-bold text-xs hover:bg-gray-50 transition cursor-pointer"
+                >
+                  Buka Pengaturan
+                </button>
+              </div>
+            </div>
+          </div>
+        )
       )}
 
       {/* Editor Modal */}

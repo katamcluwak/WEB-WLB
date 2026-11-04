@@ -15,6 +15,7 @@ import {
   DEFAULT_BAKSOS_CONTENT,
   DEFAULT_VIDEOS_LIST
 } from '../data/defaultSiteContent';
+import { BAKSOS_YEARLY_DATA } from '../data/baksosData';
 import { DPD_ACCOUNTS, DPD_DEFAULT_PASSWORD } from '../data/dpdAccounts';
 import { MAJELIS_ACCOUNTS, MAJELIS_DEFAULT_PASSWORD, MAJELIS_ACCESS_RULES } from '../data/majelisAccounts';
 import {
@@ -994,12 +995,28 @@ export function AdminProvider({ children }) {
       const saved = localStorage.getItem('walubi_custom_baksos');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object') return parsed;
+        if (parsed && typeof parsed === 'object') {
+          return {
+            ...DEFAULT_BAKSOS_CONTENT,
+            ...parsed,
+            donation: {
+              ...DEFAULT_BAKSOS_CONTENT.donation,
+              ...(parsed.donation || {}),
+              enabled: parsed.donation?.enabled !== undefined ? parsed.donation.enabled : true
+            },
+            yearlyData: Array.isArray(parsed.yearlyData) && parsed.yearlyData.length > 0
+              ? parsed.yearlyData
+              : BAKSOS_YEARLY_DATA
+          };
+        }
       }
     } catch (e) {
       console.error(e);
     }
-    return DEFAULT_BAKSOS_CONTENT;
+    return {
+      ...DEFAULT_BAKSOS_CONTENT,
+      yearlyData: BAKSOS_YEARLY_DATA
+    };
   });
 
   // Video Dokumentasi Library state
@@ -2399,7 +2416,11 @@ export function AdminProvider({ children }) {
 
   // Bakti Sosial Kemanusiaan Content Management
   const updateBaksosContent = (data) => {
-    setBaksosContent(prev => ({ ...prev, ...data }));
+    setBaksosContent(prev => ({
+      ...prev,
+      ...data,
+      donation: data.donation ? { ...(prev.donation || {}), ...data.donation } : prev.donation
+    }));
   };
 
   const addBaksosActivity = (act) => {
@@ -2425,8 +2446,83 @@ export function AdminProvider({ children }) {
   };
 
   const resetBaksosContent = () => {
-    setBaksosContent(DEFAULT_BAKSOS_CONTENT);
+    setBaksosContent({ ...DEFAULT_BAKSOS_CONTENT, yearlyData: BAKSOS_YEARLY_DATA });
     localStorage.removeItem('walubi_custom_baksos');
+  };
+
+  // Helper hitung ulang kumulatif data tahunan baksos secara berurutan
+  const recalculateBaksosCumulative = (dataList) => {
+    const sorted = [...dataList].sort((a, b) => Number(a.year) - Number(b.year));
+    let runningTotal = 0;
+    return sorted.map((item) => {
+      const patients = Number(item.patients) || 0;
+      runningTotal += patients;
+      return {
+        ...item,
+        year: Number(item.year),
+        patients,
+        cumulative: runningTotal,
+        events: Number(item.events) || 1,
+        highlight: item.highlight || ''
+      };
+    });
+  };
+
+  const addBaksosYearlyRecord = (record) => {
+    setBaksosContent(prev => {
+      const currentList = (prev.yearlyData && prev.yearlyData.length > 0)
+        ? prev.yearlyData
+        : BAKSOS_YEARLY_DATA;
+      
+      const existingIdx = currentList.findIndex(y => Number(y.year) === Number(record.year));
+      let updated;
+      if (existingIdx >= 0) {
+        updated = [...currentList];
+        updated[existingIdx] = { ...updated[existingIdx], ...record };
+      } else {
+        updated = [...currentList, record];
+      }
+      const recalculated = recalculateBaksosCumulative(updated);
+      return {
+        ...prev,
+        yearlyData: recalculated
+      };
+    });
+  };
+
+  const updateBaksosYearlyRecord = (year, record) => {
+    setBaksosContent(prev => {
+      const currentList = (prev.yearlyData && prev.yearlyData.length > 0)
+        ? prev.yearlyData
+        : BAKSOS_YEARLY_DATA;
+      const updated = currentList.map(y => Number(y.year) === Number(year) ? { ...y, ...record } : y);
+      const recalculated = recalculateBaksosCumulative(updated);
+      return {
+        ...prev,
+        yearlyData: recalculated
+      };
+    });
+  };
+
+  const deleteBaksosYearlyRecord = (year) => {
+    setBaksosContent(prev => {
+      const currentList = (prev.yearlyData && prev.yearlyData.length > 0)
+        ? prev.yearlyData
+        : BAKSOS_YEARLY_DATA;
+      const filtered = currentList.filter(y => Number(y.year) !== Number(year));
+      const recalculated = recalculateBaksosCumulative(filtered);
+      return {
+        ...prev,
+        yearlyData: recalculated
+      };
+    });
+  };
+
+  const resetBaksosYearlyData = () => {
+    setBaksosContent(prev => ({
+      ...prev,
+      yearlyData: BAKSOS_YEARLY_DATA
+    }));
   };
 
   // Video Library Management
@@ -2966,6 +3062,11 @@ export function AdminProvider({ children }) {
         updateBaksosActivity,
         deleteBaksosActivity,
         resetBaksosContent,
+        addBaksosYearlyRecord,
+        updateBaksosYearlyRecord,
+        deleteBaksosYearlyRecord,
+        resetBaksosYearlyData,
+        recalculateBaksosCumulative,
         videosList,
         videoSyncStatus,
         syncVideosWithYouTube,

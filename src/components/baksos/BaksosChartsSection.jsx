@@ -16,9 +16,16 @@ import {
   ExternalLink,
   ChevronRight,
   ShieldCheck,
-  CheckCircle2
+  CheckCircle2,
+  Plus,
+  Trash2,
+  Edit2,
+  RotateCcw,
+  X,
+  AlertCircle
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { useAdmin } from '../../context/AdminContext';
 import {
   BAKSOS_YEARLY_DATA,
   BAKSOS_CATEGORIES_DATA,
@@ -28,6 +35,41 @@ import {
 } from '../../data/baksosData';
 
 export default function BaksosChartsSection() {
+  const {
+    baksosContent,
+    addBaksosYearlyRecord,
+    updateBaksosYearlyRecord,
+    deleteBaksosYearlyRecord,
+    resetBaksosYearlyData,
+    currentUser,
+    isAuthenticated
+  } = useAdmin();
+
+  // Dynamic yearly data synced with AdminContext / LocalStorage
+  const yearlyData = useMemo(() => {
+    if (Array.isArray(baksosContent?.yearlyData) && baksosContent.yearlyData.length > 0) {
+      return baksosContent.yearlyData;
+    }
+    return BAKSOS_YEARLY_DATA;
+  }, [baksosContent?.yearlyData]);
+
+  // Dynamic start & end years
+  const startYear = useMemo(() => {
+    if (!yearlyData.length) return 1999;
+    return Math.min(...yearlyData.map((d) => Number(d.year)));
+  }, [yearlyData]);
+
+  const endYear = useMemo(() => {
+    if (!yearlyData.length) return 2026;
+    return Math.max(...yearlyData.map((d) => Number(d.year)));
+  }, [yearlyData]);
+
+  // Dynamic cumulative patients and years active
+  const totalPatientsFromData = useMemo(() => {
+    if (!yearlyData.length) return BAKSOS_SUMMARY_METRICS.totalPatients;
+    return yearlyData[yearlyData.length - 1].cumulative || yearlyData.reduce((s, i) => s + Number(i.patients), 0);
+  }, [yearlyData]);
+
   // Chart Tabs: 'pie' | 'bar' | 'area' | 'radar' | 'map'
   const [activeTab, setActiveTab] = useState('pie');
   
@@ -39,8 +81,78 @@ export default function BaksosChartsSection() {
   const [tableSearch, setTableSearch] = useState('');
   const [barMetricMode, setBarMetricMode] = useState('yearly'); // 'yearly' | 'category'
 
+  // Modal State for Adding / Editing Yearly Data directly from History Section
+  const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
+  const [modalYear, setModalYear] = useState('');
+  const [modalPatients, setModalPatients] = useState('');
+  const [modalEvents, setModalEvents] = useState('1');
+  const [modalHighlight, setModalHighlight] = useState('');
+  const [editingRecordYear, setEditingRecordYear] = useState(null);
+  const [recordToast, setRecordToast] = useState('');
+
   // Format number
   const fmt = (num) => new Intl.NumberFormat('id-ID').format(num);
+
+  const handleOpenAddRecord = () => {
+    setEditingRecordYear(null);
+    const nextY = endYear ? endYear + 1 : 2027;
+    setModalYear(nextY.toString());
+    setModalPatients('');
+    setModalEvents('1');
+    setModalHighlight('');
+    setIsRecordModalOpen(true);
+  };
+
+  const handleOpenEditRecord = (record) => {
+    setEditingRecordYear(record.year);
+    setModalYear(record.year.toString());
+    setModalPatients(record.patients.toString());
+    setModalEvents((record.events || 1).toString());
+    setModalHighlight(record.highlight || '');
+    setIsRecordModalOpen(true);
+  };
+
+  const handleSaveModalRecord = (e) => {
+    e.preventDefault();
+    const y = parseInt(modalYear, 10);
+    const p = parseInt(modalPatients, 10);
+    const ev = parseInt(modalEvents, 10) || 1;
+
+    if (!y || isNaN(y) || y < 1950 || y > 2100) {
+      alert('Tahun tidak valid. Masukkan tahun antara 1950 - 2100.');
+      return;
+    }
+    if (isNaN(p) || p < 0) {
+      alert('Jumlah pasien harus berupa angka valid (minimal 0).');
+      return;
+    }
+
+    const payload = {
+      year: y,
+      patients: p,
+      events: ev,
+      highlight: modalHighlight.trim() || `Bakti Sosial WALUBI Tahun ${y}`
+    };
+
+    if (editingRecordYear) {
+      updateBaksosYearlyRecord(editingRecordYear, payload);
+      setRecordToast(`Data kegiatan baksos tahun ${y} berhasil diperbarui.`);
+    } else {
+      addBaksosYearlyRecord(payload);
+      setRecordToast(`Data kegiatan baksos tahun ${y} berhasil ditambahkan dan otomatis terintegrasi ke 5 visualisasi grafik!`);
+    }
+
+    setIsRecordModalOpen(false);
+    setTimeout(() => setRecordToast(''), 4500);
+  };
+
+  const handleDeleteRecord = (year) => {
+    if (confirm(`Apakah Anda yakin ingin menghapus data baksos tahun ${year}?`)) {
+      deleteBaksosYearlyRecord(year);
+      setRecordToast(`Data baksos tahun ${year} telah dihapus.`);
+      setTimeout(() => setRecordToast(''), 3500);
+    }
+  };
 
   // --------------------------------------------------------------------------
   // 1. DIAGRAM LINGKARAN (PIE / DONUT CHART) CALCULATION
@@ -107,8 +219,8 @@ export default function BaksosChartsSection() {
   // 2. GRAFIK BATANG (BAR / COLUMN CHART)
   // --------------------------------------------------------------------------
   const maxYearlyPatient = useMemo(() => {
-    return Math.max(...BAKSOS_YEARLY_DATA.map((d) => d.patients));
-  }, []);
+    return Math.max(50000, ...yearlyData.map((d) => Number(d.patients) || 0));
+  }, [yearlyData]);
 
   // --------------------------------------------------------------------------
   // 3. GRAFIK AREA (AREA CHART) - KUMULATIF
@@ -121,12 +233,13 @@ export default function BaksosChartsSection() {
     const paddingTop = 30;
     const paddingBottom = 40;
 
-    const maxCumulative = BAKSOS_YEARLY_DATA[BAKSOS_YEARLY_DATA.length - 1].cumulative;
+    const maxCumulative = yearlyData.length > 0 ? (yearlyData[yearlyData.length - 1].cumulative || 1) : 1;
     const innerW = width - paddingLeft - paddingRight;
     const innerH = height - paddingTop - paddingBottom;
 
-    const coords = BAKSOS_YEARLY_DATA.map((d, idx) => {
-      const x = paddingLeft + (idx / (BAKSOS_YEARLY_DATA.length - 1)) * innerW;
+    const denom = yearlyData.length > 1 ? yearlyData.length - 1 : 1;
+    const coords = yearlyData.map((d, idx) => {
+      const x = paddingLeft + (idx / denom) * innerW;
       const y = paddingTop + innerH - (d.cumulative / maxCumulative) * innerH;
       return { ...d, x, y };
     });
@@ -147,8 +260,8 @@ export default function BaksosChartsSection() {
     const baselineY = paddingTop + innerH;
     const areaD = `${pathD} L ${coords[coords.length - 1].x} ${baselineY} L ${coords[0].x} ${baselineY} Z`;
 
-    return { coords, pathD, areaD, width, height, baselineY, innerH, innerW, paddingLeft };
-  }, []);
+    return { coords, pathD, areaD, width, height, baselineY, innerH, innerW, paddingLeft, maxCumulative };
+  }, [yearlyData]);
 
   // --------------------------------------------------------------------------
   // 4. GRAFIK RADAR (RADAR CHART)
@@ -209,9 +322,9 @@ export default function BaksosChartsSection() {
     try {
       const wb = XLSX.utils.book_new();
 
-      // Sheet 1: Tahunan
+      // Sheet 1: Tahunan (Dynamic)
       const wsYearly = XLSX.utils.json_to_sheet(
-        BAKSOS_YEARLY_DATA.map((y) => ({
+        yearlyData.map((y) => ({
           'Tahun': y.year,
           'Jumlah Pasien': y.patients,
           'Total Kumulatif': y.cumulative,
@@ -244,7 +357,7 @@ export default function BaksosChartsSection() {
       );
       XLSX.utils.book_append_sheet(wb, wsRegions, 'Sebaran Wilayah');
 
-      XLSX.writeFile(wb, 'Rekap-Resmi-Bakti-Sosial-WALUBI-1999-2026.xlsx');
+      XLSX.writeFile(wb, `Rekap-Resmi-Bakti-Sosial-WALUBI-${startYear}-${endYear}.xlsx`);
     } catch (e) {
       console.error('Gagal export XLSX:', e);
     }
@@ -252,15 +365,15 @@ export default function BaksosChartsSection() {
 
   // Filtered Table Data
   const filteredTableData = useMemo(() => {
-    if (!tableSearch) return BAKSOS_YEARLY_DATA;
+    if (!tableSearch) return yearlyData;
     const q = tableSearch.toLowerCase();
-    return BAKSOS_YEARLY_DATA.filter(
+    return yearlyData.filter(
       (y) =>
         y.year.toString().includes(q) ||
-        y.highlight.toLowerCase().includes(q) ||
+        (y.highlight && y.highlight.toLowerCase().includes(q)) ||
         y.patients.toString().includes(q)
     );
-  }, [tableSearch]);
+  }, [tableSearch, yearlyData]);
 
   return (
     <section className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-8 md:p-10 space-y-8 shadow-xs">
@@ -271,7 +384,7 @@ export default function BaksosChartsSection() {
           <div className="flex items-center gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-red-100 text-red-700 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-red-600 animate-spin" />
-              Rekam Jejak Historis 1999 - 2026
+              Rekam Jejak Historis {startYear} - {endYear}
             </span>
             <span className="text-xs text-gray-400 font-semibold">• Data Resmi XLSX</span>
           </div>
@@ -301,7 +414,7 @@ export default function BaksosChartsSection() {
         <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-red-50 to-rose-50 border border-red-200/80 space-y-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-red-800">Total Pasien Terlayani</span>
           <div className="text-xl sm:text-3xl font-black text-red-700 tracking-tight">
-            {fmt(BAKSOS_SUMMARY_METRICS.totalPatients)}+
+            {fmt(totalPatientsFromData)}+
           </div>
           <span className="text-[11px] text-red-600 font-medium">Jiwa Menerima Manfaat</span>
         </div>
@@ -325,7 +438,7 @@ export default function BaksosChartsSection() {
         <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/80 space-y-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">Jangkauan Pengabdian</span>
           <div className="text-xl sm:text-3xl font-black text-amber-700 tracking-tight">
-            {BAKSOS_SUMMARY_METRICS.yearsActive} Tahun
+            {yearlyData.length} Tahun
           </div>
           <span className="text-[11px] text-amber-600 font-medium">Lintas 34 Provinsi di Indonesia</span>
         </div>
@@ -575,8 +688,8 @@ export default function BaksosChartsSection() {
                     })}
 
                     {/* Columns */}
-                    {BAKSOS_YEARLY_DATA.map((d) => {
-                      const heightPct = Math.max(6, (d.patients / 55000) * 100);
+                    {yearlyData.map((d) => {
+                      const heightPct = Math.max(6, (d.patients / Math.max(55000, maxYearlyPatient)) * 100);
                       const isHovered = hoveredYear?.year === d.year;
                       const isMilestone = d.patients >= 20000;
 
@@ -686,11 +799,11 @@ export default function BaksosChartsSection() {
                   Kurva Pertumbuhan Akumulatif Pasien Terlayani (1999 - 2026)
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Grafik area menunjukkan lonjakan jangkauan kemanusiaan yang menembus 440.000+ jiwa
+                  Grafik area menunjukkan lonjakan jangkauan kemanusiaan yang menembus {fmt(totalPatientsFromData)}+ jiwa
                 </p>
               </div>
               <div className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200 shrink-0">
-                Pencapaian: 440.907 Pasien
+                Pencapaian: {fmt(totalPatientsFromData)} Pasien
               </div>
             </div>
 
@@ -710,8 +823,10 @@ export default function BaksosChartsSection() {
                   </defs>
 
                   {/* Horizontal Gridlines */}
-                  {[0, 100000, 200000, 300000, 400000].map((val) => {
-                    const y = areaChartPoints.baselineY - (val / 460000) * areaChartPoints.innerH;
+                  {[0, 100000, 200000, 300000, 400000, 500000].map((val) => {
+                    const scaleMax = Math.max(460000, Math.ceil(areaChartPoints.maxCumulative / 50000) * 50000);
+                    if (val > scaleMax) return null;
+                    const y = areaChartPoints.baselineY - (val / scaleMax) * areaChartPoints.innerH;
                     return (
                       <g key={val}>
                         <line
@@ -1058,29 +1173,59 @@ export default function BaksosChartsSection() {
 
       </div>
 
-      {/* 5. Tabel Pencarian Data Historis Baksos (Searchable Data Table) */}
+      {/* 5. Tabel Pencarian Data Historis Baksos (History Baksos) */}
       <div className="space-y-4 pt-4 border-t border-gray-100">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        
+        {/* Toast Notifikasi Aksi */}
+        {recordToast && (
+          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between gap-3 animate-in fade-in duration-200 shadow-xs">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{recordToast}</span>
+            </div>
+            <button
+              onClick={() => setRecordToast('')}
+              className="p-1 text-emerald-600 hover:text-emerald-800 rounded-lg cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h3 className="font-extrabold text-base sm:text-lg text-gray-900 flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-red-600" />
-              <span>Arsip Data Mentah Baksos per Tahun (1999 - 2026)</span>
+              <Calendar className="w-5 h-5 text-red-600" />
+              <span>History Baksos Tahun ({startYear} - {endYear})</span>
             </h3>
-            <p className="text-xs text-gray-500">
-              Menampilkan {filteredTableData.length} catatan tahunan dari dokumen XLSX resmi WALUBI
+            <p className="text-xs text-gray-500 mt-0.5">
+              Menampilkan {filteredTableData.length} catatan tahunan dari rekam kegiatan baksos resmi WALUBI (otomatis terhubung ke visualisasi grafik)
             </p>
           </div>
 
-          {/* Search Box */}
-          <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Cari tahun, kota, atau momen..."
-              value={tableSearch}
-              onChange={(e) => setTableSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition"
-            />
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Tombol Tambah Data Kegiatan Baksos */}
+            <button
+              type="button"
+              onClick={handleOpenAddRecord}
+              className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition hover:scale-102 active:scale-95 cursor-pointer"
+              title="Tambah kegiatan baksos tahun baru untuk langsung ditampilkan ke grafik"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ Tambah Data Kegiatan Baksos</span>
+            </button>
+
+            {/* Search Box */}
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Cari tahun, kota, atau momen..."
+                value={tableSearch}
+                onChange={(e) => setTableSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition"
+              />
+            </div>
           </div>
         </div>
 
@@ -1094,6 +1239,7 @@ export default function BaksosChartsSection() {
                 <th className="px-4 py-3 text-right">Pasien Kumulatif</th>
                 <th className="px-4 py-3 text-center">Jumlah Aksi</th>
                 <th className="px-4 py-3">Momen & Lokasi Aksi Baksos</th>
+                <th className="px-4 py-3 text-center">Aksi / Kelola</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 bg-white">
@@ -1116,12 +1262,141 @@ export default function BaksosChartsSection() {
                   <td className="px-4 py-3 text-gray-600 max-w-md font-medium leading-relaxed">
                     {row.highlight}
                   </td>
+                  <td className="px-4 py-3 text-center whitespace-nowrap">
+                    <div className="flex items-center justify-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditRecord(row)}
+                        className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                        title={`Edit data baksos tahun ${row.year}`}
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRecord(row.year)}
+                        className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                        title={`Hapus catatan tahun ${row.year}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Modal Popup: Tambah / Edit Data Kegiatan Baksos */}
+      {isRecordModalOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150">
+          <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-150">
+            <div className="px-6 py-4 bg-gradient-to-r from-zinc-900 to-zinc-800 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-red-500" />
+                <h3 className="font-extrabold text-sm sm:text-base">
+                  {editingRecordYear ? `Edit Data Baksos Tahun ${editingRecordYear}` : 'Tambah Data Kegiatan Baksos'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRecordModalOpen(false)}
+                className="p-1 text-gray-400 hover:text-white rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveModalRecord} className="p-6 space-y-4 text-xs">
+              <div className="p-3 bg-red-50/70 border border-red-200 rounded-xl text-red-900 text-[11px] leading-relaxed">
+                Data baru yang dimasukkan akan <strong>langsung menghitung akumulasi pasien kumulatif</strong> secara otomatis dan terhubung ke 5 grafik visualisasi data baksos.
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                    Tahun Kegiatan
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    placeholder="Contoh: 2027"
+                    disabled={Boolean(editingRecordYear)}
+                    value={modalYear}
+                    onChange={(e) => setModalYear(e.target.value)}
+                    className={`w-full px-3 py-2 rounded-xl border font-mono font-bold text-xs ${
+                      editingRecordYear ? 'bg-gray-100 text-gray-500 border-gray-300' : 'bg-gray-50 border-gray-200 focus:bg-white'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                    Pasien Terlayani
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    placeholder="Contoh: 15000"
+                    value={modalPatients}
+                    onChange={(e) => setModalPatients(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white font-mono font-bold text-red-600 text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                    Titik Aksi / Lokasi
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    placeholder="Contoh: 3"
+                    value={modalEvents}
+                    onChange={(e) => setModalEvents(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white font-mono font-bold text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                  Momen & Lokasi Aksi Baksos
+                </label>
+                <textarea
+                  rows="3"
+                  required
+                  placeholder="Contoh: Waisak 2571 Borobudur (Pengobatan Umum, Katarak, Gigi Massal), RS SuciParamita Balaraja, Jelajah Baksos NTT"
+                  value={modalHighlight}
+                  onChange={(e) => setModalHighlight(e.target.value)}
+                  className="w-full p-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-xs leading-relaxed"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-gray-200 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsRecordModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 font-bold transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{editingRecordYear ? 'Perbarui Data Tahun' : 'Simpan Data Baksos'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
     </section>
   );

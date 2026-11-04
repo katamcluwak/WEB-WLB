@@ -971,11 +971,13 @@ export const DEFAULT_BAKSOS_CONTENT = {
     }
   ],
   donation: {
+    enabled: true,
     bankName: "Bank Central Asia (BCA)",
     accountNo: "001-388-9999",
     accountName: "WALUBI Peduli Kemanusiaan",
     note: "Konfirmasi transfer ke Layanan Aspirasi / Sekretariat: 0812-9988-7766"
-  }
+  },
+  yearlyData: []
 };
 
 export const DEFAULT_VIDEOS_LIST = YOUTUBE_WALUBI_VIDEOS;

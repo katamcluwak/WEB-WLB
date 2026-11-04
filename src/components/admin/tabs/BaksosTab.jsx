@@ -68,13 +68,29 @@ export default function BaksosTab({
       </div>
 
       {baksosContent?.donation && (
-        <div className="p-4 bg-amber-50/60 rounded-2xl border border-amber-200 text-xs flex items-center justify-between">
+        <div className="p-4 bg-amber-50/60 rounded-2xl border border-amber-200 text-xs flex items-center justify-between gap-3">
           <div>
-            <span className="font-bold text-amber-800 uppercase text-[10px]">Rekening Donasi Peduli</span>
-            <p className="font-bold text-gray-900 mt-0.5">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-amber-800 uppercase text-[10px]">Partisipasi & Nomor Rekening</span>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                baksosContent.donation.enabled !== false
+                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                  : 'bg-gray-200 text-gray-700 border border-gray-300'
+              }`}>
+                {baksosContent.donation.enabled !== false ? 'Aktif (ON)' : 'Nonaktif (OFF)'}
+              </span>
+            </div>
+            <p className="font-bold text-gray-900 mt-1">
               {baksosContent.donation.bankName} - {baksosContent.donation.accountNo} ({baksosContent.donation.accountName})
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => setIsBaksosModalOpen(true)}
+            className="px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-gray-700 font-bold hover:bg-gray-50 transition cursor-pointer shrink-0"
+          >
+            Ubah Status
+          </button>
         </div>
       )}
     </div>

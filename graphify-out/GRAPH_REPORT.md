@@ -1,17 +1,17 @@
-# Graph Report - WEB-WLB  (2026-11-03)
+# Graph Report - WEB-WLB  (2026-11-04)
 
 ## Corpus Check
-- 145 files · ~821,654 words
+- 145 files · ~825,163 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 6, .zip 1, .example 1)
 
 ## Summary
-- 522 nodes · 1479 edges · 16 communities (14 shown, 2 thin omitted)
+- 522 nodes · 1486 edges · 16 communities (14 shown, 2 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 5 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `93d86612`
+- Built from commit: `2e290ca7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -35,7 +35,7 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `react` - 95 edges
-2. `useAdmin()` - 93 edges
+2. `useAdmin()` - 95 edges
 3. `lucide-react` - 89 edges
 4. `AdminDashboard()` - 37 edges
 5. `MainApp()` - 36 edges
@@ -107,7 +107,7 @@ Cohesion: 0.18
 Nodes (10): background_color, categories, description, display, icons, name, orientation, short_name (+2 more)
 
 ### Community 15 - "BaksosPage.jsx"
-Cohesion: 0.27
+Cohesion: 0.30
 Nodes (10): BaksosEditorModal(), BaksosChartsSection(), BAKSOS_CATEGORIES_DATA, BAKSOS_HIGHLIGHT_MISSIONS, BAKSOS_MAP_REGIONS, BAKSOS_RADAR_DATA, BAKSOS_SUMMARY_METRICS, BAKSOS_YEARLY_DATA (+2 more)
 
 ### Community 16 - "App.jsx"
@@ -125,15 +125,15 @@ Nodes (13): compressImageFile(), OrganizationEditorModal(), VideoEditorModal(), 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `AdminContext.jsx`, `walubiData.js`, `package.json`, `DpdPage.jsx`, `CaptchaBox`, `TopTicker.jsx`, `BaksosPage.jsx`, `App.jsx`, `defaultSiteContent.js`?**
-  _High betweenness centrality (0.180) - this node is a cross-community bridge._
+  _High betweenness centrality (0.175) - this node is a cross-community bridge._
 - **Should `react` be split into smaller, more focused modules?**
   _Cohesion score 0.07259407259407259 - nodes in this community are weakly interconnected._
 - **Why does `lucide-react` connect `react` to `AdminContext.jsx`, `walubiData.js`, `package.json`, `DpdPage.jsx`, `CaptchaBox`, `TopTicker.jsx`, `BaksosPage.jsx`, `App.jsx`, `defaultSiteContent.js`?**
-  _High betweenness centrality (0.118) - this node is a cross-community bridge._
+  _High betweenness centrality (0.115) - this node is a cross-community bridge._
 - **Should `AdminContext.jsx` be split into smaller, more focused modules?**
   _Cohesion score 0.07985480943738657 - nodes in this community are weakly interconnected._
 - **Why does `useAdmin()` connect `App.jsx` to `react`, `AdminContext.jsx`, `walubiData.js`, `package.json`, `DpdPage.jsx`, `CaptchaBox`, `TopTicker.jsx`, `BaksosPage.jsx`, `defaultSiteContent.js`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+  _High betweenness centrality (0.079) - this node is a cross-community bridge._
 - **Should `index.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05285592497868713 - nodes in this community are weakly interconnected._
 - **Should `walubiData.js` be split into smaller, more focused modules?**
