@@ -93,6 +93,75 @@ export function compressImage(file, maxWidth = 900, quality = 0.88) {
 }
 
 /**
+ * Membaca berkas sebagai Data URL base64 dengan teknik chunking bertingkat.
+ * Menghindari kegagalan FileReader event loop di Safari/Chrome (ProgressEvent error)
+ * dan mendukung file besar secara stabil tanpa batas ukuran stack.
+ */
+export async function readFileAsDataUrl(file) {
+  if (!file) throw new Error('Berkas tidak ditemukan.');
+
+  const detectedMime = file.type || (file.name?.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
+
+  // Strategi 1: file.arrayBuffer() (Metode standar Web API modern - anti-abort & anti-ProgressEvent error)
+  if (typeof file.arrayBuffer === 'function') {
+    try {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      const chunkSize = 8192; // 8KB aman untuk spread arguments di seluruh peramban
+      const len = bytes.length;
+      for (let i = 0; i < len; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + chunkSize, len)));
+      }
+      const base64 = btoa(binary);
+      return `data:${detectedMime};base64,${base64}`;
+    } catch (err) {
+      console.warn('[Upload] arrayBuffer gagal, beralih ke slice:', err);
+    }
+  }
+
+  // Strategi 2: file.slice().arrayBuffer()
+  try {
+    const slice = file.slice(0, file.size);
+    if (typeof slice.arrayBuffer === 'function') {
+      const buffer = await slice.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      const chunkSize = 8192;
+      const len = bytes.length;
+      for (let i = 0; i < len; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + chunkSize, len)));
+      }
+      const base64 = btoa(binary);
+      return `data:${detectedMime};base64,${base64}`;
+    }
+  } catch (err) {
+    console.warn('[Upload] slice arrayBuffer gagal, beralih ke FileReader:', err);
+  }
+
+  // Strategi 3: FileReader klasik dengan penanganan event terisolasi & detail error jelas
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      if (e.target?.result) {
+        resolve(e.target.result);
+      } else {
+        reject(new Error('Hasil pembacaan berkas kosong.'));
+      }
+    };
+    reader.onerror = () => {
+      const domErr = reader.error;
+      const detail = domErr ? `${domErr.name}: ${domErr.message}` : 'Akses berkas ditolak peramban';
+      reject(new Error(`Gagal membaca berkas (${detail})`));
+    };
+    reader.onabort = () => {
+      reject(new Error('Pembacaan berkas dibatalkan oleh peramban.'));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
  * Unggah berkas ke server (/api/upload).
  * @param {File} file - Berkas dari input type="file"
  * @param {string} category - 'pdf' | 'leaders' | 'general'
@@ -105,7 +174,7 @@ export async function uploadFile(file, category = 'general') {
 
   // Jika berupa gambar, lakukan kompresi cerdas terlebih dahulu
   let uploadTargetFile = file;
-  if (file.type.startsWith('image/')) {
+  if (file.type && file.type.startsWith('image/')) {
     uploadTargetFile = await compressImage(file, 900, 0.88);
   }
 
@@ -113,13 +182,8 @@ export async function uploadFile(file, category = 'general') {
     ? `${(uploadTargetFile.size / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.round(uploadTargetFile.size / 1024)} KB`;
 
-  // Baca berkas sebagai dataURL base64
-  const dataUrl = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => resolve(e.target?.result);
-    reader.onerror = (e) => reject(new Error('Gagal membaca berkas: ' + e));
-    reader.readAsDataURL(uploadTargetFile);
-  });
+  // Baca berkas sebagai dataURL base64 menggunakan helper anti-ProgressEvent error
+  const dataUrl = await readFileAsDataUrl(uploadTargetFile);
 
   // 1. Coba unggah ke backend /api/upload
   try {

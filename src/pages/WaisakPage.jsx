@@ -36,6 +36,7 @@ export default function WaisakPage({ onNavigate }) {
   const [selectedPdfId, setSelectedPdfId] = useState(null);
   const [customTabSelectedPdfId, setCustomTabSelectedPdfId] = useState(null);
   const [isUploadingRundown, setIsUploadingRundown] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const rundownFileInputRef = useRef(null);
 
   const content = waisakContent || DEFAULT_WAISAK_CONTENT;
@@ -49,6 +50,67 @@ export default function WaisakPage({ onNavigate }) {
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 4000);
+  };
+
+  const handleDownloadPdf = async (e, targetDoc) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!targetDoc?.url) return;
+
+    const drive = parseGoogleDriveUrl(targetDoc.url);
+    const rawName = targetDoc.fileName || targetDoc.title || 'Rundown_Waisak_2026.pdf';
+    const cleanFileName = rawName.toLowerCase().endsWith('.pdf') ? rawName : `${rawName}.pdf`;
+
+    // 1. Google Drive Link
+    if (drive.isGoogleDrive) {
+      const gdriveDl = drive.downloadUrl || `https://drive.google.com/uc?export=download&id=${drive.fileId}`;
+      window.open(gdriveDl, '_blank', 'noopener,noreferrer');
+      showToast('Membuka tautan unduhan Google Drive di tab baru...');
+      return;
+    }
+
+    // 2. Data URL base64 atau Blob URL
+    if (targetDoc.url.startsWith('data:') || targetDoc.url.startsWith('blob:')) {
+      const link = document.createElement('a');
+      link.href = targetDoc.url;
+      link.download = cleanFileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast(`Berkas ${cleanFileName} berhasil diunduh!`);
+      return;
+    }
+
+    // 3. File Server (/uploads/pdf/...) atau direct URL
+    try {
+      setIsDownloadingPdf(true);
+      showToast('Sedang menyiapkan unduhan berkas PDF...');
+      const response = await fetch(targetDoc.url);
+      if (!response.ok) throw new Error('Gagal mengambil berkas dari server');
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = cleanFileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 15000);
+      showToast(`Berkas ${cleanFileName} berhasil diunduh ke perangkat Anda!`);
+    } catch (err) {
+      console.warn('Direct fetch download failed, fallback ke unduhan browser:', err);
+      const link = document.createElement('a');
+      link.href = targetDoc.url;
+      link.download = cleanFileName;
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } finally {
+      setIsDownloadingPdf(false);
+    }
   };
 
   const handleDirectRundownUpload = async (e) => {
@@ -91,7 +153,9 @@ export default function WaisakPage({ onNavigate }) {
       alert('Gagal mengunggah berkas PDF: ' + err.message);
     } finally {
       setIsUploadingRundown(false);
-      e.target.value = '';
+      if (rundownFileInputRef.current) {
+        rundownFileInputRef.current.value = '';
+      }
     }
   };
 
@@ -352,16 +416,25 @@ export default function WaisakPage({ onNavigate }) {
 
                   {activeRundownPdf?.url && (
                     <>
-                      <a
-                        href={pdfDownloadUrl}
-                        download={activeRundownPdf.fileName || activeRundownPdf.title || 'Rundown_Waisak_2026.pdf'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold flex items-center gap-1.5 border border-white/20 shadow-xs transition-colors cursor-pointer"
+                      <button
+                        type="button"
+                        disabled={isDownloadingPdf}
+                        onClick={(e) => handleDownloadPdf(e, activeRundownPdf)}
+                        className="px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold flex items-center gap-1.5 border border-white/20 shadow-xs transition-colors cursor-pointer active:scale-95 disabled:opacity-60"
+                        title="Unduh berkas PDF Rundown Acara ke komputer / perangkat Anda"
                       >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>Unduh PDF</span>
-                      </a>
+                        {isDownloadingPdf ? (
+                          <>
+                            <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            <span>Mengunduh...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Unduh PDF</span>
+                          </>
+                        )}
+                      </button>
 
                       <a
                         href={pdfViewUrl}
@@ -659,11 +732,9 @@ export default function WaisakPage({ onNavigate }) {
                                     <span>{activeCustomPdf?.id === doc.id ? 'Ditampilkan' : 'Tampilkan'}</span>
                                   </button>
                                 )}
-                                <a
-                                  href={doc.url}
-                                  download={doc.fileName || doc.title}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleDownloadPdf(e, doc)}
                                   className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
                                     isPdf
                                       ? 'bg-red-600 hover:bg-red-700 text-white shadow-xs'
@@ -672,7 +743,7 @@ export default function WaisakPage({ onNavigate }) {
                                 >
                                   <Download className="w-3.5 h-3.5" />
                                   <span>{isPdf ? 'Unduh PDF' : 'Unduh Excel'}</span>
-                                </a>
+                                </button>
                               </div>
                             </div>
                           </div>
@@ -704,14 +775,14 @@ export default function WaisakPage({ onNavigate }) {
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <a
-                              href={activeCustomPdf.url}
-                              download={activeCustomPdf.fileName || activeCustomPdf.title}
-                              className="px-3.5 py-1.5 rounded-xl bg-white text-red-800 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                            <button
+                              type="button"
+                              onClick={(e) => handleDownloadPdf(e, activeCustomPdf)}
+                              className="px-3.5 py-1.5 rounded-xl bg-white text-red-800 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer active:scale-95"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Unduh PDF</span>
-                            </a>
+                            </button>
                             <a
                               href={activeCustomPdf.url}
                               target="_blank"

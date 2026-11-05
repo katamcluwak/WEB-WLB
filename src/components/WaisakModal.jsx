@@ -187,6 +187,56 @@ export default function WaisakModal({ isOpen, onClose }) {
 
   const content = waisakContent || DEFAULT_WAISAK_CONTENT;
 
+  const handleDownloadPdf = async (e, targetDoc) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!targetDoc?.url) return;
+
+    const drive = parseGoogleDriveUrl(targetDoc.url);
+    const rawName = targetDoc.fileName || targetDoc.title || 'Rundown_Waisak_2026.pdf';
+    const cleanFileName = rawName.toLowerCase().endsWith('.pdf') ? rawName : `${rawName}.pdf`;
+
+    if (drive.isGoogleDrive) {
+      const gdriveDl = drive.downloadUrl || `https://drive.google.com/uc?export=download&id=${drive.fileId}`;
+      window.open(gdriveDl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (targetDoc.url.startsWith('data:') || targetDoc.url.startsWith('blob:')) {
+      const link = document.createElement('a');
+      link.href = targetDoc.url;
+      link.download = cleanFileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+
+    try {
+      const response = await fetch(targetDoc.url);
+      if (!response.ok) throw new Error('Gagal');
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = cleanFileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 15000);
+    } catch {
+      const link = document.createElement('a');
+      link.href = targetDoc.url;
+      link.download = cleanFileName;
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -343,16 +393,14 @@ export default function WaisakModal({ isOpen, onClose }) {
 
                   {activeRundownPdf?.url && (
                     <div className="flex items-center gap-2 shrink-0">
-                      <a
-                        href={pdfDownloadUrl}
-                        download={activeRundownPdf.fileName || activeRundownPdf.title || 'Rundown_Waisak.pdf'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-1.5 rounded-xl bg-white text-red-800 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                      <button
+                        type="button"
+                        onClick={(e) => handleDownloadPdf(e, activeRundownPdf)}
+                        className="px-3 py-1.5 rounded-xl bg-white text-red-800 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer active:scale-95"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Unduh PDF</span>
-                      </a>
+                      </button>
                       <a
                         href={pdfViewUrl}
                         target="_blank"
