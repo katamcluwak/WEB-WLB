@@ -8,17 +8,44 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { DEFAULT_WORLD_BUDDHIST_NEWS } from '../data/worldBuddhistNewsData';
+import { fetchWorldBuddhistNewsApi } from '../services/api';
 
 export default function WorldBuddhistNewsCard({ onOpenModal }) {
+  const [allNews, setAllNews] = useState(() => {
+    try {
+      const saved = localStorage.getItem('walubi_world_buddhist_news');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_WORLD_BUDDHIST_NEWS;
+  });
+
   const [newsIndex, setNewsIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
-  const topNews = DEFAULT_WORLD_BUDDHIST_NEWS.slice(0, 3);
-  const currentItem = topNews[newsIndex] || topNews[0];
+  // Sync dengan backend API
+  useEffect(() => {
+    let isMounted = true;
+    fetchWorldBuddhistNewsApi().then((data) => {
+      if (isMounted && Array.isArray(data) && data.length > 0) {
+        setAllNews(data);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const topNews = allNews.slice(0, 4);
+  const currentItem = topNews[newsIndex] || topNews[0] || DEFAULT_WORLD_BUDDHIST_NEWS[0];
 
   // Auto-rotate featured story every 6 seconds if not hovered
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || topNews.length <= 1) return;
     const interval = setInterval(() => {
       setNewsIndex((prev) => (prev + 1) % topNews.length);
     }, 6000);
@@ -31,7 +58,7 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       className="bg-gradient-to-br from-[#0a1931] via-[#102a5c] to-[#071329] rounded-2xl p-5 text-white shadow-md relative overflow-hidden group cursor-pointer border border-blue-800/40 hover:border-amber-400/50 hover:shadow-xl transition-all flex flex-col justify-between"
-      title="Buka Warta & Berita Buddhis Dunia Terkini (AI Curated)"
+      title="Buka Warta & Berita Buddhis Dunia Terkini (AI Curated - Bahasa Indonesia EYD)"
     >
       {/* Subtle globe & cosmos watermark background */}
       <div className="absolute right-[-15px] bottom-[-20px] w-36 h-36 opacity-10 pointer-events-none group-hover:opacity-20 group-hover:scale-110 transition-all duration-700">
@@ -44,11 +71,11 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
           <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-black uppercase tracking-wider border border-amber-400/30 flex items-center gap-1.5 shadow-2xs max-w-[72%] truncate" title={`🌐 Warta Dunia • AI • Sumber Asli: ${currentItem.source}`}>
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping shrink-0" />
             <Sparkles className="w-2.5 h-2.5 fill-current shrink-0" />
-            <span className="truncate">🌐 Warta Dunia • AI • {currentItem.shortSource || currentItem.source.split('&')[0].trim()}</span>
+            <span className="truncate">🌐 Warta Dunia • AI • {currentItem.shortSource || (currentItem.source ? currentItem.source.split('&')[0].trim() : 'Media Internasional')}</span>
           </span>
 
           <span className="text-xs font-bold text-amber-300 group-hover:text-amber-200 flex items-center gap-1 transition-colors">
-            <span>{DEFAULT_WORLD_BUDDHIST_NEWS.length} Warta</span>
+            <span>{allNews.length} Warta</span>
             <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
           </span>
         </div>
@@ -56,7 +83,7 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
         {/* Dynamic Story Display */}
         <div className="space-y-1.5 min-h-[92px]">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-blue-200">
-            <span>{currentItem.flag}</span>
+            <span>{currentItem.flag || '🌍'}</span>
             <span>{currentItem.country}</span>
             <span className="text-blue-400">•</span>
             <span className="text-amber-300/90 text-[10px] font-extrabold uppercase">
@@ -68,7 +95,7 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
             {currentItem.title}
           </h3>
 
-          <p className="text-xs text-blue-200/90 leading-relaxed font-normal line-clamp-2">
+          <p className="text-xs text-blue-200/90 leading-relaxed font-normal line-clamp-2 text-justify">
             {currentItem.summary}
           </p>
         </div>
@@ -98,7 +125,7 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
               <Bot className="w-3.5 h-3.5" />
             </div>
             <span className="text-[11px] text-blue-200 font-bold truncate max-w-[150px]">
-              {currentItem.source.split('&')[0].trim()}
+              {currentItem.shortSource || (currentItem.source ? currentItem.source.split('&')[0].trim() : 'DPP WALUBI AI')}
             </span>
           </div>
 

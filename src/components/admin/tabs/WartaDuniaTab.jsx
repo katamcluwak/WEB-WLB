@@ -82,6 +82,8 @@ function Toast({ msg, type, onClose }) {
 
 // ── Kartu Artikel (Pending / Published) ───────────────────────────────────────
 function ArticleCard({ item, mode, onApprove, onReject, onDelete, loading }) {
+  const [showFullContent, setShowFullContent] = useState(false);
+
   return (
     <div className={`bg-white rounded-2xl border overflow-hidden flex flex-col transition-all hover:shadow-md ${
       mode === 'pending' ? 'border-amber-200 hover:border-amber-300' : 'border-gray-200 hover:border-blue-200'
@@ -119,9 +121,40 @@ function ArticleCard({ item, mode, onApprove, onReject, onDelete, loading }) {
       <div className="p-3.5 flex-1 space-y-2">
         <h4 className="font-black text-sm text-gray-900 leading-snug line-clamp-2">{item.title}</h4>
         {item.originalTitle && item.originalTitle !== item.title && (
-          <p className="text-[10px] text-gray-400 italic line-clamp-1">{item.originalTitle}</p>
+          <p className="text-[10px] text-gray-400 italic line-clamp-1">"{item.originalTitle}"</p>
         )}
         <p className="text-xs text-gray-500 leading-relaxed line-clamp-2">{item.summary}</p>
+
+        {/* Toggle Seluruh Isi Berita */}
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowFullContent(v => !v)}
+            className="text-[10px] text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1 cursor-pointer"
+          >
+            <BookOpen className="w-3 h-3" />
+            <span>{showFullContent ? 'Tutup Isi Berita Lengkap' : 'Lihat Seluruh Isi Berita (EYD)'}</span>
+          </button>
+
+          {showFullContent && (
+            <div className="mt-2.5 p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-800 space-y-2 max-h-64 overflow-y-auto">
+              {item.aiAnalysis && (
+                <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                  <strong className="block mb-0.5 font-black">Refleksi Dharma AI:</strong>
+                  {item.aiAnalysis}
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <strong className="block text-[11px] font-black text-gray-700">Seluruh Isi Berita (EYD):</strong>
+                {(item.content || item.summary || '')
+                  .split(/\n\s*\n/)
+                  .map((p, idx) => (
+                    <p key={idx} className="leading-relaxed">{p.trim()}</p>
+                  ))}
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[10px] text-gray-500 pt-1">
           <span className="flex items-center gap-1"><Globe className="w-3 h-3 text-blue-400" />{item.shortSource || item.source?.split('&')[0].trim()}</span>
@@ -425,13 +458,12 @@ export default function WartaDuniaTab({ currentUser }) {
 
   // ── Tambah RSS Source Kustom ──────────────────────────────────────────────
   const handleAddSource = async () => {
-    if (!newSource.name.trim())    return showToast('Nama sumber wajib diisi.', 'error');
-    if (!newSource.feedUrl.trim()) return showToast('URL Feed RSS wajib diisi.', 'error');
+    if (!newSource.feedUrl.trim()) return showToast('Tautan URL Feed RSS wajib diisi.', 'error');
     setIsAddingSource(true);
     try {
       const res = await addCustomRssSourceApi(newSource);
       if (res.success) {
-        showToast(`Sumber "${res.data.name}" berhasil ditambahkan!`, 'success');
+        showToast(res.message || `Sumber "${res.data.name}" berhasil dideteksi dan ditambahkan!`, 'success');
         setNewSource({ name: '', feedUrl: '', url: '', country: '', flag: '', region: '' });
         setShowAddForm(false);
         await loadSources();
@@ -1004,82 +1036,68 @@ export default function WartaDuniaTab({ currentUser }) {
             </button>
           </div>
 
-          {/* Form Tambah Sumber Kustom */}
+          {/* Form Tambah Sumber Kustom — Cukup Tempelkan Tautan RSS */}
           {showAddForm && (
             <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-5 space-y-4">
-              <p className="font-black text-sm text-gray-800 flex items-center gap-2">
-                <Plus className="w-4 h-4 text-blue-600" /> Tambah Sumber RSS Kustom
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-600">Nama Sumber <span className="text-red-500">*</span></label>
-                  <input
-                    type="text"
-                    value={newSource.name}
-                    onChange={e => setNewSource(p => ({ ...p, name: e.target.value }))}
-                    placeholder="cth: Buddhist Channel"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-600">URL Feed RSS <span className="text-red-500">*</span></label>
-                  <input
-                    type="url"
-                    value={newSource.feedUrl}
-                    onChange={e => setNewSource(p => ({ ...p, feedUrl: e.target.value }))}
-                    placeholder="https://example.com/feed/"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-600">URL Website (Opsional)</label>
-                  <input
-                    type="url"
-                    value={newSource.url}
-                    onChange={e => setNewSource(p => ({ ...p, url: e.target.value }))}
-                    placeholder="https://example.com"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-600">Negara (Opsional)</label>
-                  <input
-                    type="text"
-                    value={newSource.country}
-                    onChange={e => setNewSource(p => ({ ...p, country: e.target.value }))}
-                    placeholder="cth: Indonesia"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-600">Emoji Bendera (Opsional)</label>
-                  <input
-                    type="text"
-                    value={newSource.flag}
-                    onChange={e => setNewSource(p => ({ ...p, flag: e.target.value }))}
-                    placeholder="cth: 🇮🇩"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-600">Wilayah (Opsional)</label>
-                  <input
-                    type="text"
-                    value={newSource.region}
-                    onChange={e => setNewSource(p => ({ ...p, region: e.target.value }))}
-                    placeholder="cth: Asia Tenggara"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  />
+              <div>
+                <p className="font-black text-sm text-gray-800 flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-blue-600" /> Tambah Sumber RSS Situs Buddhis Terpercaya
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Cukup tempelkan tautan URL feed RSS. Sistem AI akan secara otomatis mengidentifikasi nama media, deskripsi, dan negara asal.
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-700 flex items-center gap-1">
+                  <Rss className="w-3.5 h-3.5 text-blue-600" /> Tautan URL Feed RSS <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="url"
+                  value={newSource.feedUrl}
+                  onChange={e => setNewSource(p => ({ ...p, feedUrl: e.target.value }))}
+                  placeholder="https://contoh-situs-buddhis.org/feed/ (cukup tempelkan tautan di sini)"
+                  className="w-full px-4 py-2.5 rounded-xl border border-blue-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium"
+                />
+              </div>
+
+              {/* Opsi Lanjutan (Opsional) */}
+              <div className="border-t border-blue-100 pt-3 space-y-2">
+                <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block">
+                  Opsi Tambahan (Opsional — akan terisi otomatis jika dikosongkan):
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-600">Nama Sumber (Opsional)</label>
+                    <input
+                      type="text"
+                      value={newSource.name}
+                      onChange={e => setNewSource(p => ({ ...p, name: e.target.value }))}
+                      placeholder="Biarkan kosong untuk deteksi otomatis"
+                      className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-600">Negara (Opsional)</label>
+                    <input
+                      type="text"
+                      value={newSource.country}
+                      onChange={e => setNewSource(p => ({ ...p, country: e.target.value }))}
+                      placeholder="cth: Thailand, India, Global"
+                      className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    />
+                  </div>
                 </div>
               </div>
+
               <button
                 onClick={handleAddSource}
-                disabled={isAddingSource || !newSource.name.trim() || !newSource.feedUrl.trim()}
-                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                disabled={isAddingSource || !newSource.feedUrl.trim()}
+                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
               >
                 {isAddingSource
-                  ? <><RefreshCw className="w-4 h-4 animate-spin" />Menambahkan...</>
-                  : <><Check className="w-4 h-4" />Tambahkan Sumber RSS</>}
+                  ? <><RefreshCw className="w-4 h-4 animate-spin" />Mendeteksi & Menyimpan...</>
+                  : <><Check className="w-4 h-4" />Deteksi & Tambahkan Sumber RSS</>}
               </button>
             </div>
           )}

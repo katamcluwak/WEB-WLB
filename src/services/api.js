@@ -466,10 +466,24 @@ export async function fetchAllRssSourcesApi() {
 
 export async function addCustomRssSourceApi(sourceData) {
   try {
+    const payload = typeof sourceData === 'string' ? { feedUrl: sourceData } : sourceData;
     const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(sourceData)
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function previewRssSourceApi(feedUrl) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feedUrl })
     });
     return await res.json();
   } catch (err) {

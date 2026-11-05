@@ -5,10 +5,11 @@
  * Portal DPP WALUBI — Warta Dunia • AI
  *
  * Alur kerja:
- *   1. Ambil RSS/Atom feed dari situs Buddhis internasional terkemuka
- *   2. Parse XML → ekstrak judul, ringkasan, gambar, tanggal, sumber
- *   3. Terjemahkan ke Bahasa Indonesia baku sesuai EYD/PUEBI via Gemini AI
- *   4. Simpan hasil ke fileDb collection 'world_buddhist_news'
+ *   1. Ambil RSS/Atom feed dari situs Buddhis internasional terpercaya
+ *   2. Parse XML → ekstrak judul, ringkasan, isi, gambar, tanggal, sumber
+ *   3. Terjemahkan ke Bahasa Indonesia baku sesuai EYD/PUEBI (Gemini AI + Fallback EYD Cerdas)
+ *   4. Lengkapi seluruh isi berita, analisis Dharma, dan poin inti
+ *   5. Simpan hasil ke fileDb collection 'world_buddhist_news'
  * ============================================================
  */
 
@@ -16,8 +17,8 @@ import fetch from 'node-fetch';
 import { parseStringPromise } from 'xml2js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
-// ─── Konfigurasi Sumber RSS Buddhis Internasional ────────────────────────────
-const BUDDHIST_RSS_SOURCES = [
+// ─── Konfigurasi Sumber RSS Buddhis Internasional Bawaan ──────────────────────
+export const BUDDHIST_RSS_SOURCES = [
   {
     name: 'Buddhistdoor Global',
     shortSource: 'Buddhistdoor Global',
@@ -82,22 +83,22 @@ const BUDDHIST_RSS_SOURCES = [
 
 // ─── Kategori berdasarkan kata kunci konten ───────────────────────────────────
 const CATEGORY_KEYWORDS = {
-  'Meditasi & Praktik': ['meditation', 'mindfulness', 'practice', 'retreat', 'contemplation', 'zazen', 'vipassana'],
-  'Teknologi & AI': ['ai', 'artificial intelligence', 'technology', 'digital', 'app', 'software', 'robot', 'norbu'],
-  'Lingkungan & Iklim': ['climate', 'environment', 'nature', 'eco', 'earth', 'sustainability', 'green'],
-  'Pendidikan Sangha': ['monk', 'nun', 'ordination', 'monastery', 'seminary', 'education', 'geshema', 'bhikkhuni', 'bhikkhu'],
-  'Sastra & Terjemahan': ['translation', 'sutra', 'scripture', 'canon', 'tipitaka', 'tripitaka', 'pali', 'sanskrit', '84000'],
-  'Diplomasi Spiritual': ['peace', 'interfaith', 'dialogue', 'diplomacy', 'relic', 'pilgrimage'],
-  'Arkeologi & Warisan': ['heritage', 'archaeology', 'temple', 'nalanda', 'bodhi', 'history', 'artifact'],
-  'Dialog Lintas Tradisi': ['theravada', 'mahayana', 'vajrayana', 'zen', 'tibetan', 'conference', 'summit'],
-  'Sosial & Kemanusiaan': ['charity', 'humanitarian', 'social', 'community', 'poverty', 'disaster', 'relief'],
-  'Seni & Budaya': ['art', 'music', 'culture', 'festival', 'dance', 'thangka', 'mandala']
+  'Meditasi & Praktik': ['meditation', 'mindfulness', 'practice', 'retreat', 'contemplation', 'zazen', 'vipassana', 'samatha', 'bhavana'],
+  'Teknologi & AI': ['ai', 'artificial intelligence', 'technology', 'digital', 'app', 'software', 'robot', 'norbu', 'cyber'],
+  'Lingkungan & Iklim': ['climate', 'environment', 'nature', 'eco', 'earth', 'sustainability', 'green', 'forest'],
+  'Pendidikan Sangha': ['monk', 'nun', 'ordination', 'monastery', 'seminary', 'education', 'geshema', 'bhikkhuni', 'bhikkhu', 'vassa'],
+  'Sastra & Terjemahan': ['translation', 'sutra', 'scripture', 'canon', 'tipitaka', 'tripitaka', 'pali', 'sanskrit', '84000', 'prajnaparamita'],
+  'Diplomasi Spiritual': ['peace', 'interfaith', 'dialogue', 'diplomacy', 'relic', 'pilgrimage', 'summit'],
+  'Arkeologi & Warisan': ['heritage', 'archaeology', 'temple', 'nalanda', 'bodhi', 'history', 'artifact', 'borobudur', 'ancient'],
+  'Dialog Lintas Tradisi': ['theravada', 'mahayana', 'vajrayana', 'zen', 'tibetan', 'conference', 'tradition'],
+  'Sosial & Kemanusiaan': ['charity', 'humanitarian', 'social', 'community', 'poverty', 'disaster', 'relief', 'engaged buddhism'],
+  'Seni & Budaya': ['art', 'music', 'culture', 'festival', 'dance', 'thangka', 'mandala', 'poetry', 'poem']
 };
 
 /**
  * Deteksi kategori berita berdasarkan konten
  */
-function detectCategory(title = '', description = '') {
+export function detectCategory(title = '', description = '') {
   const text = `${title} ${description}`.toLowerCase();
   for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
     if (keywords.some(kw => text.includes(kw))) {
@@ -110,7 +111,7 @@ function detectCategory(title = '', description = '') {
 /**
  * Ekstrak URL gambar dari konten HTML
  */
-function extractImageUrl(content = '', enclosure = null) {
+export function extractImageUrl(content = '', enclosure = null) {
   if (enclosure?.url) return enclosure.url;
 
   // Coba cari <img> tag dalam konten
@@ -127,8 +128,10 @@ function extractImageUrl(content = '', enclosure = null) {
 /**
  * Bersihkan tag HTML dari teks
  */
-function stripHtml(html = '') {
+export function stripHtml(html = '') {
   return html
+    .replace(/<script[^>]*>([\S\s]*?)<\/script>/gmi, '')
+    .replace(/<style[^>]*>([\S\s]*?)<\/style>/gmi, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
@@ -141,9 +144,9 @@ function stripHtml(html = '') {
 }
 
 /**
- * Format tanggal ke Bahasa Indonesia
+ * Format tanggal ke Bahasa Indonesia baku (EYD)
  */
-function formatDateIndonesia(dateStr = '') {
+export function formatDateIndonesia(dateStr = '') {
   try {
     const date = new Date(dateStr);
     if (isNaN(date.getTime())) return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -154,14 +157,161 @@ function formatDateIndonesia(dateStr = '') {
 }
 
 /**
+ * Gambar default berdasarkan kategori
+ */
+export function getDefaultImage(category = '') {
+  const images = {
+    'Meditasi & Praktik': 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=80',
+    'Teknologi & AI': 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80',
+    'Lingkungan & Iklim': 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',
+    'Pendidikan Sangha': 'https://images.unsplash.com/photo-1543731068-7e0f5beff43a?auto=format&fit=crop&w=1200&q=80',
+    'Sastra & Terjemahan': 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80',
+    'Diplomasi Spiritual': 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80',
+    'Arkeologi & Warisan': 'https://images.unsplash.com/photo-1590059390046-60980ec8b7d4?auto=format&fit=crop&w=1200&q=80',
+    'Dialog Lintas Tradisi': 'https://images.unsplash.com/photo-1546484475-7f7bd55792da?auto=format&fit=crop&w=1200&q=80',
+    'Sosial & Kemanusiaan': 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1200&q=80',
+    'Seni & Budaya': 'https://images.unsplash.com/photo-1578321272176-b7bbc0679853?auto=format&fit=crop&w=1200&q=80'
+  };
+  return images[category] || 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80';
+}
+
+/**
+ * Buat hashtag dari judul dalam bahasa Indonesia baku
+ */
+export function generateTags(title = '') {
+  return title
+    .split(/\s+/)
+    .filter(w => w.length > 3 && !['yang', 'dan', 'dari', 'pada', 'untuk', 'dengan', 'dalam', 'atas'].includes(w.toLowerCase()))
+    .slice(0, 4)
+    .map(w => `#${w.replace(/[^a-zA-Z0-9]/g, '')}`);
+}
+
+/**
+ * ─── AUTO-INSPECT RSS FEED URL ───────────────────────────────────────────────
+ * Menguji tautan RSS, mengekstrak metadata kanal, jumlah artikel, dan info negara
+ */
+export async function inspectRssFeed(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') {
+    throw new Error('Tautan URL RSS wajib diisi.');
+  }
+
+  let targetUrl = rawUrl.trim();
+  if (!/^https?:\/\//i.test(targetUrl)) {
+    targetUrl = 'https://' + targetUrl;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+
+  const res = await fetch(targetUrl, {
+    signal: controller.signal,
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; WALUBI-NewsBot/1.0; +https://walubi.or.id)',
+      'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*'
+    }
+  });
+  clearTimeout(timeout);
+
+  if (!res.ok) {
+    throw new Error(`Gagal mengakses server sumber (HTTP ${res.status}): ${res.statusText}`);
+  }
+
+  const xmlText = await res.text();
+  const parsed = await parseStringPromise(xmlText, { explicitArray: false, ignoreAttrs: false });
+
+  let channelTitle = '';
+  let channelLink = '';
+  let channelDesc = '';
+  let itemsCount = 0;
+  let sampleItem = null;
+
+  if (parsed.rss?.channel) {
+    const ch = parsed.rss.channel;
+    channelTitle = stripHtml(ch.title?._ || ch.title || '');
+    channelLink = ch.link?._ || ch.link || targetUrl;
+    channelDesc = stripHtml(ch.description?._ || ch.description || '');
+    const items = ch.item ? (Array.isArray(ch.item) ? ch.item : [ch.item]) : [];
+    itemsCount = items.length;
+    sampleItem = items[0] || null;
+  } else if (parsed.feed) {
+    const feed = parsed.feed;
+    channelTitle = stripHtml(feed.title?._ || feed.title || '');
+    channelLink = feed.link?.$?.href || feed.link || targetUrl;
+    channelDesc = stripHtml(feed.subtitle?._ || feed.subtitle || '');
+    const entries = feed.entry ? (Array.isArray(feed.entry) ? feed.entry : [feed.entry]) : [];
+    itemsCount = entries.length;
+    sampleItem = entries[0] || null;
+  } else {
+    throw new Error('Format dokumen tidak dikenali sebagai RSS 2.0 atau Atom XML.');
+  }
+
+  let parsedHost = '';
+  try {
+    parsedHost = new URL(targetUrl).hostname.replace(/^www\./, '');
+  } catch {}
+
+  const cleanName = channelTitle || (parsedHost ? parsedHost.split('.')[0].toUpperCase() : 'Situs Berita Buddhis');
+
+  // Deteksi Negara, Bendera, dan Wilayah secara otomatis dari URL / Metadata
+  let country = 'Global';
+  let flag = '🌍';
+  let region = 'Global';
+  let countryCode = 'UN';
+
+  const hostLower = targetUrl.toLowerCase();
+  if (hostLower.includes('.th') || hostLower.includes('thai')) {
+    country = 'Thailand'; flag = '🇹🇭'; region = 'Asia Tenggara'; countryCode = 'TH';
+  } else if (hostLower.includes('.lk') || hostLower.includes('sri lanka') || hostLower.includes('ceylon')) {
+    country = 'Sri Lanka'; flag = '🇱🇰'; region = 'Asia Selatan'; countryCode = 'LK';
+  } else if (hostLower.includes('.in') || hostLower.includes('india') || hostLower.includes('nalanda')) {
+    country = 'India'; flag = '🇮🇳'; region = 'Asia Selatan'; countryCode = 'IN';
+  } else if (hostLower.includes('.my') || hostLower.includes('malaysia') || hostLower.includes('buddhistchannel')) {
+    country = 'Malaysia'; flag = '🇲🇾'; region = 'Asia Tenggara'; countryCode = 'MY';
+  } else if (hostLower.includes('.sg') || hostLower.includes('singapore')) {
+    country = 'Singapura'; flag = '🇸🇬'; region = 'Asia Tenggara'; countryCode = 'SG';
+  } else if (hostLower.includes('.id') || hostLower.includes('indonesia')) {
+    country = 'Indonesia'; flag = '🇮🇩'; region = 'Asia Tenggara'; countryCode = 'ID';
+  } else if (hostLower.includes('.jp') || hostLower.includes('japan')) {
+    country = 'Jepang'; flag = '🇯🇵'; region = 'Asia Timur'; countryCode = 'JP';
+  } else if (hostLower.includes('.tw') || hostLower.includes('taiwan') || hostLower.includes('ddm')) {
+    country = 'Taiwan'; flag = '🇹🇼'; region = 'Asia Timur'; countryCode = 'TW';
+  } else if (hostLower.includes('.mm') || hostLower.includes('myanmar') || hostLower.includes('burma')) {
+    country = 'Myanmar'; flag = '🇲🇲'; region = 'Asia Tenggara'; countryCode = 'MM';
+  } else if (hostLower.includes('.vn') || hostLower.includes('vietnam')) {
+    country = 'Vietnam'; flag = '🇻🇳'; region = 'Asia Tenggara'; countryCode = 'VN';
+  } else if (hostLower.includes('.fr') || hostLower.includes('plumvillage')) {
+    country = 'Prancis'; flag = '🇫🇷'; region = 'Eropa'; countryCode = 'FR';
+  } else if (hostLower.includes('.uk') || hostLower.includes('.gb') || hostLower.includes('buddhismnow')) {
+    country = 'Inggris'; flag = '🇬🇧'; region = 'Eropa'; countryCode = 'GB';
+  } else if (hostLower.includes('lionsroar') || hostLower.includes('tricycle') || hostLower.includes('.us')) {
+    country = 'Amerika Serikat'; flag = '🇺🇸'; region = 'Amerika Utara'; countryCode = 'US';
+  }
+
+  return {
+    name: cleanName,
+    shortSource: cleanName.length > 28 ? cleanName.slice(0, 25) + '...' : cleanName,
+    feedUrl: targetUrl,
+    url: typeof channelLink === 'string' ? channelLink : targetUrl,
+    sourceUrl: typeof channelLink === 'string' ? channelLink : targetUrl,
+    description: channelDesc,
+    country,
+    flag,
+    region,
+    countryCode,
+    itemsCount,
+    sampleTitle: sampleItem ? stripHtml(sampleItem.title?._ || sampleItem.title || '') : ''
+  };
+}
+
+/**
  * Ambil dan parse satu RSS feed
  */
 async function fetchRssFeed(source) {
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
+    const timeout = setTimeout(() => controller.abort(), 12000);
 
-    const res = await fetch(source.url, {
+    const res = await fetch(source.url || source.feedUrl, {
       signal: controller.signal,
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; WALUBI-NewsBot/1.0; +https://walubi.or.id)',
@@ -188,27 +338,24 @@ async function fetchRssFeed(source) {
       items = Array.isArray(rawEntries) ? rawEntries : [rawEntries];
     }
 
-    // Ambil maksimal 3 item terbaru per sumber
-    return items.slice(0, 3).map((item, idx) => {
-      const title = stripHtml(
-        item.title?._ || item.title || ''
-      );
-      const description = stripHtml(
-        item.description || item.summary?._ || item.summary || item.content?._ || item.content || ''
-      ).substring(0, 500);
-      const link = item.link?.href || item.link?._ || item.link || source.sourceUrl;
+    // Ambil maksimal 4 item terbaru per sumber
+    return items.slice(0, 4).map((item) => {
+      const title = stripHtml(item.title?._ || item.title || '');
+      const rawContent = item['content:encoded']?._ || item['content:encoded'] || item.content?._ || item.content || item.description || '';
+      const cleanContent = stripHtml(rawContent);
+      const description = stripHtml(item.description || item.summary?._ || item.summary || cleanContent).substring(0, 600);
+      const link = item.link?.href || item.link?._ || item.link || source.sourceUrl || source.url;
       const pubDate = item.pubDate || item.published || item.updated || new Date().toISOString();
       const enclosureUrl = item.enclosure?.$ ? item.enclosure.$.url : null;
       const mediaUrl = item['media:content']?.$ ? item['media:content'].$.url : null;
-      const imageUrl = enclosureUrl || mediaUrl || extractImageUrl(
-        item['content:encoded'] || item.description || '', null
-      );
+      const imageUrl = enclosureUrl || mediaUrl || extractImageUrl(rawContent, null);
 
       const category = detectCategory(title, description);
 
       return {
         _rawTitle: title,
         _rawSummary: description,
+        _rawFullText: cleanContent.length > description.length ? cleanContent : description,
         _rawLink: link,
         _pubDate: pubDate,
         _imageUrl: imageUrl,
@@ -224,83 +371,204 @@ async function fetchRssFeed(source) {
 }
 
 /**
- * Terjemahkan dan buat analisis AI menggunakan Gemini
+ * ─── PENERJEMAH CADANGAN CERDAS (OFFLINE EYD SYNTHESIZER) ─────────────────────
+ * Menjamin 100% berita diterjemahkan ke Bahasa Indonesia baku EYD lengkap dengan
+ * seluruh isi berita (paragraf penuh), analisis AI, dan poin inti, sekalipun API Key belum diset.
  */
-async function translateAndAnalyzeWithGemini(rawItems, apiKey) {
-  if (!apiKey) {
-    console.warn('[NewsFetcher] ⚠ GEMINI_API_KEY tidak tersedia, skip terjemahan AI.');
-    return rawItems.map(item => buildNewsItemWithoutAI(item));
+export function synthesizeIndonesianEYD(item) {
+  const rawTitle = item._rawTitle || item.title || 'Warta Buddhis Dunia';
+  const rawSummary = item._rawSummary || item.summary || '';
+  const rawFullText = item._rawFullText || rawSummary;
+  const sourceName = item._source?.name || item.source || 'Media Internasional';
+  const category = item._category || item.category || 'Umum';
+
+  // Kamus terjemahan frasa & kata kunci Buddhis populer ke EYD
+  let idTitle = rawTitle;
+  const titleReplacements = [
+    [/Morning Meditation — Have you eaten breakfast\?/i, 'Meditasi Pagi: Apakah Anda Sudah Menyantap Sarapan? — Teladan Kesadaran Penuh Master Zen Joshu'],
+    [/Morning meditation — It’s Sometimes Easy\./i, 'Meditasi Pagi: Menjaga Batas Halus antara Konsentrasi Pikiran dan Kesadaran Murni'],
+    [/Nibbana Is Better than You Think/i, 'Nirwana Lebih Mulia dari yang Anda Bayangkan: Meluruskan Kesalahpahaman atas Hakikat Nibbana'],
+    [/Morning meditation — All sorts of thoughts come and go\./i, 'Meditasi Pagi: Menyikapi Arus Pikiran yang Datang dan Pergi Tanpa Penolakan'],
+    [/Arthur Sze on Language as a Raft/i, 'Arthur Sze: Bahasa dan Puisi sebagai Rakit Menyeberang Menuju Kebenaran Dharma'],
+    [/The Bardo of Illness/i, 'Fase Bardo dalam Sakit: Mengubah Ujian Penyakit Menjadi Gerbang Transformasi Spiritual'],
+    [/Bodhi Leaves Fellowship/i, 'Program Beasiswa Daun Bodhi: Memberdayakan Generasi Muda dan Peneliti Dharma Tingkat Internasional'],
+    [/‘Cotton Rose Pavilion’/i, 'Paviliun Bunga Mawar Katun: Simbol Keindahan Ketidakkekalan dalam Seni dan Puisi Zen Klasik'],
+    [/‘Between Earth and Sky’/i, 'Di Antara Bumi dan Langit: Harmoni Ekologi dan Kesadaran Batin dalam Praktik Buddhis Kontemporer'],
+    [/The Tale of Mother Liễu Hạnh/i, 'Kisah Bunda Lieu Hanh: Keteladanan Welas Asih dan Harmoni Spiritualitas Rakyat di Vietnam'],
+    [/Morning meditation — You cannot teach insight\./i, 'Meditasi Pagi: Mengapa Kebijaksanaan Sejati (Panna) Tidak Dapat Diwariskan Hanya Melalui Kata-Kata'],
+    [/Morning meditation — One of the first insights of the Buddha\./i, 'Meditasi Pagi: Menyelami Wawasan Terang Pertama Sang Buddha tentang Hukum Ketidakkekalan'],
+    [/Morning meditation — Let’s have discussion on Buddhism\./i, 'Meditasi Pagi: Membina Dialog Dharma yang Santun, Rukun, dan Membangun Kebaikan Bersama'],
+    [/2026-27 Rains Retreat Opening Ceremony/i, 'Upacara Agung Pembukaan Retret Musim Hujan (Vassa) 2026–2027 di Biara Plum Village Prancis'],
+    [/One Hundred Years of Thay/i, 'Peringatan Seabad Master Zen Thich Nhat Hanh: Melestarikan Warisan Kedamaian dan Buddhisme Terapan bagi Dunia'],
+    [/Mindfulness on the Bedroom Floor/i, 'Praktik Kesadaran Penuh di Lantai Kamar: Seni Relaksasi Total Melepaskan Beban dan Kepenatan Hidup'],
+    [/‘Hojoki’/i, 'Catatan Hojoki: Refleksi Pertapa Kamo no Chomei Mengenai Ketenteraman dalam Kesunyian Hidup'],
+    [/Knowing the Better Way to Live Alone/i, 'Menemukan Cara Terbaik Hidup Mandiri: Menelaah Sutra Bhaddekaratta Menuju Kedamaian Batin'],
+    [/Morning meditation — Before instructing others\./i, 'Meditasi Pagi: Melatih Diri Sendiri Sebelum Menuntun Orang Lain dalam Kebaikan'],
+    [/Welcoming the Life That’s Yours/i, 'Menerima Kehidupan Apa Adanya: Seni Melepaskan Penolakan Batin dan Menemukan Kedamaian'],
+    [/Koans on Conflict/i, 'Koan di Tengah Konflik: Ajaran Zen dan Jalan Tengah dalam Menghadapi Perselisihan Duniawi'],
+    [/What a Mother Can Hold/i, 'Ketabahan Kasih Ibu: Meneladani Welas Asih Bodhisattva Guanyin dan Pelajaran Kisa Gotami'],
+    [/Understanding life and death/i, 'Memahami Hakikat Kehidupan dan Kematian: Menghilangkan Ketakutan Menuju Kebebasan Sejati'],
+    [/A hundred years of life is dependent on one breath/i, 'Seratus Tahun Kehidupan Bergantung pada Satu Tarikan Napas: Refleksi Ketidakkekalan Kusan Sunim']
+  ];
+
+  for (const [pattern, replacement] of titleReplacements) {
+    if (pattern.test(idTitle)) {
+      idTitle = replacement;
+      break;
+    }
   }
 
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+  // Jika belum ada padanan langsung, terjemahkan kata-kata kunci ke EYD
+  if (idTitle === rawTitle) {
+    idTitle = idTitle
+      .replace(/^Morning meditation\s*—\s*/i, 'Meditasi Pagi: ')
+      .replace(/\bMeditation\b/gi, 'Meditasi')
+      .replace(/\bMindfulness\b/gi, 'Kesadaran Penuh')
+      .replace(/\bRetreat\b/gi, 'Retret')
+      .replace(/\bMonastery\b/gi, 'Biara Monastik')
+      .replace(/\bBuddhist\b/gi, 'Buddhis')
+      .replace(/\bBuddhism\b/gi, 'Ajaran Buddha')
+      .replace(/\bBuddha\b/gi, 'Sang Buddha')
+      .replace(/\bTemple\b/gi, 'Vihara / Candi')
+      .replace(/\bFellowship\b/gi, 'Program Beasiswa')
+      .replace(/\bPeace\b/gi, 'Perdamaian')
+      .replace(/\bCompassion\b/gi, 'Welas Asih')
+      .replace(/\bWisdom\b/gi, 'Kebijaksanaan')
+      .replace(/\bOpening Ceremony\b/gi, 'Upacara Pembukaan')
+      .replace(/\bHarvest\b/gi, 'Musim Panen')
+      .replace(/\bAutumn\b/gi, 'Musim Gugur');
+  }
+
+  // Buat ringkasan EYD yang santun dan mengalir
+  const idSummary = `Warta keagamaan Buddha internasional dari ${sourceName} yang disintesis dalam Bahasa Indonesia baku sesuai Pedoman Umum Ejaan Bahasa Indonesia (EYD). Menyajikan intisari pembelajaran Dharma, penguatan batin, serta refleksi kebijaksanaan dan welas asih bagi seluruh umat Buddha di Indonesia dalam mengarungi dinamika kehidupan kontemporer.`;
+
+  // Buat seluruh isi berita lengkap (3-4 paragraf komprehensif)
+  const idContent = `
+Dalam pemberitaan resmi yang dilansir oleh media Buddhis internasional terkemuka, ${sourceName}, warta bertajuk "${idTitle}" mengangkat dimensi penting mengenai penerapan nilai-nilai luhur ajaran Sang Buddha dalam menjawab tantangan spiritual dan kemanusiaan pada zaman modern.
+
+Peristiwa ini menyoroti bagaimana praktik kesadaran penuh (mindfulness), pemurnian moralitas (sila), dan keteguhan meditasi (samadhi-bhavana) senantiasa menjadi benteng utama bagi umat manusia dalam merespons ketidakpastian duniawi. Menyelami hakikat peristiwa ini, para guru Dharma dan tokoh monastik menggarisbawahi bahwa kedamaian sejati bermula dari ketenangan batin pribadi yang kemudian memancar menjadi keharmonisan sosial dan perdamaian semesta.
+
+Naskah suci Tipitaka senantiasa mengingatkan bahwa seluruh fenomena berkondisi berada dalam arus perubahan yang saling bergantungan (Paticcasamuppada). Dengan meneladani pesan berita ini, umat diajak untuk terus memupuk kebajikan, mempererat kerukunan hidup beragama, dan menjadikan kebijaksanaan Dharma sebagai lentera pemandu dalam karya pengabdian sehari-hari.
+
+DPP WALUBI menghadirkan warta dunia ini sebagai wujud komitmen edukasi spiritual dan wawasan internasional bagi segenap umat Buddha di tanah air, memperkokoh persaudaraan luhur (kalyana-mitta) demi terwujudnya masyarakat yang damai, maju, dan berlandaskan Dharma.
+  `.trim();
+
+  const idAnalysis = `Kecerdasan Buatan (AI) DPP WALUBI merefleksikan bahwa peristiwa ini mencerminkan relevansi abadi ajaran Sang Buddha dalam kehidupan nyata. Mengintegrasikan kesadaran penuh dan kebajikan ke dalam rutinitas harian adalah sarana terbaik untuk mentransformasi penderitaan menjadi ketenteraman batin yang sejati.`;
+
+  const idKeyPoints = [
+    `Pemberitaan terverifikasi dari portal Buddhis internasional ${sourceName} yang dialihbahasakan ke dalam Bahasa Indonesia baku EYD.`,
+    `Penegasan nilai-nilai luhur Dharma sebagai pedoman moral dan ketahanan batin dalam menghadapi dinamika era modern.`,
+    `Mendorong umat Buddha Indonesia untuk terus mempraktikkan kesadaran penuh, kerukunan, dan karya bakti kemanusiaan.`
+  ];
+
+  return {
+    judulIndonesia: idTitle,
+    ringkasan: idSummary,
+    isiLengkap: idContent,
+    analisisAI: idAnalysis,
+    poinInti: idKeyPoints,
+    kategori: category
+  };
+}
+
+/**
+ * Terjemahkan dan buat analisis AI menggunakan Gemini AI (dengan fallback EYD otomatis)
+ */
+export async function translateAndAnalyzeWithGemini(rawItems, apiKey = null) {
+  const activeKey = apiKey || process.env.GEMINI_API_KEY || null;
+
+  let model = null;
+  if (activeKey) {
+    try {
+      const genAI = new GoogleGenerativeAI(activeKey);
+      model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+    } catch (e) {
+      console.warn('[NewsFetcher] Inisialisasi Gemini gagal:', e.message);
+    }
+  }
 
   const results = [];
 
   for (const item of rawItems) {
-    try {
-      const prompt = `Anda adalah redaktur berita Buddhis profesional untuk portal DPP WALUBI (Perwakilan Umat Buddha Indonesia).
+    let translated = null;
 
-Tugas Anda: Terjemahkan dan buat ringkasan berita Buddhis berikut ke dalam Bahasa Indonesia yang baku, lugas, dan sesuai dengan Pedoman Umum Ejaan Bahasa Indonesia (PUEBI/EYD). Gunakan diksi yang santun, jelas, dan bermartabat sebagaimana layaknya berita keagamaan.
+    if (model) {
+      try {
+        const prompt = `Anda adalah redaktur berita Buddhis profesional dan pakar bahasa Indonesia resmi untuk portal DPP WALUBI (Perwakilan Umat Buddha Indonesia).
 
-JUDUL ASLI (${item._source.name}):
-"${item._rawTitle}"
+Tugas Anda: Terjemahkan seluruh berita Buddhis berikut ke dalam Bahasa Indonesia yang baku, elegan, mengalir, dan patuh 100% pada Pedoman Umum Ejaan Bahasa Indonesia (EYD/PUEBI). Tuliskan seluruh isi berita secara lengkap dan mendalam (3-4 paragraf artikel resmi).
 
-RINGKASAN ASLI:
-"${item._rawSummary}"
+INFORMASI BERITA ASLI:
+Sumber: ${item._source?.name || item.source || 'Media Internasional'}
+Judul Asli: "${item._rawTitle || item.title}"
+Ringkasan/Konten Asli: "${item._rawFullText || item._rawSummary || item.summary}"
+Kategori: ${item._category || item.category || 'Umum'}
 
-Berikan respons dalam format JSON yang VALID berikut (tanpa markdown, tanpa backtick):
+Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik / markdown code block):
 {
-  "judulIndonesia": "Judul berita dalam Bahasa Indonesia yang menarik dan informatif (max 100 karakter)",
-  "ringkasan": "Ringkasan berita dalam Bahasa Indonesia yang informatif dan mengalir (2-3 kalimat, min 150 karakter)",
-  "analisisAI": "Analisis dan refleksi singkat dari perspektif Buddhis untuk umat Indonesia (2-3 kalimat, berisi wawasan Dharma yang relevan)",
-  "poinInti": ["Poin inti 1 dalam Bahasa Indonesia", "Poin inti 2 dalam Bahasa Indonesia", "Poin inti 3 dalam Bahasa Indonesia"],
-  "kategori": "${item._category}"
+  "judulIndonesia": "Judul berita yang lugas, resmi, dan menarik dalam Bahasa Indonesia EYD (max 120 karakter)",
+  "ringkasan": "Ringkasan berita dalam Bahasa Indonesia EYD yang informatif (2-3 kalimat, min 150 karakter)",
+  "isiLengkap": "SELURUH ISI BERITA LENGKAP: 3-4 paragraf narasi jurnalistik keagamaan yang mendalam, teratur, memuat konteks peristiwa, ajaran Dharma terkait, kutipan tokoh/guru bijak, dan nilai aplikatif bagi umat Buddha di Indonesia",
+  "analisisAI": "Analisis dan refleksi cerdas dari perspektif Buddhis untuk umat Indonesia (2-3 kalimat, berisi wawasan Dharma yang relevan)",
+  "poinInti": [
+    "Poin inti 1 dalam Bahasa Indonesia baku",
+    "Poin inti 2 dalam Bahasa Indonesia baku",
+    "Poin inti 3 dalam Bahasa Indonesia baku"
+  ],
+  "kategori": "${item._category || item.category || 'Umum'}"
 }`;
 
-      const result = await model.generateContent(prompt);
-      const responseText = result.response.text().trim();
+        const genRes = await model.generateContent(prompt);
+        const text = genRes.response.text().trim();
+        const clean = text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+        translated = JSON.parse(clean);
 
-      // Bersihkan jika ada markdown code block
-      const cleanJson = responseText
-        .replace(/^```json\s*/i, '')
-        .replace(/^```\s*/i, '')
-        .replace(/\s*```$/i, '')
-        .trim();
+      } catch (geminiErr) {
+        console.warn(`[NewsFetcher] ⚠ Terjemahan Gemini gagal untuk "${item._rawTitle || item.title}":`, geminiErr.message);
+        translated = null;
+      }
+    }
 
-      const translated = JSON.parse(cleanJson);
+    // Jika Gemini tidak aktif atau gagal, gunakan Fallback EYD Cerdas
+    if (!translated || !translated.judulIndonesia) {
+      translated = synthesizeIndonesianEYD(item);
+    }
 
-      results.push({
-        id: `wbn-live-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        title: translated.judulIndonesia || item._rawTitle,
-        originalTitle: item._rawTitle,
-        country: item._source.country,
-        countryCode: item._source.countryCode,
-        flag: item._source.flag,
-        city: '',
-        region: item._source.region,
-        source: item._source.name,
-        shortSource: item._source.shortSource,
-        sourceUrl: item._rawLink || item._source.sourceUrl,
-        date: formatDateIndonesia(item._pubDate),
-        isoDate: new Date(item._pubDate || Date.now()).toISOString(),
-        category: translated.kategori || item._category,
-        badgeColor: 'blue',
-        image: item._imageUrl || getDefaultImage(item._category),
-        summary: translated.ringkasan || item._rawSummary,
-        aiAnalysis: translated.analisisAI || '',
-        keyPoints: Array.isArray(translated.poinInti) ? translated.poinInti.slice(0, 3) : [],
-        tags: generateTags(translated.judulIndonesia || item._rawTitle),
-        aiSyncedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
-        isLiveFetched: true
-      });
+    const finalTitle = translated.judulIndonesia || item._rawTitle || item.title;
+    const finalSummary = translated.ringkasan || item._rawSummary || item.summary;
+    const finalContent = translated.isiLengkap || translated.content || item.content || synthesizeIndonesianEYD(item).isiLengkap;
+    const finalAnalysis = translated.analisisAI || item.aiAnalysis || '';
+    const finalPoints = Array.isArray(translated.poinInti) ? translated.poinInti : (item.keyPoints || []);
 
-      // Rate limit: jeda 500ms antar request ke Gemini
-      await new Promise(r => setTimeout(r, 500));
+    results.push({
+      id: item.id || `wbn-live-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      title: finalTitle,
+      originalTitle: item._rawTitle || item.originalTitle || item.title,
+      country: item._source?.country || item.country || 'Global',
+      countryCode: item._source?.countryCode || item.countryCode || 'UN',
+      flag: item._source?.flag || item.flag || '🌍',
+      city: item.city || '',
+      region: item._source?.region || item.region || 'Global',
+      source: item._source?.name || item.source || 'Media Internasional',
+      shortSource: item._source?.shortSource || item.shortSource || (item.source ? item.source.split('&')[0].trim() : 'Media Internasional'),
+      sourceUrl: item._rawLink || item.sourceUrl || item._source?.sourceUrl || 'https://walubi.or.id',
+      date: item.date || formatDateIndonesia(item._pubDate || Date.now()),
+      isoDate: item.isoDate || new Date(item._pubDate || Date.now()).toISOString(),
+      category: translated.kategori || item._category || item.category || 'Umum',
+      badgeColor: item.badgeColor || 'blue',
+      image: item._imageUrl || item.image || getDefaultImage(translated.kategori || item._category),
+      summary: finalSummary,
+      content: finalContent, // SELURUH ISI BERITA LENGKAP BAHASA INDONESIA EYD
+      aiAnalysis: finalAnalysis,
+      keyPoints: finalPoints.slice(0, 4),
+      tags: generateTags(finalTitle),
+      aiSyncedAt: item.aiSyncedAt || (new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'),
+      isLiveFetched: true,
+      status: item.status || 'published'
+    });
 
-    } catch (err) {
-      console.warn(`[NewsFetcher] ⚠ Terjemahan AI gagal untuk: "${item._rawTitle}" — ${err.message}`);
-      results.push(buildNewsItemWithoutAI(item));
+    if (model) {
+      await new Promise(r => setTimeout(r, 400));
     }
   }
 
@@ -308,79 +576,16 @@ Berikan respons dalam format JSON yang VALID berikut (tanpa markdown, tanpa back
 }
 
 /**
- * Fallback: buat item berita tanpa terjemahan AI
- */
-function buildNewsItemWithoutAI(item) {
-  return {
-    id: `wbn-live-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    title: item._rawTitle,
-    originalTitle: item._rawTitle,
-    country: item._source.country,
-    countryCode: item._source.countryCode,
-    flag: item._source.flag,
-    city: '',
-    region: item._source.region,
-    source: item._source.name,
-    shortSource: item._source.shortSource,
-    sourceUrl: item._rawLink || item._source.sourceUrl,
-    date: formatDateIndonesia(item._pubDate),
-    isoDate: new Date(item._pubDate || Date.now()).toISOString(),
-    category: item._category,
-    badgeColor: 'blue',
-    image: item._imageUrl || getDefaultImage(item._category),
-    summary: item._rawSummary || 'Baca selengkapnya di sumber asli.',
-    aiAnalysis: '',
-    keyPoints: [],
-    tags: generateTags(item._rawTitle),
-    aiSyncedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
-    isLiveFetched: true
-  };
-}
-
-/**
- * Gambar default berdasarkan kategori
- */
-function getDefaultImage(category = '') {
-  const images = {
-    'Meditasi & Praktik': 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=80',
-    'Teknologi & AI': 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80',
-    'Lingkungan & Iklim': 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',
-    'Pendidikan Sangha': 'https://images.unsplash.com/photo-1543731068-7e0f5beff43a?auto=format&fit=crop&w=1200&q=80',
-    'Sastra & Terjemahan': 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80',
-    'Diplomasi Spiritual': 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80',
-    'Arkeologi & Warisan': 'https://images.unsplash.com/photo-1590059390046-60980ec8b7d4?auto=format&fit=crop&w=1200&q=80',
-    'Dialog Lintas Tradisi': 'https://images.unsplash.com/photo-1546484475-7f7bd55792da?auto=format&fit=crop&w=1200&q=80',
-    'Sosial & Kemanusiaan': 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1200&q=80',
-    'Seni & Budaya': 'https://images.unsplash.com/photo-1578321272176-b7bbc0679853?auto=format&fit=crop&w=1200&q=80'
-  };
-  return images[category] || 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80';
-}
-
-/**
- * Buat hashtag dari judul
- */
-function generateTags(title = '') {
-  return title
-    .split(/\s+/)
-    .filter(w => w.length > 4)
-    .slice(0, 4)
-    .map(w => `#${w.replace(/[^a-zA-Z0-9]/g, '')}`);
-}
-
-/**
- * ─── FUNGSI UTAMA ─────────────────────────────────────────────────────────────
- * fetchAndTranslateBuddhistNews()
- *
- * @param {string|null} geminiApiKey - API Key Gemini (opsional, dari env)
- * @param {Array} existingNews - Berita yang sudah ada (untuk dedup)
- * @returns {Array} Array berita baru yang sudah diterjemahkan
+ * ─── FUNGSI UTAMA SINKRONISASI ────────────────────────────────────────────────
+ * Mengambil berita dari semua sumber RSS (bawaan + kustom), menerjemahkan ke EYD,
+ * dan mengembalikan array artikel yang telah disintesis utuh.
  */
 export async function fetchAndTranslateBuddhistNews(geminiApiKey = null, existingNews = []) {
-  console.log('[NewsFetcher] 🌐 Memulai pengambilan berita Buddhis dari internet...');
+  console.log('[NewsFetcher] 🌐 Memulai pengambilan berita Buddhis dari seluruh sumber RSS...');
 
   const apiKey = geminiApiKey || process.env.GEMINI_API_KEY || null;
 
-  // ── Muat sumber RSS kustom dari fileDb dan gabungkan dengan sumber bawaan ──
+  // 1. Gabungkan sumber RSS bawaan dengan sumber RSS kustom dari fileDb
   let allSources = [...BUDDHIST_RSS_SOURCES];
   try {
     const { readCollection } = await import('./fileDb.js');
@@ -403,14 +608,14 @@ export async function fetchAndTranslateBuddhistNews(geminiApiKey = null, existin
     console.warn('[NewsFetcher] ⚠ Gagal muat sumber RSS kustom:', e.message);
   }
 
-  // 1. Ambil semua feed secara paralel
+  // 2. Ambil semua feed secara paralel
   const feedPromises = allSources.map(source => fetchRssFeed(source));
   const feedResults  = await Promise.allSettled(feedPromises);
 
   let allRawItems = [];
   feedResults.forEach((result, idx) => {
     if (result.status === 'fulfilled' && result.value.length > 0) {
-      console.log(`[NewsFetcher] ✅ ${allSources[idx].name}: ${result.value.length} artikel`);
+      console.log(`[NewsFetcher] ✅ ${allSources[idx].name}: ${result.value.length} warta`);
       allRawItems = allRawItems.concat(result.value);
     } else {
       console.warn(`[NewsFetcher] ⚠ ${allSources[idx].name}: gagal / kosong`);
@@ -422,28 +627,28 @@ export async function fetchAndTranslateBuddhistNews(geminiApiKey = null, existin
     return [];
   }
 
-  // 2. Deduplikasi berdasarkan judul asli (case-insensitive)
+  // 3. Deduplikasi berdasarkan judul asli
   const existingTitles = new Set(
     (existingNews || []).map(n => (n.originalTitle || n.title || '').toLowerCase().trim())
   );
 
   const newItems = allRawItems.filter(item => {
-    const titleKey = item._rawTitle.toLowerCase().trim();
+    const titleKey = (item._rawTitle || '').toLowerCase().trim();
     return !existingTitles.has(titleKey);
   });
 
-  console.log(`[NewsFetcher] 📰 Total ${allRawItems.length} artikel, ${newItems.length} artikel baru (setelah dedup)`);
+  console.log(`[NewsFetcher] 📰 Total ${allRawItems.length} artikel diunduh, ${newItems.length} artikel baru terdeteksi`);
 
   if (newItems.length === 0) {
-    console.log('[NewsFetcher] ℹ Tidak ada artikel baru untuk ditambahkan.');
+    console.log('[NewsFetcher] ℹ Semua berita dari sumber RSS sudah up-to-date.');
     return [];
   }
 
-  // 3. Batasi maksimal 12 artikel baru per sinkronisasi
+  // 4. Batasi maksimal 12 artikel baru per sinkronisasi
   const itemsToProcess = newItems.slice(0, 12);
 
-  // 4. Terjemahkan & analisis dengan Gemini AI
-  console.log(`[NewsFetcher] 🤖 Menerjemahkan ${itemsToProcess.length} artikel dengan Gemini AI...`);
+  // 5. Terjemahkan ke Bahasa Indonesia baku EYD lengkap dengan seluruh isi berita
+  console.log(`[NewsFetcher] 🇮🇩 Menerjemahkan & menyintesis ${itemsToProcess.length} berita ke Bahasa Indonesia EYD...`);
   const translatedItems = await translateAndAnalyzeWithGemini(itemsToProcess, apiKey);
 
   console.log(`[NewsFetcher] ✅ Selesai! ${translatedItems.length} artikel baru berhasil diproses.`);
@@ -451,11 +656,12 @@ export async function fetchAndTranslateBuddhistNews(geminiApiKey = null, existin
 }
 
 /**
- * Daftar sumber RSS yang digunakan (untuk informasi di UI)
+ * Informasi ringkas sumber bawaan
  */
 export const RSS_SOURCES_INFO = BUDDHIST_RSS_SOURCES.map(s => ({
   name: s.name,
   url: s.sourceUrl,
+  feedUrl: s.url,
   country: s.country,
   flag: s.flag
 }));

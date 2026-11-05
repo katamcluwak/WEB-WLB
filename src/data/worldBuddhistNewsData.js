@@ -25,6 +25,13 @@ export const DEFAULT_WORLD_BUDDHIST_NEWS = [
     badgeColor: 'amber',
     image: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80',
     summary: 'Konferensi Tingkat Tinggi (KTT) Buddhis Sedunia ke-2 yang diselenggarakan oleh International Buddhist Confederation (IBC) bekerja sama dengan Kementerian Kebudayaan India mengusung tema "Kebijaksanaan Kolektif dan Koeksistensi Damai". Pertemuan agung di Bharat Mandapam, New Delhi ini dihadiri oleh 800 pemimpin Sangha, mahanayaka, cendekiawan, dan delegasi dari 30 negara.',
+    content: `Konferensi Tingkat Tinggi (KTT) Buddhis Sedunia ke-2 secara resmi diselenggarakan di Bharat Mandapam, New Delhi, atas inisiatif kolaboratif antara International Buddhist Confederation (IBC) dan Kementerian Kebudayaan Republik India. Mengusung tema agung "Kebijaksanaan Kolektif dan Koeksistensi Damai", perhelatan monumental ini menghimpun lebih dari 800 tokoh Sangha, mahanayaka, akademisi, dan delegasi kehormatan dari 30 negara di seluruh dunia.
+
+Sorotan utama yang menarik perhatian dunia internasional dalam KTT ini adalah demonstrasi resmi model kecerdasan buatan terapan Dharma perdana bernama NORBU (Neural Operator for Responsible Buddhist Understanding). Sistem cerdas ini dikembangkan secara saksama sebagai mitra kebajikan (kalyāṇa-mitta) bagi generasi muda dan peneliti untuk menelaah naskah suci Tipitaka/Tripitaka lintas tradisi, sekaligus menjadi jembatan etika dalam pemanfaatan teknologi kecerdasan buatan global.
+
+Selain peluncuran inovasi teknologi keagamaan, konferensi ini merumuskan lima resolusi peradaban: penguatan kerukunan sosial lintas tradisi, promosi mata pencaharian benar (sammā-ājīva) dalam ekonomi sirkular, kesehatan mental holistik, digitalisasi naskah kuno, dan pemajuan kepemimpinan monastik kontemporer.
+
+Bagi segenap umat Buddha di Indonesia di bawah naungan DPP WALUBI, KTT New Delhi ini menjadi tonggak inspiratif bahwa ajaran luhur Sang Buddha senantiasa relevan, visioner, dan mampu memandu peradaban modern menuju kedamaian sejati.`,
     aiAnalysis: 'Sorotan penting dalam KTT ini adalah demonstrasi resmi model kecerdasan buatan terapan Dharma bernama NORBU (Neural Operator for Responsible Buddhist Understanding). Model ini dirancang sebagai mitra kebajikan (Kalyāṇa-mitta) untuk mendampingi generasi muda menelaah naskah suci Tipitaka/Tripitaka, sekaligus menjembatani nilai-nilai keluhuran ajaran Sang Buddha dengan etika pemanfaatan kecerdasan buatan global.',
     keyPoints: [
       'Peluncuran model kecerdasan buatan NORBU guna digitalisasi naskah suci Tripitaka dan media pembelajaran interaktif generasi muda.',
@@ -166,6 +173,14 @@ export function generateWorldNewsArticles(newsList = DEFAULT_WORLD_BUDDHIST_NEWS
     const badgeText = `🌐 Warta Dunia • AI • ${shortSrc}`;
     const fullBadgeText = `🌐 Warta Dunia • AI • ${item.source || shortSrc}`;
 
+    const rawArticleBody = item.content || item.summary || '';
+    const formattedParagraphs = rawArticleBody
+      .split(/\n\s*\n/)
+      .map(p => p.trim())
+      .filter(Boolean)
+      .map(p => `<p class="text-sm sm:text-base text-gray-800 leading-relaxed font-normal text-justify mb-4">${p}</p>`)
+      .join('');
+
     return {
       id: `wbn-${item.id || idx + 1}`,
       slug: `warta-buddhis-dunia-${item.id || idx + 1}`,
@@ -173,7 +188,7 @@ export function generateWorldNewsArticles(newsList = DEFAULT_WORLD_BUDDHIST_NEWS
       plainTitle: item.title,
       excerpt: item.summary,
       content: `
-        <div class="space-y-5">
+        <div class="space-y-6">
           <div class="p-5 rounded-2xl bg-gradient-to-r from-blue-500/10 via-amber-500/10 to-blue-500/10 border border-blue-200 shadow-2xs">
             <div class="flex items-center gap-2 text-blue-900 text-xs font-black uppercase tracking-wider mb-2">
               <span class="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse"></span>
@@ -184,9 +199,12 @@ export function generateWorldNewsArticles(newsList = DEFAULT_WORLD_BUDDHIST_NEWS
             </p>
           </div>
 
-          <p class="text-sm sm:text-base text-gray-800 leading-relaxed font-normal text-justify">
-            ${item.summary}
-          </p>
+          <div class="prose max-w-none text-gray-800 leading-relaxed">
+            <h3 class="text-xs font-black uppercase tracking-wider text-blue-900 mb-3 flex items-center gap-2">
+              <span>🇮🇩 Seluruh Isi Berita Lengkap (Terjemahan Bahasa Indonesia Baku EYD):</span>
+            </h3>
+            ${formattedParagraphs}
+          </div>
 
           <div class="p-5 rounded-2xl bg-gray-50 border border-gray-200 space-y-2.5">
             <h4 class="font-bold text-xs uppercase tracking-wider text-gray-700">

@@ -11,7 +11,7 @@ import {
   writeCollection,
   getAllSnapshot
 } from './fileDb.js';
-import { fetchAndTranslateBuddhistNews, RSS_SOURCES_INFO } from './buddhistNewsFetcher.js';
+import { fetchAndTranslateBuddhistNews, RSS_SOURCES_INFO, inspectRssFeed, translateAndAnalyzeWithGemini } from './buddhistNewsFetcher.js';
 
 dotenv.config();
 
@@ -1017,32 +1017,113 @@ app.get('/api/world-buddhist-news/rss-sources', (req, res) => {
   res.json({ success: true, data: [...builtIn, ...custom.map(s => ({ ...s, isBuiltIn: false, isCustom: true }))] });
 });
 
-// ── POST /api/world-buddhist-news/rss-sources — tambah sumber kustom
-app.post('/api/world-buddhist-news/rss-sources', (req, res) => {
-  const { name, feedUrl, url, country, flag, region } = req.body || {};
-  if (!name?.trim())    return res.status(400).json({ success: false, error: 'Nama sumber wajib diisi.' });
-  if (!feedUrl?.trim()) return res.status(400).json({ success: false, error: 'URL Feed RSS wajib diisi.' });
+// ── POST /api/world-buddhist-news/rss-sources — tambah sumber (cukup tempel tautan RSS)
+app.post('/api/world-buddhist-news/rss-sources', async (req, res) => {
+  const { feedUrl, url, link, name, country, flag, region } = req.body || {};
+  const rawTarget = feedUrl || url || link;
 
-  const custom = readCollection('custom_rss_sources', []);
-  const newSrc = {
-    id:          `custom-${Date.now()}`,
-    name:        name.trim(),
-    shortSource: name.trim(),
-    feedUrl:     feedUrl.trim(),
-    url:         url?.trim()    || feedUrl.trim(),
-    sourceUrl:   url?.trim()    || feedUrl.trim(),
-    country:     country?.trim()|| 'Global',
-    flag:        flag?.trim()   || '🌍',
-    region:      region?.trim() || 'Global',
-    countryCode: 'XX',
-    isCustom:    true,
-    isBuiltIn:   false,
-    addedAt:     new Date().toISOString()
-  };
-  custom.push(newSrc);
-  writeCollection('custom_rss_sources', custom);
-  logActivity(1, 'Admin', 'ADD_RSS_SOURCE', 'SETTINGS', newSrc.id, `Sumber RSS ditambahkan: ${newSrc.name}`);
-  res.json({ success: true, message: 'Sumber RSS berhasil ditambahkan.', data: newSrc });
+  if (!rawTarget?.trim() && !name?.trim()) {
+    return res.status(400).json({ success: false, error: 'Silakan tempelkan tautan URL feed RSS situs Buddhis.' });
+  }
+
+  try {
+    let sourceMeta = {};
+    if (rawTarget?.trim()) {
+      try {
+        sourceMeta = await inspectRssFeed(rawTarget.trim());
+      } catch (inspectErr) {
+        console.warn('[RSS Sources] Auto-inspect gagal, menggunakan input manual/fallback:', inspectErr.message);
+      }
+    }
+
+    const finalFeedUrl = (rawTarget?.trim() || sourceMeta.feedUrl || '').trim();
+    if (!finalFeedUrl) {
+      return res.status(400).json({ success: false, error: 'Tautan URL feed RSS tidak valid.' });
+    }
+
+    const finalName = name?.trim() || sourceMeta.name || 'Situs Buddhis Terpercaya';
+    const custom = readCollection('custom_rss_sources', []);
+
+    // Cek duplikasi
+    const isDup = custom.some(s => (s.feedUrl || s.url || '').toLowerCase() === finalFeedUrl.toLowerCase()) ||
+      RSS_SOURCES_INFO.some(s => (s.feedUrl || s.url || '').toLowerCase() === finalFeedUrl.toLowerCase());
+
+    if (isDup) {
+      return res.status(400).json({
+        success: false,
+        error: `Tautan RSS "${finalFeedUrl}" sudah terdaftar sebelumnya dalam sistem.`
+      });
+    }
+
+    const newSrc = {
+      id:          `custom-${Date.now()}`,
+      name:        finalName,
+      shortSource: finalName.length > 28 ? finalName.slice(0, 25) + '...' : finalName,
+      feedUrl:     finalFeedUrl,
+      url:         sourceMeta.url || url?.trim() || finalFeedUrl,
+      sourceUrl:   sourceMeta.sourceUrl || url?.trim() || finalFeedUrl,
+      description: sourceMeta.description || '',
+      country:     country?.trim() || sourceMeta.country || 'Global',
+      flag:        flag?.trim()    || sourceMeta.flag    || '🌍',
+      region:      region?.trim()  || sourceMeta.region  || 'Global',
+      countryCode: sourceMeta.countryCode || 'XX',
+      isCustom:    true,
+      isBuiltIn:   false,
+      addedAt:     new Date().toISOString()
+    };
+
+    custom.push(newSrc);
+    writeCollection('custom_rss_sources', custom);
+    logActivity(1, 'Admin', 'ADD_RSS_SOURCE', 'SETTINGS', newSrc.id, `Sumber RSS ditambahkan: ${newSrc.name}`);
+
+    res.json({
+      success: true,
+      message: `Sumber RSS "${newSrc.name}" berhasil dideteksi dan ditambahkan!${sourceMeta.itemsCount ? ` (${sourceMeta.itemsCount} warta terdeteksi)` : ''}`,
+      data: newSrc
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: `Gagal menambahkan sumber RSS: ${err.message}` });
+  }
+});
+
+// ── POST /api/world-buddhist-news/rss-sources/preview ─────────────
+app.post('/api/world-buddhist-news/rss-sources/preview', async (req, res) => {
+  const { feedUrl, url, link } = req.body || {};
+  const rawTarget = feedUrl || url || link;
+  if (!rawTarget?.trim()) {
+    return res.status(400).json({ success: false, error: 'Tautan URL RSS wajib diisi.' });
+  }
+
+  try {
+    const inspected = await inspectRssFeed(rawTarget.trim());
+    res.json({ success: true, data: inspected });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// ── POST /api/world-buddhist-news/retranslate-all ───────────────────
+app.post('/api/world-buddhist-news/retranslate-all', async (req, res) => {
+  try {
+    const geminiApiKey = process.env.GEMINI_API_KEY || null;
+    const published = readCollection('world_buddhist_news', []);
+    const pending = readCollection('world_buddhist_news_pending', []);
+
+    console.log(`[NewsFetcher] Memperbarui terjemahan EYD untuk ${published.length} artikel terbit dan ${pending.length} pending...`);
+    const translatedPublished = await translateAndAnalyzeWithGemini(published, geminiApiKey);
+    const translatedPending = await translateAndAnalyzeWithGemini(pending, geminiApiKey);
+
+    writeCollection('world_buddhist_news', translatedPublished);
+    writeCollection('world_buddhist_news_pending', translatedPending);
+
+    logActivity(1, 'Admin', 'RETRANSLATE_ALL', 'NEWS', 'GLOBAL', 'Seluruh berita Buddhis dunia disintesis ke Bahasa Indonesia EYD');
+    res.json({
+      success: true,
+      message: `Berhasil menyintesis seluruh berita (${translatedPublished.length} terbit, ${translatedPending.length} pending) ke Bahasa Indonesia baku EYD!`
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 // ── DELETE /api/world-buddhist-news/rss-sources/:id ───────────────
