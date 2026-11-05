@@ -332,13 +332,13 @@ export default function OrganizationModal({ isOpen, onClose, initialSection = 'p
                     <span className="text-[10px] font-bold text-emerald-700 uppercase">Bendahara Umum</span>
                     <h5 className="font-bold text-gray-900 text-xs">Kenneth Suhadi Purnama, S.E., M.M.</h5>
                   </div>
-                  <div className="p-3 bg-sky-50/70 rounded-xl border border-sky-200 space-y-1">
-                    <span className="text-[10px] font-bold text-sky-700 uppercase">Wakil Bendahara Umum</span>
-                    <h5 className="font-bold text-gray-900 text-xs">Mellyana Handoko</h5>
-                  </div>
                   <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 space-y-1">
                     <span className="text-[10px] font-bold text-amber-700 uppercase">Wakil Bendahara Umum</span>
                     <h5 className="font-bold text-gray-900 text-xs">Basli Khoo, S.E.</h5>
+                  </div>
+                  <div className="p-3 bg-sky-50/70 rounded-xl border border-sky-200 space-y-1">
+                    <span className="text-[10px] font-bold text-sky-700 uppercase">Wakil Bendahara Umum</span>
+                    <h5 className="font-bold text-gray-900 text-xs">Mellyana Handoko</h5>
                   </div>
                 </div>
               </div>
