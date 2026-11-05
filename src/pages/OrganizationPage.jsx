@@ -455,6 +455,27 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [allBidangMembers, wasekjenList]);
 
+  // Wasekjen 2-column split matching hierarchical bagan structure
+  const wasekjenCol1 = useMemo(() => {
+    const leftMajelis = ['mapanbumi', 'mbmi', 'majubumi', 'lkbi', 'martrisia', 'pbdnsi', 'mahabudhi'];
+    return leftMajelis
+      .map((m) => wasekjenList.find((w) => (w.majelis || '').toLowerCase().includes(m)))
+      .filter(Boolean);
+  }, [wasekjenList]);
+
+  const wasekjenCol2 = useMemo(() => {
+    const rightMajelis = ['majubuthi', 'mabgi', 'majabumi ts', 'kasogatan', 'muni', 'madhatantri', 'palpung'];
+    return rightMajelis
+      .map((m) => wasekjenList.find((w) => (w.majelis || '').toLowerCase().includes(m)))
+      .filter(Boolean);
+  }, [wasekjenList]);
+
+  const remainingWasekjen = useMemo(() => {
+    return wasekjenList.filter(
+      (w) => !wasekjenCol1.some((c) => c.name === w.name) && !wasekjenCol2.some((c) => c.name === w.name)
+    );
+  }, [wasekjenList, wasekjenCol1, wasekjenCol2]);
+
   // Filtered bidang members
   const filteredBidangMembers = useMemo(() => {
     return allBidangMembers.filter((item) => {
@@ -1009,236 +1030,302 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
 
                 {/* Tree Diagram Container */}
                 <div className="overflow-x-auto p-4 sm:p-6 bg-gradient-to-b from-gray-50/50 via-white to-gray-50/30 rounded-3xl border border-gray-200">
-                  <div className="min-w-[760px] flex flex-col items-center space-y-6">
+                  <div className="min-w-[860px] xl:min-w-[1020px] max-w-7xl mx-auto flex flex-col items-center space-y-5">
 
-                    {/* TIER 1: DEWAN TERTINGGI & PERTIMBANGAN */}
+                    {/* TIER 1: DEWAN PERTIMBANGAN & PENGAWAS ORGANISASI */}
                     <div className="w-full">
-                      <div className="text-center mb-2">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
+                      <div className="text-center mb-2.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-white px-3.5 py-1 rounded-full border border-amber-300 shadow-2xs inline-block">
                           Tingkat I : Dewan Pertimbangan & Pengawas Organisasi
                         </span>
                       </div>
-                      <div className="grid grid-cols-4 gap-3">
-                        <div className="p-3 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl border-2 border-amber-300 text-center shadow-xs">
-                          <span className="text-[10px] font-black uppercase text-amber-800">Vidyaka Sabha</span>
-                          <div className="font-bold text-gray-900 text-xs mt-0.5">20 Tokoh Rohaniwan</div>
-                          <span className="text-[9px] text-gray-500">Mahathera / Bhiksu / Lama</span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div className="p-3.5 bg-white rounded-2xl border-2 border-amber-300 text-center shadow-xs">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 block">Vidyaka Sabha</span>
+                          <div className="font-bold text-gray-900 text-xs mt-1">20 Tokoh Rohaniwan</div>
+                          <span className="text-[9px] text-gray-500 block mt-0.5">Mahathera / Bhiksu / Lama</span>
                         </div>
-                        <div className="p-3 bg-purple-50 rounded-2xl border-2 border-purple-300 text-center shadow-xs">
-                          <span className="text-[10px] font-black uppercase text-purple-800">Dewan Kehormatan</span>
-                          <div className="font-bold text-gray-900 text-xs mt-0.5">8 Tokoh Luhur</div>
-                          <span className="text-[9px] text-gray-500">Pimpinan Tradisi</span>
+                        <div className="p-3.5 bg-white rounded-2xl border-2 border-purple-300 text-center shadow-xs">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-purple-800 block">Dewan Kehormatan</span>
+                          <div className="font-bold text-gray-900 text-xs mt-1">8 Tokoh Luhur</div>
+                          <span className="text-[9px] text-gray-500 block mt-0.5">Pimpinan Tradisi</span>
                         </div>
-                        <div className="p-3 bg-blue-50 rounded-2xl border-2 border-blue-300 text-center shadow-xs">
-                          <span className="text-[10px] font-black uppercase text-blue-800">Dewan Pengawas</span>
-                          <div className="font-bold text-gray-900 text-xs mt-0.5">5 Tokoh Pengawas</div>
-                          <span className="text-[9px] text-gray-500">Pengawas Kebijakan</span>
+                        <div className="p-3.5 bg-white rounded-2xl border-2 border-sky-300 text-center shadow-xs">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-sky-800 block">Dewan Pengawas</span>
+                          <div className="font-bold text-gray-900 text-xs mt-1">5 Tokoh Pengawas</div>
+                          <span className="text-[9px] text-gray-500 block mt-0.5">Pengawas Kebijakan</span>
                         </div>
-                        <div className="p-3 bg-rose-50 rounded-2xl border-2 border-rose-300 text-center shadow-xs">
-                          <span className="text-[10px] font-black uppercase text-rose-800">Dewan Penyantun</span>
-                          <div className="font-bold text-gray-900 text-xs mt-0.5">14 Ketua Umum DPP</div>
-                          <span className="text-[9px] text-gray-500">Majelis Anggota WALUBI</span>
+                        <div className="p-3.5 bg-white rounded-2xl border-2 border-rose-300 text-center shadow-xs">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-rose-800 block">Dewan Penyantun</span>
+                          <div className="font-bold text-gray-900 text-xs mt-1">14 Ketua Umum DPP</div>
+                          <span className="text-[9px] text-gray-500 block mt-0.5">Majelis Anggota WALUBI</span>
                         </div>
                       </div>
                     </div>
 
                     {/* Connector Line 1 */}
-                    <div className="w-0.5 h-6 bg-red-400 -my-2"></div>
+                    <div className="w-0.5 h-6 bg-rose-400"></div>
 
                     {/* TIER 2: PRESIDIUM PIMPINAN PUSAT */}
-                    <div className="w-full max-w-2xl">
-                      <div className="text-center mb-2">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-red-700 bg-red-50 px-3 py-1 rounded-full border border-red-200">
+                    <div className="w-full max-w-xl">
+                      <div className="text-center mb-2.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-red-700 bg-white px-3.5 py-1 rounded-full border border-red-300 shadow-2xs inline-block">
                           Tingkat II : Pimpinan Pusat DPP WALUBI (Presidium)
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="p-4 bg-gradient-to-br from-red-600 to-red-700 text-white rounded-2xl text-center shadow-md space-y-1">
-                          <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full inline-block">
-                            Ketua Umum
-                          </span>
-                          <h4 className="font-black text-sm sm:text-base">
-                            Dr. (H.C.) Dra. S. Hartati Murdaya
-                          </h4>
-                          <p className="text-[10px] text-red-100 font-normal">Pemimpin Kebijakan Nasional & Internasional</p>
-                        </div>
-                        <div className="p-4 bg-gradient-to-br from-blue-700 to-indigo-800 text-white rounded-2xl text-center shadow-md space-y-1">
-                          <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full inline-block">
-                            Wakil Ketua Umum
-                          </span>
-                          <h4 className="font-black text-sm sm:text-base">
-                            Karuna Murdaya, B.Sc., M.C.P.
-                          </h4>
-                          <p className="text-[10px] text-blue-100 font-normal">Transformasi Digital & Generasi Penerus</p>
-                        </div>
+                      
+                      {/* Ketua Umum */}
+                      <div className="p-4 sm:p-5 rounded-3xl bg-red-600 text-white text-center shadow-md space-y-1">
+                        <span className="inline-block px-3 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-black uppercase tracking-wider border border-white/30">
+                          Ketua Umum
+                        </span>
+                        <h4 className="font-black text-base sm:text-lg text-white tracking-tight">
+                          {ketum.name || 'Dr. (H.C.) Dra. S. Hartati Murdaya'}
+                        </h4>
+                        <p className="text-xs text-red-100 font-normal">
+                          {ketum.description || 'Pemimpin Kebijakan Nasional & Internasional'}
+                        </p>
+                      </div>
+
+                      {/* Connector Line between Ketum and Waketum */}
+                      <div className="w-0.5 h-5 bg-blue-400 mx-auto my-1.5"></div>
+
+                      {/* Wakil Ketua Umum */}
+                      <div className="p-4 sm:p-5 rounded-3xl bg-blue-600 text-white text-center shadow-md space-y-1">
+                        <span className="inline-block px-3 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-black uppercase tracking-wider border border-white/30">
+                          Wakil Ketua Umum
+                        </span>
+                        <h4 className="font-black text-base sm:text-lg text-white tracking-tight">
+                          {waketum.name || 'Karuna Murdaya, B.Sc., M.C.P.'}
+                        </h4>
+                        <p className="text-xs text-blue-100 font-normal">
+                          {waketum.description || 'Transformasi Digital & Generasi Penerus'}
+                        </p>
                       </div>
                     </div>
 
-                    {/* Connector Line 2 */}
-                    <div className="w-0.5 h-6 bg-amber-400 -my-2"></div>
+                    {/* Connector Line from Waketum to 3 Main Pillars */}
+                    <div className="w-0.5 h-7 bg-amber-500"></div>
 
-                    {/* TIER 3: PELAKSANA HARIAN DPP WALUBI */}
-                    <div className="w-full max-w-2xl">
-                      <div className="text-center mb-2">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 bg-amber-100 px-3 py-1 rounded-full border border-amber-300">
-                          Tingkat III : Pelaksana Harian Organisasi
-                        </span>
-                      </div>
-                      <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl border-2 border-amber-400 shadow-xs">
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="p-3 bg-white rounded-xl border border-amber-200 text-center space-y-0.5">
-                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-amber-500 text-gray-950 inline-block">
-                              Pelaksana Harian
+                    {/* MAIN TREE BODY: 3 PILLARS HIERARCHY */}
+                    <div className="w-full relative">
+                      {/* Horizontal tree branch connecting Pillar 1, 2, and 3 */}
+                      <div className="hidden lg:block absolute top-0 left-[16.6%] right-[16.6%] h-0.5 bg-amber-400"></div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 w-full pt-2">
+
+                        {/* =================================================== */}
+                        {/* LEFT COLUMN: KESEKRETARIATAN & 14 WASEKJEN (col-span-4) */}
+                        {/* =================================================== */}
+                        <div className="lg:col-span-4 flex flex-col items-center">
+                          {/* Top drop line from branch */}
+                          <div className="w-0.5 h-3 bg-amber-400 -mt-2 mb-0 hidden lg:block"></div>
+
+                          {/* Sekretaris Jenderal Card */}
+                          <div className="w-full p-4 bg-indigo-50/70 rounded-2xl border-2 border-indigo-200 text-center space-y-1.5 shadow-2xs">
+                            <span className="inline-block px-3 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[9px] font-black uppercase tracking-wider border border-indigo-200">
+                              Sekretaris Jenderal
                             </span>
-                            <div className="font-black text-xs text-gray-900">
-                              Bhikkhu Srivisarn Mitgnam Mahathera
-                            </div>
-                            <p className="text-[10px] text-gray-500">Operasional Harian & Keagamaan</p>
+                            <h4 className="font-black text-xs sm:text-sm text-gray-900 leading-snug">
+                              {sekjen.name || 'YM. Bhikkhu Kamsai Sumano Mahathera'}
+                            </h4>
                           </div>
-                          <div className="p-3 bg-white rounded-xl border border-teal-200 text-center space-y-0.5">
-                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-teal-600 text-white inline-block">
-                              Wakil Pelaksana Harian
-                            </span>
-                            <div className="font-black text-xs text-gray-900">
-                              Jeanne Widjaja
-                            </div>
-                            <p className="text-[10px] text-gray-500">Koordinasi Kerja Lintas Bidang</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
 
-                    {/* Connector Line 3 */}
-                    <div className="w-0.5 h-6 bg-indigo-400 -my-2"></div>
+                          {/* Connector Line down to 14 Wasekjen */}
+                          <div className="w-0.5 h-5 bg-emerald-500 my-2"></div>
 
-                    {/* TIER 4: SEKRETARIAT JENDERAL & PERBENDAHARAAN */}
-                    <div className="w-full max-w-3xl">
-                      <div className="text-center mb-2">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-indigo-800 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200">
-                          Tingkat IV : Sekretariat Jenderal & Kebendaharaan
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                        <div className="p-3 bg-indigo-50/80 rounded-2xl border border-indigo-200 text-center space-y-1">
-                          <span className="text-[9px] font-bold uppercase text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded">Sekretaris Jenderal</span>
-                          <div className="font-bold text-xs text-gray-900">YM. Bhikkhu Kamsai Sumano Mahathera</div>
-                        </div>
-                        <div className="p-3 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-center space-y-1">
-                          <span className="text-[9px] font-bold uppercase text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">Bendahara Umum</span>
-                          <div className="font-bold text-xs text-gray-900">Kenneth Suhadi Purnama, S.E., M.M.</div>
-                          <span className="text-[9px] text-gray-400">(MAJUBUTHI)</span>
-                        </div>
-                        <div className="p-3 bg-amber-50/80 rounded-2xl border border-amber-200 text-center space-y-1">
-                          <span className="text-[9px] font-bold uppercase text-amber-700 bg-amber-100 px-2 py-0.5 rounded">Wakil Bendahara Umum</span>
-                          <div className="font-bold text-xs text-gray-900">Basli Khoo, S.E.</div>
-                          <span className="text-[9px] text-gray-400">(PALPUNG)</span>
-                        </div>
-                        <div className="p-3 bg-sky-50/80 rounded-2xl border border-sky-200 text-center space-y-1">
-                          <span className="text-[9px] font-bold uppercase text-sky-700 bg-sky-100 px-2 py-0.5 rounded">Wakil Bendahara Umum</span>
-                          <div className="font-bold text-xs text-gray-900">Mellyana Handoko</div>
-                          <span className="text-[9px] text-gray-400">(PALPUNG)</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Connector Line 4 */}
-                    <div className="w-0.5 h-6 bg-blue-400 -my-2"></div>
-
-                    {/* TIER 5: 14 WAKIL SEKRETARIS JENDERAL (WASEKJEN) */}
-                    <div className="w-full">
-                      <div className="text-center mb-2">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-blue-900 bg-blue-100 px-3 py-1 rounded-full border border-blue-200">
-                          Tingkat V : 14 Wakil Sekretaris Jenderal (Perwakilan 14 Majelis Anggota)
-                        </span>
-                      </div>
-                      <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200">
-                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-                          {wasekjenList.map((w, idx) => (
-                            <div key={idx} className="p-2 bg-white rounded-xl border border-gray-200 text-center space-y-0.5">
-                              <span className={`text-[8px] font-bold px-1.5 py-0.2 rounded-full border truncate block ${getMajelisBadgeClass(w.majelis)}`}>
-                                {w.majelis}
-                              </span>
-                              <div className="font-bold text-[11px] text-gray-900 truncate" title={w.name}>
-                                {w.name}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Connector Line 5 */}
-                    <div className="w-0.5 h-6 bg-emerald-400 -my-2"></div>
-
-                    {/* TIER 6: 12 BIDANG KERJA DPP WALUBI */}
-                    <div className="w-full">
-                      <div className="text-center mb-3">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-900 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300">
-                          Tingkat VI : 12 Bidang Kerja DPP WALUBI ({allBidangMembers.length} Personil)
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {bidangList.map((b) => {
-                          const isOpen = Boolean(expandedBranches[b.id]);
-                          return (
-                            <div
-                              key={b.id}
-                              className={`rounded-2xl border transition-all ${
-                                isOpen
-                                  ? 'bg-white border-emerald-400 shadow-md ring-1 ring-emerald-300'
-                                  : 'bg-gray-50/80 border-gray-200 hover:border-emerald-300'
-                              }`}
-                            >
-                              <div
-                                onClick={() => toggleBranch(b.id)}
-                                className="p-3.5 flex items-center justify-between cursor-pointer select-none"
-                              >
-                                <div className="space-y-0.5 pr-2">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[10px] font-black">
-                                      Bidang {b.number}
-                                    </span>
-                                    <span className="text-[10px] text-gray-500 font-bold">
-                                      {b.members?.length || 0} personil
-                                    </span>
+                          {/* 14 Wasekjen in 2 Columns of 7 cards */}
+                          <div className="w-full grid grid-cols-2 gap-2">
+                            {/* Column 1 (Left 7) */}
+                            <div className="space-y-2">
+                              {[...wasekjenCol1, ...remainingWasekjen.filter((_, i) => i % 2 === 0)].map((w, idx) => (
+                                <div
+                                  key={idx}
+                                  className="p-2.5 bg-white rounded-2xl border border-gray-200 text-center space-y-1 shadow-2xs hover:border-blue-300 transition-all"
+                                >
+                                  <span className={`text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border inline-block max-w-full truncate ${getMajelisBadgeClass(w.majelis)}`}>
+                                    {w.majelis}
+                                  </span>
+                                  <div className="font-bold text-[11px] text-gray-900 truncate" title={w.name}>
+                                    {w.name}
                                   </div>
-                                  <h5 className="font-bold text-gray-900 text-xs line-clamp-1">
-                                    {b.shortName || b.title}
-                                  </h5>
                                 </div>
-                                <button className="p-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-emerald-100 hover:text-emerald-800 transition-colors">
-                                  {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                                </button>
+                              ))}
+                            </div>
+
+                            {/* Column 2 (Right 7) */}
+                            <div className="space-y-2">
+                              {[...wasekjenCol2, ...remainingWasekjen.filter((_, i) => i % 2 === 1)].map((w, idx) => (
+                                <div
+                                  key={idx}
+                                  className="p-2.5 bg-white rounded-2xl border border-gray-200 text-center space-y-1 shadow-2xs hover:border-blue-300 transition-all"
+                                >
+                                  <span className={`text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border inline-block max-w-full truncate ${getMajelisBadgeClass(w.majelis)}`}>
+                                    {w.majelis}
+                                  </span>
+                                  <div className="font-bold text-[11px] text-gray-900 truncate" title={w.name}>
+                                    {w.name}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* =================================================== */}
+                        {/* RIGHT AREA: KEBENDAHARAAN & PELAKSANA HARIAN & 12 BIDANG (col-span-8) */}
+                        {/* =================================================== */}
+                        <div className="lg:col-span-8 flex flex-col items-center">
+                          {/* Row: Bendum & Pelaksana Harian */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+
+                            {/* Middle Pillar: Bendahara Umum */}
+                            <div className="flex flex-col items-center">
+                              <div className="w-0.5 h-3 bg-amber-400 -mt-2 mb-0 hidden lg:block"></div>
+                              <div className="w-full p-4 bg-emerald-50/70 rounded-2xl border-2 border-emerald-200 text-center space-y-1 shadow-2xs">
+                                <span className="inline-block px-3 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase tracking-wider border border-emerald-200">
+                                  Bendahara Umum
+                                </span>
+                                <h4 className="font-black text-xs sm:text-sm text-gray-900 leading-snug">
+                                  {bendum.name || 'Kenneth Suhadi Purnama, S.E., M.M.'}
+                                </h4>
+                                <span className="text-[9px] text-gray-400 block">(MAJUBUTHI)</span>
                               </div>
 
-                              {/* Expanded Branch: Members of this Bidang */}
-                              {isOpen && (
-                                <div className="px-3 pb-3 pt-1 border-t border-gray-100 space-y-1.5 animate-in fade-in duration-200">
-                                  <p className="text-[10px] text-gray-500 line-clamp-2 italic mb-2">
-                                    {b.title}
-                                  </p>
-                                  <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
-                                    {b.members?.map((m, mi) => (
-                                      <div
-                                        key={mi}
-                                        className="p-1.5 rounded-lg bg-gray-50 flex items-center justify-between text-xs"
-                                      >
-                                        <div className="truncate pr-2">
-                                          <span className="text-[10px] text-gray-400 font-bold mr-1">#{m.no || mi + 1}</span>
-                                          <span className="font-bold text-gray-900 text-[11px]">{m.name}</span>
-                                        </div>
-                                        <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full border shrink-0 ${getMajelisBadgeClass(m.majelis)}`}>
-                                          {m.majelis}
+                              {/* Connector line down to 2 Wabendum */}
+                              <div className="w-0.5 h-4 bg-emerald-500 my-1.5"></div>
+
+                              {/* 2 Wakil Bendahara side-by-side */}
+                              <div className="grid grid-cols-2 gap-2 w-full">
+                                {/* Wabendum 1 (Basli Khoo, S.E.) - Amber */}
+                                <div className="p-3 bg-amber-50/60 rounded-2xl border-2 border-amber-300 text-center space-y-1 shadow-2xs">
+                                  <span className="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[8px] font-black uppercase tracking-wider border border-amber-200">
+                                    Wakil Bendahara Umum
+                                  </span>
+                                  <div className="font-bold text-[11px] sm:text-xs text-gray-900 leading-snug">
+                                    {wabendum1.name || 'Basli Khoo, S.E.'}
+                                  </div>
+                                  <span className="text-[9px] text-gray-400 block">(PALPUNG)</span>
+                                </div>
+
+                                {/* Wabendum 2 (Mellyana Handoko) - Sky */}
+                                <div className="p-3 bg-sky-50/60 rounded-2xl border-2 border-sky-300 text-center space-y-1 shadow-2xs">
+                                  <span className="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[8px] font-black uppercase tracking-wider border border-sky-200">
+                                    Wakil Bendahara Umum
+                                  </span>
+                                  <div className="font-bold text-[11px] sm:text-xs text-gray-900 leading-snug">
+                                    {wabendum2.name || 'Mellyana Handoko'}
+                                  </div>
+                                  <span className="text-[9px] text-gray-400 block">(PALPUNG)</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Right Pillar: Pelaksana Harian */}
+                            <div className="flex flex-col items-center">
+                              <div className="w-0.5 h-3 bg-amber-400 -mt-2 mb-0 hidden lg:block"></div>
+                              <div className="w-full p-4 bg-white rounded-2xl border-2 border-amber-300 text-center space-y-1 shadow-2xs">
+                                <span className="inline-block px-3 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-black uppercase tracking-wider">
+                                  Pelaksana Harian
+                                </span>
+                                <h4 className="font-black text-xs sm:text-sm text-gray-900 leading-snug">
+                                  {pelaksanaHarian.name || 'Bhikkhu Srivisarn Mitgnam Mahathera'}
+                                </h4>
+                                <p className="text-[10px] text-gray-500 font-medium">
+                                  Operasional Harian & Keagamaan
+                                </p>
+                              </div>
+
+                              {/* Connector line down to Wakil Pelaksana Harian */}
+                              <div className="w-0.5 h-4 bg-teal-500 my-1.5"></div>
+
+                              {/* Wakil Pelaksana Harian */}
+                              <div className="w-full p-3.5 bg-white rounded-2xl border-2 border-teal-200 text-center space-y-1 shadow-2xs">
+                                <span className="inline-block px-2.5 py-0.5 rounded-full bg-teal-600 text-white text-[8px] font-black uppercase tracking-wider">
+                                  Wakil Pelaksana Harian
+                                </span>
+                                <div className="font-bold text-xs text-gray-900 leading-snug">
+                                  {wakilPelaksanaHarian.name || 'Jeanne Widjaja'}
+                                </div>
+                                <p className="text-[10px] text-gray-500 font-medium">
+                                  Koordinasi Kerja Lintas Bidang
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Connector Line down to 12 Bidang */}
+                          <div className="w-0.5 h-6 bg-emerald-500 my-3"></div>
+
+                          {/* 12 Bidang Kerja Grid (3 Columns) */}
+                          <div className="w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                            {bidangList.map((b) => {
+                              const isOpen = Boolean(expandedBranches[b.id]);
+                              return (
+                                <div
+                                  key={b.id}
+                                  className={`rounded-2xl border transition-all ${
+                                    isOpen
+                                      ? 'bg-white border-emerald-400 shadow-md ring-1 ring-emerald-300'
+                                      : 'bg-white border-gray-200 hover:border-emerald-300 shadow-2xs hover:shadow-xs'
+                                  }`}
+                                >
+                                  <div
+                                    onClick={() => toggleBranch(b.id)}
+                                    className="p-3 flex items-center justify-between cursor-pointer select-none"
+                                  >
+                                    <div className="space-y-0.5 pr-1.5 min-w-0">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[9px] font-black shrink-0">
+                                          Bidang {b.number}
+                                        </span>
+                                        <span className="text-[10px] text-gray-500 font-medium truncate">
+                                          {b.members?.length || 0} personil
                                         </span>
                                       </div>
-                                    ))}
+                                      <h5 className="font-bold text-gray-900 text-xs truncate" title={b.shortName || b.title}>
+                                        {b.shortName || b.title}
+                                      </h5>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      className="p-1 rounded-lg bg-gray-100 text-gray-400 hover:bg-emerald-50 hover:text-emerald-700 transition-colors shrink-0"
+                                      aria-label={`Toggle Bidang ${b.number}`}
+                                    >
+                                      {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                                    </button>
                                   </div>
+
+                                  {/* Expanded Branch: Members of this Bidang */}
+                                  {isOpen && (
+                                    <div className="px-3 pb-3 pt-1 border-t border-gray-100 space-y-1.5 animate-in fade-in duration-200">
+                                      <p className="text-[10px] text-gray-500 line-clamp-2 italic mb-2">
+                                        {b.title}
+                                      </p>
+                                      <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
+                                        {b.members?.map((m, mi) => (
+                                          <div
+                                            key={mi}
+                                            className="p-1.5 rounded-lg bg-gray-50 flex items-center justify-between text-xs"
+                                          >
+                                            <div className="truncate pr-2">
+                                              <span className="text-[10px] text-gray-400 font-bold mr-1">#{m.no || mi + 1}</span>
+                                              <span className="font-bold text-gray-900 text-[11px]">{m.name}</span>
+                                            </div>
+                                            <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full border shrink-0 ${getMajelisBadgeClass(m.majelis)}`}>
+                                              {m.majelis}
+                                            </span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
                                 </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                              );
+                            })}
+                          </div>
+                        </div>
+
                       </div>
                     </div>
 
