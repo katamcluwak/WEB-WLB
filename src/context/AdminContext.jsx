@@ -929,18 +929,27 @@ export function AdminProvider({ children }) {
               pelaksanaHarian: parsed.struktur?.pelaksanaHarian || DEFAULT_ORGANIZATION_CONTENT.struktur.pelaksanaHarian,
               leaders: (() => {
                 const defaultLeaders = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders || [];
-                const savedLeaders = Array.isArray(parsed.struktur?.leaders) ? parsed.struktur.leaders : [];
+                const rawSavedLeaders = Array.isArray(parsed.struktur?.leaders) ? parsed.struktur.leaders : [];
+                // Filter out wabendum-1 / Basli Khoo if present in legacy saved data
+                const savedLeaders = rawSavedLeaders.filter(sl => 
+                  sl.id !== 'wabendum-1' && 
+                  !(sl.name && sl.name.toLowerCase().includes('basli'))
+                );
                 if (savedLeaders.length === 0) return defaultLeaders;
                 
                 const merged = defaultLeaders.map(dl => {
                   const found = savedLeaders.find(sl => 
-                    (sl.id && sl.id === dl.id) ||
+                    (sl.id && (sl.id === dl.id || (dl.id === 'wabendum' && sl.id === 'wabendum-2'))) ||
                     (sl.role && dl.role && sl.role.toLowerCase().trim() === dl.role.toLowerCase().trim()) ||
                     (sl.name && dl.name && sl.name.toLowerCase().trim() === dl.name.toLowerCase().trim())
                   );
                   return found ? { ...dl, ...found, id: dl.id, photo: found.photo !== undefined ? found.photo : (dl.photo || '') } : dl;
                 });
-                const extra = savedLeaders.filter(sl => !merged.some(m => m.id === sl.id || (sl.role && m.role && sl.role.toLowerCase().trim() === m.role.toLowerCase().trim())));
+                const extra = savedLeaders.filter(sl => 
+                  sl.id !== 'wabendum-1' && 
+                  !(sl.name && sl.name.toLowerCase().includes('basli')) &&
+                  !merged.some(m => m.id === sl.id || (sl.role && m.role && sl.role.toLowerCase().trim() === m.role.toLowerCase().trim()))
+                );
                 return [...merged, ...extra];
               })(),
               wasekjen: (parsed.struktur?.wasekjen && parsed.struktur.wasekjen.length > 0)

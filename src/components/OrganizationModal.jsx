@@ -334,7 +334,7 @@ export default function OrganizationModal({ isOpen, onClose, initialSection = 'p
                   </div>
                   <div className="p-3 bg-sky-50/70 rounded-xl border border-sky-200 space-y-1">
                     <span className="text-[10px] font-bold text-sky-700 uppercase">Wakil Bendahara Umum</span>
-                    <h5 className="font-bold text-gray-900 text-xs">Basli Khoo, S.E. & Mellyana Handoko</h5>
+                    <h5 className="font-bold text-gray-900 text-xs">Mellyana Handoko</h5>
                   </div>
                 </div>
               </div>

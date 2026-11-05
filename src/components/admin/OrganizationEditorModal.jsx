@@ -163,14 +163,19 @@ export default function OrganizationEditorModal({
       // 3. Struktur
       const s = organizationContent.struktur || {};
       const defaultLeaders = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders || [];
-      const currentLeaders = Array.isArray(s.leaders) && s.leaders.length > 0 ? s.leaders : defaultLeaders;
+      const rawCurrentLeaders = Array.isArray(s.leaders) && s.leaders.length > 0 ? s.leaders : defaultLeaders;
+      const currentLeaders = rawCurrentLeaders.filter(cl => cl.id !== 'wabendum-1' && !(cl.name && cl.name.toLowerCase().includes('basli')));
       
       // Auto-merge agar pimpinan inti (termasuk waketum Karuna Murdaya) selalu lengkap dan dapat diedit
       const mergedLeaders = defaultLeaders.map(dl => {
-        const found = currentLeaders.find(cl => cl.id === dl.id || cl.role === dl.role);
-        return found ? { ...dl, ...found } : dl;
+        const found = currentLeaders.find(cl => cl.id === dl.id || (dl.id === 'wabendum' && cl.id === 'wabendum-2') || cl.role === dl.role);
+        return found ? { ...dl, ...found, id: dl.id } : dl;
       });
-      const extraLeaders = currentLeaders.filter(cl => !defaultLeaders.some(dl => dl.id === cl.id || dl.role === cl.role));
+      const extraLeaders = currentLeaders.filter(cl => 
+        cl.id !== 'wabendum-1' && 
+        !(cl.name && cl.name.toLowerCase().includes('basli')) && 
+        !defaultLeaders.some(dl => dl.id === cl.id || (dl.id === 'wabendum' && cl.id === 'wabendum-2') || dl.role === cl.role)
+      );
       const finalLeaders = [...mergedLeaders, ...extraLeaders];
 
       setStrukturData({
