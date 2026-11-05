@@ -170,15 +170,19 @@ export default function OrganizationEditorModal({
         const dlName = (dl.name || '').toLowerCase();
         const found = currentLeaders.find(cl => {
           const clName = (cl.name || '').toLowerCase();
+          if (dlName.includes('basli')) return clName.includes('basli');
+          if (dlName.includes('mellyana')) return clName.includes('mellyana');
           if (cl.id === dl.id) return true;
-          if (dlName.includes('basli') && clName.includes('basli')) return true;
-          if (dlName.includes('mellyana') && clName.includes('mellyana')) return true;
           if (cl.role === dl.role) return true;
           return false;
         });
         return found ? { ...dl, ...found, id: dl.id } : dl;
       });
-      const extraLeaders = currentLeaders.filter(cl => !defaultLeaders.some(dl => dl.id === cl.id || (cl.name && dl.name && cl.name.toLowerCase().trim() === dl.name.toLowerCase().trim())));
+      const extraLeaders = currentLeaders.filter(cl => {
+        const clName = (cl.name || '').toLowerCase();
+        if (clName.includes('basli') || clName.includes('mellyana')) return false;
+        return !defaultLeaders.some(dl => dl.id === cl.id || (cl.name && dl.name && cl.name.toLowerCase().trim() === dl.name.toLowerCase().trim()));
+      });
       const finalLeaders = [...mergedLeaders, ...extraLeaders];
 
       setStrukturData({

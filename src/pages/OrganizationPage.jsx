@@ -405,8 +405,21 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
   const wakilPelaksanaHarian = leaders.find(l => l.id === 'wakil-pelaksana-harian' || (l.role || '').toLowerCase().includes('wakil pelaksana')) || leaders[3] || {};
   const sekjen = leaders.find(l => l.id === 'sekjen' || (l.role || '').toLowerCase().includes('sekretaris jenderal')) || leaders[4] || {};
   const bendum = leaders.find(l => l.id === 'bendum' || ((l.role || '').toLowerCase().includes('bendahara umum') && !(l.role || '').toLowerCase().includes('wakil'))) || leaders[5] || {};
-  const wabendum1 = leaders.find(l => (l.id === 'wabendum-1' || (l.role || '').toLowerCase().includes('wakil bendahara')) && (l.name || '').toLowerCase().includes('basli')) || leaders[6] || {};
-  const wabendum2 = leaders.find(l => (l.id === 'wabendum-2' || (l.role || '').toLowerCase().includes('wakil bendahara')) && (l.name || '').toLowerCase().includes('mellyana')) || leaders[7] || {};
+  const defaultWabendumBasli = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders.find(l => (l.name || '').toLowerCase().includes('basli')) || {
+    id: 'wabendum-1',
+    role: 'Wakil Bendahara Umum',
+    name: 'Basli Khoo, S.E. (PALPUNG)',
+    description: 'Membantu tata kelola perbendaharaan dan pencatatan keuangan organisasi.'
+  };
+  const defaultWabendumMellyana = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders.find(l => (l.name || '').toLowerCase().includes('mellyana')) || {
+    id: 'wabendum-2',
+    role: 'Wakil Bendahara Umum',
+    name: 'Mellyana Handoko (PALPUNG)',
+    description: 'Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan.'
+  };
+
+  const wabendum1 = leaders.find(l => (l.name || '').toLowerCase().includes('basli')) || defaultWabendumBasli;
+  const wabendum2 = leaders.find(l => (l.name || '').toLowerCase().includes('mellyana')) || defaultWabendumMellyana;
 
   const vidyakaSabhaList = dewanData.vidyakaSabha?.length ? dewanData.vidyakaSabha : DEFAULT_ORGANIZATION_CONTENT.dewan.vidyakaSabha;
   const kehormatanList = dewanData.kehormatan?.length ? dewanData.kehormatan : DEFAULT_ORGANIZATION_CONTENT.dewan.kehormatan;
@@ -1105,19 +1118,24 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           Tingkat IV : Sekretariat Jenderal & Kebendaharaan
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-3">
-                        <div className="p-3.5 bg-indigo-50/80 rounded-2xl border border-indigo-200 text-center space-y-1">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                        <div className="p-3 bg-indigo-50/80 rounded-2xl border border-indigo-200 text-center space-y-1">
                           <span className="text-[9px] font-bold uppercase text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded">Sekretaris Jenderal</span>
                           <div className="font-bold text-xs text-gray-900">YM. Bhikkhu Kamsai Sumano Mahathera</div>
                         </div>
-                        <div className="p-3.5 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-center space-y-1">
+                        <div className="p-3 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-center space-y-1">
                           <span className="text-[9px] font-bold uppercase text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">Bendahara Umum</span>
                           <div className="font-bold text-xs text-gray-900">Kenneth Suhadi Purnama, S.E., M.M.</div>
                           <span className="text-[9px] text-gray-400">(MAJUBUTHI)</span>
                         </div>
-                        <div className="p-3.5 bg-sky-50/80 rounded-2xl border border-sky-200 text-center space-y-1">
+                        <div className="p-3 bg-amber-50/80 rounded-2xl border border-amber-200 text-center space-y-1">
+                          <span className="text-[9px] font-bold uppercase text-amber-700 bg-amber-100 px-2 py-0.5 rounded">Wakil Bendahara Umum</span>
+                          <div className="font-bold text-xs text-gray-900">Basli Khoo, S.E.</div>
+                          <span className="text-[9px] text-gray-400">(PALPUNG)</span>
+                        </div>
+                        <div className="p-3 bg-sky-50/80 rounded-2xl border border-sky-200 text-center space-y-1">
                           <span className="text-[9px] font-bold uppercase text-sky-700 bg-sky-100 px-2 py-0.5 rounded">Wakil Bendahara Umum</span>
-                          <div className="font-bold text-xs text-gray-900">Basli Khoo, S.E. & Mellyana Handoko</div>
+                          <div className="font-bold text-xs text-gray-900">Mellyana Handoko</div>
                           <span className="text-[9px] text-gray-400">(PALPUNG)</span>
                         </div>
                       </div>

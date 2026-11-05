@@ -936,15 +936,20 @@ export function AdminProvider({ children }) {
                   const dlName = (dl.name || '').toLowerCase();
                   const found = savedLeaders.find(sl => {
                     const slName = (sl.name || '').toLowerCase();
+                    // Name matching must come first to prevent stale id collisions (e.g. wabendum-1 vs wabendum-2)
+                    if (dlName.includes('basli')) return slName.includes('basli');
+                    if (dlName.includes('mellyana')) return slName.includes('mellyana');
                     if (sl.id && sl.id === dl.id) return true;
-                    if (dlName.includes('basli') && slName.includes('basli')) return true;
-                    if (dlName.includes('mellyana') && slName.includes('mellyana')) return true;
                     if (sl.name && sl.name.toLowerCase().trim() === dl.name.toLowerCase().trim()) return true;
                     return false;
                   });
                   return found ? { ...dl, ...found, id: dl.id, photo: found.photo !== undefined ? found.photo : (dl.photo || '') } : dl;
                 });
-                const extra = savedLeaders.filter(sl => !merged.some(m => m.id === sl.id || (sl.name && m.name && sl.name.toLowerCase().trim() === m.name.toLowerCase().trim())));
+                const extra = savedLeaders.filter(sl => {
+                  const slName = (sl.name || '').toLowerCase();
+                  if (slName.includes('basli') || slName.includes('mellyana')) return false;
+                  return !merged.some(m => m.id === sl.id || (sl.name && m.name && sl.name.toLowerCase().trim() === m.name.toLowerCase().trim()));
+                });
                 return [...merged, ...extra];
               })(),
               wasekjen: (parsed.struktur?.wasekjen && parsed.struktur.wasekjen.length > 0)
