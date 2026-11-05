@@ -323,7 +323,7 @@ export default function OrganizationModal({ isOpen, onClose, initialSection = 'p
                 <h4 className="font-black text-gray-900 text-sm uppercase tracking-wide">
                   Sekretariat Jenderal & Perbendaharaan
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                   <div className="p-3 bg-indigo-50/70 rounded-xl border border-indigo-200 space-y-1">
                     <span className="text-[10px] font-bold text-indigo-700 uppercase">Sekretaris Jenderal</span>
                     <h5 className="font-bold text-gray-900 text-xs">YM. Bhikkhu Kamsai Sumano Mahathera</h5>
@@ -335,6 +335,10 @@ export default function OrganizationModal({ isOpen, onClose, initialSection = 'p
                   <div className="p-3 bg-sky-50/70 rounded-xl border border-sky-200 space-y-1">
                     <span className="text-[10px] font-bold text-sky-700 uppercase">Wakil Bendahara Umum</span>
                     <h5 className="font-bold text-gray-900 text-xs">Mellyana Handoko</h5>
+                  </div>
+                  <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 space-y-1">
+                    <span className="text-[10px] font-bold text-amber-700 uppercase">Wakil Bendahara Umum</span>
+                    <h5 className="font-bold text-gray-900 text-xs">Basli Khoo, S.E.</h5>
                   </div>
                 </div>
               </div>

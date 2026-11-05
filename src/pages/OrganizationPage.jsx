@@ -334,7 +334,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
         if (targetId === 'wakil-pelaksana-harian') return role.includes('wakil pelaksana') || name.includes('jeanne');
         if (targetId === 'sekjen') return role.includes('sekretaris jenderal') || name.includes('kamsai');
         if (targetId === 'bendum') return (role.includes('bendahara umum') && !role.includes('wakil')) || name.includes('kenneth');
-        if (targetId === 'wabendum' || targetId === 'wabendum-2') return role.includes('wakil bendahara') && !name.includes('basli');
+        if (targetId === 'wabendum-1' || targetId === 'wabendum-mellyana') return role.includes('wakil bendahara') && name.includes('mellyana');
+        if (targetId === 'wabendum-2' || targetId === 'wabendum-basli') return role.includes('wakil bendahara') && name.includes('basli');
         return false;
       };
 
@@ -404,7 +405,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
   const wakilPelaksanaHarian = leaders.find(l => l.id === 'wakil-pelaksana-harian' || (l.role || '').toLowerCase().includes('wakil pelaksana')) || leaders[3] || {};
   const sekjen = leaders.find(l => l.id === 'sekjen' || (l.role || '').toLowerCase().includes('sekretaris jenderal')) || leaders[4] || {};
   const bendum = leaders.find(l => l.id === 'bendum' || ((l.role || '').toLowerCase().includes('bendahara umum') && !(l.role || '').toLowerCase().includes('wakil'))) || leaders[5] || {};
-  const wabendum = leaders.find(l => (l.id === 'wabendum' || l.id === 'wabendum-2' || (l.role || '').toLowerCase().includes('wakil bendahara')) && !(l.name || '').toLowerCase().includes('basli')) || leaders[6] || {};
+  const wabendum1 = leaders.find(l => (l.id === 'wabendum-1' || (l.role || '').toLowerCase().includes('wakil bendahara')) && (l.name || '').toLowerCase().includes('mellyana')) || leaders[6] || {};
+  const wabendum2 = leaders.find(l => (l.id === 'wabendum-2' || (l.role || '').toLowerCase().includes('wakil bendahara')) && (l.name || '').toLowerCase().includes('basli')) || leaders[7] || {};
 
   const vidyakaSabhaList = dewanData.vidyakaSabha?.length ? dewanData.vidyakaSabha : DEFAULT_ORGANIZATION_CONTENT.dewan.vidyakaSabha;
   const kehormatanList = dewanData.kehormatan?.length ? dewanData.kehormatan : DEFAULT_ORGANIZATION_CONTENT.dewan.kehormatan;
@@ -1115,7 +1117,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         </div>
                         <div className="p-3.5 bg-sky-50/80 rounded-2xl border border-sky-200 text-center space-y-1">
                           <span className="text-[9px] font-bold uppercase text-sky-700 bg-sky-100 px-2 py-0.5 rounded">Wakil Bendahara Umum</span>
-                          <div className="font-bold text-xs text-gray-900">Mellyana Handoko</div>
+                          <div className="font-bold text-xs text-gray-900">Mellyana Handoko & Basli Khoo, S.E.</div>
                           <span className="text-[9px] text-gray-400">(PALPUNG)</span>
                         </div>
                       </div>
@@ -1437,8 +1439,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                     </h3>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {/* Sekjen */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {/* 1. Sekjen - Indigo */}
                     <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200 shadow-xs flex items-start gap-3">
                       <LeaderPhoto
                         src={sekjen.photo}
@@ -1465,7 +1467,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                       </div>
                     </div>
 
-                    {/* Bendum */}
+                    {/* 2. Bendum - Emerald */}
                     <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 shadow-xs flex items-start gap-3">
                       <LeaderPhoto
                         src={bendum.photo}
@@ -1492,29 +1494,56 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                       </div>
                     </div>
 
-                    {/* Wabendum */}
+                    {/* 3. Wabendum 1 (Mellyana Handoko) - Sky */}
                     <div className="p-4 sm:p-5 rounded-2xl bg-sky-50/70 border border-sky-200 shadow-xs flex items-start gap-3">
                       <LeaderPhoto
-                        src={wabendum.photo}
-                        name={wabendum.name || 'Mellyana Handoko'}
-                        role={wabendum.role || 'Wakil Bendahara Umum'}
+                        src={wabendum1.photo}
+                        name={wabendum1.name || 'Mellyana Handoko'}
+                        role={wabendum1.role || 'Wakil Bendahara Umum'}
                         theme="sky"
                         size="md"
-                        curve={wabendum.photoCurve}
-                        fit={wabendum.photoFit}
+                        curve={wabendum1.photoCurve}
+                        fit={wabendum1.photoFit}
                         canUpload={isAdmin}
-                        isUploading={uploadingLeaderId === (wabendum.id || 'wabendum')}
-                        onUpload={(file) => handleQuickLeaderPhotoUpload(wabendum.id || 'wabendum', file)}
+                        isUploading={uploadingLeaderId === (wabendum1.id || 'wabendum-1')}
+                        onUpload={(file) => handleQuickLeaderPhotoUpload(wabendum1.id || 'wabendum-1', file)}
                       />
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-sky-600 text-white border border-sky-700 inline-block">
-                          {wabendum.role || 'Wakil Bendahara Umum'}
+                          {wabendum1.role || 'Wakil Bendahara Umum'}
                         </span>
                         <h4 className="font-black text-gray-900 text-sm sm:text-base leading-snug">
-                          {wabendum.name || 'Mellyana Handoko'}
+                          {wabendum1.name || 'Mellyana Handoko'}
                         </h4>
                         <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                          {wabendum.description || 'Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan (PALPUNG).'}
+                          {wabendum1.description || 'Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan (PALPUNG).'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* 4. Wabendum 2 (Basli Khoo, S.E.) - Amber */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200 shadow-xs flex items-start gap-3">
+                      <LeaderPhoto
+                        src={wabendum2.photo}
+                        name={wabendum2.name || 'Basli Khoo, S.E.'}
+                        role={wabendum2.role || 'Wakil Bendahara Umum'}
+                        theme="amber"
+                        size="md"
+                        curve={wabendum2.photoCurve}
+                        fit={wabendum2.photoFit}
+                        canUpload={isAdmin}
+                        isUploading={uploadingLeaderId === (wabendum2.id || 'wabendum-2')}
+                        onUpload={(file) => handleQuickLeaderPhotoUpload(wabendum2.id || 'wabendum-2', file)}
+                      />
+                      <div className="space-y-1.5 flex-1 min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-600 text-white border border-amber-700 inline-block">
+                          {wabendum2.role || 'Wakil Bendahara Umum'}
+                        </span>
+                        <h4 className="font-black text-gray-900 text-sm sm:text-base leading-snug">
+                          {wabendum2.name || 'Basli Khoo, S.E.'}
+                        </h4>
+                        <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                          {wabendum2.description || 'Membantu tata kelola perbendaharaan dan pencatatan keuangan organisasi (PALPUNG).'}
                         </p>
                       </div>
                     </div>

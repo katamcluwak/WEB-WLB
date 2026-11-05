@@ -242,11 +242,18 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
         description: "Mengelola perbendaharaan, anggaran keuangan organisasi, akuntabilitas, dan pendanaan program nasional."
       },
       {
-        id: "wabendum",
+        id: "wabendum-1",
         role: "Wakil Bendahara Umum",
         name: "Mellyana Handoko (PALPUNG)",
         photo: "",
         description: "Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan."
+      },
+      {
+        id: "wabendum-2",
+        role: "Wakil Bendahara Umum",
+        name: "Basli Khoo, S.E. (PALPUNG)",
+        photo: "",
+        description: "Membantu tata kelola perbendaharaan dan pencatatan keuangan organisasi."
       }
     ],
     wasekjen: [
