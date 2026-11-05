@@ -31,7 +31,7 @@ export default function WaisakTab({
         <div className="p-5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2">
           <span className="font-bold text-amber-800 uppercase text-[10px]">Tema Resmi Waisak</span>
           <h4 className="font-black text-sm text-gray-900 leading-snug">"{waisakContent?.theme?.title}"</h4>
-          <p className="text-gray-600">{waisakContent?.theme?.subTheme}</p>
+          <p className="text-xs font-semibold text-gray-700">Sub-Tema: "{waisakContent?.theme?.subTheme}"</p>
         </div>
 
         <div className="p-5 rounded-2xl bg-red-50/60 border border-red-200 space-y-2">

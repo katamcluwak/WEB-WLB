@@ -533,7 +533,7 @@ export default function WaisakPage({ onNavigate }) {
                 "{content.theme?.title}"
               </h3>
               {content.theme?.subTheme && (
-                <p className="text-xs text-gray-600 max-w-xl mx-auto pt-2">
+                <p className="text-base sm:text-xl font-bold text-gray-800 max-w-3xl mx-auto pt-3 leading-relaxed">
                   Sub-Tema: "{content.theme?.subTheme}"
                 </p>
               )}

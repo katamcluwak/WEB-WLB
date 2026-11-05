@@ -461,10 +461,10 @@ export default function WaisakModal({ isOpen, onClose }) {
               <div className="p-6 rounded-2xl bg-amber-50 border border-amber-200 text-center space-y-2">
                 <span className="text-xs font-black uppercase tracking-wider text-amber-800">Tema Resmi</span>
                 <h4 className="text-xl sm:text-2xl font-black text-gray-900">
-                  "Untuk Hidup Bahagia Sebagai Makhluk dan Manusia, Marilah Kita Meningkatkan Kesadaran yang Diajarkan oleh Sang Buddha"
+                  "{content.theme?.title || "Untuk Hidup Bahagia Sebagai Makhluk dan Manusia, Marilah Kita Meningkatkan Kesadaran yang Diajarkan oleh Sang Buddha"}"
                 </h4>
-                <p className="text-xs text-gray-600 max-w-xl mx-auto pt-2">
-                  Sub-Tema: "Hindarilah Akibat Keserakahan Duniawi, Kebodohan, Kemarahan, dan Kebencian."
+                <p className="text-base sm:text-xl font-bold text-gray-800 max-w-3xl mx-auto pt-2 sm:pt-3 leading-relaxed">
+                  Sub-Tema: "{content.theme?.subTheme || "Hindarilah Akibat Keserakahan Duniawi, Kebodohan, Kemarahan, dan Kebencian."}"
                 </p>
               </div>
 
