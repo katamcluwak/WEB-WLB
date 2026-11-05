@@ -11,7 +11,7 @@ import {
   Clock, Newspaper, Trash2, Eye, Calendar, ChevronRight,
   Zap, Shield, Settings, AlertTriangle, ToggleLeft, ToggleRight,
   ExternalLink, Info, Download, Play, Square, Hash, Layers,
-  Check, X as XIcon, Bell, Key, Lock, Plus, Star, Rss
+  Check, X as XIcon, Bell, Key, Lock, Plus, Star, Rss, BookOpen, FileText
 } from 'lucide-react';
 import {
   syncWorldBuddhistNewsApi,
