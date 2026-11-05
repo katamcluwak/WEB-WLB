@@ -839,7 +839,17 @@ export function AdminProvider({ children }) {
   const [siteInfo, setSiteInfo] = useState(() => {
     try {
       const saved = localStorage.getItem('walubi_custom_info');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...WALUBI_INFO,
+          ...parsed,
+          socials: {
+            ...WALUBI_INFO.socials,
+            ...(parsed.socials || {})
+          }
+        };
+      }
     } catch (e) {
       console.error(e);
     }
@@ -2180,7 +2190,25 @@ export function AdminProvider({ children }) {
 
   // Site info updates
   const updateSiteInfo = (info) => {
-    setSiteInfo(prev => ({ ...prev, ...info }));
+    setSiteInfo(prev => ({
+      ...prev,
+      ...info,
+      socials: {
+        ...(prev.socials || WALUBI_INFO.socials),
+        ...(info?.socials || {})
+      }
+    }));
+  };
+
+  // Specific helper to update social media links
+  const updateSocials = (socialsObj) => {
+    setSiteInfo(prev => ({
+      ...prev,
+      socials: {
+        ...(prev.socials || WALUBI_INFO.socials),
+        ...socialsObj
+      }
+    }));
   };
 
   // DPD Instant Broadcasts Management (Warta Kilat DPD)
@@ -3086,6 +3114,7 @@ export function AdminProvider({ children }) {
         setFeaturedVideoId,
         siteInfo,
         updateSiteInfo,
+        updateSocials,
         resetToDefaults,
         // Backup & Restore Facilities
         lastBackupTime,

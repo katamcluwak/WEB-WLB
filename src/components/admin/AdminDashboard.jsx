@@ -265,7 +265,27 @@ export default function AdminDashboard({ onExitToWebsite }) {
   const [isDpdSettingsModalOpen, setIsDpdSettingsModalOpen] = useState(false);
 
   // Settings State
-  const [settingsForm, setSettingsForm] = useState({ ...siteInfo });
+  const [settingsForm, setSettingsForm] = useState(() => ({
+    ...siteInfo,
+    socials: {
+      facebook: siteInfo?.socials?.facebook || 'https://facebook.com/walubi',
+      youtube: siteInfo?.socials?.youtube || 'https://youtube.com/@walubiofficial',
+      instagram: siteInfo?.socials?.instagram || 'https://www.instagram.com/dppwalubi_pusat/'
+    }
+  }));
+
+  useEffect(() => {
+    if (siteInfo) {
+      setSettingsForm(prev => ({
+        ...siteInfo,
+        socials: {
+          facebook: siteInfo?.socials?.facebook || prev?.socials?.facebook || 'https://facebook.com/walubi',
+          youtube: siteInfo?.socials?.youtube || prev?.socials?.youtube || 'https://youtube.com/@walubiofficial',
+          instagram: siteInfo?.socials?.instagram || prev?.socials?.instagram || 'https://www.instagram.com/dppwalubi_pusat/'
+        }
+      }));
+    }
+  }, [siteInfo]);
 
   // Notification State
   const [toastMessage, setToastMessage] = useState('');

@@ -1,7 +1,8 @@
-import React from 'react';
-import { Phone, Mail, MapPin, ExternalLink, Lock, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { Phone, Mail, MapPin, ExternalLink, Lock, ShieldCheck, Edit3 } from 'lucide-react';
 import { WALUBI_INFO } from '../data/walubiData';
 import { useAdmin } from '../context/AdminContext';
+import SocialMediaEditorModal from './admin/SocialMediaEditorModal';
 
 export default function Footer({
   onNavigate,
@@ -15,7 +16,11 @@ export default function Footer({
   onOpenAdminLogin,
   onOpenAdminDashboard
 }) {
-  const { isAuthenticated, isModuleEnabled, menuTitles } = useAdmin();
+  const { isAuthenticated, currentUser, isModuleEnabled, menuTitles, siteInfo } = useAdmin();
+  const [isSocialModalOpen, setIsSocialModalOpen] = useState(false);
+  const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Administrator' || currentUser?.role === 'Super Administrator'));
+
+  const socials = siteInfo?.socials || WALUBI_INFO.socials;
 
   const handleOrg = (sec) => {
     if (onNavigate) onNavigate('organization', { section: sec });
@@ -81,38 +86,51 @@ export default function Footer({
             {/* Social Icons */}
             <div className="flex items-center gap-3 pt-2">
               <a
-                href={WALUBI_INFO.socials.facebook}
+                href={socials.facebook}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-gray-600 transition-colors shadow-2xs"
-                title="Facebook WALUBI"
+                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-gray-600 transition-all shadow-2xs hover:scale-105"
+                title={`Facebook: ${socials.facebook}`}
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                   <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/>
                 </svg>
               </a>
               <a
-                href={WALUBI_INFO.socials.youtube}
+                href={socials.youtube}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center text-gray-600 transition-colors shadow-2xs"
-                title="YouTube WALUBI"
+                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center text-gray-600 transition-all shadow-2xs hover:scale-105"
+                title={`YouTube: ${socials.youtube}`}
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                   <path d="M21.58 7.19a2.5 2.5 0 0 0-1.76-1.77C18.25 5 12 5 12 5s-6.25 0-7.82.42A2.5 2.5 0 0 0 2.42 7.19C2 8.76 2 12 2 12s0 3.24.42 4.81a2.5 2.5 0 0 0 1.76 1.77C5.75 19 12 19 12 19s6.25 0 7.82-.42a2.5 2.5 0 0 0 1.76-1.77C22 15.24 22 12 22 12s0-3.24-.42-4.81zM10 15.5v-7l6 3.5-6 3.5z"/>
                 </svg>
               </a>
               <a
-                href={WALUBI_INFO.socials.instagram}
+                href={socials.instagram}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-pink-600 hover:bg-pink-600 hover:text-white flex items-center justify-center text-gray-600 transition-colors shadow-2xs"
-                title="Instagram WALUBI"
+                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-pink-600 hover:bg-pink-600 hover:text-white flex items-center justify-center text-gray-600 transition-all shadow-2xs hover:scale-105"
+                title={`Instagram: ${socials.instagram}`}
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                   <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
                 </svg>
               </a>
+
+              {/* Edit Medsos Shortcut for Admin */}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setIsSocialModalOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold transition-all shadow-2xs hover:scale-105 cursor-pointer ml-1"
+                  title="Admin: Edit Tautan Facebook, YouTube, & Instagram"
+                >
+                  <Edit3 className="w-3 h-3 text-red-600" />
+                  <span>Edit Medsos</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -318,6 +336,14 @@ export default function Footer({
           </div>
         </div>
       </div>
+
+      {/* Modal Editor Link Medsos Khusus Administrator */}
+      {isAdmin && (
+        <SocialMediaEditorModal
+          isOpen={isSocialModalOpen}
+          onClose={() => setIsSocialModalOpen(false)}
+        />
+      )}
     </footer>
   );
 }

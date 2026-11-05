@@ -417,18 +417,30 @@ export default function Navbar({
             )}
 
             {/* Admin Login / Dashboard Shortcut */}
-            {/* Admin entry point - hanya muncul jika admin telah login (tersembunyi dari pengunjung publik) */}
-            {isAuthenticated && (
+            {isAuthenticated ? (
               <button
                 onClick={() => {
                   if (onNavigate) onNavigate('admin');
                   else if (onOpenAdminDashboard) onOpenAdminDashboard();
                 }}
-                className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                 title="Buka Dashboard Administrator"
               >
                 <ShieldCheck className="w-4 h-4 text-red-600" />
                 <span className="hidden sm:inline">Panel Admin</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (onOpenAdminLogin) onOpenAdminLogin();
+                  else if (onNavigate) onNavigate('admin');
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-gray-100 hover:bg-red-50 hover:border-red-200 text-gray-700 hover:text-red-700 font-bold text-xs border border-gray-200 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+                title="Login Pengurus / Administrator DPP WALUBI"
+              >
+                <Lock className="w-3.5 h-3.5 text-red-600" />
+                <span className="hidden sm:inline">Login Admin</span>
               </button>
             )}
 
@@ -606,7 +618,22 @@ export default function Navbar({
                   </>
                 )}
               </div>
-            ) : null}
+            ) : (
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  if (onOpenAdminLogin) onOpenAdminLogin();
+                  else if (onNavigate) onNavigate('admin');
+                }}
+                className="w-full text-left px-3 py-2 text-sm font-bold text-gray-700 hover:text-red-600 hover:bg-red-50 rounded flex items-center justify-between transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-red-600" />
+                  <span>LOGIN ADMINISTRATOR</span>
+                </span>
+                <span className="text-[10px] font-bold text-gray-400 uppercase">Akses CMS</span>
+              </button>
+            )}
           </div>
         </div>
       )}

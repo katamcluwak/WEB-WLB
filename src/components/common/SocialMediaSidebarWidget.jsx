@@ -6,6 +6,7 @@ import {
   Check,
   Copy
 } from 'lucide-react';
+import { useAdmin } from '../../context/AdminContext';
 
 function GlobeIcon({ className = "w-4 h-4" }) {
   return (
@@ -49,66 +50,72 @@ function FacebookIcon({ className = "w-4 h-4 fill-current" }) {
   );
 }
 
-const SOCIAL_CHANNELS = [
-  {
-    id: 'web',
-    name: 'Website Resmi',
-    handle: 'walubi.or.id',
-    url: 'https://walubi.or.id',
-    icon: GlobeIcon,
-    badge: 'Portal Web',
-    bgHover: 'hover:bg-gradient-to-r hover:from-cyan-600/30 hover:to-blue-600/30 hover:border-cyan-400/50',
-    iconBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30',
-    dotColor: 'bg-cyan-400'
-  },
-  {
-    id: 'instagram',
-    name: 'Instagram Resmi',
-    handle: 'dppwalubi_pusat',
-    url: 'https://www.instagram.com/dppwalubi_pusat/',
-    icon: InstagramIcon,
-    badge: 'Dokumentasi',
-    bgHover: 'hover:bg-gradient-to-r hover:from-pink-600/30 hover:via-purple-600/30 hover:to-amber-600/30 hover:border-pink-400/50',
-    iconBg: 'bg-gradient-to-tr from-amber-500/20 via-pink-500/20 to-purple-500/20 text-pink-300 border-pink-400/30',
-    dotColor: 'bg-pink-400'
-  },
-  {
-    id: 'youtube',
-    name: 'YouTube Channel',
-    handle: 'DPP Walubi',
-    url: 'https://www.youtube.com/@dppwalubi',
-    icon: YoutubeIcon,
-    badge: 'Siaran Live',
-    bgHover: 'hover:bg-gradient-to-r hover:from-red-600/30 hover:to-rose-600/30 hover:border-red-400/50',
-    iconBg: 'bg-red-500/20 text-red-400 border-red-400/30',
-    dotColor: 'bg-red-500'
-  },
-  {
-    id: 'twitter',
-    name: 'X (Twitter) Resmi',
-    handle: 'walubipusat',
-    url: 'https://x.com/walubipusat',
-    icon: TwitterXIcon,
-    badge: 'Kilas Warta',
-    bgHover: 'hover:bg-gradient-to-r hover:from-sky-600/30 hover:to-blue-700/30 hover:border-sky-400/50',
-    iconBg: 'bg-sky-500/20 text-sky-300 border-sky-400/30',
-    dotColor: 'bg-sky-400'
-  },
-  {
-    id: 'facebook',
-    name: 'Facebook Page',
-    handle: 'dpp.walubi.1',
-    url: 'https://www.facebook.com/dpp.walubi.1',
-    icon: FacebookIcon,
-    badge: 'Komunitas',
-    bgHover: 'hover:bg-gradient-to-r hover:from-blue-600/30 hover:to-indigo-600/30 hover:border-blue-400/50',
-    iconBg: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
-    dotColor: 'bg-blue-400'
-  }
-];
-
 export default function SocialMediaSidebarWidget() {
+  const { siteInfo } = useAdmin();
   const [copiedId, setCopiedId] = useState(null);
+
+  const socials = siteInfo?.socials || {};
+  const fbUrl = socials.facebook || 'https://www.facebook.com/dpp.walubi.1';
+  const ytUrl = socials.youtube || 'https://www.youtube.com/@dppwalubi';
+  const igUrl = socials.instagram || 'https://www.instagram.com/dppwalubi_pusat/';
+
+  const channels = [
+    {
+      id: 'web',
+      name: 'Website Resmi',
+      handle: 'walubi.or.id',
+      url: 'https://walubi.or.id',
+      icon: GlobeIcon,
+      badge: 'Portal Web',
+      bgHover: 'hover:bg-gradient-to-r hover:from-cyan-600/30 hover:to-blue-600/30 hover:border-cyan-400/50',
+      iconBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30',
+      dotColor: 'bg-cyan-400'
+    },
+    {
+      id: 'instagram',
+      name: 'Instagram Resmi',
+      handle: igUrl.includes('instagram.com/') ? `@${igUrl.split('instagram.com/')[1].replace(/\/$/, '')}` : '@dppwalubi_pusat',
+      url: igUrl,
+      icon: InstagramIcon,
+      badge: 'Dokumentasi',
+      bgHover: 'hover:bg-gradient-to-r hover:from-pink-600/30 hover:via-purple-600/30 hover:to-amber-600/30 hover:border-pink-400/50',
+      iconBg: 'bg-gradient-to-tr from-amber-500/20 via-pink-500/20 to-purple-500/20 text-pink-300 border-pink-400/30',
+      dotColor: 'bg-pink-400'
+    },
+    {
+      id: 'youtube',
+      name: 'YouTube Channel',
+      handle: ytUrl.includes('@') ? `@${ytUrl.split('@')[1].replace(/\/$/, '')}` : 'DPP Walubi',
+      url: ytUrl,
+      icon: YoutubeIcon,
+      badge: 'Siaran Live',
+      bgHover: 'hover:bg-gradient-to-r hover:from-red-600/30 hover:to-rose-600/30 hover:border-red-400/50',
+      iconBg: 'bg-red-500/20 text-red-400 border-red-400/30',
+      dotColor: 'bg-red-500'
+    },
+    {
+      id: 'twitter',
+      name: 'X (Twitter) Resmi',
+      handle: 'walubipusat',
+      url: 'https://x.com/walubipusat',
+      icon: TwitterXIcon,
+      badge: 'Kilas Warta',
+      bgHover: 'hover:bg-gradient-to-r hover:from-sky-600/30 hover:to-blue-700/30 hover:border-sky-400/50',
+      iconBg: 'bg-sky-500/20 text-sky-300 border-sky-400/30',
+      dotColor: 'bg-sky-400'
+    },
+    {
+      id: 'facebook',
+      name: 'Facebook Page',
+      handle: fbUrl.includes('facebook.com/') ? fbUrl.split('facebook.com/')[1].replace(/\/$/, '') : 'dpp.walubi.1',
+      url: fbUrl,
+      icon: FacebookIcon,
+      badge: 'Komunitas',
+      bgHover: 'hover:bg-gradient-to-r hover:from-blue-600/30 hover:to-indigo-600/30 hover:border-blue-400/50',
+      iconBg: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
+      dotColor: 'bg-blue-400'
+    }
+  ];
 
   const handleCopyHandle = (e, item) => {
     e.preventDefault();
@@ -165,7 +172,7 @@ export default function SocialMediaSidebarWidget() {
 
       {/* 5 Modern Animated Social Media Buttons */}
       <div className="space-y-2 relative z-10">
-        {SOCIAL_CHANNELS.map((item) => {
+        {channels.map((item) => {
           const Icon = item.icon;
           const isCopied = copiedId === item.id;
 

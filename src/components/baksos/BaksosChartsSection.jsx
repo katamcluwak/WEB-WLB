@@ -6,7 +6,6 @@ import {
   Target,
   MapPin,
   Sparkles,
-  Download,
   Info,
   Calendar,
   Users,
@@ -379,34 +378,20 @@ export default function BaksosChartsSection() {
     <section className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-8 md:p-10 space-y-8 shadow-xs">
       
       {/* 1. Header & Metric Highlights */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-gray-100">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-red-100 text-red-700 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-red-600 animate-spin" />
-              Rekam Jejak Historis {startYear} - {endYear}
-            </span>
-            <span className="text-xs text-gray-400 font-semibold">• Data Resmi XLSX</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-gray-900 tracking-tight">
-            Visualisasi Data Pelayanan Baksos WALUBI
-          </h2>
-          <p className="text-xs sm:text-sm text-gray-600 max-w-2xl font-normal leading-relaxed">
-            Data rekam pelayanan kesehatan gratis dan aksi kemanusiaan DPP WALUBI lintas dekade. Disajikan dalam 5 model visualisasi statistik komprehensif.
-          </p>
+      <div className="pb-6 border-b border-gray-100 space-y-2">
+        <div className="flex items-center gap-2">
+          <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-red-100 text-red-700 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-red-600 animate-spin" />
+            Rekam Jejak Historis {startYear} - {endYear}
+          </span>
+          <span className="text-xs text-gray-400 font-semibold">• Data Resmi XLSX</span>
         </div>
-
-        {/* Download XLSX Button */}
-        <div className="shrink-0 flex items-center gap-3">
-          <button
-            onClick={handleExportXlsx}
-            className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer"
-            title="Unduh seluruh rekam data baksos dalam berkas spreadsheet XLSX"
-          >
-            <Download className="w-4 h-4" />
-            <span>Unduh Arsip XLSX</span>
-          </button>
-        </div>
+        <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-gray-900 tracking-tight">
+          Visualisasi Data Pelayanan Baksos WALUBI
+        </h2>
+        <p className="text-xs sm:text-sm text-gray-600 max-w-2xl font-normal leading-relaxed">
+          Data rekam pelayanan kesehatan gratis dan aksi kemanusiaan DPP WALUBI lintas dekade. Disajikan dalam 5 model visualisasi statistik komprehensif.
+        </p>
       </div>
 
       {/* 2. Top Summary Metrics Cards */}

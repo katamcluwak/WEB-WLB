@@ -61,8 +61,8 @@ function parseHash(hash) {
   const segments = pathPart.split('/').filter(Boolean);
   const searchParams = new URLSearchParams(queryPart || '');
 
-  // #admin
-  if (segments[0] === 'admin') {
+  // #admin or #login
+  if (segments[0] === 'admin' || segments[0] === 'login' || segments[0] === 'masuk') {
     return { page: 'admin', params: {} };
   }
 
