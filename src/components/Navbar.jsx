@@ -90,70 +90,94 @@ export default function Navbar({
           </button>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 flex-nowrap shrink">
             {/* BERANDA */}
             <button
               onClick={() => handleNavClick('home')}
-              className={`px-4 py-2 text-sm font-bold tracking-wide uppercase transition-all relative cursor-pointer ${
+              className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight uppercase transition-all duration-200 ease-out flex items-center cursor-pointer whitespace-nowrap active:scale-95 ${
                 currentView === 'home'
-                  ? 'text-red-600 after:content-[""] after:absolute after:bottom-0 after:left-4 after:right-4 after:h-[2.5px] after:bg-red-600 after:rounded-full'
-                  : 'text-gray-700 hover:text-red-600'
+                  ? 'text-red-600 font-black'
+                  : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
               }`}
             >
-              {menuTitles?.home || 'Beranda'}
+              <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                {menuTitles?.home || 'Beranda'}
+              </span>
+              <span
+                className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
+                  currentView === 'home'
+                    ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
+                    : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                }`}
+              />
             </button>
 
             {/* Tentang Kami Dropdown */}
             {(isModuleEnabled('organisasi') || isModuleEnabled('dpd')) && (
               <div
-                className="relative"
+                className="relative group/menu"
                 onMouseEnter={() => setTentangDropdown(true)}
                 onMouseLeave={() => setTentangDropdown(false)}
               >
                 <button
-                  className={`px-4 py-2 text-sm font-semibold tracking-wide flex items-center gap-1 transition-colors cursor-pointer ${
-                    currentView === 'organization' ? 'text-red-600 font-bold' : 'text-gray-700 hover:text-red-600'
+                  className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight transition-all duration-200 ease-out flex items-center gap-1 cursor-pointer whitespace-nowrap active:scale-95 ${
+                    currentView === 'organization' || tentangDropdown
+                      ? 'text-red-600 font-black bg-red-50/40'
+                      : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
                   }`}
                   onClick={() => {
                     if (onNavigate) onNavigate('organization', { section: 'profil' });
                     else if (onOpenOrgModal) onOpenOrgModal('profil');
                   }}
                 >
-                  <span>{menuTitles?.about || 'Tentang Kami'}</span>
-                  <ChevronDown className="w-4 h-4 opacity-70" />
+                  <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                    {menuTitles?.about || 'Tentang Kami'}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-300 ease-out ${
+                      tentangDropdown ? 'rotate-180 text-red-600' : 'text-gray-400 group-hover:text-red-500'
+                    }`}
+                  />
+                  <span
+                    className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
+                      currentView === 'organization'
+                        ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
+                        : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                    }`}
+                  />
                 </button>
 
                 {tentangDropdown && (
-                  <div className="absolute top-full left-0 w-64 bg-white rounded-xl shadow-xl border border-gray-100 py-2 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="absolute top-full left-0 w-64 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gray-100/90 py-2 px-1.5 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-200 ease-out z-50">
                     {isModuleEnabled('organisasi') && (
                       <>
                         <button
                           onClick={() => handleNavClick('organization', 'profil')}
-                          className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
+                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
                         >
-                          <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                          <span>{menuTitles?.profil || 'Profil & Sejarah WALUBI'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.profil || 'Profil & Sejarah WALUBI'}</span>
                         </button>
                         <button
                           onClick={() => handleNavClick('organization', 'adart')}
-                          className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
+                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
                         >
-                          <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                          <span>{menuTitles?.adart || 'Anggaran Dasar & ART (AD/ART)'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.adart || 'Anggaran Dasar & ART (AD/ART)'}</span>
                         </button>
                         <button
                           onClick={() => handleNavClick('organization', 'struktur')}
-                          className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
+                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
                         >
-                          <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                          <span>{menuTitles?.struktur || 'Struktur Organisasi & Pimpinan'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.struktur || 'Struktur Organisasi & Pimpinan'}</span>
                         </button>
                         <button
                           onClick={() => handleNavClick('organization', 'dewan')}
-                          className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
+                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
                         >
-                          <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                          <span>{menuTitles?.dewan || 'Dewan WALUBI & Vidyaka Sabha'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.dewan || 'Dewan WALUBI & Vidyaka Sabha'}</span>
                         </button>
                       </>
                     )}
@@ -164,19 +188,19 @@ export default function Navbar({
                           if (onNavigate) onNavigate('dpd');
                           else if (onOpenDpdModal) onOpenDpdModal();
                         }}
-                        className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
                       >
-                        <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                        <span>{menuTitles?.dpd || 'Direktori DPD WALUBI se-Indonesia'}</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                        <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.dpd || 'Direktori DPD WALUBI se-Indonesia'}</span>
                       </button>
                     )}
                     {isModuleEnabled('organisasi') && (
                       <button
                         onClick={() => handleNavClick('organization', 'himne')}
-                        className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
                       >
-                        <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                        <span>{menuTitles?.himne || 'Himne Resmi WALUBI'}</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                        <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.himne || 'Himne Resmi WALUBI'}</span>
                       </button>
                     )}
                   </div>
@@ -191,131 +215,157 @@ export default function Navbar({
                   if (onNavigate) onNavigate('majelis');
                   else if (onOpenMajelisModal) onOpenMajelisModal();
                 }}
-                className={`px-4 py-2 text-sm font-semibold tracking-wide transition-colors cursor-pointer ${
-                  currentView === 'majelis' ? 'text-red-600 font-bold' : 'text-gray-700 hover:text-red-600'
+                className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight transition-all duration-200 ease-out flex items-center cursor-pointer whitespace-nowrap active:scale-95 ${
+                  currentView === 'majelis'
+                    ? 'text-red-600 font-black'
+                    : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
                 }`}
               >
-                {menuTitles?.majelis || '14 Majelis Anggota'}
+                <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                  {menuTitles?.majelis || 'Majelis'}
+                </span>
+                <span
+                  className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
+                    currentView === 'majelis'
+                      ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
+                      : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                  }`}
+                />
               </button>
             )}
 
             {/* Media Dropdown */}
             {(isModuleEnabled('berita') || isModuleEnabled('majalah') || isModuleEnabled('video')) && (
               <div
-                className="relative"
+                className="relative group/menu"
                 onMouseEnter={() => setMediaDropdown(true)}
                 onMouseLeave={() => setMediaDropdown(false)}
               >
                 <button
-                  className={`px-4 py-2 text-sm font-semibold tracking-wide flex items-center gap-1 transition-colors cursor-pointer ${
-                    currentView === 'news' || currentView === 'article' || currentView === 'magazine' || currentView === 'video' ? 'text-red-600 font-bold' : 'text-gray-700 hover:text-red-600'
+                  className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight transition-all duration-200 ease-out flex items-center gap-1 cursor-pointer whitespace-nowrap active:scale-95 ${
+                    currentView === 'news' || currentView === 'article' || currentView === 'magazine' || currentView === 'video' || mediaDropdown
+                      ? 'text-red-600 font-black bg-red-50/40'
+                      : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
                   }`}
                   onClick={() => {
                     if (onNavigate) onNavigate('news');
                     else if (onOpenNewsArchive) onOpenNewsArchive();
                   }}
                 >
-                  <span>{menuTitles?.media || 'Media & Berita'}</span>
-                  <ChevronDown className="w-4 h-4 opacity-70" />
+                  <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                    {menuTitles?.media || 'Media'}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-300 ease-out ${
+                      mediaDropdown ? 'rotate-180 text-red-600' : 'text-gray-400 group-hover:text-red-500'
+                    }`}
+                  />
+                  <span
+                    className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
+                      currentView === 'news' || currentView === 'article' || currentView === 'magazine' || currentView === 'video'
+                        ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
+                        : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                    }`}
+                  />
                 </button>
 
                 {mediaDropdown && (
-                  <div className="absolute top-full left-0 w-64 bg-white rounded-xl shadow-xl border border-gray-100 py-2 animate-in fade-in slide-in-from-top-1 duration-150">
-                  {isModuleEnabled('berita') && (
-                    <>
+                  <div className="absolute top-full left-0 w-64 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gray-100/90 py-2 px-1.5 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-200 ease-out z-50">
+                    {isModuleEnabled('berita') && (
+                      <>
+                        <button
+                          onClick={() => {
+                            setMediaDropdown(false);
+                            if (onNavigate) onNavigate('news', { category: 'Semua' });
+                            else if (onOpenNewsArchive) onOpenNewsArchive('Semua');
+                          }}
+                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50/80 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.beritaTerbaru || 'Berita Terbaru (Update Terkini)'}</span>
+                        </button>
+                        <div className="h-px bg-gray-100 my-1"></div>
+                        <button
+                          onClick={() => {
+                            setMediaDropdown(false);
+                            if (onNavigate) onNavigate('news', { category: 'Warta Walubi' });
+                            else if (onOpenNewsArchive) onOpenNewsArchive('Warta Walubi');
+                          }}
+                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 group-hover/item:w-2.5 group-hover/item:bg-blue-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.wartaWalubi || 'Warta Walubi (Berita Utama)'}</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMediaDropdown(false);
+                            if (onNavigate) onNavigate('news', { category: 'Warta DPD Walubi' });
+                            else if (onOpenNewsArchive) onOpenNewsArchive('Warta DPD Walubi');
+                          }}
+                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 group-hover/item:w-2.5 group-hover/item:bg-emerald-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.wartaDpd || 'Warta DPD WALUBI'}</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMediaDropdown(false);
+                            if (onNavigate) onNavigate('news', { category: 'Artikel Dharma' });
+                            else if (onOpenNewsArchive) onOpenNewsArchive('Artikel Dharma');
+                          }}
+                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-purple-500 group-hover/item:w-2.5 group-hover/item:bg-purple-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.artikelDharma || 'Artikel Dharma & Edukasi'}</span>
+                        </button>
+                        <div className="h-px bg-gray-100 my-1"></div>
+                      </>
+                    )}
+                    {isModuleEnabled('majalah') && (
                       <button
                         onClick={() => {
                           setMediaDropdown(false);
-                          if (onNavigate) onNavigate('news', { category: 'Semua' });
-                          else if (onOpenNewsArchive) onOpenNewsArchive('Semua');
+                          if (onNavigate) onNavigate('magazine');
+                          else if (onOpenMagazineModal) onOpenMagazineModal();
                         }}
-                        className="w-full text-left px-4 py-2.5 text-xs font-bold text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
                       >
-                        <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
-                        <span>{menuTitles?.beritaTerbaru || 'Berita Terbaru (Update Terkini)'}</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 group-hover/item:w-2.5 group-hover/item:bg-indigo-600 transition-all duration-200 shrink-0"></span>
+                        <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.majalah || 'Majalah & Tabloid Digital'}</span>
                       </button>
-                      <div className="h-px bg-gray-100 my-1"></div>
+                    )}
+                    {isModuleEnabled('video') && (
                       <button
                         onClick={() => {
                           setMediaDropdown(false);
-                          if (onNavigate) onNavigate('news', { category: 'Warta Walubi' });
-                          else if (onOpenNewsArchive) onOpenNewsArchive('Warta Walubi');
+                          if (onNavigate) onNavigate('video');
+                          else if (onOpenVideoModal) onOpenVideoModal();
                         }}
-                        className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
                       >
-                        <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                        <span>{menuTitles?.wartaWalubi || 'Warta Walubi (Berita Utama)'}</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 group-hover/item:w-2.5 group-hover/item:bg-rose-600 transition-all duration-200 shrink-0"></span>
+                        <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.video || 'Video Dokumentasi'}</span>
                       </button>
-                      <button
-                        onClick={() => {
-                          setMediaDropdown(false);
-                          if (onNavigate) onNavigate('news', { category: 'Warta DPD Walubi' });
-                          else if (onOpenNewsArchive) onOpenNewsArchive('Warta DPD Walubi');
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
-                        <span>{menuTitles?.wartaDpd || 'Warta DPD WALUBI'}</span>
-                      </button>
-                      <button
-                        onClick={() => {
-                          setMediaDropdown(false);
-                          if (onNavigate) onNavigate('news', { category: 'Artikel Dharma' });
-                          else if (onOpenNewsArchive) onOpenNewsArchive('Artikel Dharma');
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-purple-600"></span>
-                        <span>{menuTitles?.artikelDharma || 'Artikel Dharma & Edukasi'}</span>
-                      </button>
-                      <div className="h-px bg-gray-100 my-1"></div>
-                    </>
-                  )}
-                  {isModuleEnabled('majalah') && (
-                    <button
-                      onClick={() => {
-                        setMediaDropdown(false);
-                        if (onNavigate) onNavigate('magazine');
-                        else if (onOpenMagazineModal) onOpenMagazineModal();
-                      }}
-                      className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
-                    >
-                      <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
-                      <span>{menuTitles?.majalah || 'Majalah & Tabloid Digital'}</span>
-                    </button>
-                  )}
-                  {isModuleEnabled('video') && (
-                    <button
-                      onClick={() => {
-                        setMediaDropdown(false);
-                        if (onNavigate) onNavigate('video');
-                        else if (onOpenVideoModal) onOpenVideoModal();
-                      }}
-                      className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
-                    >
-                      <span className="w-2 h-2 rounded-full bg-rose-500"></span>
-                      <span>{menuTitles?.video || 'Video Dokumentasi'}</span>
-                    </button>
-                  )}
-                  {isModuleEnabled('berita') && (
-                    <>
-                      <div className="h-px bg-gray-100 my-1"></div>
-                      <button
-                        onClick={() => {
-                          setMediaDropdown(false);
-                          if (onNavigate) onNavigate('news', { category: 'Semua' });
-                          else if (onOpenNewsArchive) onOpenNewsArchive('Semua');
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 flex items-center gap-2.5 transition-colors cursor-pointer"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                        <span>{menuTitles?.arsipBerita || 'Seluruh Arsip Berita'}</span>
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
+                    )}
+                    {isModuleEnabled('berita') && (
+                      <>
+                        <div className="h-px bg-gray-100 my-1"></div>
+                        <button
+                          onClick={() => {
+                            setMediaDropdown(false);
+                            if (onNavigate) onNavigate('news', { category: 'Semua' });
+                            else if (onOpenNewsArchive) onOpenNewsArchive('Semua');
+                          }}
+                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 group-hover/item:w-2.5 group-hover/item:bg-amber-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.arsipBerita || 'Seluruh Arsip Berita'}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
 
             {/* Agenda Kegiatan */}
@@ -325,11 +375,22 @@ export default function Navbar({
                   if (onNavigate) onNavigate('agenda');
                   else if (onOpenAgendaModal) onOpenAgendaModal();
                 }}
-                className={`px-3 py-2 text-sm font-semibold tracking-wide transition-colors cursor-pointer ${
-                  currentView === 'agenda' ? 'text-red-600 font-bold' : 'text-gray-700 hover:text-red-600'
+                className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight transition-all duration-200 ease-out flex items-center cursor-pointer whitespace-nowrap active:scale-95 ${
+                  currentView === 'agenda'
+                    ? 'text-red-600 font-black'
+                    : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
                 }`}
               >
-                <span>{menuTitles?.agenda || 'Agenda'}</span>
+                <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                  {menuTitles?.agenda || 'Agenda'}
+                </span>
+                <span
+                  className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
+                    currentView === 'agenda'
+                      ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
+                      : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                  }`}
+                />
               </button>
             )}
 
@@ -340,11 +401,22 @@ export default function Navbar({
                   if (onNavigate) onNavigate('baksos');
                   else if (onOpenBaksosModal) onOpenBaksosModal();
                 }}
-                className={`px-3 py-2 text-sm font-semibold tracking-wide transition-colors cursor-pointer ${
-                  currentView === 'baksos' ? 'text-red-600 font-bold' : 'text-gray-700 hover:text-red-600'
+                className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight transition-all duration-200 ease-out flex items-center cursor-pointer whitespace-nowrap active:scale-95 ${
+                  currentView === 'baksos'
+                    ? 'text-red-600 font-black'
+                    : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
                 }`}
               >
-                <span>{menuTitles?.baksos || 'Bakti Sosial'}</span>
+                <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                  {menuTitles?.baksos || 'Bakti Sosial'}
+                </span>
+                <span
+                  className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
+                    currentView === 'baksos'
+                      ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
+                      : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                  }`}
+                />
               </button>
             )}
 
@@ -355,25 +427,52 @@ export default function Navbar({
                   if (onNavigate) onNavigate('waisak');
                   else if (onOpenWaisakModal) onOpenWaisakModal();
                 }}
-                className="px-4 py-2 text-sm font-extrabold tracking-wide uppercase text-red-600 hover:text-red-700 transition-colors flex items-center gap-1.5 cursor-pointer"
+                className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-black tracking-wide uppercase transition-all duration-200 ease-out flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-95 ${
+                  currentView === 'waisak'
+                    ? 'text-red-700 bg-red-50/80 shadow-2xs ring-1 ring-red-200'
+                    : 'text-red-600 hover:text-red-700 hover:bg-red-50/60'
+                }`}
               >
-                <span>{menuTitles?.waisak || 'WAISAK 2026'}</span>
-                <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+                <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                  {menuTitles?.waisak || 'WAISAK 2026'}
+                </span>
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span>
+                </span>
+                <span
+                  className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
+                    currentView === 'waisak'
+                      ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
+                      : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                  }`}
+                />
               </button>
             )}
           </nav>
 
           {/* Action Tools */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Layanan Aspirasi Umat Button */}
             {isModuleEnabled('aspirasi') && (
               <button
                 onClick={() => onOpenAspirationModal && onOpenAspirationModal()}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer shadow-2xs"
+                className="hidden xl:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-50 hover:bg-rose-100/90 text-rose-700 border border-rose-200/80 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-2xs whitespace-nowrap group shrink-0"
                 title="Kirim Aspirasi & Pertanyaan Umat ke DPP / DPD WALUBI"
               >
-                <HeartHandshake className="w-3.5 h-3.5 text-rose-600" />
-                <span>{menuTitles?.aspirasi || 'Aspirasi Umat'}</span>
+                <HeartHandshake className="w-3.5 h-3.5 text-rose-600 group-hover:scale-110 transition-transform duration-200 shrink-0" />
+                <span className="whitespace-nowrap">{menuTitles?.aspirasi || 'Layanan Aspirasi Umat'}</span>
+              </button>
+            )}
+
+            {/* Aspirasi Umat Compact Icon on lg screens (1024-1279px) */}
+            {isModuleEnabled('aspirasi') && (
+              <button
+                onClick={() => onOpenAspirationModal && onOpenAspirationModal()}
+                className="hidden lg:inline-flex xl:hidden p-2 rounded-xl text-rose-600 hover:bg-rose-50 border border-rose-200/60 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-2xs shrink-0"
+                title="Kirim Aspirasi & Pertanyaan Umat"
+              >
+                <HeartHandshake className="w-4 h-4 text-rose-600" />
               </button>
             )}
 
@@ -383,11 +482,11 @@ export default function Navbar({
                 if (onNavigate) onNavigate('search');
                 else if (onOpenSearch) onOpenSearch();
               }}
-              className="p-2.5 rounded-full text-gray-600 hover:text-red-600 hover:bg-gray-100 transition-colors cursor-pointer"
+              className="p-2 sm:p-2.5 rounded-xl text-gray-600 hover:text-red-600 hover:bg-red-50/60 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shrink-0"
               title="Cari Berita & Data (Cmd+K)"
               aria-label="Cari Berita & Data"
             >
-              <Search className="w-5 h-5" />
+              <Search className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
             {/* Status Modul On/Off Shortcut for Admin */}
@@ -395,7 +494,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setIsModulesModalOpen(true)}
-                className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold text-xs transition-colors cursor-pointer shadow-2xs"
+                className="hidden 2xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold text-xs transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-2xs shrink-0"
                 title="Kontrol Status Modul On/Off Website"
               >
                 <Sliders className="w-3.5 h-3.5 text-emerald-700" />
@@ -408,7 +507,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setIsMenuEditorOpen(true)}
-                className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold text-xs transition-colors cursor-pointer shadow-2xs"
+                className="hidden 2xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold text-xs transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-2xs shrink-0"
                 title="Edit Teks & Label Semua Judul Menu"
               >
                 <Edit3 className="w-3.5 h-3.5 text-amber-700" />
@@ -423,7 +522,7 @@ export default function Navbar({
                   if (onNavigate) onNavigate('admin');
                   else if (onOpenAdminDashboard) onOpenAdminDashboard();
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                className="px-3 xl:px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-bold text-xs flex items-center gap-1.5 transition-all duration-200 cursor-pointer shadow-2xs hover:scale-105 active:scale-95 whitespace-nowrap shrink-0"
                 title="Buka Dashboard Administrator"
               >
                 <ShieldCheck className="w-4 h-4 text-red-600" />
@@ -436,11 +535,11 @@ export default function Navbar({
                   if (onOpenAdminLogin) onOpenAdminLogin();
                   else if (onNavigate) onNavigate('admin');
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-gray-100 hover:bg-red-50 hover:border-red-200 text-gray-700 hover:text-red-700 font-bold text-xs border border-gray-200 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+                className="px-3 xl:px-3.5 py-1.5 rounded-xl bg-gray-100 hover:bg-red-50 hover:border-red-200 text-gray-700 hover:text-red-700 font-bold text-xs border border-gray-200 flex items-center gap-1.5 transition-all duration-200 cursor-pointer shadow-2xs hover:scale-105 active:scale-95 whitespace-nowrap group shrink-0"
                 title="Login Pengurus / Administrator DPP WALUBI"
               >
-                <Lock className="w-3.5 h-3.5 text-red-600" />
-                <span className="hidden sm:inline">Login Admin</span>
+                <Lock className="w-3.5 h-3.5 text-red-600 group-hover:scale-110 transition-transform duration-200 shrink-0" />
+                <span className="hidden sm:inline whitespace-nowrap">Login Admin</span>
               </button>
             )}
 
