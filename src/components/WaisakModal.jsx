@@ -298,20 +298,12 @@ export default function WaisakModal({ isOpen, onClose }) {
           >
             {content.tabTitles?.tema || menuTitles?.waisakTabTema || 'Tema & Makna Waisak'}
           </button>
-          <button
-            onClick={() => setActiveTab('panduan')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'panduan'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            {content.tabTitles?.panduan || menuTitles?.waisakTabPanduan || 'Panduan Umat & Parkir'}
-          </button>
 
           {/* Sub-Menu Tambahan Kustom */}
           {Array.isArray(content.customTabs) &&
-            content.customTabs.map((ct) => (
+            content.customTabs
+              .filter(ct => ct.id !== 'tab-karya-bakti' && ct.id !== 'tab-lampion' && ct.title !== 'Karya Bakti' && ct.title !== 'Festival Lampion')
+              .map((ct) => (
               <button
                 key={ct.id}
                 onClick={() => setActiveTab(ct.id)}
@@ -477,35 +469,12 @@ export default function WaisakModal({ isOpen, onClose }) {
             </div>
           )}
 
-          {/* TAB 4: Panduan & Parkir */}
-          {activeTab === 'panduan' && (
-            <div className="space-y-4">
-              <h3 className="font-extrabold text-gray-900 text-base">
-                Ketentuan & Tata Tertib Peserta Waisak Borobudur
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="p-4 bg-white border border-gray-200 rounded-xl space-y-2">
-                  <h4 className="font-bold text-red-600">Pakaian Peserta</h4>
-                  <p className="text-gray-600">
-                    Umat wajib mengenakan pakaian putih-putih, rapi, sopan, dan menutup pundak serta lutut demi menjaga kesucian area suci Candi Borobudur.
-                  </p>
-                </div>
-
-                <div className="p-4 bg-white border border-gray-200 rounded-xl space-y-2">
-                  <h4 className="font-bold text-red-600">Lokasi Parkir Resmi</h4>
-                  <p className="text-gray-600">
-                    Kantong parkir bus dan kendaraan pribadi tersedia di Lapangan Kujon, Lapangan drh. Soepardi, dan Terminal Borobudur dengan fasilitas shuttle bus gratis.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* SUB-MENU / TAB TAMBAHAN KUSTOM */}
           {(() => {
             const activeCustomTab = Array.isArray(content.customTabs)
-              ? content.customTabs.find((t) => t.id === activeTab)
+              ? content.customTabs
+                  .filter(t => t.id !== 'tab-karya-bakti' && t.id !== 'tab-lampion' && t.title !== 'Karya Bakti' && t.title !== 'Festival Lampion')
+                  .find((t) => t.id === activeTab)
               : null;
             if (!activeCustomTab) return null;
 

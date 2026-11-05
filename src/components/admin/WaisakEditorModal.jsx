@@ -47,12 +47,11 @@ export default function WaisakEditorModal({
   const [generalTitle, setGeneralTitle] = useState('');
   const [generalSubtitle, setGeneralSubtitle] = useState('');
 
-  // 4 Tab Titles (Editable by Admin)
+  // 3 Tab Titles (Editable by Admin)
   const [tabTitles, setTabTitles] = useState({
     prosesi: 'Rundown Acara',
     streaming: 'Live Streaming',
-    tema: 'Tema & Makna Waisak',
-    panduan: 'Panduan Umat & Parkir'
+    tema: 'Tema & Makna Waisak'
   });
 
   // Live Stream
@@ -130,8 +129,7 @@ export default function WaisakEditorModal({
       setTabTitles({
         prosesi: waisakContent.tabTitles?.prosesi || 'Rundown Acara',
         streaming: waisakContent.tabTitles?.streaming || 'Live Streaming',
-        tema: waisakContent.tabTitles?.tema || 'Tema & Makna Waisak',
-        panduan: waisakContent.tabTitles?.panduan || 'Panduan Umat & Parkir'
+        tema: waisakContent.tabTitles?.tema || 'Tema & Makna Waisak'
       });
 
       setLiveYoutubeId(waisakContent.liveStream?.youtubeId || 'Hy-5ZIqyXOA');
@@ -145,12 +143,17 @@ export default function WaisakEditorModal({
       setProcessions(Array.isArray(waisakContent.processions) ? [...waisakContent.processions] : []);
       setGuidelines(Array.isArray(waisakContent.guidelines) ? [...waisakContent.guidelines] : []);
       setDocuments(Array.isArray(waisakContent.documents) ? [...waisakContent.documents] : []);
+      const rawCustom = Array.isArray(waisakContent.customTabs)
+        ? waisakContent.customTabs
+        : [];
       setCustomTabs(
-        Array.isArray(waisakContent.customTabs)
-          ? [...waisakContent.customTabs]
-          : Array.isArray(DEFAULT_WAISAK_CONTENT.customTabs)
-          ? [...DEFAULT_WAISAK_CONTENT.customTabs]
-          : []
+        rawCustom.filter(
+          (ct) =>
+            ct.id !== 'tab-karya-bakti' &&
+            ct.id !== 'tab-lampion' &&
+            ct.title !== 'Karya Bakti' &&
+            ct.title !== 'Festival Lampion'
+        )
       );
     }
     setIsCaptchaValid(true);
@@ -407,8 +410,7 @@ export default function WaisakEditorModal({
       tabTitles: {
         prosesi: tabTitles.prosesi.trim() || 'Rundown Acara',
         streaming: tabTitles.streaming.trim() || 'Live Streaming',
-        tema: tabTitles.tema.trim() || 'Tema & Makna Waisak',
-        panduan: tabTitles.panduan.trim() || 'Panduan Umat & Parkir'
+        tema: tabTitles.tema.trim() || 'Tema & Makna Waisak'
       },
       liveStream: {
         youtubeId: liveYoutubeId.trim(),
@@ -435,8 +437,7 @@ export default function WaisakEditorModal({
     setTabTitles({
       prosesi: 'Rundown Acara',
       streaming: 'Live Streaming',
-      tema: 'Tema & Makna Waisak',
-      panduan: 'Panduan Umat & Parkir'
+      tema: 'Tema & Makna Waisak'
     });
   };
 
@@ -479,8 +480,7 @@ export default function WaisakEditorModal({
             {[
               { id: 'prosesi', label: tabTitles.prosesi || 'Rundown Acara' },
               { id: 'streaming', label: tabTitles.streaming || 'Live Streaming' },
-              { id: 'tema', label: tabTitles.tema || 'Tema & Makna Waisak' },
-              { id: 'panduan', label: tabTitles.panduan || 'Panduan Umat & Parkir' }
+              { id: 'tema', label: tabTitles.tema || 'Tema & Makna Waisak' }
             ].map((t) => (
               <button
                 key={t.id}
@@ -587,9 +587,6 @@ export default function WaisakEditorModal({
                   <span className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 border border-gray-200">
                     {tabTitles.tema || 'Tema & Makna Waisak'}
                   </span>
-                  <span className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 border border-gray-200">
-                    {tabTitles.panduan || 'Panduan Umat & Parkir'}
-                  </span>
                   {customTabs.map((ct) => (
                     <span
                       key={ct.id}
@@ -605,12 +602,12 @@ export default function WaisakEditorModal({
                   ))}
                 </div>
                 <p className="text-[11px] text-amber-900 leading-relaxed">
-                  Ubah teks pada 4 judul standar di bawah atau tambahkan sub-menu kustom baru. Judul tab navigasi di halaman Waisak akan langsung berganti sesuai nama yang Anda inginkan.
+                  Ubah teks pada judul standar di bawah atau kelola sub-menu kustom. Judul tab navigasi di halaman Waisak akan langsung berganti sesuai nama yang Anda inginkan.
                 </p>
               </div>
 
-              {/* 4 Form Inputs for the 4 Tab Titles */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Form Inputs for the Tab Titles */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 
                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-1.5 focus-within:bg-white focus-within:border-red-500 focus-within:ring-1 focus-within:ring-red-500 transition-all">
                   <label className="block font-black text-gray-900 uppercase tracking-wider text-[11px] flex items-center justify-between">
@@ -663,24 +660,6 @@ export default function WaisakEditorModal({
                   />
                   <p className="text-[10px] text-gray-500">
                     Menampilkan tema utama, sub-tema, dan pesan Tri Suci Waisak.
-                  </p>
-                </div>
-
-                <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-1.5 focus-within:bg-white focus-within:border-red-500 focus-within:ring-1 focus-within:ring-red-500 transition-all">
-                  <label className="block font-black text-gray-900 uppercase tracking-wider text-[11px] flex items-center justify-between">
-                    <span>Judul Tab 4 (Panduan Umat)</span>
-                    <span className="text-[10px] font-mono text-gray-400">Tab #4</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={tabTitles.panduan}
-                    onChange={(e) => setTabTitles({ ...tabTitles, panduan: e.target.value })}
-                    placeholder="Contoh: Panduan Umat & Parkir"
-                    className="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl font-bold text-xs text-gray-900"
-                  />
-                  <p className="text-[10px] text-gray-500">
-                    Menampilkan tata tertib, busana, akses shuttle, dan peta parkir.
                   </p>
                 </div>
 
@@ -1282,84 +1261,6 @@ export default function WaisakEditorModal({
                   onChange={(e) => setThemeMeaning(e.target.value)}
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs leading-relaxed"
                 />
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: PANDUAN UMAT & PARKIR */}
-          {activeTab === 'panduan' && (
-            <div className="space-y-4">
-              <div className="p-3 bg-red-50/60 rounded-xl border border-red-200 flex items-center justify-between gap-3">
-                <span className="font-bold text-red-900 text-xs">
-                  Nama Tab Ini: <strong>"{tabTitles.panduan}"</strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('judulTab')}
-                  className="text-[11px] font-extrabold text-red-600 hover:text-red-800 underline cursor-pointer"
-                >
-                  Ubah Judul Tab Ini →
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-gray-900 text-xs uppercase tracking-wider">
-                  Daftar Panduan & Ketertiban Umat ({guidelines.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const newG = {
-                      id: `guide-${Date.now()}`,
-                      title: 'Panduan Baru',
-                      content: 'Uraian ketentuan atau petunjuk bagi umat...'
-                    };
-                    setGuidelines([...guidelines, newG]);
-                  }}
-                  className="px-3 py-1 bg-red-50 text-red-700 hover:bg-red-100 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>+ Tambah Panduan</span>
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                {guidelines.map((g, idx) => (
-                  <div key={g.id || idx} className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <input
-                        type="text"
-                        value={g.title}
-                        onChange={(e) => {
-                          const copy = [...guidelines];
-                          copy[idx].title = e.target.value;
-                          setGuidelines(copy);
-                        }}
-                        className="font-bold text-red-600 bg-white px-2.5 py-1 rounded-lg border border-gray-200 text-xs flex-1"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const copy = guidelines.filter((_, i) => i !== idx);
-                          setGuidelines(copy);
-                        }}
-                        className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <textarea
-                      rows="2"
-                      value={g.content}
-                      onChange={(e) => {
-                        const copy = [...guidelines];
-                        copy[idx].content = e.target.value;
-                        setGuidelines(copy);
-                      }}
-                      className="w-full bg-white p-2 rounded-lg border border-gray-200 text-xs leading-relaxed"
-                    />
-                  </div>
-                ))}
               </div>
             </div>
           )}

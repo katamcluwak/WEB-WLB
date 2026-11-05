@@ -43,6 +43,9 @@ export default function WaisakPage({ onNavigate }) {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (activeTab === 'panduan' || activeTab === 'tab-karya-bakti' || activeTab === 'tab-lampion') {
+      setActiveTab('prosesi');
+    }
   }, [activeTab]);
 
   const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
@@ -248,20 +251,12 @@ export default function WaisakPage({ onNavigate }) {
           >
             {content.tabTitles?.tema || menuTitles?.waisakTabTema || 'Tema & Makna Waisak'}
           </button>
-          <button
-            onClick={() => setActiveTab('panduan')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'panduan'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-            }`}
-          >
-            {content.tabTitles?.panduan || menuTitles?.waisakTabPanduan || 'Panduan Umat & Parkir'}
-          </button>
 
           {/* Sub-Menu Tambahan Kustom */}
           {Array.isArray(content.customTabs) &&
-            content.customTabs.map((ct) => (
+            content.customTabs
+              .filter(ct => ct.id !== 'tab-karya-bakti' && ct.id !== 'tab-lampion' && ct.title !== 'Karya Bakti' && ct.title !== 'Festival Lampion')
+              .map((ct) => (
               <button
                 key={ct.id}
                 onClick={() => setActiveTab(ct.id)}
@@ -548,30 +543,12 @@ export default function WaisakPage({ onNavigate }) {
           </div>
         )}
 
-        {/* TAB 4: Panduan & Parkir */}
-        {activeTab === 'panduan' && (
-          <div className="space-y-5">
-            <h2 className="font-extrabold text-xl text-gray-900">
-              Ketentuan & Tata Tertib Peserta Waisak Borobudur
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              {content.guidelines?.map((g, idx) => (
-                <div key={g.id || idx} className="p-5 bg-gray-50 border border-gray-200 rounded-2xl space-y-2">
-                  <h3 className="font-bold text-red-600 text-sm">{g.title}</h3>
-                  <p className="text-gray-600 leading-relaxed font-normal">
-                    {g.content}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
         {/* SUB-MENU / TAB TAMBAHAN KUSTOM */}
         {(() => {
           const activeCustomTab = Array.isArray(content.customTabs)
-            ? content.customTabs.find((t) => t.id === activeTab)
+            ? content.customTabs
+                .filter(t => t.id !== 'tab-karya-bakti' && t.id !== 'tab-lampion' && t.title !== 'Karya Bakti' && t.title !== 'Festival Lampion')
+                .find((t) => t.id === activeTab)
             : null;
           if (!activeCustomTab) return null;
 

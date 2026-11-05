@@ -766,8 +766,7 @@ export const DEFAULT_WAISAK_CONTENT = {
   tabTitles: {
     prosesi: "Rundown Acara",
     streaming: "Live Streaming",
-    tema: "Tema & Makna Waisak",
-    panduan: "Panduan Umat & Parkir"
+    tema: "Tema & Makna Waisak"
   },
   liveStream: {
     youtubeId: "Hy-5ZIqyXOA",
@@ -842,68 +841,8 @@ export const DEFAULT_WAISAK_CONTENT = {
       description: "Tabel pembagian urutan barisan, perwakilan majelis, dan koordinasi waktu lapangan."
     }
   ],
-  guidelines: [
-    {
-      id: "guide-1",
-      title: "Pakaian Peserta",
-      content: "Umat wajib mengenakan pakaian putih-putih, rapi, sopan, dan menutup pundak serta lutut demi menjaga kesucian area suci Candi Borobudur."
-    },
-    {
-      id: "guide-2",
-      title: "Lokasi Parkir Resmi",
-      content: "Kantong parkir bus dan kendaraan pribadi tersedia di Lapangan Kujon, Lapangan drh. Soepardi, dan Terminal Borobudur dengan fasilitas shuttle bus gratis."
-    }
-  ],
-  customTabs: [
-    {
-      id: "tab-karya-bakti",
-      title: "Karya Bakti",
-      contentTitle: "Karya Bakti & Pengabdian Sosial Waisak Nasional",
-      subtitle: "Bakti sosial pembersihan tempat ibadah, donor darah, dan ziarah Makam Pahlawan.",
-      content: "Sebagai wujud pengabdian nyata menyambut perayaan Tri Suci Waisak 2568 BE / 2026, WALUBI menyelenggarakan serangkaian kegiatan Karya Bakti serentak di berbagai daerah. Kegiatan ini meliputi pembersihan Taman Makam Pahlawan, pelestarian lingkungan candi dan vihara, donor darah nasional, serta pembagian sembako bagi masyarakat sekitar.",
-      documents: [
-        {
-          id: "doc-kb-1",
-          title: "Petunjuk Pelaksanaan Karya Bakti Waisak.pdf",
-          fileName: "Juklak_Karya_Bakti_Waisak_2026.pdf",
-          fileType: "pdf",
-          fileSize: "1.8 MB",
-          uploadedAt: "Mei 2026",
-          url: "https://walubi.or.id/wp-content/uploads/2026/05/Juklak_Karya_Bakti_Waisak_2026.pdf",
-          description: "Petunjuk teknis dan protokol pelaksanaan aksi karya bakti serentak."
-        },
-        {
-          id: "doc-kb-2",
-          title: "Formulir Pendaftaran & Rekap Relawan Donor Darah.xlsx",
-          fileName: "Formulir_Relawan_Donor_Darah.xlsx",
-          fileType: "excel",
-          fileSize: "320 KB",
-          uploadedAt: "Mei 2026",
-          url: "https://walubi.or.id/wp-content/uploads/2026/05/Formulir_Relawan_Donor_Darah.xlsx",
-          description: "Lembar isian data relawan dan koordinasi donor darah antar majelis."
-        }
-      ]
-    },
-    {
-      id: "tab-lampion",
-      title: "Festival Lampion",
-      contentTitle: "Festival Pelepasan Lampion Perdamaian Borobudur",
-      subtitle: "Simbol penerangan Dharma dan doa kedamaian bagi seluruh makhluk di alam semesta.",
-      content: "Festival Lampion Waisak di pelataran Candi Borobudur merupakan momen spiritual yang dinantikan ribuan umat dan wisatawan. Setiap lampion yang diterbangkan membawa pesan kedamaian dunia, toleransi, dan penerangan batin. Lampion yang digunakan 100% ramah lingkungan (biodegradable) dan dipandu secara aman oleh tim ahli.",
-      documents: [
-        {
-          id: "doc-lp-1",
-          title: "Tata Tertib & Ketentuan Tiket Festival Lampion.pdf",
-          fileName: "Tata_Tertib_Festival_Lampion_Borobudur.pdf",
-          fileType: "pdf",
-          fileSize: "2.1 MB",
-          uploadedAt: "Mei 2026",
-          url: "https://walubi.or.id/wp-content/uploads/2026/05/Tata_Tertib_Festival_Lampion_Borobudur.pdf",
-          description: "Aturan keselamatan, penukaran tiket, dan zona pelepasan lampion Borobudur."
-        }
-      ]
-    }
-  ]
+  guidelines: [],
+  customTabs: []
 };
 
 export const DEFAULT_BAKSOS_CONTENT = {

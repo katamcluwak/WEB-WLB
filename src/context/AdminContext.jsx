@@ -216,7 +216,6 @@ export const DEFAULT_MENU_TITLES = {
   waisakTabProsesi: 'Rundown Acara',
   waisakTabStreaming: 'Live Streaming',
   waisakTabTema: 'Tema & Makna Waisak',
-  waisakTabPanduan: 'Panduan Umat & Parkir',
   baksos: 'Bakti Sosial Kemanusiaan',
   aspirasi: 'Layanan Aspirasi Umat'
 };
@@ -993,13 +992,18 @@ export function AdminProvider({ children }) {
           if (tabTitles.prosesi === 'Rangkaian Prosesi') {
             tabTitles.prosesi = 'Rundown Acara';
           }
+          delete tabTitles.panduan;
+          const filteredCustomTabs = (Array.isArray(parsed.customTabs) ? parsed.customTabs : [])
+            .filter(t => t.id !== 'tab-karya-bakti' && t.id !== 'tab-lampion' && t.title !== 'Karya Bakti' && t.title !== 'Festival Lampion');
+
           return {
             ...DEFAULT_WAISAK_CONTENT,
             ...parsed,
             tabTitles,
+            guidelines: [],
+            customTabs: filteredCustomTabs,
             rundownPdf: parsed.rundownPdf || DEFAULT_WAISAK_CONTENT.rundownPdf,
-            documents: Array.isArray(parsed.documents) ? parsed.documents : DEFAULT_WAISAK_CONTENT.documents,
-            customTabs: Array.isArray(parsed.customTabs) ? parsed.customTabs : (DEFAULT_WAISAK_CONTENT.customTabs || [])
+            documents: Array.isArray(parsed.documents) ? parsed.documents : DEFAULT_WAISAK_CONTENT.documents
           };
         }
       }
@@ -1292,14 +1296,13 @@ export function AdminProvider({ children }) {
       return updated;
     });
 
-    if (newTitles.waisakTabProsesi || newTitles.waisakTabStreaming || newTitles.waisakTabTema || newTitles.waisakTabPanduan) {
+    if (newTitles.waisakTabProsesi || newTitles.waisakTabStreaming || newTitles.waisakTabTema) {
       setWaisakContent(wc => ({
         ...wc,
         tabTitles: {
           prosesi: newTitles.waisakTabProsesi || wc?.tabTitles?.prosesi || 'Rundown Acara',
           streaming: newTitles.waisakTabStreaming || wc?.tabTitles?.streaming || 'Live Streaming',
-          tema: newTitles.waisakTabTema || wc?.tabTitles?.tema || 'Tema & Makna Waisak',
-          panduan: newTitles.waisakTabPanduan || wc?.tabTitles?.panduan || 'Panduan Umat & Parkir'
+          tema: newTitles.waisakTabTema || wc?.tabTitles?.tema || 'Tema & Makna Waisak'
         }
       }));
     }
@@ -2417,8 +2420,7 @@ export function AdminProvider({ children }) {
           ...mt,
           waisakTabProsesi: data.tabTitles.prosesi || mt?.waisakTabProsesi || 'Rundown Acara',
           waisakTabStreaming: data.tabTitles.streaming || mt?.waisakTabStreaming || 'Live Streaming',
-          waisakTabTema: data.tabTitles.tema || mt?.waisakTabTema || 'Tema & Makna Waisak',
-          waisakTabPanduan: data.tabTitles.panduan || mt?.waisakTabPanduan || 'Panduan Umat & Parkir'
+          waisakTabTema: data.tabTitles.tema || mt?.waisakTabTema || 'Tema & Makna Waisak'
         }));
       }
       return updated;

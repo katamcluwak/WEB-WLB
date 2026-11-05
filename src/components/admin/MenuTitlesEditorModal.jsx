@@ -637,16 +637,13 @@ export default function MenuTitlesEditorModal({ isOpen, onClose, onSuccess }) {
                   <span className="px-4 py-2 rounded-full text-xs font-bold text-gray-700 bg-gray-100 border border-gray-200">
                     {form.waisakTabTema || 'Tema & Makna Waisak'}
                   </span>
-                  <span className="px-4 py-2 rounded-full text-xs font-bold text-gray-700 bg-gray-100 border border-gray-200">
-                    {form.waisakTabPanduan || 'Panduan Umat & Parkir'}
-                  </span>
                 </div>
                 <p className="text-[11px] text-amber-900 leading-relaxed">
                   Ketik pada kotak di bawah untuk mengubah judul masing-masing tombol sub-menu pada halaman Waisak Borobudur.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-gray-700 flex items-center justify-between">
                     <span>Judul Tab 1: Rundown Acara</span>
@@ -698,24 +695,6 @@ export default function MenuTitlesEditorModal({ isOpen, onClose, onSuccess }) {
                   />
                   <p className="text-[10px] text-gray-500">
                     Tab tema resmi, sub-tema, dan pesan Waisak
-                  </p>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-700 flex items-center justify-between">
-                    <span>Judul Tab 4: Panduan Umat & Parkir</span>
-                    <span className="text-[10px] font-mono text-gray-400">waisakTabPanduan</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={form.waisakTabPanduan || ''}
-                    onChange={(e) => handleChange('waisakTabPanduan', e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-bold"
-                    placeholder="Panduan Umat & Parkir"
-                    required
-                  />
-                  <p className="text-[10px] text-gray-500">
-                    Tab ketentuan lampion, busana, dan kantong parkir
                   </p>
                 </div>
               </div>
