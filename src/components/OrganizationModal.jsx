@@ -353,19 +353,35 @@ export default function OrganizationModal({ isOpen, onClose, initialSection = 'p
                   </h4>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {wasekjenList.map((w, idx) => (
-                    <div key={idx} className="p-3 bg-white rounded-xl border border-gray-200 space-y-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-black text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
-                          #{w.no || idx + 1}
-                        </span>
-                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[120px] ${getMajelisBadgeClass(w.majelis)}`}>
-                          {w.majelis}
-                        </span>
-                      </div>
-                      <div className="font-bold text-gray-900 text-xs">
-                        {w.name}
+                    <div key={idx} className="p-3 sm:p-3.5 bg-white rounded-xl border border-gray-200 shadow-2xs flex items-center gap-3">
+                      {w.photo ? (
+                        <img
+                          src={w.photo}
+                          alt={w.name}
+                          className="w-12 h-14 rounded-xl object-cover object-top border border-blue-200 shrink-0 shadow-2xs"
+                        />
+                      ) : (
+                        <div className="w-12 h-14 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-100 border border-blue-200 flex flex-col items-center justify-center font-black text-blue-800 text-xs shrink-0 shadow-2xs">
+                          <span>#{(w.no || idx + 1)}</span>
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                          <span className="text-[10px] font-black text-blue-700 bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-md">
+                            No. {String(w.no || idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shadow-2xs ${getMajelisBadgeClass(w.majelis)}`}>
+                            {w.majelis}
+                          </span>
+                        </div>
+                        <div className="font-bold text-gray-900 text-xs sm:text-sm leading-snug">
+                          {w.name}
+                        </div>
+                        <div className="text-[10px] text-gray-500 font-medium">
+                          Wakil Sekretaris Jenderal
+                        </div>
                       </div>
                     </div>
                   ))}

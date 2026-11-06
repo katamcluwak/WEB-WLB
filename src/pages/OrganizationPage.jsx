@@ -391,6 +391,45 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     }
   };
 
+  const handleQuickWasekjenPhotoUpload = async (wasekjenNo, file) => {
+    if (!file) return;
+    const targetKey = `wasekjen-${wasekjenNo}`;
+    try {
+      setUploadingLeaderId(targetKey);
+      showToast(`Sedang mengunggah foto Wasekjen No. ${wasekjenNo}...`);
+      const res = await uploadFile(file, 'leaders');
+
+      const defaultWasekjen = DEFAULT_ORGANIZATION_CONTENT.struktur.wasekjen || [];
+      const currentStruktur = content.struktur || DEFAULT_ORGANIZATION_CONTENT.struktur;
+      const rawWasekjen = Array.isArray(currentStruktur.wasekjen) && currentStruktur.wasekjen.length > 0
+        ? currentStruktur.wasekjen
+        : defaultWasekjen;
+
+      const mergedWasekjen = defaultWasekjen.map((dw, idx) => {
+        const found = rawWasekjen.find(rw => (rw.no || (idx + 1)) === (dw.no || (idx + 1)));
+        const base = found ? { ...dw, ...found } : { ...dw };
+        if ((base.no || (idx + 1)) === wasekjenNo) {
+          return { ...base, photo: res.url };
+        }
+        return base;
+      });
+
+      if (updateOrganizationSection) {
+        updateOrganizationSection('struktur', {
+          ...currentStruktur,
+          wasekjen: mergedWasekjen
+        });
+      }
+
+      showToast(`Foto Wasekjen No. ${wasekjenNo} berhasil diperbarui!`);
+    } catch (err) {
+      console.error('Gagal memperbarui foto wasekjen:', err);
+      showToast(`Gagal mengunggah foto: ${err.message || 'Terjadi kesalahan'}`);
+    } finally {
+      setUploadingLeaderId(null);
+    }
+  };
+
   // Safe data extraction with fallbacks to 2025-2030 structure
   const strukturData = content.struktur || DEFAULT_ORGANIZATION_CONTENT.struktur;
   const dewanData = content.dewan || DEFAULT_ORGANIZATION_CONTENT.dewan;
@@ -1689,37 +1728,87 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    {filteredWasekjen.map((w, idx) => (
-                      <div
-                        key={idx}
-                        className="p-3 bg-white rounded-2xl border border-gray-200 shadow-2xs hover:border-blue-300 hover:shadow-xs transition-all flex items-center gap-3"
-                      >
-                        <LeaderPhoto
-                          src={w.photo}
-                          name={w.name}
-                          role="Wakil Sekretaris Jenderal"
-                          theme="blue"
-                          size="sm"
-                        />
-                        <div className="space-y-1 flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-1.5">
-                            <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black flex items-center justify-center shrink-0">
-                              {w.no || idx + 1}
-                            </span>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[125px] ${getMajelisBadgeClass(w.majelis)}`}>
-                              {w.majelis}
-                            </span>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                    {filteredWasekjen.map((w, idx) => {
+                      const wasekjenNumber = w.no || idx + 1;
+                      const isUploadingThis = uploadingLeaderId === `wasekjen-${wasekjenNumber}`;
+
+                      return (
+                        <div
+                          key={idx}
+                          className="p-4 sm:p-5 bg-white rounded-2xl sm:rounded-3xl border border-gray-200/90 shadow-2xs hover:border-blue-300 hover:shadow-md transition-all flex items-center gap-4 sm:gap-5 relative group"
+                        >
+                          <div className="relative shrink-0">
+                            <LeaderPhoto
+                              src={w.photo}
+                              name={w.name}
+                              role="Wakil Sekretaris Jenderal"
+                              theme="blue"
+                              size="md"
+                              canUpload={isAdmin}
+                              isUploading={isUploadingThis}
+                              onUpload={(file) => handleQuickWasekjenPhotoUpload(wasekjenNumber, file)}
+                            />
                           </div>
-                          <div className="font-bold text-gray-900 text-xs sm:text-sm truncate" title={w.name}>
-                            {w.name}
-                          </div>
-                          <div className="text-[11px] text-gray-500 font-medium">
-                            Wakil Sekretaris Jenderal
+
+                          <div className="space-y-1.5 flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-800 text-[11px] font-black border border-blue-100 shrink-0">
+                                No. {String(wasekjenNumber).padStart(2, '0')}
+                              </span>
+                              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border shadow-2xs ${getMajelisBadgeClass(w.majelis)}`}>
+                                {w.majelis}
+                              </span>
+                            </div>
+
+                            <div className="font-black text-gray-900 text-sm sm:text-base leading-snug" title={w.name}>
+                              {w.name}
+                            </div>
+
+                            <div className="text-xs text-blue-700/80 font-semibold">
+                              Wakil Sekretaris Jenderal
+                            </div>
+
+                            {/* Tombol Upload Foto Mudah Sekali Klik untuk Admin */}
+                            {isAdmin && (
+                              <div className="pt-0.5">
+                                <label
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer border transition-all shadow-2xs hover:shadow-xs active:scale-95 w-fit ${
+                                    isUploadingThis
+                                      ? 'bg-blue-100 text-blue-800 border-blue-300 cursor-wait'
+                                      : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200/90'
+                                  }`}
+                                  title={`Klik untuk mengunggah / mengganti foto ${w.name}`}
+                                >
+                                  {isUploadingThis ? (
+                                    <>
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                                      <span>Mengunggah...</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Camera className="w-3.5 h-3.5 text-blue-600" />
+                                      <span>{w.photo ? 'Ganti Foto' : 'Upload Foto'}</span>
+                                    </>
+                                  )}
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    disabled={isUploadingThis}
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) handleQuickWasekjenPhotoUpload(wasekjenNumber, file);
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                            )}
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
