@@ -360,3 +360,16 @@
   }
 }
 
+/* ─── SCROLL REVEAL (ANIMASI KONTEN SAAT DIGULUNG KE ATAS / SCROLLED) ─── */
+.scroll-reveal-box {
+  transition-property: opacity, transform;
+}
+
+.scroll-reveal-box.is-hidden {
+  pointer-events: none;
+}
+
+.scroll-reveal-box.is-revealed {
+  pointer-events: auto;
+}
+

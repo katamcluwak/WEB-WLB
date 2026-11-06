@@ -17,6 +17,7 @@ import StatsBar from './components/StatsBar';
 import MajelisLogos from './components/MajelisLogos';
 import Footer from './components/Footer';
 import AdminBar from './components/admin/AdminBar';
+import ScrollReveal from './components/common/ScrollReveal';
 import { isAdminSubdomain } from './utils/domain';
 
 // Lazy-loaded Admin Dashboards & Modals (Code Splitting)
@@ -515,28 +516,36 @@ function MainApp() {
               onOpenAgendaModal={() => navigate('agenda')}
             />
 
-            <ActionBanners
-              onOpenOrgModal={(sec) => navigate('organization', { section: sec })}
-              onOpenBaksosModal={() => navigate('baksos')}
-            />
+            <ScrollReveal direction="up" delay={60}>
+              <ActionBanners
+                onOpenOrgModal={(sec) => navigate('organization', { section: sec })}
+                onOpenBaksosModal={() => navigate('baksos')}
+              />
+            </ScrollReveal>
 
-            <LowerSection
-              articles={publicArticles}
-              video={featuredVideo}
-              onSelectArticle={(art) => navigate('article', { id: art.id })}
-              onOpenVideoModal={() => navigate('video')}
-              onOpenNewsArchive={(cat) => navigate('news', { category: cat })}
-            />
+            <ScrollReveal direction="up" delay={60}>
+              <LowerSection
+                articles={publicArticles}
+                video={featuredVideo}
+                onSelectArticle={(art) => navigate('article', { id: art.id })}
+                onOpenVideoModal={() => navigate('video')}
+                onOpenNewsArchive={(cat) => navigate('news', { category: cat })}
+              />
+            </ScrollReveal>
 
-            <StatsBar
-              stats={stats}
-              onOpenDpdModal={() => navigate('dpd')}
-            />
+            <ScrollReveal direction="up" delay={60}>
+              <StatsBar
+                stats={stats}
+                onOpenDpdModal={() => navigate('dpd')}
+              />
+            </ScrollReveal>
 
             {isModuleEnabled && isModuleEnabled('majelis') && (
-              <MajelisLogos
-                onSelectMajelis={(maj) => navigate('majelis', { id: maj?.id })}
-              />
+              <ScrollReveal direction="up" delay={60}>
+                <MajelisLogos
+                  onSelectMajelis={(maj) => navigate('majelis', { id: maj?.id })}
+                />
+              </ScrollReveal>
             )}
           </>
         )}
