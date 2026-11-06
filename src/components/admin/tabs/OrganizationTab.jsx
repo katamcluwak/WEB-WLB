@@ -38,7 +38,7 @@ export default function OrganizationTab({
           { id: 'profil', label: 'Profil & Sejarah' },
           { id: 'adart', label: 'AD / ART' },
           { id: 'struktur', label: 'Struktur Organisasi' },
-          { id: 'dewan', label: 'Dewan WALUBI' },
+          { id: 'dewan', label: 'Vidyaka Sabha' },
           { id: 'himne', label: 'Himne WALUBI' },
           { id: 'sekretariat', label: 'Tim Sekretariat' }
         ].map((sub) => (
@@ -195,7 +195,7 @@ export default function OrganizationTab({
                 <p className="text-xs text-gray-500">{organizationContent?.dewan?.subtitle || 'Masa Bakti 2025 - 2030'}</p>
               </div>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300">
-                Dewan WALUBI
+                Vidyaka Sabha
               </span>
             </div>
 

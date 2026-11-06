@@ -147,64 +147,70 @@ export default function Navbar({
                   />
                 </button>
 
-                {tentangDropdown && (
-                  <div className="absolute top-full left-0 w-64 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gray-100/90 py-2 px-1.5 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-200 ease-out z-50">
+                <div className={`navbar-dropdown-wrapper ${tentangDropdown ? 'is-open' : 'is-closed'}`}>
+                  <div className="w-64 bg-white/98 backdrop-blur-xl rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.18),0_0_1px_1px_rgba(0,0,0,0.06)] border border-gray-100/90 py-2.5 px-1.5 ring-1 ring-black/5">
                     {isModuleEnabled('organisasi') && (
                       <>
                         <button
+                          style={{ animationDelay: '20ms' }}
                           onClick={() => handleNavClick('organization', 'profil')}
-                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                          className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
-                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.profil || 'Profil & Sejarah WALUBI'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.profil || 'Profil & Sejarah WALUBI'}</span>
                         </button>
                         <button
+                          style={{ animationDelay: '40ms' }}
                           onClick={() => handleNavClick('organization', 'adart')}
-                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                          className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
-                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.adart || 'Anggaran Dasar & ART (AD/ART)'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.adart || 'Anggaran Dasar & ART (AD/ART)'}</span>
                         </button>
                         <button
+                          style={{ animationDelay: '60ms' }}
                           onClick={() => handleNavClick('organization', 'struktur')}
-                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                          className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
-                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.struktur || 'Struktur Organisasi & Pimpinan'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.struktur || 'Struktur Organisasi & Pimpinan'}</span>
                         </button>
                         <button
+                          style={{ animationDelay: '80ms' }}
                           onClick={() => handleNavClick('organization', 'dewan')}
-                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                          className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
-                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.dewan || 'Dewan WALUBI & Vidyaka Sabha'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.dewan || 'Vidyaka Sabha'}</span>
                         </button>
                       </>
                     )}
                     {isModuleEnabled('dpd') && (
                       <button
+                        style={{ animationDelay: '100ms' }}
                         onClick={() => {
                           setTentangDropdown(false);
                           if (onNavigate) onNavigate('dpd');
                           else if (onOpenDpdModal) onOpenDpdModal();
                         }}
-                        className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                        className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
-                        <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.dpd || 'Direktori DPD WALUBI se-Indonesia'}</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                        <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.dpd || 'Direktori DPD WALUBI se-Indonesia'}</span>
                       </button>
                     )}
                     {isModuleEnabled('organisasi') && (
                       <button
+                        style={{ animationDelay: '120ms' }}
                         onClick={() => handleNavClick('organization', 'himne')}
-                        className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                        className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2.5 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
-                        <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.himne || 'Himne Resmi WALUBI'}</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                        <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.himne || 'Himne Resmi WALUBI'}</span>
                       </button>
                     )}
                   </div>
-                )}
+                </div>
               </div>
             )}
 
@@ -269,102 +275,109 @@ export default function Navbar({
                   />
                 </button>
 
-                {mediaDropdown && (
-                  <div className="absolute top-full left-0 w-64 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gray-100/90 py-2 px-1.5 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-200 ease-out z-50">
+                <div className={`navbar-dropdown-wrapper ${mediaDropdown ? 'is-open' : 'is-closed'}`}>
+                  <div className="w-64 bg-white/98 backdrop-blur-xl rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.18),0_0_1px_1px_rgba(0,0,0,0.06)] border border-gray-100/90 py-2.5 px-1.5 ring-1 ring-black/5">
                     {isModuleEnabled('berita') && (
                       <>
                         <button
+                          style={{ animationDelay: '20ms' }}
                           onClick={() => {
                             setMediaDropdown(false);
                             if (onNavigate) onNavigate('news', { category: 'Semua' });
                             else if (onOpenNewsArchive) onOpenNewsArchive('Semua');
                           }}
-                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50/80 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                          className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50/80 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                         >
-                          <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse shrink-0"></span>
-                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.beritaTerbaru || 'Berita Terbaru (Update Terkini)'}</span>
+                          <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse group-hover/item:scale-125 transition-transform duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.beritaTerbaru || 'Berita Terbaru (Update Terkini)'}</span>
                         </button>
                         <div className="h-px bg-gray-100 my-1"></div>
                         <button
+                          style={{ animationDelay: '40ms' }}
                           onClick={() => {
                             setMediaDropdown(false);
                             if (onNavigate) onNavigate('news', { category: 'Warta Walubi' });
                             else if (onOpenNewsArchive) onOpenNewsArchive('Warta Walubi');
                           }}
-                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                          className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 group-hover/item:w-2.5 group-hover/item:bg-blue-600 transition-all duration-200 shrink-0"></span>
-                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.wartaWalubi || 'Warta Walubi (Berita Utama)'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-blue-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.wartaWalubi || 'Warta Walubi (Berita Utama)'}</span>
                         </button>
                         <button
+                          style={{ animationDelay: '60ms' }}
                           onClick={() => {
                             setMediaDropdown(false);
                             if (onNavigate) onNavigate('news', { category: 'Warta DPD Walubi' });
                             else if (onOpenNewsArchive) onOpenNewsArchive('Warta DPD Walubi');
                           }}
-                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                          className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 group-hover/item:w-2.5 group-hover/item:bg-emerald-600 transition-all duration-200 shrink-0"></span>
-                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.wartaDpd || 'Warta DPD WALUBI'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-emerald-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.wartaDpd || 'Warta DPD WALUBI'}</span>
                         </button>
                         <button
+                          style={{ animationDelay: '80ms' }}
                           onClick={() => {
                             setMediaDropdown(false);
                             if (onNavigate) onNavigate('news', { category: 'Artikel Dharma' });
                             else if (onOpenNewsArchive) onOpenNewsArchive('Artikel Dharma');
                           }}
-                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                          className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-purple-500 group-hover/item:w-2.5 group-hover/item:bg-purple-600 transition-all duration-200 shrink-0"></span>
-                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.artikelDharma || 'Artikel Dharma & Edukasi'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-purple-500 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-purple-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.artikelDharma || 'Artikel Dharma & Edukasi'}</span>
                         </button>
                         <div className="h-px bg-gray-100 my-1"></div>
                       </>
                     )}
                     {isModuleEnabled('majalah') && (
                       <button
+                        style={{ animationDelay: '100ms' }}
                         onClick={() => {
                           setMediaDropdown(false);
                           if (onNavigate) onNavigate('magazine');
                           else if (onOpenMagazineModal) onOpenMagazineModal();
                         }}
-                        className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                        className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 group-hover/item:w-2.5 group-hover/item:bg-indigo-600 transition-all duration-200 shrink-0"></span>
-                        <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.majalah || 'Majalah & Tabloid Digital'}</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-indigo-600 transition-all duration-200 shrink-0"></span>
+                        <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.majalah || 'Majalah & Tabloid Digital'}</span>
                       </button>
                     )}
                     {isModuleEnabled('video') && (
                       <button
+                        style={{ animationDelay: '120ms' }}
                         onClick={() => {
                           setMediaDropdown(false);
                           if (onNavigate) onNavigate('video');
                           else if (onOpenVideoModal) onOpenVideoModal();
                         }}
-                        className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                        className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 group-hover/item:w-2.5 group-hover/item:bg-rose-600 transition-all duration-200 shrink-0"></span>
-                        <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.video || 'Video Dokumentasi'}</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-rose-600 transition-all duration-200 shrink-0"></span>
+                        <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.video || 'Video Dokumentasi'}</span>
                       </button>
                     )}
                     {isModuleEnabled('berita') && (
                       <>
                         <div className="h-px bg-gray-100 my-1"></div>
                         <button
+                          style={{ animationDelay: '140ms' }}
                           onClick={() => {
                             setMediaDropdown(false);
                             if (onNavigate) onNavigate('news', { category: 'Semua' });
                             else if (onOpenNewsArchive) onOpenNewsArchive('Semua');
                           }}
-                          className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-150 cursor-pointer group/item"
+                          className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 group-hover/item:w-2.5 group-hover/item:bg-amber-600 transition-all duration-200 shrink-0"></span>
-                          <span className="group-hover/item:translate-x-1 transition-transform duration-150">{menuTitles?.arsipBerita || 'Seluruh Arsip Berita'}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-amber-600 transition-all duration-200 shrink-0"></span>
+                          <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.arsipBerita || 'Seluruh Arsip Berita'}</span>
                         </button>
                       </>
                     )}
                   </div>
-                )}
+                </div>
               </div>
             )}
 
@@ -557,7 +570,7 @@ export default function Navbar({
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-b border-gray-200 px-4 pt-3 pb-6 space-y-2 shadow-lg animate-in slide-in-from-top duration-200">
+        <div className="lg:hidden bg-white border-b border-gray-200 px-4 pt-3 pb-6 space-y-2 shadow-lg animate-mobile-drawer">
           <button
             onClick={() => handleNavClick('home')}
             className="w-full text-left px-3 py-2.5 rounded-lg font-bold text-red-600 bg-red-50 flex items-center justify-between"

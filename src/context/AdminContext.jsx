@@ -198,7 +198,7 @@ export const DEFAULT_MENU_TITLES = {
   profil: 'Profil & Sejarah WALUBI',
   adart: 'Anggaran Dasar & ART (AD/ART)',
   struktur: 'Struktur Organisasi & Pimpinan',
-  dewan: 'Dewan WALUBI & Vidyaka Sabha',
+  dewan: 'Vidyaka Sabha',
   dpd: 'Direktori DPD WALUBI se-Indonesia',
   himne: 'Himne Resmi WALUBI',
   sekretariat: 'Kontak & Sekretariat',

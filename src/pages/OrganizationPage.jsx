@@ -303,7 +303,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     { id: 'profil', label: 'Profil & Sejarah', icon: Building2 },
     { id: 'adart', label: 'AD / ART', icon: BookOpen },
     { id: 'struktur', label: 'Struktur Organisasi (2025-2030)', icon: Users },
-    { id: 'dewan', label: 'Dewan WALUBI', icon: Award },
+    { id: 'dewan', label: 'Vidyaka Sabha', icon: Award },
     { id: 'himne', label: 'Himne WALUBI', icon: Music },
     { id: 'sekretariat', label: 'Tim Sekretariat', icon: Phone }
   ];
@@ -1858,7 +1858,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                     Masa Bakti 2025 - 2030
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                    Dewan WALUBI
+                    Vidyaka Sabha
                   </span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">

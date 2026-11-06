@@ -322,7 +322,7 @@ export default function OrganizationEditorModal({
     { id: 'profil', label: 'Profil & Sejarah', icon: Building2 },
     { id: 'adart', label: 'AD / ART', icon: BookOpen },
     { id: 'struktur', label: 'Struktur Organisasi', icon: Users },
-    { id: 'dewan', label: 'Dewan WALUBI', icon: Award },
+    { id: 'dewan', label: 'Vidyaka Sabha', icon: Award },
     { id: 'himne', label: 'Himne WALUBI', icon: Music },
     { id: 'sekretariat', label: 'Tim Sekretariat', icon: Phone }
   ];
