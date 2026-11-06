@@ -41,8 +41,8 @@ export default function HeroGrid({
     return rawList.filter(a => a.status === 'published' || !a.status);
   }, [articles]);
 
-  // Category filter tabs (termasuk Warta Dunia • AI)
-  const categories = ['Semua', 'Warta Walubi', 'Warta Dunia • AI', 'Bakti Sosial', 'Warta DPD Walubi', 'Artikel Dharma'];
+  // Category filter tabs (termasuk Warta Dunia)
+  const categories = ['Semua', 'Warta Walubi', 'Warta Dunia', 'Bakti Sosial', 'Warta DPD Walubi', 'Artikel Dharma'];
 
   // Filter latest articles
   const filteredArticles = useMemo(() => {
@@ -165,23 +165,23 @@ export default function HeroGrid({
                         }`}
                         title={
                           item.isWorldNews
-                            ? `🌐 Warta Dunia • AI • Sumber Asli: ${item.source || item.shortSource}`
+                            ? `🌐 Warta Dunia • Sumber Asli: ${item.source || item.shortSource}`
                             : (item.category || "Warta Walubi")
                         }
                       >
                         {item.isWorldNews && <Sparkles className="w-2.5 h-2.5 text-amber-400 fill-current shrink-0" />}
                         <span className="truncate">
                           {item.isWorldNews
-                            ? `🌐 Warta Dunia • AI • ${item.shortSource || item.source?.split('&')[0]?.trim() || 'Media Internasional'}`
+                            ? `🌐 Warta Dunia • ${item.shortSource || item.source?.split('&')[0]?.trim() || 'Media Internasional'}`
                             : (item.category || "Warta Walubi")}
                         </span>
                       </div>
 
-                      {/* Top Right Badge: AI DIGEST for world news, TERBARU for brand new articles */}
+                      {/* Top Right Badge: INTERNASIONAL for world news, TERBARU for brand new articles */}
                       {item.isWorldNews ? (
                         <div className="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[9px] font-black bg-gradient-to-r from-amber-500 to-amber-600 text-gray-950 shadow-xs flex items-center gap-1">
-                          <Bot className="w-3 h-3 text-gray-950" />
-                          <span>AI DIGEST</span>
+                          <Globe className="w-3 h-3 text-gray-950" />
+                          <span>INTERNASIONAL</span>
                         </div>
                       ) : (
                         isBrandNew && (

@@ -1,7 +1,7 @@
 /**
  * WartaDuniaTab.jsx
  * ─────────────────────────────────────────────────────────────────────────────
- * Panel Admin — Warta Dunia • AI
+ * Panel Admin — Warta Dunia (Pusat Kendali Berita Buddhis Dunia)
  * Kelola berita Buddhis internasional: scheduler, pending queue, terbit, settings
  * ─────────────────────────────────────────────────────────────────────────────
  */
@@ -24,6 +24,7 @@ import {
   approveAllBuddhistNewsApi,
   rejectBuddhistNewsApi,
   deletePublishedBuddhistNewsApi,
+  deletePendingBuddhistNewsApi,
   getCaptchaApi,
   setGeminiApiKeyApi,
   deleteGeminiApiKeyApi,
@@ -81,7 +82,7 @@ function Toast({ msg, type, onClose }) {
 }
 
 // ── Kartu Artikel (Pending / Published) ───────────────────────────────────────
-function ArticleCard({ item, mode, onApprove, onReject, onDelete, loading }) {
+function ArticleCard({ item, mode, onApprove, onReject, onDelete, onDeletePending, loading }) {
   const [showFullContent, setShowFullContent] = useState(false);
 
   return (
@@ -133,19 +134,19 @@ function ArticleCard({ item, mode, onApprove, onReject, onDelete, loading }) {
             className="text-[10px] text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1 cursor-pointer"
           >
             <BookOpen className="w-3 h-3" />
-            <span>{showFullContent ? 'Tutup Isi Berita Lengkap' : 'Lihat Seluruh Isi Berita (EYD)'}</span>
+            <span>{showFullContent ? 'Tutup Isi Berita Lengkap' : 'Lihat Seluruh Isi Berita'}</span>
           </button>
 
           {showFullContent && (
             <div className="mt-2.5 p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-800 space-y-2 max-h-64 overflow-y-auto">
               {item.aiAnalysis && (
                 <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
-                  <strong className="block mb-0.5 font-black">Refleksi Dharma AI:</strong>
+                  <strong className="block mb-0.5 font-black">Analisis:</strong>
                   {item.aiAnalysis}
                 </div>
               )}
               <div className="space-y-1.5">
-                <strong className="block text-[11px] font-black text-gray-700">Seluruh Isi Berita (EYD):</strong>
+                <strong className="block text-[11px] font-black text-gray-700">Seluruh Isi Berita:</strong>
                 {(item.content || item.summary || '')
                   .split(/\n\s*\n/)
                   .map((p, idx) => (
@@ -187,6 +188,17 @@ function ArticleCard({ item, mode, onApprove, onReject, onDelete, loading }) {
           {mode === 'pending' && (
             <>
               <button
+                type="button"
+                onClick={() => onDeletePending ? onDeletePending(item.id) : onReject(item.id)}
+                disabled={loading}
+                title="Hapus permanen artikel ini dari antrian"
+                className="px-2 py-1.5 rounded-lg text-xs font-black bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-700 border border-gray-200 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Hapus</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => onReject(item.id)}
                 disabled={loading}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-black bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
@@ -194,6 +206,7 @@ function ArticleCard({ item, mode, onApprove, onReject, onDelete, loading }) {
                 <XCircle className="w-3.5 h-3.5" /><span>Tolak</span>
               </button>
               <button
+                type="button"
                 onClick={() => onApprove(item.id)}
                 disabled={loading}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50 shadow-sm"
@@ -205,6 +218,7 @@ function ArticleCard({ item, mode, onApprove, onReject, onDelete, loading }) {
           )}
           {mode === 'published' && (
             <button
+              type="button"
               onClick={() => onDelete(item.id)}
               disabled={loading}
               className="px-2.5 py-1.5 rounded-lg text-xs font-black bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
@@ -305,16 +319,37 @@ export default function WartaDuniaTab({ currentUser }) {
     }
   };
 
-  // ── Approve / Reject ──────────────────────────────────────────────────────
+  // ── Approve / Reject / Delete ─────────────────────────────────────────────
   const handleApprove = async (id) => {
+    const itemToApprove = pendingNews.find(n => n.id === id);
     setLoadingIds(prev => new Set(prev).add(id));
     try {
       const res = await approveBuddhistNewsApi(id, adminName);
       if (res.success) {
         showToast('Artikel berhasil diterbitkan! 🎉', 'success');
         setPendingNews(p => p.filter(n => n.id !== id));
+        if (itemToApprove) {
+          const approvedObj = res.data || { ...itemToApprove, status: 'published', publishedAt: new Date().toISOString() };
+          setPublishedNews(prev => [approvedObj, ...prev.filter(x => x.id !== id)]);
+        }
+        // Segera alihkan tampilan ke daftar artikel yang telah terbit
+        setActiveSection('published');
         await loadAll();
       } else showToast(res.error || 'Gagal menerbitkan.', 'error');
+    } finally {
+      setLoadingIds(prev => { const s = new Set(prev); s.delete(id); return s; });
+    }
+  };
+
+  const handleDeletePending = async (id) => {
+    if (!window.confirm('Hapus artikel ini secara permanen dari antrian?')) return;
+    setLoadingIds(prev => new Set(prev).add(id));
+    try {
+      const res = await deletePendingBuddhistNewsApi(id);
+      if (res.success) {
+        showToast('Artikel dihapus dari antrian.', 'success');
+        setPendingNews(p => p.filter(n => n.id !== id));
+      } else showToast(res.error || 'Gagal menghapus.', 'error');
     } finally {
       setLoadingIds(prev => { const s = new Set(prev); s.delete(id); return s; });
     }
@@ -519,7 +554,7 @@ export default function WartaDuniaTab({ currentUser }) {
             </div>
             <h2 className="text-xl sm:text-2xl font-black flex items-center gap-2">
               <Globe className="w-6 h-6 text-amber-400" />
-              Warta Dunia • AI — Pusat Kendali
+              Warta Dunia — Pusat Kendali
             </h2>
             <p className="text-xs text-blue-200/80 max-w-xl leading-relaxed">
               Kelola pengambilan berita Buddhis internasional secara otomatis, terjemahkan ke Bahasa Indonesia EYD, validasi sebelum tayang, dan atur seluruh pengaturan sistem.
@@ -702,6 +737,7 @@ export default function WartaDuniaTab({ currentUser }) {
                   mode="pending"
                   onApprove={handleApprove}
                   onReject={handleReject}
+                  onDeletePending={handleDeletePending}
                   loading={loadingIds.has(item.id)}
                 />
               ))}
@@ -725,7 +761,7 @@ export default function WartaDuniaTab({ currentUser }) {
                 </span>
               </h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                Artikel yang sudah disetujui dan tampil di halaman <strong>Warta Dunia • AI</strong>.
+                Artikel yang sudah disetujui dan tampil di halaman <strong>Warta Dunia</strong>.
               </p>
             </div>
           </div>

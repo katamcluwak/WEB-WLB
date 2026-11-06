@@ -1031,12 +1031,12 @@ export default function AdminDashboard({ onExitToWebsite }) {
                     >
                       <div className="flex items-center gap-3">
                         <Globe className={`w-4 h-4 ${activeTab === 'warta-dunia' ? 'text-white' : 'text-blue-500'}`} />
-                        <span>Warta Dunia • AI</span>
+                        <span>Warta Dunia</span>
                       </div>
                       <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                        activeTab === 'warta-dunia' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'
+                        activeTab === 'warta-dunia' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-900'
                       }`}>
-                        AI
+                        RSS
                       </span>
                     </button>
                   )}

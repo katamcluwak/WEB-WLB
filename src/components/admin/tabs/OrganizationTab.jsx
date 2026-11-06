@@ -293,6 +293,14 @@ export default function OrganizationTab({
           <div className="space-y-3 text-center">
             <h4 className="font-black text-base text-gray-900">{organizationContent?.himne?.title}</h4>
             <p className="text-xs text-gray-500">{organizationContent?.himne?.composer}</p>
+            {organizationContent?.himne?.audioUrl && (
+              <div className="max-w-md mx-auto my-3 p-3 bg-white rounded-xl border border-amber-200 shadow-2xs space-y-1.5 text-left">
+                <span className="text-[10px] font-bold text-gray-600 uppercase flex items-center gap-1">
+                  🎵 Rekaman Audio Himne:
+                </span>
+                <audio controls src={organizationContent.himne.audioUrl} className="w-full h-9 rounded-lg" />
+              </div>
+            )}
             <div className="max-w-md mx-auto space-y-3 pt-2">
               {organizationContent?.himne?.stanzas?.map((stz, i) => (
                 <p key={i} className="whitespace-pre-line bg-white p-3 rounded-xl border border-gray-200">

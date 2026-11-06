@@ -736,6 +736,7 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
     title: "HIMNE WALUBI",
     label: "Lirik Resmi",
     composer: "Karya Resmi DPP WALUBI",
+    audioUrl: "",
     stanzas: [
       "Walubi...\nWadah Perwakilan Umat Buddha Indonesia\nDrapkanlah langkahmu,\nseiring surya membelah kegelapan\nMenabur ceria meniti hidup indah bermakna",
       "Walubi, Pemersatu umat Buddha Indonesia\nYang bernaung di bawah panji Bodhisattva\nBerjuang menegakkan,\nKemuliaan sesama, membuka mata dunia",

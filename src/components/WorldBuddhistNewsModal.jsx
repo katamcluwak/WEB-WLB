@@ -294,7 +294,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-400 text-gray-950 flex items-center gap-1 shadow-2xs">
                   <Sparkles className="w-3 h-3 fill-current" />
-                  <span>Warta Dunia • AI (Bahasa Indonesia EYD)</span>
+                  <span>Warta Dunia (Bahasa Indonesia EYD)</span>
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-blue-200 border border-white/10">
                   {newsList.length} Warta Terjemahan Resmi
@@ -309,7 +309,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
                 <span>Warta & Berita Buddhis Dunia Terkini</span>
               </h3>
               <p className="text-xs text-blue-200/90 font-medium mt-0.5 leading-relaxed max-w-2xl">
-                Seluruh isi berita disajikan dalam <strong className="text-amber-300">Terjemahan Bahasa Indonesia Baku sesuai EYD</strong>. Dikelola cerdas dengan AI dari sumber portal Buddhis terkemuka dunia.
+                Seluruh isi berita disajikan dalam <strong className="text-amber-300">Terjemahan Bahasa Indonesia Baku sesuai EYD</strong>. Dikelola dari sumber portal Buddhis terkemuka dunia.
               </p>
             </div>
           </div>
@@ -675,17 +675,17 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
                 <div className="absolute inset-0 bg-gradient-to-t from-gray-950/70 via-transparent to-transparent" />
                 <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-gray-200">
                   <span className="truncate">Sumber Foto: {activeArticle.source}</span>
-                  <span className="font-bold text-amber-300">🌐 Warta Dunia • AI DPP WALUBI</span>
+                  <span className="font-bold text-amber-300">🌐 Warta Dunia DPP WALUBI</span>
                 </div>
               </div>
             )}
 
-            {/* Box 1: Analisis & Refleksi Cerdas AI untuk Umat Buddha Indonesia */}
+            {/* Box 1: Analisis */}
             {activeArticle.aiAnalysis && (
               <div className="p-5 rounded-3xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-blue-500/10 border-2 border-amber-300/50 space-y-2 shadow-2xs">
                 <div className="flex items-center gap-2 text-amber-900 text-xs font-black uppercase tracking-wider">
-                  <Bot className="w-4 h-4 text-amber-600" />
-                  <span>Analisis & Refleksi Dharma AI untuk Umat Buddha Indonesia</span>
+                  <BookOpen className="w-4 h-4 text-amber-600" />
+                  <span>Analisis</span>
                 </div>
                 <p className="text-xs sm:text-sm text-gray-800 leading-relaxed font-semibold text-justify">
                   {activeArticle.aiAnalysis}
@@ -693,12 +693,12 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
               </div>
             )}
 
-            {/* Box 2: SELURUH ISI BERITA LENGKAP (TERJEMAHAN BAHASA INDONESIA BAKU EYD) */}
+            {/* Box 2: SELURUH CONTENT BERITA BUDDHIS DUNIA */}
             <div className="space-y-4 pt-2">
               <div className="flex items-center gap-2 border-b border-gray-200 pb-2.5">
                 <FileText className="w-5 h-5 text-blue-700" />
                 <h4 className="text-sm font-black uppercase tracking-wider text-gray-900">
-                  Seluruh Isi Berita Lengkap (Bahasa Indonesia Baku sesuai EYD)
+                  Seluruh content  Berita Buddhis Dunia-diterjemahkan mesin otomatis
                 </h4>
               </div>
 
@@ -714,7 +714,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
               </div>
             </div>
 
-            {/* Box 3: Pokok Inti Berita (Ekstraksi Cerdas AI) */}
+            {/* Box 3: Pokok Inti Berita */}
             {activeArticle.keyPoints && activeArticle.keyPoints.length > 0 && (
               <div className="p-5 rounded-3xl bg-gray-50 border border-gray-200 space-y-3">
                 <h5 className="font-black text-xs uppercase tracking-wider text-gray-700 flex items-center gap-2">
@@ -736,7 +736,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
             <div className="pt-6 border-t border-gray-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="text-xs text-gray-500 space-y-0.5">
                 <p>Sumber Berita: <strong>{activeArticle.source}</strong> ({activeArticle.country})</p>
-                <p className="text-[11px] text-gray-400">Dipublikasikan oleh Ruang Berita AI (AI Newsroom) DPP WALUBI</p>
+                <p className="text-[11px] text-gray-400">Dipublikasikan oleh Redaksi Warta Internasional DPP WALUBI</p>
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -846,7 +846,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
                               <span>{item.date}</span>
                             </span>
                             <span className="truncate max-w-[220px] font-bold text-amber-300" title={`Sumber Asli: ${item.source}`}>
-                              🌐 Warta Dunia • AI • {item.shortSource || (item.source ? item.source.split('&')[0].trim() : 'Media Internasional')}
+                              🌐 Warta Dunia • {item.shortSource || (item.source ? item.source.split('&')[0].trim() : 'Media Internasional')}
                             </span>
                           </div>
                         </div>
@@ -872,12 +872,12 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
                             {item.summary}
                           </p>
 
-                          {/* AI Synthesis Box */}
+                          {/* Analisis Box */}
                           {item.aiAnalysis && (
                             <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-blue-500/10 border border-amber-300/40 space-y-1">
                               <div className="flex items-center gap-1.5 text-amber-800 text-[10px] font-black uppercase tracking-wider">
-                                <Bot className="w-3 h-3 text-amber-600" />
-                                <span>Refleksi Dharma AI</span>
+                                <BookOpen className="w-3 h-3 text-amber-600" />
+                                <span>Analisis</span>
                               </div>
                               <p className="text-xs text-gray-800 leading-relaxed font-medium line-clamp-2">
                                 {item.aiAnalysis}
@@ -927,10 +927,10 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs text-gray-500 font-medium">
               <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span>DPP WALUBI AI Newsroom • Seluruh Warta Diterjemahkan Berdasarkan Ejaan Yang Disempurnakan (EYD)</span>
+              <span>DPP WALUBI • Seluruh Warta Diterjemahkan Berdasarkan Ejaan Yang Disempurnakan (EYD)</span>
             </div>
             <div className="text-[10px] text-gray-400 font-medium pl-5">
-              Didukung oleh analisis refleksi Dharma AI dan integrasi RSS feed portal Buddhis dunia terpercaya
+              Didukung oleh analisis refleksi Dharma dan integrasi RSS feed portal Buddhis dunia terpercaya
             </div>
           </div>
           <button

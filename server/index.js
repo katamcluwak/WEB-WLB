@@ -501,6 +501,21 @@ app.post('/api/dpd/import', async (req, res) => {
   }
 });
 
+// DELETE: Hapus Data DPD
+app.delete('/api/dpd/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    let dpds = readCollection('dpd', []);
+    const before = dpds.length;
+    dpds = dpds.filter((d, i) => String(d.id || i) !== String(id) && String(d.province || '') !== String(id));
+    writeCollection('dpd', dpds);
+    await logActivity(1, 'Admin', 'DELETE_DPD', 'DPD', String(id), `Menghapus data DPD: ${id}`);
+    res.json({ success: true, message: 'Data DPD berhasil dihapus' });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // -------------------------------------------------------------
 // 6. MAJELIS ANGGOTA (14 MAJELIS) - DUAL-ENGINE
 // -------------------------------------------------------------
@@ -525,6 +540,20 @@ app.put('/api/majelis/:id', async (req, res) => {
     list[idx] = { ...list[idx], ...updates };
     writeCollection('majelis', list);
     res.json({ success: true, message: 'Data majelis berhasil diperbarui', data: list[idx] });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// DELETE: Hapus Data Majelis
+app.delete('/api/majelis/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    let list = readCollection('majelis', []);
+    list = list.filter(m => String(m.id) !== String(id) && String(m.code || '') !== String(id));
+    writeCollection('majelis', list);
+    await logActivity(1, 'Admin', 'DELETE_MAJELIS', 'MAJELIS', String(id), `Menghapus data Majelis: ${id}`);
+    res.json({ success: true, message: 'Data Majelis berhasil dihapus' });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -869,16 +898,55 @@ app.post('/api/world-buddhist-news/approve/:id', (req, res) => {
   let published = readCollection('world_buddhist_news', []);
   const settings = readCollection('warta_dunia_settings', { maxArticles: 30 });
 
-  const idx = pending.findIndex(n => n.id === id);
+  const idx = pending.findIndex(n => String(n.id) === String(id));
   if (idx === -1) return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan di antrian.' });
 
-  const article = { ...pending[idx], status: 'published', publishedAt: new Date().toISOString(), approvedBy };
+  const rawItem = pending[idx];
+  const article = { ...rawItem, status: 'published', publishedAt: new Date().toISOString(), approvedBy };
   pending.splice(idx, 1);
-  published = [article, ...published].slice(0, settings.maxArticles || 30);
+  published = [article, ...published.filter(n => String(n.id) !== String(id))].slice(0, settings.maxArticles || 50);
 
   writeCollection('world_buddhist_news_pending', pending);
   writeCollection('world_buddhist_news', published);
-  logActivity(1, approvedBy, 'APPROVE_WORLD_BUDDHIST_NEWS', 'NEWS', id, `Artikel diterbitkan: ${article.title}`);
+
+  // Sync segera ke koleksi artikel portal utama agar muncul di seluruh daftar artikel terbit
+  try {
+    let mainArticles = readCollection('articles', []);
+    const portalArticleId = `wbn-${article.id}`;
+    const existIdx = mainArticles.findIndex(a => String(a.id) === portalArticleId || (a.sourceUrl && a.sourceUrl === rawItem.url));
+    const portalArticle = {
+      id: portalArticleId,
+      slug: (article.title || 'warta-dunia').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80),
+      title: article.title,
+      category: 'Warta Dunia',
+      dpd: null,
+      majelis: null,
+      author: article.source ? `${article.source} • Warta Internasional` : 'Warta Dunia',
+      excerpt: article.excerpt || article.summary || article.content?.slice(0, 160) || '',
+      content: article.content || article.summary || '',
+      image: article.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
+      images: article.image ? [article.image] : [],
+      hashtags: ['#WartaDunia', '#Buddhism', '#Dharma', '#WALUBI'],
+      quote: article.excerpt || article.title,
+      readTime: '3 min read',
+      date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+      isoDate: new Date().toISOString(),
+      views: 0,
+      status: 'published',
+      submittedBy: approvedBy,
+      sourceUrl: rawItem.url || rawItem.link || ''
+    };
+    if (existIdx >= 0) {
+      mainArticles[existIdx] = { ...mainArticles[existIdx], ...portalArticle };
+    } else {
+      mainArticles.unshift(portalArticle);
+    }
+    writeCollection('articles', mainArticles);
+  } catch (syncErr) {
+    console.error('[SyncToMainArticles Error]', syncErr);
+  }
+
+  logActivity(1, approvedBy, 'APPROVE_WORLD_BUDDHIST_NEWS', 'NEWS', String(id), `Artikel diterbitkan: ${article.title}`);
   res.json({ success: true, message: 'Artikel berhasil diterbitkan.', data: article, pendingCount: pending.length, publishedCount: published.length });
 });
 
@@ -892,10 +960,50 @@ app.post('/api/world-buddhist-news/approve-all', (req, res) => {
   if (pending.length === 0) return res.json({ success: true, message: 'Tidak ada artikel di antrian.', addedCount: 0 });
 
   const approved = pending.map(a => ({ ...a, status: 'published', publishedAt: new Date().toISOString(), approvedBy }));
-  published = [...approved, ...published].slice(0, settings.maxArticles || 30);
+  published = [...approved, ...published].slice(0, settings.maxArticles || 50);
 
   writeCollection('world_buddhist_news_pending', []);
   writeCollection('world_buddhist_news', published);
+
+  // Sync semua ke daftar artikel utama portal
+  try {
+    let mainArticles = readCollection('articles', []);
+    approved.forEach(article => {
+      const portalArticleId = `wbn-${article.id}`;
+      const existIdx = mainArticles.findIndex(a => String(a.id) === portalArticleId || (a.sourceUrl && a.sourceUrl === article.url));
+      const portalArticle = {
+        id: portalArticleId,
+        slug: (article.title || 'warta-dunia').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80),
+        title: article.title,
+        category: 'Warta Dunia',
+        dpd: null,
+        majelis: null,
+        author: article.source ? `${article.source} • Warta Internasional` : 'Warta Dunia',
+        excerpt: article.excerpt || article.summary || article.content?.slice(0, 160) || '',
+        content: article.content || article.summary || '',
+        image: article.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
+        images: article.image ? [article.image] : [],
+        hashtags: ['#WartaDunia', '#Buddhism', '#Dharma', '#WALUBI'],
+        quote: article.excerpt || article.title,
+        readTime: '3 min read',
+        date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+        isoDate: new Date().toISOString(),
+        views: 0,
+        status: 'published',
+        submittedBy: approvedBy,
+        sourceUrl: article.url || article.link || ''
+      };
+      if (existIdx >= 0) {
+        mainArticles[existIdx] = { ...mainArticles[existIdx], ...portalArticle };
+      } else {
+        mainArticles.unshift(portalArticle);
+      }
+    });
+    writeCollection('articles', mainArticles);
+  } catch (syncErr) {
+    console.error('[SyncAllToMainArticles Error]', syncErr);
+  }
+
   logActivity(1, approvedBy, 'APPROVE_ALL_WORLD_BUDDHIST_NEWS', 'NEWS', 'GLOBAL', `${approved.length} artikel diterbitkan sekaligus`);
   res.json({ success: true, message: `${approved.length} artikel berhasil diterbitkan.`, addedCount: approved.length, publishedCount: published.length });
 });
@@ -904,29 +1012,39 @@ app.post('/api/world-buddhist-news/approve-all', (req, res) => {
 app.post('/api/world-buddhist-news/reject/:id', (req, res) => {
   const { id } = req.params;
   let pending = readCollection('world_buddhist_news_pending', []);
-  const idx = pending.findIndex(n => n.id === id);
+  const idx = pending.findIndex(n => String(n.id) === String(id));
   if (idx === -1) return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan.' });
   const rejected = pending.splice(idx, 1)[0];
   writeCollection('world_buddhist_news_pending', pending);
-  logActivity(1, req.body?.rejectedBy || 'Admin', 'REJECT_WORLD_BUDDHIST_NEWS', 'NEWS', id, `Artikel ditolak: ${rejected.title}`);
+  logActivity(1, req.body?.rejectedBy || 'Admin', 'REJECT_WORLD_BUDDHIST_NEWS', 'NEWS', String(id), `Artikel ditolak: ${rejected.title}`);
   res.json({ success: true, message: 'Artikel berhasil ditolak.', pendingCount: pending.length });
 });
 
 // ── DELETE /api/world-buddhist-news/pending/:id ──────────────────────────────
 app.delete('/api/world-buddhist-news/pending/:id', (req, res) => {
+  const { id } = req.params;
   let pending = readCollection('world_buddhist_news_pending', []);
-  pending = pending.filter(n => n.id !== req.params.id);
+  pending = pending.filter(n => String(n.id) !== String(id));
   writeCollection('world_buddhist_news_pending', pending);
-  res.json({ success: true, pendingCount: pending.length });
+  res.json({ success: true, pendingCount: pending.length, message: 'Artikel dalam antrian berhasil dihapus.' });
 });
 
 // ── DELETE /api/world-buddhist-news/:id — Hapus dari Published ─────────────
 app.delete('/api/world-buddhist-news/:id', (req, res) => {
+  const { id } = req.params;
   let published = readCollection('world_buddhist_news', []);
-  published = published.filter(n => n.id !== req.params.id);
+  published = published.filter(n => String(n.id) !== String(id));
   writeCollection('world_buddhist_news', published);
-  logActivity(1, 'Admin', 'DELETE_WORLD_BUDDHIST_NEWS', 'NEWS', req.params.id, 'Berita dihapus dari daftar terbit');
-  res.json({ success: true, publishedCount: published.length });
+
+  // Juga hapus dari daftar artikel portal utama jika ada
+  try {
+    let mainArticles = readCollection('articles', []);
+    mainArticles = mainArticles.filter(a => String(a.id) !== `wbn-${id}` && String(a.id) !== String(id));
+    writeCollection('articles', mainArticles);
+  } catch (e) {}
+
+  logActivity(1, 'Admin', 'DELETE_WORLD_BUDDHIST_NEWS', 'NEWS', String(id), 'Berita dihapus dari daftar terbit');
+  res.json({ success: true, publishedCount: published.length, message: 'Berita berhasil dihapus dari daftar terbit.' });
 });
 
 // -------------------------------------------------------------
@@ -1156,6 +1274,16 @@ app.post('/api/agendas', (req, res) => {
   res.json({ success: true, message: 'Agenda berhasil ditambahkan', data: item });
 });
 
+// DELETE: Hapus Agenda
+app.delete('/api/agendas/:id', (req, res) => {
+  const { id } = req.params;
+  let list = readCollection('agendas', []);
+  list = list.filter(a => String(a.id) !== String(id));
+  writeCollection('agendas', list);
+  logActivity(1, 'Admin', 'DELETE_AGENDA', 'AGENDA', String(id), `Menghapus agenda ID: ${id}`);
+  res.json({ success: true, message: 'Agenda berhasil dihapus' });
+});
+
 // -------------------------------------------------------------
 // Endpoint Unggah Berkas Fisik (PDF Dokumen Rundown, Foto Pengurus, dll)
 // Menulis langsung ke storage /public/uploads/ agar bebas batas 5MB localStorage
@@ -1167,7 +1295,7 @@ app.post('/api/upload', (req, res) => {
       return res.status(400).json({ success: false, message: 'Tidak ada data berkas yang dikirim.' });
     }
 
-    const targetSubDir = category === 'pdf' ? 'pdf' : (category === 'leaders' ? 'leaders' : 'general');
+    const targetSubDir = category === 'pdf' ? 'pdf' : (category === 'leaders' ? 'leaders' : (category === 'audio' ? 'audio' : 'general'));
     const destDir = path.join(uploadsDir, targetSubDir);
     if (!fs.existsSync(destDir)) {
       fs.mkdirSync(destDir, { recursive: true });
@@ -1180,6 +1308,7 @@ app.post('/api/upload', (req, res) => {
       const mime = matches[1].toLowerCase();
       base64Content = matches[2];
       if (mime.includes('pdf')) detectedExt = '.pdf';
+      else if (mime.includes('audio') || mime.includes('mpeg') || mime.includes('mp3') || mime.includes('wav') || mime.includes('ogg')) detectedExt = '.mp3';
       else if (mime.includes('jpeg') || mime.includes('jpg')) detectedExt = '.jpg';
       else if (mime.includes('png')) detectedExt = '.png';
       else if (mime.includes('webp')) detectedExt = '.webp';
@@ -1235,6 +1364,16 @@ app.post('/api/upload', (req, res) => {
 app.get('/api/magazines', (req, res) => {
   const data = readCollection('magazines', []);
   res.json({ success: true, data });
+});
+
+// DELETE: Hapus Majalah
+app.delete('/api/magazines/:id', (req, res) => {
+  const { id } = req.params;
+  let list = readCollection('magazines', []);
+  list = list.filter(m => String(m.id) !== String(id));
+  writeCollection('magazines', list);
+  logActivity(1, 'Admin', 'DELETE_MAGAZINE', 'MAGAZINE', String(id), `Menghapus majalah ID: ${id}`);
+  res.json({ success: true, message: 'Majalah berhasil dihapus' });
 });
 
 // Endpoint Proxy PDF untuk Flipbook Majalah Real
@@ -1497,6 +1636,16 @@ app.all('/api/videos/sync', async (req, res) => {
     data: currentVideos,
     syncMeta: lastYouTubeSyncMeta
   });
+});
+
+// DELETE: Hapus Video
+app.delete('/api/videos/:id', (req, res) => {
+  const { id } = req.params;
+  let list = readCollection('videos', []);
+  list = list.filter(v => String(v.id) !== String(id));
+  writeCollection('videos', list);
+  logActivity(1, 'Admin', 'DELETE_VIDEO', 'VIDEO', String(id), `Menghapus video ID: ${id}`);
+  res.json({ success: true, message: 'Video berhasil dihapus' });
 });
 
 // -------------------------------------------------------------

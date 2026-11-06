@@ -1,5 +1,345 @@
 [
   {
+    "id": 1793926149271,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_ALL_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "4 artikel diterbitkan sekaligus",
+    "created_at": "2026-11-06T00:49:09.271Z"
+  },
+  {
+    "id": 1793926134950,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "4 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-06T00:48:54.950Z"
+  },
+  {
+    "id": 1793926121549,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "ADD_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1793926121544",
+    "details": "Sumber RSS ditambahkan: Buddhist RSS Feeds: A way to get free of the social media bubble",
+    "created_at": "2026-11-06T00:48:41.549Z"
+  },
+  {
+    "id": 1793925792948,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793925783905-iu22j",
+    "details": "Artikel diterbitkan: The most overlooked taste in the world",
+    "created_at": "2026-11-06T00:43:12.948Z"
+  },
+  {
+    "id": 1793925784308,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "1 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-06T00:43:04.308Z"
+  },
+  {
+    "id": 1793925771253,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_ALL_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "18 artikel diterbitkan sekaligus",
+    "created_at": "2026-11-06T00:42:51.253Z"
+  },
+  {
+    "id": 1793925268866,
+    "user_id": 1,
+    "username": "admin",
+    "action": "REJECT_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793923596605-c4ix0",
+    "details": "Artikel ditolak: The most overlooked taste in the world",
+    "created_at": "2026-11-06T00:34:28.866Z"
+  },
+  {
+    "id": 1793925207414,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793718435815-5ol4u",
+    "details": "Artikel diterbitkan: Menerima Kehidupan Apa Adanya: Seni Melepaskan Penolakan Batin dan Menemukan Kedamaian",
+    "created_at": "2026-11-06T00:33:27.414Z"
+  },
+  {
+    "id": 1793924007117,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793718435851-mr8qv",
+    "details": "Artikel diterbitkan: Koan di Tengah Konflik: Ajaran Zen dan Jalan Tengah dalam Menghadapi Perselisihan Duniawi",
+    "created_at": "2026-11-06T00:13:27.117Z"
+  },
+  {
+    "id": 1793923907643,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793543720141-v4zsm",
+    "details": "Artikel diterbitkan: From the Academy: Sutras",
+    "created_at": "2026-11-06T00:11:47.643Z"
+  },
+  {
+    "id": 1793923757895,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_ARTICLE",
+    "entity_type": "ARTICLE",
+    "entity_id": "wbn-wbn-1",
+    "details": "Menghapus berita ID: wbn-wbn-1",
+    "created_at": "2026-11-06T00:09:17.895Z"
+  },
+  {
+    "id": 1793923748709,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_ARTICLE",
+    "entity_type": "ARTICLE",
+    "entity_id": "wbn-wbn-1",
+    "details": "Menghapus berita ID: wbn-wbn-1",
+    "created_at": "2026-11-06T00:09:08.709Z"
+  },
+  {
+    "id": 1793923744650,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_ARTICLE",
+    "entity_type": "ARTICLE",
+    "entity_id": "wbn-wbn-1",
+    "details": "Menghapus berita ID: wbn-wbn-1",
+    "created_at": "2026-11-06T00:09:04.650Z"
+  },
+  {
+    "id": 1793923738018,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793923596014-smc58",
+    "details": "Artikel diterbitkan: A Brief History of Chinese Lay Ajaran Sang Buddha: From 1st Century B.C.E. to 13th Century A.C.E.",
+    "created_at": "2026-11-06T00:08:58.018Z"
+  },
+  {
+    "id": 1793923598143,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "4 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-06T00:06:38.143Z"
+  },
+  {
+    "id": 1793923570435,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "ADD_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1793923570434",
+    "details": "Sumber RSS ditambahkan: The Open Buddhist University | Content",
+    "created_at": "2026-11-06T00:06:10.435Z"
+  },
+  {
+    "id": 1793923322364,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793793112631-9xui9",
+    "details": "Artikel diterbitkan: Meditasi Pagi: Melatih Diri Sendiri Sebelum Menuntun Orang Lain dalam Kebaikan",
+    "created_at": "2026-11-06T00:02:02.364Z"
+  },
+  {
+    "id": 1793923305295,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793896235354-4uisj",
+    "details": "Artikel diterbitkan: Childers’ On Sandhi in Pali Published",
+    "created_at": "2026-11-06T00:01:45.295Z"
+  },
+  {
+    "id": 1793896267292,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793793112596-jx3w4",
+    "details": "Artikel diterbitkan: Menemukan Cara Terbaik Hidup Mandiri: Menelaah Sutra Bhaddekaratta Menuju Kedamaian Batin",
+    "created_at": "2026-11-05T16:31:07.292Z"
+  },
+  {
+    "id": 1793896258993,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793881415876-97ozd",
+    "details": "Artikel diterbitkan: Catatan Hojoki: Refleksi Pertapa Kamo no Chomei Mengenai Ketenteraman dalam Kesunyian Hidup",
+    "created_at": "2026-11-05T16:30:58.993Z"
+  },
+  {
+    "id": 1793896253899,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793896234419-8l3x5",
+    "details": "Artikel diterbitkan: Dharma Storybooks Website",
+    "created_at": "2026-11-05T16:30:53.899Z"
+  },
+  {
+    "id": 1793896247554,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793896234898-6jln4",
+    "details": "Artikel diterbitkan: Dhammanīti, Dhamma Kebijaksanaan Published",
+    "created_at": "2026-11-05T16:30:47.554Z"
+  },
+  {
+    "id": 1793896236198,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "4 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-05T16:30:36.198Z"
+  },
+  {
+    "id": 1793896223444,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "ADD_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1793896223442",
+    "details": "Sumber RSS ditambahkan: dharma-records.buddhasasana.net",
+    "created_at": "2026-11-05T16:30:23.444Z"
+  },
+  {
+    "id": 1793895989734,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "ADD_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1793895989731",
+    "details": "Sumber RSS ditambahkan: Situs Buddhis Terpercaya",
+    "created_at": "2026-11-05T16:26:29.734Z"
+  },
+  {
+    "id": 1793895831628,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_WARTA_DUNIA_SETTINGS",
+    "entity_type": "SETTINGS",
+    "entity_id": "GLOBAL",
+    "details": "Pengaturan Warta Dunia AI diperbarui: interval=6j, auto=true",
+    "created_at": "2026-11-05T16:23:51.628Z"
+  },
+  {
+    "id": 1793895773264,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: NONAKTIF",
+    "created_at": "2026-11-05T16:22:53.264Z"
+  },
+  {
+    "id": 1793895689843,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: AKTIF",
+    "created_at": "2026-11-05T16:21:29.843Z"
+  },
+  {
+    "id": 1793895421464,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "SET_GEMINI_API_KEY",
+    "entity_type": "SETTINGS",
+    "entity_id": "GLOBAL",
+    "details": "Gemini API Key diperbarui",
+    "created_at": "2026-11-05T16:17:01.464Z"
+  },
+  {
+    "id": 1793895176343,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1793895167462",
+    "details": "Sumber RSS dihapus",
+    "created_at": "2026-11-05T16:12:56.343Z"
+  },
+  {
+    "id": 1793895167464,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "ADD_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1793895167462",
+    "details": "Sumber RSS ditambahkan: Situs Buddhis Terpercaya",
+    "created_at": "2026-11-05T16:12:47.464Z"
+  },
+  {
+    "id": 1793881416061,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "2 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-05T12:23:36.061Z"
+  },
+  {
+    "id": 1793862402483,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-11-05T07:06:42.483Z"
+  },
+  {
+    "id": 1793793112633,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "2 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-04T11:51:52.633Z"
+  },
+  {
     "id": 1793765709505,
     "user_id": 1,
     "username": "Admin",

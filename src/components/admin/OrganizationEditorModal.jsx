@@ -120,8 +120,11 @@ export default function OrganizationEditorModal({
     title: '',
     label: '',
     composer: '',
+    audioUrl: '',
     stanzasText: ''
   });
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
+  const [audioUploadError, setAudioUploadError] = useState('');
 
   // 6. Sekretariat
   const [sekretariatData, setSekretariatData] = useState({
@@ -213,6 +216,7 @@ export default function OrganizationEditorModal({
         title: h.title || 'HIMNE WALUBI',
         label: h.label || 'Lirik Resmi',
         composer: h.composer || 'Karya Resmi DPP WALUBI',
+        audioUrl: h.audioUrl || '',
         stanzasText: Array.isArray(h.stanzas) ? h.stanzas.join('\n\n---\n\n') : ''
       });
 
@@ -304,6 +308,7 @@ export default function OrganizationEditorModal({
         title: himneData.title,
         label: himneData.label,
         composer: himneData.composer,
+        audioUrl: himneData.audioUrl || '',
         stanzas
       });
     } else if (activeTab === 'sekretariat') {
@@ -880,6 +885,111 @@ export default function OrganizationEditorModal({
                   placeholder="Bait 1...&#10;&#10;---&#10;&#10;Bait 2..."
                   className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white font-serif text-xs leading-relaxed"
                 />
+              </div>
+
+              {/* PENGATURAN BERKAS AUDIO MP3 HIMNE WALUBI */}
+              <div className="bg-amber-50/60 p-4 rounded-2xl border border-amber-200/80 space-y-3">
+                <div className="flex items-center justify-between border-b border-amber-200/60 pb-2">
+                  <div className="flex items-center gap-2 text-amber-900 font-bold text-xs uppercase tracking-wider">
+                    <Music className="w-4 h-4 text-red-600" />
+                    <span>Berkas Audio Rekaman MP3 Himne WALUBI</span>
+                  </div>
+                  {himneData.audioUrl && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">
+                      Audio Terpasang
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs text-gray-600 leading-relaxed">
+                  Unggah berkas audio MP3 resmi Himne WALUBI agar pengunjung website dapat memutar lagu langsung di atas lirik himne.
+                </p>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <label className="flex-1 cursor-pointer">
+                    <input
+                      type="file"
+                      accept="audio/*,.mp3,.wav,.ogg"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setIsUploadingAudio(true);
+                        setAudioUploadError('');
+                        try {
+                          const res = await uploadFile(file, 'audio');
+                          if (res.success && res.url) {
+                            setHimneData(prev => ({ ...prev, audioUrl: res.url }));
+                          } else {
+                            setAudioUploadError(res.message || 'Gagal mengunggah berkas audio.');
+                          }
+                        } catch (err) {
+                          setAudioUploadError(err.message || 'Gagal mengunggah berkas audio.');
+                        } finally {
+                          setIsUploadingAudio(false);
+                        }
+                      }}
+                    />
+                    <div className="px-4 py-2.5 rounded-xl bg-white border border-dashed border-amber-300 hover:border-red-500 hover:bg-amber-50/80 transition-all text-xs font-bold text-gray-700 flex items-center justify-center gap-2">
+                      {isUploadingAudio ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin text-red-600" />
+                          <span>Mengunggah audio MP3...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4 text-red-600" />
+                          <span>Pilih / Unggah Berkas MP3</span>
+                        </>
+                      )}
+                    </div>
+                  </label>
+
+                  {himneData.audioUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setHimneData(prev => ({ ...prev, audioUrl: '' }))}
+                      className="px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer border border-red-200"
+                      title="Hapus berkas audio"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Hapus Audio</span>
+                    </button>
+                  )}
+                </div>
+
+                {audioUploadError && (
+                  <p className="text-xs text-red-600 font-semibold">{audioUploadError}</p>
+                )}
+
+                {/* Input Tautan Manual / URL Audio */}
+                <div className="space-y-1 pt-1">
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase">
+                    Atau Tautan / URL Berkas Audio
+                  </label>
+                  <input
+                    type="text"
+                    value={himneData.audioUrl}
+                    onChange={(e) => setHimneData({ ...himneData, audioUrl: e.target.value })}
+                    placeholder="/uploads/audio/himne-walubi.mp3 atau https://..."
+                    className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-mono"
+                  />
+                </div>
+
+                {/* Preview Pemutar Audio Langsung */}
+                {himneData.audioUrl && (
+                  <div className="pt-2 border-t border-amber-200/50 space-y-1.5">
+                    <span className="text-[10px] font-bold text-gray-600 uppercase flex items-center gap-1">
+                      <Music className="w-3 h-3 text-emerald-600" />
+                      Pratinjau Pemutar Audio:
+                    </span>
+                    <audio
+                      controls
+                      src={himneData.audioUrl}
+                      className="w-full h-10 rounded-lg"
+                    />
+                  </div>
+                )}
               </div>
             </div>
           )}

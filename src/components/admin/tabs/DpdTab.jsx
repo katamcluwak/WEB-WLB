@@ -1,5 +1,5 @@
 import React from 'react';
-import { Key, FileSpreadsheet, Settings, Plus, User } from 'lucide-react';
+import { Key, FileSpreadsheet, Settings, Plus, User, Trash2, Edit3 } from 'lucide-react';
 import { getLeaderInitials } from '../../../pages/DpdPage';
 
 export default function DpdTab({
@@ -118,20 +118,22 @@ export default function DpdTab({
                   setEditingDpd({ index: idx, data: dpd });
                   setIsDpdModalOpen(true);
                 }}
-                className="px-2.5 py-1 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded cursor-pointer"
+                className="px-2.5 py-1 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded cursor-pointer flex items-center gap-1"
               >
-                Edit
+                <Edit3 className="w-3 h-3" />
+                <span>Edit</span>
               </button>
               <button
                 onClick={() => {
                   if (confirm(`Hapus data DPD ${dpd.province}?`)) {
-                    deleteDpd(idx);
+                    deleteDpd(dpd.id || idx);
                     showToast('Data DPD berhasil dihapus!');
                   }
                 }}
-                className="px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                className="px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded cursor-pointer flex items-center gap-1"
               >
-                Hapus
+                <Trash2 className="w-3 h-3" />
+                <span>Hapus</span>
               </button>
             </div>
           </div>

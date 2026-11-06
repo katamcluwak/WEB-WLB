@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2, Edit3 } from 'lucide-react';
 
 export default function AgendasTab({
   agendas,
@@ -63,9 +63,10 @@ export default function AgendasTab({
                   setEditingAgenda(ag);
                   setIsAgendaModalOpen(true);
                 }}
-                className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 text-xs font-bold transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
               >
-                Edit
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Edit</span>
               </button>
               <button
                 onClick={() => {
@@ -74,9 +75,10 @@ export default function AgendasTab({
                     showToast('Agenda berhasil dihapus!');
                   }
                 }}
-                className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-xs font-bold transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50/50 hover:bg-red-100 text-red-600 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
               >
-                Hapus
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Hapus</span>
               </button>
             </div>
           </div>

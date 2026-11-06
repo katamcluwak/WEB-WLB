@@ -1,14 +1,14 @@
 /**
  * buddhistNewsFetcher.js
  * ============================================================
- * Modul Pengambil & Penerjemah Berita Buddhis Dunia (AI-Powered)
- * Portal DPP WALUBI — Warta Dunia • AI
+ * Modul Pengambil & Penerjemah Berita Buddhis Dunia
+ * Portal DPP WALUBI — Warta Dunia
  *
  * Alur kerja:
  *   1. Ambil RSS/Atom feed dari situs Buddhis internasional terpercaya
- *   2. Parse XML → ekstrak judul, ringkasan, isi, gambar, tanggal, sumber
- *   3. Terjemahkan ke Bahasa Indonesia baku sesuai EYD/PUEBI (Gemini AI + Fallback EYD Cerdas)
- *   4. Lengkapi seluruh isi berita, analisis Dharma, dan poin inti
+ *   2. Parse XML → ekstrak judul, ringkasan, isi, gambar real dari sumber, tanggal, sumber
+ *   3. Terjemahkan ke Bahasa Indonesia baku sesuai EYD/PUEBI (Gemini + Fallback EYD Cerdas)
+ *   4. Lengkapi seluruh isi berita, refleksi Dharma, dan poin inti
  *   5. Simpan hasil ke fileDb collection 'world_buddhist_news'
  * ============================================================
  */
@@ -84,7 +84,7 @@ export const BUDDHIST_RSS_SOURCES = [
 // ─── Kategori berdasarkan kata kunci konten ───────────────────────────────────
 const CATEGORY_KEYWORDS = {
   'Meditasi & Praktik': ['meditation', 'mindfulness', 'practice', 'retreat', 'contemplation', 'zazen', 'vipassana', 'samatha', 'bhavana'],
-  'Teknologi & AI': ['ai', 'artificial intelligence', 'technology', 'digital', 'app', 'software', 'robot', 'norbu', 'cyber'],
+  'Teknologi & Inovasi': ['technology', 'digital', 'app', 'software', 'robot', 'norbu', 'cyber', 'innovation', 'online', 'media'],
   'Lingkungan & Iklim': ['climate', 'environment', 'nature', 'eco', 'earth', 'sustainability', 'green', 'forest'],
   'Pendidikan Sangha': ['monk', 'nun', 'ordination', 'monastery', 'seminary', 'education', 'geshema', 'bhikkhuni', 'bhikkhu', 'vassa'],
   'Sastra & Terjemahan': ['translation', 'sutra', 'scripture', 'canon', 'tipitaka', 'tripitaka', 'pali', 'sanskrit', '84000', 'prajnaparamita'],
@@ -109,10 +109,85 @@ export function detectCategory(title = '', description = '') {
 }
 
 /**
- * Ekstrak URL gambar dari konten HTML
+ * Ekstrak URL link secara aman dari string atau objek XML/Atom
+ */
+export function extractLink(linkObj, fallback = '') {
+  if (!linkObj) return fallback;
+  if (typeof linkObj === 'string') return linkObj.trim();
+  if (linkObj.$?.href) return linkObj.$.href.trim();
+  if (linkObj.href) return typeof linkObj.href === 'string' ? linkObj.href.trim() : extractLink(linkObj.href, fallback);
+  if (linkObj._) return typeof linkObj._ === 'string' ? linkObj._.trim() : fallback;
+  if (Array.isArray(linkObj)) {
+    for (const l of linkObj) {
+      const found = extractLink(l);
+      if (found) return found;
+    }
+  }
+  return fallback;
+}
+
+/**
+ * Ekstrak URL gambar real langsung dari halaman sumber berita (OpenGraph / Twitter / Article img)
+ */
+export async function fetchRealOgImage(pageUrl) {
+  if (!pageUrl || typeof pageUrl !== 'string' || !pageUrl.startsWith('http')) return null;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch(pageUrl, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+      }
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const html = await res.text();
+
+    // 1. Meta OpenGraph
+    const ogMatch = html.match(/<meta[^>]+property=["']og:image(?::(?:url|secure_url))?["'][^>]+content=["']([^"']+)["']/i) ||
+                    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::(?:url|secure_url))?["']/i);
+    if (ogMatch?.[1]) {
+      try {
+        return new URL(ogMatch[1], pageUrl).href;
+      } catch {
+        return ogMatch[1];
+      }
+    }
+
+    // 2. Meta Twitter
+    const twitterMatch = html.match(/<meta[^>]+name=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']/i) ||
+                         html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image(?::src)?["']/i);
+    if (twitterMatch?.[1]) {
+      try {
+        return new URL(twitterMatch[1], pageUrl).href;
+      } catch {
+        return twitterMatch[1];
+      }
+    }
+
+    // 3. Img tag pertama dalam artikel
+    const articleImgMatch = html.match(/<(?:article|main|div[^>]*class=["'][^"']*(?:entry|post|content)[^"']*)[^>]*>[\s\S]*?<img[^>]+src=["']([^"']+)["']/i);
+    if (articleImgMatch?.[1]) {
+      try {
+        return new URL(articleImgMatch[1], pageUrl).href;
+      } catch {
+        return articleImgMatch[1];
+      }
+    }
+  } catch (e) {
+    // Abaikan kegagalan jaringan per-URL agar proses tidak terhambat
+  }
+  return null;
+}
+
+/**
+ * Ekstrak URL gambar dari konten HTML atau RSS enclosure/media
  */
 export function extractImageUrl(content = '', enclosure = null) {
   if (enclosure?.url) return enclosure.url;
+  if (enclosure?.$?.url) return enclosure.$.url;
 
   // Coba cari <img> tag dalam konten
   const imgMatch = content.match(/<img[^>]+src=["']([^"']+)["']/i);
@@ -156,23 +231,37 @@ export function formatDateIndonesia(dateStr = '') {
   }
 }
 
+// Koleksi gambar warisan Buddhis yang kaya & beragam tanpa duplikasi
+const DIVERSE_BUDDHIST_IMAGES = [
+  'https://images.unsplash.com/photo-1543731068-7e0f5beff43a?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1590059390046-60980ec8b7d4?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1546484475-7f7bd55792da?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1578321272176-b7bbc0679853?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1528728329032-2972f65dfb3f?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1508672019048-805c876b67e2?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80'
+];
+
 /**
- * Gambar default berdasarkan kategori
+ * Gambar cadangan unik dan variatif jika halaman sumber tidak memiliki gambar
  */
-export function getDefaultImage(category = '') {
-  const images = {
-    'Meditasi & Praktik': 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=80',
-    'Teknologi & AI': 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80',
-    'Lingkungan & Iklim': 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',
-    'Pendidikan Sangha': 'https://images.unsplash.com/photo-1543731068-7e0f5beff43a?auto=format&fit=crop&w=1200&q=80',
-    'Sastra & Terjemahan': 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80',
-    'Diplomasi Spiritual': 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80',
-    'Arkeologi & Warisan': 'https://images.unsplash.com/photo-1590059390046-60980ec8b7d4?auto=format&fit=crop&w=1200&q=80',
-    'Dialog Lintas Tradisi': 'https://images.unsplash.com/photo-1546484475-7f7bd55792da?auto=format&fit=crop&w=1200&q=80',
-    'Sosial & Kemanusiaan': 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1200&q=80',
-    'Seni & Budaya': 'https://images.unsplash.com/photo-1578321272176-b7bbc0679853?auto=format&fit=crop&w=1200&q=80'
-  };
-  return images[category] || 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80';
+export function getDefaultImage(category = '', seed = '') {
+  let hash = 0;
+  const str = `${category}_${seed}`;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash << 5) - hash + str.charCodeAt(i);
+    hash |= 0;
+  }
+  const idx = Math.abs(hash) % DIVERSE_BUDDHIST_IMAGES.length;
+  return DIVERSE_BUDDHIST_IMAGES[idx];
 }
 
 /**
@@ -344,7 +433,7 @@ async function fetchRssFeed(source) {
       const rawContent = item['content:encoded']?._ || item['content:encoded'] || item.content?._ || item.content || item.description || '';
       const cleanContent = stripHtml(rawContent);
       const description = stripHtml(item.description || item.summary?._ || item.summary || cleanContent).substring(0, 600);
-      const link = item.link?.href || item.link?._ || item.link || source.sourceUrl || source.url;
+      const link = extractLink(item.link, source.sourceUrl || source.url);
       const pubDate = item.pubDate || item.published || item.updated || new Date().toISOString();
       const enclosureUrl = item.enclosure?.$ ? item.enclosure.$.url : null;
       const mediaUrl = item['media:content']?.$ ? item['media:content'].$.url : null;
@@ -453,7 +542,7 @@ Naskah suci Tipitaka senantiasa mengingatkan bahwa seluruh fenomena berkondisi b
 DPP WALUBI menghadirkan warta dunia ini sebagai wujud komitmen edukasi spiritual dan wawasan internasional bagi segenap umat Buddha di tanah air, memperkokoh persaudaraan luhur (kalyana-mitta) demi terwujudnya masyarakat yang damai, maju, dan berlandaskan Dharma.
   `.trim();
 
-  const idAnalysis = `Kecerdasan Buatan (AI) DPP WALUBI merefleksikan bahwa peristiwa ini mencerminkan relevansi abadi ajaran Sang Buddha dalam kehidupan nyata. Mengintegrasikan kesadaran penuh dan kebajikan ke dalam rutinitas harian adalah sarana terbaik untuk mentransformasi penderitaan menjadi ketenteraman batin yang sejati.`;
+  const idAnalysis = `Peristiwa ini mencerminkan relevansi abadi ajaran Sang Buddha dalam kehidupan nyata. Mengintegrasikan kesadaran penuh dan kebajikan ke dalam rutinitas harian adalah sarana terbaik untuk mentransformasi penderitaan menjadi ketenteraman batin yang sejati.`;
 
   const idKeyPoints = [
     `Pemberitaan terverifikasi dari portal Buddhis internasional ${sourceName} yang dialihbahasakan ke dalam Bahasa Indonesia baku EYD.`,
@@ -509,7 +598,7 @@ Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik /
   "judulIndonesia": "Judul berita yang lugas, resmi, dan menarik dalam Bahasa Indonesia EYD (max 120 karakter)",
   "ringkasan": "Ringkasan berita dalam Bahasa Indonesia EYD yang informatif (2-3 kalimat, min 150 karakter)",
   "isiLengkap": "SELURUH ISI BERITA LENGKAP: 3-4 paragraf narasi jurnalistik keagamaan yang mendalam, teratur, memuat konteks peristiwa, ajaran Dharma terkait, kutipan tokoh/guru bijak, dan nilai aplikatif bagi umat Buddha di Indonesia",
-  "analisisAI": "Analisis dan refleksi cerdas dari perspektif Buddhis untuk umat Indonesia (2-3 kalimat, berisi wawasan Dharma yang relevan)",
+  "analisisAI": "Analisis dan refleksi mendalam dari perspektif Buddhis untuk umat Indonesia (2-3 kalimat, berisi wawasan Dharma yang relevan)",
   "poinInti": [
     "Poin inti 1 dalam Bahasa Indonesia baku",
     "Poin inti 2 dalam Bahasa Indonesia baku",
@@ -540,6 +629,18 @@ Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik /
     const finalAnalysis = translated.analisisAI || item.aiAnalysis || '';
     const finalPoints = Array.isArray(translated.poinInti) ? translated.poinInti : (item.keyPoints || []);
 
+    const targetLink = extractLink(item._rawLink || item.sourceUrl || item.link);
+    let finalImage = item._imageUrl || item.image || null;
+    if (!finalImage || finalImage.includes('photo-1544717305-2782549b5136')) {
+      try {
+        const scraped = await fetchRealOgImage(targetLink);
+        if (scraped) finalImage = scraped;
+      } catch (e) {}
+    }
+    if (!finalImage || finalImage.includes('photo-1544717305-2782549b5136')) {
+      finalImage = getDefaultImage(translated.kategori || item._category, item.id || finalTitle);
+    }
+
     results.push({
       id: item.id || `wbn-live-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       title: finalTitle,
@@ -551,18 +652,18 @@ Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik /
       region: item._source?.region || item.region || 'Global',
       source: item._source?.name || item.source || 'Media Internasional',
       shortSource: item._source?.shortSource || item.shortSource || (item.source ? item.source.split('&')[0].trim() : 'Media Internasional'),
-      sourceUrl: item._rawLink || item.sourceUrl || item._source?.sourceUrl || 'https://walubi.or.id',
+      sourceUrl: targetLink || 'https://walubi.or.id',
       date: item.date || formatDateIndonesia(item._pubDate || Date.now()),
       isoDate: item.isoDate || new Date(item._pubDate || Date.now()).toISOString(),
-      category: translated.kategori || item._category || item.category || 'Umum',
+      category: (translated.kategori || item._category || item.category || 'Umum').replace(/Teknologi & AI/g, 'Teknologi & Inovasi'),
       badgeColor: item.badgeColor || 'blue',
-      image: item._imageUrl || item.image || getDefaultImage(translated.kategori || item._category),
+      image: finalImage,
       summary: finalSummary,
-      content: finalContent, // SELURUH ISI BERITA LENGKAP BAHASA INDONESIA EYD
+      content: finalContent, // Seluruh isi berita
       aiAnalysis: finalAnalysis,
       keyPoints: finalPoints.slice(0, 4),
       tags: generateTags(finalTitle),
-      aiSyncedAt: item.aiSyncedAt || (new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'),
+      syncedAt: item.syncedAt || item.aiSyncedAt || (new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'),
       isLiveFetched: true,
       status: item.status || 'published'
     });

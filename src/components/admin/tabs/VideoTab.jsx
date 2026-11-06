@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Video, ExternalLink, Plus, Search, RefreshCw, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Video, ExternalLink, Plus, Search, RefreshCw, Sparkles, CheckCircle2, Trash2, Edit3 } from 'lucide-react';
 import { useAdmin } from '../../../context/AdminContext';
 
 export default function VideoTab({
@@ -366,9 +366,10 @@ export default function VideoTab({
                             setEditingVideoItem(v);
                             setIsVideoModalOpen(true);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1"
                         >
-                          Edit
+                          <Edit3 className="w-3 h-3" />
+                          <span>Edit</span>
                         </button>
                         <button
                           type="button"
@@ -378,9 +379,10 @@ export default function VideoTab({
                               showToast(`Video "${v.title}" berhasil dihapus.`);
                             }
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1"
                         >
-                          Hapus
+                          <Trash2 className="w-3 h-3" />
+                          <span>Hapus</span>
                         </button>
                       </div>
                     </div>

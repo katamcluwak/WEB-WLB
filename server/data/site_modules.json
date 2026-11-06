@@ -39,9 +39,9 @@
     "id": "aspirasi",
     "name": "Layanan Aspirasi & Pertanyaan Umat",
     "category": "Layanan Umat",
-    "enabled": true,
+    "enabled": false,
     "description": "Kanal komunikasi resmi pengaduan dan aspirasi umat ke pengurus pusat.",
-    "updatedAt": "2026-11-04T04:15:09.464Z",
+    "updatedAt": "2026-11-05T07:06:42.455Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "organisasi": {

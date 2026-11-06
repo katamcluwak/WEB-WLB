@@ -2081,6 +2081,32 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
               <p className="text-xs text-gray-500 font-medium">
                 {content.himne?.composer || 'Karya Resmi DPP WALUBI'}
               </p>
+
+              {/* PEMUTAR AUDIO HIMNE WALUBI */}
+              {content.himne?.audioUrl && (
+                <div className="max-w-md mx-auto my-4 p-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-amber-200 shadow-sm space-y-2.5 text-left">
+                  <div className="flex items-center justify-between text-xs font-bold text-gray-700 px-1">
+                    <span className="flex items-center gap-1.5 text-red-600">
+                      <Music className="w-4 h-4 animate-bounce" />
+                      <span>Dengarkan Rekaman Audio Resmi</span>
+                    </span>
+                    <a
+                      href={content.himne.audioUrl}
+                      download="Himne-WALUBI.mp3"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] text-amber-700 hover:text-red-700 hover:underline flex items-center gap-1 font-semibold"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Unduh MP3
+                    </a>
+                  </div>
+                  <audio
+                    controls
+                    src={content.himne.audioUrl}
+                    className="w-full h-10 rounded-xl"
+                  />
+                </div>
+              )}
               
               <div className="max-w-xl mx-auto space-y-6 text-base font-semibold text-gray-800 leading-relaxed pt-2">
                 {content.himne?.stanzas?.map((stanza, idx) => (

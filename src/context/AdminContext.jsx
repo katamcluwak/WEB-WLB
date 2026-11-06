@@ -2043,6 +2043,7 @@ export function AdminProvider({ children }) {
 
   const deleteAgenda = (id) => {
     setAgendas(prev => prev.filter(ag => ag.id !== id));
+    fetch(`/api/agendas/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   // Video updates
@@ -2068,8 +2069,19 @@ export function AdminProvider({ children }) {
     });
   };
 
-  const deleteDpd = (index) => {
-    setDpdList(prev => prev.filter((_, i) => i !== index));
+  const deleteDpd = (indexOrId) => {
+    let targetId = null;
+    if (typeof indexOrId === 'number') {
+      const target = dpdList[indexOrId];
+      targetId = target?.id;
+      setDpdList(prev => prev.filter((_, i) => i !== indexOrId));
+    } else {
+      targetId = indexOrId;
+      setDpdList(prev => prev.filter(d => d.id !== indexOrId));
+    }
+    if (targetId) {
+      fetch(`/api/dpd/${targetId}`, { method: 'DELETE' }).catch(() => {});
+    }
   };
 
   // Bulk import DPD from XLSX / CSV
@@ -2198,6 +2210,7 @@ export function AdminProvider({ children }) {
 
   const deleteMajelis = (id) => {
     setMajelisList(prev => prev.filter(m => m.id !== id));
+    fetch(`/api/majelis/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   // Site info updates
@@ -2357,6 +2370,7 @@ export function AdminProvider({ children }) {
 
   const deleteMagazine = (id) => {
     setMagazinesList(prev => prev.filter(m => m.id !== id));
+    fetch(`/api/magazines/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   const duplicateMagazine = (id) => {
@@ -2624,6 +2638,7 @@ export function AdminProvider({ children }) {
 
   const deleteVideoItem = (id) => {
     setVideosList(prev => prev.filter(v => v.id !== id));
+    fetch(`/api/videos/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   const setFeaturedVideoId = (id) => {

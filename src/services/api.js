@@ -420,6 +420,15 @@ export async function deletePublishedBuddhistNewsApi(id) {
   }
 }
 
+export async function deletePendingBuddhistNewsApi(id) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/pending/${id}`, { method: 'DELETE' });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
 // ── Captcha ───────────────────────────────────────────────────────────────────
 export async function getCaptchaApi() {
   try {

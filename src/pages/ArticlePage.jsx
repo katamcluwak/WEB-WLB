@@ -143,7 +143,7 @@ export default function ArticlePage({
             }`}
           >
             {article.isWorldNews
-              ? `🌐 Warta Dunia • AI • ${article.source || article.shortSource || 'Media Internasional'}`
+              ? `🌐 Warta Dunia • ${article.source || article.shortSource || 'Media Internasional'}`
               : (article.category || 'Warta Walubi')}
           </span>
           <span className="text-xs text-gray-500 font-semibold flex items-center gap-1 bg-gray-100 px-2.5 py-1 rounded-md">
@@ -156,7 +156,7 @@ export default function ArticlePage({
           </span>
         </div>
 
-        {/* World Buddhist News AI Badge Banner */}
+        {/* World Buddhist News Badge Banner */}
         {article.isWorldNews && (
           <div className="p-4 rounded-2xl bg-gradient-to-r from-[#0a1931] via-[#102a5c] to-[#0a1931] text-white shadow-md border border-blue-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -170,11 +170,11 @@ export default function ArticlePage({
                     <span>Warta Buddhis Dunia Terkini</span>
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-400 text-gray-950">
-                    AI Curated
+                    Warta Internasional
                   </span>
                 </div>
                 <p className="text-xs text-blue-200 mt-0.5 leading-relaxed">
-                  🌐 Warta Dunia • AI • Sumber Asli: <strong className="text-amber-300 font-bold">{article.source || 'Media Internasional'}</strong> {article.country ? `(${article.country})` : ''} • Disintesis dengan Bahasa Indonesia Baku oleh Kecerdasan Buatan (AI)
+                  🌐 Warta Dunia • Sumber Asli: <strong className="text-amber-300 font-bold">{article.source || 'Media Internasional'}</strong> {article.country ? `(${article.country})` : ''} • Dialihbahasakan ke Bahasa Indonesia Baku EYD
                 </p>
               </div>
             </div>

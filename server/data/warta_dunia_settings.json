@@ -1,0 +1,6 @@
+{
+  "intervalHours": 6,
+  "autoEnabled": true,
+  "maxArticles": 50,
+  "maxPerSync": 20
+}

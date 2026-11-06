@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, ShieldCheck, Plus, CheckCircle2, Edit3, Lock } from 'lucide-react';
+import { Users, ShieldCheck, Plus, CheckCircle2, Edit3, Lock, Trash2 } from 'lucide-react';
 
 export default function MajelisTab({
   majelisList,
@@ -146,9 +146,10 @@ export default function MajelisTab({
                         showToast(`Majelis ${maj.code} berhasil dihapus.`);
                       }
                     }}
-                    className="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition-colors cursor-pointer text-[11px]"
+                    className="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition-colors cursor-pointer text-[11px] flex items-center gap-1"
                   >
-                    Hapus
+                    <Trash2 className="w-3 h-3" />
+                    <span>Hapus</span>
                   </button>
                 )}
               </div>

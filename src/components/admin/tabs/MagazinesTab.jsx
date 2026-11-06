@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Plus, Search, ExternalLink, Copy } from 'lucide-react';
+import { BookOpen, Plus, Search, ExternalLink, Copy, Trash2, Edit3 } from 'lucide-react';
 
 export default function MagazinesTab({
   magazinesList,
@@ -131,9 +131,10 @@ export default function MagazinesTab({
                     setEditingMag(mag);
                     setIsMagModalOpen(true);
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Edit
+                  <Edit3 className="w-3 h-3" />
+                  <span>Edit</span>
                 </button>
                 <button
                   onClick={() => {
@@ -142,9 +143,10 @@ export default function MagazinesTab({
                       showToast(`Edisi "${mag.title}" berhasil dihapus.`);
                     }
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Hapus
+                  <Trash2 className="w-3 h-3" />
+                  <span>Hapus</span>
                 </button>
               </div>
             </div>

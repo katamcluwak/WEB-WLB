@@ -21,9 +21,9 @@ export const DEFAULT_WORLD_BUDDHIST_NEWS = [
     shortSource: 'IBC New Delhi',
     sourceUrl: 'https://ibcworld.org',
     date: 'Oktober 2026',
-    category: 'Teknologi & AI',
+    category: 'Teknologi & Inovasi',
     badgeColor: 'amber',
-    image: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80',
+    image: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80',
     summary: 'Konferensi Tingkat Tinggi (KTT) Buddhis Sedunia ke-2 yang diselenggarakan oleh International Buddhist Confederation (IBC) bekerja sama dengan Kementerian Kebudayaan India mengusung tema "Kebijaksanaan Kolektif dan Koeksistensi Damai". Pertemuan agung di Bharat Mandapam, New Delhi ini dihadiri oleh 800 pemimpin Sangha, mahanayaka, cendekiawan, dan delegasi dari 30 negara.',
     content: `Konferensi Tingkat Tinggi (KTT) Buddhis Sedunia ke-2 secara resmi diselenggarakan di Bharat Mandapam, New Delhi, atas inisiatif kolaboratif antara International Buddhist Confederation (IBC) dan Kementerian Kebudayaan Republik India. Mengusung tema agung "Kebijaksanaan Kolektif dan Koeksistensi Damai", perhelatan monumental ini menghimpun lebih dari 800 tokoh Sangha, mahanayaka, akademisi, dan delegasi kehormatan dari 30 negara di seluruh dunia.
 
@@ -170,8 +170,8 @@ Bagi segenap umat Buddha di Indonesia di bawah naungan DPP WALUBI, KTT New Delhi
 export function generateWorldNewsArticles(newsList = DEFAULT_WORLD_BUDDHIST_NEWS) {
   return (newsList || []).map((item, idx) => {
     const shortSrc = item.shortSource || (item.source ? item.source.split('&')[0].trim() : 'Media Internasional');
-    const badgeText = `🌐 Warta Dunia • AI • ${shortSrc}`;
-    const fullBadgeText = `🌐 Warta Dunia • AI • ${item.source || shortSrc}`;
+    const badgeText = `🌐 Warta Dunia • ${shortSrc}`;
+    const fullBadgeText = `🌐 Warta Dunia • ${item.source || shortSrc}`;
 
     const rawArticleBody = item.content || item.summary || '';
     const formattedParagraphs = rawArticleBody
@@ -195,20 +195,20 @@ export function generateWorldNewsArticles(newsList = DEFAULT_WORLD_BUDDHIST_NEWS
               <span>${badgeText}</span>
             </div>
             <p class="text-xs sm:text-sm text-blue-950 leading-relaxed font-semibold text-justify">
-              <strong>Analisis dan Refleksi Kecerdasan Buatan (AI) untuk Umat Buddha Indonesia:</strong> ${item.aiAnalysis || item.summary}
+              <strong>Analisis:</strong> ${item.aiAnalysis || item.summary}
             </p>
           </div>
 
           <div class="prose max-w-none text-gray-800 leading-relaxed">
             <h3 class="text-xs font-black uppercase tracking-wider text-blue-900 mb-3 flex items-center gap-2">
-              <span>🇮🇩 Seluruh Isi Berita Lengkap (Terjemahan Bahasa Indonesia Baku EYD):</span>
+              <span>🇮🇩 Seluruh content  Berita Buddhis Dunia-diterjemahkan mesin otomatis</span>
             </h3>
             ${formattedParagraphs}
           </div>
 
           <div class="p-5 rounded-2xl bg-gray-50 border border-gray-200 space-y-2.5">
             <h4 class="font-bold text-xs uppercase tracking-wider text-gray-700">
-              Pokok Inti Berita (Ekstraksi Cerdas AI):
+              Pokok Inti Berita:
             </h4>
             <ul class="space-y-2 text-xs sm:text-sm text-gray-700">
               ${(item.keyPoints || []).map(pt => `<li class="flex items-start gap-2.5"><span class="text-emerald-600 font-bold">✓</span><span>${pt}</span></li>`).join('')}
@@ -216,18 +216,18 @@ export function generateWorldNewsArticles(newsList = DEFAULT_WORLD_BUDDHIST_NEWS
           </div>
 
           <div class="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600">
-            <span>🌐 Warta Dunia • AI • Sumber Asli: <strong class="text-gray-900">${item.source}</strong> (${item.city ? `${item.city}, ` : ''}${item.country})</span>
-            <span class="text-blue-800 font-semibold">Ruang Berita Kecerdasan Buatan (AI Newsroom) DPP WALUBI</span>
+            <span>🌐 Warta Dunia • Sumber Asli: <strong class="text-gray-900">${item.source}</strong> (${item.city ? `${item.city}, ` : ''}${item.country})</span>
+            <span class="text-blue-800 font-semibold">Redaksi Warta Internasional DPP WALUBI</span>
           </div>
         </div>
       `,
       date: item.date || '24 Oktober 2026',
       isoDate: '2026-10-24T12:00:00.000Z',
-      author: 'AI Newsroom WALUBI',
+      author: 'Redaksi Warta Dunia WALUBI',
       category: 'Berita Buddhis Dunia',
       badgeLabel: badgeText,
       fullBadgeLabel: fullBadgeText,
-      categories: ['Berita Buddhis Dunia', 'Warta Dunia • AI', 'Internasional'],
+      categories: ['Berita Buddhis Dunia', 'Warta Dunia', 'Internasional'],
       image: item.image,
       images: [item.image],
       views: 1850 + idx * 140,
