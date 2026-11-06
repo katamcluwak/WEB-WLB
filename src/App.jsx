@@ -41,14 +41,27 @@ const VideoPage = lazy(() => import('./pages/VideoPage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
 const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 
-// Lightweight Page Loading with WALUBI Logo & Mini Seismic Wave
+// Lightweight Page Loading with WALUBI Logo Floating on Horizontal Water Waves
 function PageLoader() {
   return (
     <div className="min-h-[50vh] flex flex-col items-center justify-center p-8 space-y-4 animate-in fade-in duration-200">
-      <div className="relative w-20 h-20 flex items-center justify-center">
-        <div className="seismic-wave-ring seismic-wave-ring-1 opacity-70" />
-        <div className="seismic-wave-ring seismic-wave-ring-3 opacity-60" />
-        <div className="relative z-10 w-12 h-12 rounded-xl bg-white p-1.5 shadow-md border border-amber-300 flex items-center justify-center">
+      <div className="relative w-44 h-24 flex items-center justify-center">
+        <div className="water-glow-under !w-32 !h-14" />
+        <div className="horizontal-water-waves-wrap !w-44 !h-24">
+          <svg className="water-wave-svg-track water-wave-slow-1" viewBox="0 0 1200 140" preserveAspectRatio="none">
+            <path
+              d="M 0 70 C 75 52, 75 52, 150 70 C 225 88, 225 88, 300 70 C 375 52, 375 52, 450 70 C 525 88, 525 88, 600 70 C 675 52, 675 52, 750 70 C 825 88, 825 88, 900 70 C 975 52, 975 52, 1050 70 C 1125 88, 1125 88, 1200 70 L 1200 140 L 0 140 Z"
+              fill="rgba(245, 158, 11, 0.25)"
+            />
+            <path
+              d="M 0 70 C 75 52, 75 52, 150 70 C 225 88, 225 88, 300 70 C 375 52, 375 52, 450 70 C 525 88, 525 88, 600 70 C 675 52, 675 52, 750 70 C 825 88, 825 88, 900 70 C 975 52, 975 52, 1050 70 C 1125 88, 1125 88, 1200 70"
+              fill="none"
+              stroke="rgba(251, 191, 36, 0.7)"
+              strokeWidth="2"
+            />
+          </svg>
+        </div>
+        <div className="water-float-logo relative z-10 w-12 h-12 rounded-xl bg-white p-1.5 shadow-md border border-amber-300 flex items-center justify-center">
           <img
             src="/logos/walubi-icon.png"
             alt="WALUBI"

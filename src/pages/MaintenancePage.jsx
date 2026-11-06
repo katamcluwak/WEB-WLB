@@ -98,19 +98,60 @@ export default function MaintenancePage({ onOpenAdminLogin, isPreview = false, p
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-12 sm:py-16">
         <div className="max-w-3xl w-full mx-auto text-center space-y-8 animate-in fade-in zoom-in-95 duration-300">
           
-          {/* Animated Central Icon with Radiating Seismic Waves */}
-          <div className="relative inline-flex items-center justify-center w-40 h-40 mx-auto">
-            {/* Seismic wave pulses radiating outward */}
-            <div className="seismic-wave-ring seismic-wave-ring-4" />
-            <div className="seismic-wave-ring seismic-wave-ring-3" />
-            <div className="seismic-wave-ring seismic-wave-ring-2" />
-            <div className="seismic-wave-ring seismic-wave-ring-1" />
-            <div className="seismic-wave-crest seismic-wave-crest-2" />
-            <div className="seismic-wave-crest seismic-wave-crest-1" />
+          {/* Animated Central Icon with Horizontal Water Waves (Gerakan Halus Slow Motion) */}
+          <div className="relative inline-flex items-center justify-center w-full max-w-sm h-44 mx-auto">
+            {/* Shimmering Water Reflection Glow under Icon */}
+            <div className="water-glow-under" />
 
-            {/* Spinning decorative halo */}
-            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-amber-500/20 via-red-500/15 to-blue-500/20 blur-xl animate-pulse" />
-            <div className="seismic-epicenter w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gray-900/90 border-2 border-amber-500/50 shadow-2xl flex items-center justify-center relative z-10 backdrop-blur-md">
+            {/* Horizontal Water Ripple Lines */}
+            <div className="water-ripple-line water-ripple-line-1" />
+            <div className="water-ripple-line water-ripple-line-2" />
+
+            {/* ─── HORIZONTAL WATER WAVES WRAPPER (MASKED ON LEFT & RIGHT) ─── */}
+            <div className="horizontal-water-waves-wrap">
+              {/* Layer 2: Mid Water Wave in Reverse Slow Motion (19s) */}
+              <svg
+                className="water-wave-svg-track water-wave-slow-2"
+                viewBox="0 0 1200 140"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M 0 78 C 75 60, 75 60, 150 78 C 225 96, 225 96, 300 78 C 375 60, 375 60, 450 78 C 525 96, 525 96, 600 78 C 675 60, 675 60, 750 78 C 825 96, 825 96, 900 78 C 975 60, 975 60, 1050 78 C 1125 96, 1125 96, 1200 78 L 1200 140 L 0 140 Z"
+                  fill="rgba(56, 189, 248, 0.12)"
+                />
+                <path
+                  d="M 0 78 C 75 60, 75 60, 150 78 C 225 96, 225 96, 300 78 C 375 60, 375 60, 450 78 C 525 96, 525 96, 600 78 C 675 60, 675 60, 750 78 C 825 96, 825 96, 900 78 C 975 60, 975 60, 1050 78 C 1125 96, 1125 96, 1200 78"
+                  fill="none"
+                  stroke="rgba(56, 189, 248, 0.45)"
+                  strokeWidth="1.8"
+                  strokeDasharray="10 5"
+                />
+              </svg>
+
+              {/* Layer 1: Front Luminous Golden Water Wave (Slow 14s) */}
+              <svg
+                className="water-wave-svg-track water-wave-slow-1"
+                viewBox="0 0 1200 140"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M 0 70 C 75 52, 75 52, 150 70 C 225 88, 225 88, 300 70 C 375 52, 375 52, 450 70 C 525 88, 525 88, 600 70 C 675 52, 675 52, 750 70 C 825 88, 825 88, 900 70 C 975 52, 975 52, 1050 70 C 1125 88, 1125 88, 1200 70 L 1200 140 L 0 140 Z"
+                  fill="rgba(245, 158, 11, 0.2)"
+                />
+                <path
+                  d="M 0 70 C 75 52, 75 52, 150 70 C 225 88, 225 88, 300 70 C 375 52, 375 52, 450 70 C 525 88, 525 88, 600 70 C 675 52, 675 52, 750 70 C 825 88, 825 88, 900 70 C 975 52, 975 52, 1050 70 C 1125 88, 1125 88, 1200 70"
+                  fill="none"
+                  stroke="rgba(251, 191, 36, 0.75)"
+                  strokeWidth="2.5"
+                  filter="drop-shadow(0 0 8px rgba(251, 191, 36, 0.6))"
+                />
+              </svg>
+            </div>
+
+            {/* Central Icon Floating in Slow Motion */}
+            <div className="water-float-logo w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gray-900/90 border-2 border-amber-500/50 shadow-2xl flex items-center justify-center relative z-10 backdrop-blur-md">
               <Wrench className="w-11 h-11 text-amber-400 animate-bounce duration-1000" />
               <div className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-amber-400 text-gray-950 flex items-center justify-center font-black text-xs shadow-md">
                 ⚡
