@@ -1,22 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Sparkles, ShieldCheck } from 'lucide-react';
 
-export default function InitialSplashLoader({ minDuration = 1600, forceShow = false }) {
+export default function InitialSplashLoader({ minDuration = 1800, forceShow = false }) {
   const [shouldRender, setShouldRender] = useState(false);
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState('Menghubungkan layanan portal...');
   const [isFadingOut, setIsFadingOut] = useState(false);
 
   useEffect(() => {
-    // Cek apakah sudah pernah tampil di sesi tab browser ini
-    const hasShown = sessionStorage.getItem('walubi_splash_shown');
-    const searchParams = new URLSearchParams(window.location.search);
-    const forceParam = searchParams.get('splash') === 'true' || searchParams.get('splash') === '1';
-
-    if (hasShown && !forceShow && !forceParam) {
-      return; // Sudah pernah tampil di sesi ini, lewati
-    }
-
+    // Tampilkan animasi loading dengan gelombang seismik saat halaman dimuat
     setShouldRender(true);
 
     const startTime = Date.now();
@@ -99,33 +91,42 @@ export default function InitialSplashLoader({ minDuration = 1600, forceShow = fa
       {/* Main Container */}
       <div className="relative z-10 flex flex-col items-center max-w-sm w-full px-6 text-center">
         
-        {/* Emblem & Rotating Sacred Aura Ring */}
-        <div className="relative w-36 h-36 flex items-center justify-center mb-7">
+        {/* Emblem & Radiating Seismic Wave System (Gelombang Seismik Halus) */}
+        <div className="relative w-44 h-44 flex items-center justify-center mb-8">
           
+          {/* ─── 4 CONCENTRIC SEISMIC WAVE RINGS ─── */}
+          <div className="seismic-wave-ring seismic-wave-ring-4" />
+          <div className="seismic-wave-ring seismic-wave-ring-3" />
+          <div className="seismic-wave-ring seismic-wave-ring-2" />
+          <div className="seismic-wave-ring seismic-wave-ring-1" />
+
+          {/* ─── 4 HIGH-FREQUENCY SHOCKWAVE CRESTS (P-WAVE LINES) ─── */}
+          <div className="seismic-wave-crest seismic-wave-crest-4" />
+          <div className="seismic-wave-crest seismic-wave-crest-3" />
+          <div className="seismic-wave-crest seismic-wave-crest-2" />
+          <div className="seismic-wave-crest seismic-wave-crest-1" />
+
           {/* Outer Rotating Halo Ring (Dharma Wheel Inspiration) */}
           <div
-            className="absolute inset-0 rounded-full border-2 border-dashed border-amber-400/40 animate-[spin_24s_linear_infinite]"
+            className="absolute inset-2 rounded-full border border-dashed border-amber-400/30 animate-[spin_28s_linear_infinite] pointer-events-none"
             style={{ willChange: 'transform' }}
           />
 
           {/* Middle Glowing Ring with Gradient */}
           <div
-            className="absolute inset-1.5 rounded-full border border-amber-500/30 animate-[spin_12s_linear_infinite_reverse]"
+            className="absolute inset-5 rounded-full border border-amber-500/20 animate-[spin_14s_linear_infinite_reverse] pointer-events-none"
             style={{
-              background: 'radial-gradient(circle, rgba(245,158,11,0.08) 0%, transparent 70%)',
+              background: 'radial-gradient(circle, rgba(245,158,11,0.06) 0%, transparent 70%)',
               willChange: 'transform'
             }}
           />
 
-          {/* Soft Breathing Radial Pulse */}
-          <div className="absolute inset-3 rounded-full bg-gradient-to-tr from-red-600/20 to-amber-400/20 animate-ping opacity-25" />
-
-          {/* Central Logo Container */}
-          <div className="relative w-24 h-24 rounded-2xl bg-white/95 p-2.5 shadow-[0_0_35px_rgba(245,158,11,0.35)] border border-amber-300/40 flex items-center justify-center backdrop-blur-md transition-transform duration-300 hover:scale-105">
+          {/* Central Logo Container (The Seismic Epicenter) */}
+          <div className="seismic-epicenter relative z-20 w-28 h-28 rounded-2xl bg-white/95 p-3 shadow-[0_0_35px_rgba(245,158,11,0.4)] border border-amber-300/50 flex items-center justify-center backdrop-blur-md transition-transform duration-300 hover:scale-105">
             <img
               src="/logos/walubi-icon.png"
               alt="Logo DPP WALUBI"
-              className="w-full h-full object-contain drop-shadow-md"
+              className="w-full h-full object-contain drop-shadow-md relative z-10"
               onError={(e) => {
                 e.target.src = '/logos/walubi-logo.png';
               }}

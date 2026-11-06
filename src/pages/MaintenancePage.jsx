@@ -41,17 +41,13 @@ export default function MaintenancePage({ onOpenAdminLogin, isPreview = false, p
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 p-0.5 shadow-lg shadow-amber-500/20 shrink-0">
               <div className="w-full h-full bg-gray-950 rounded-[14px] flex items-center justify-center overflow-hidden p-1">
                 <img
-                  src="https://walubi.or.id/wp-content/uploads/2026/04/cropped-logo-walubi-1-32x32.png"
+                  src="/logos/walubi-icon.png"
                   alt="DPP WALUBI Logo"
-                  className="w-8 h-8 object-contain"
+                  className="w-9 h-9 object-contain"
                   onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    e.currentTarget.nextSibling.style.display = 'flex';
+                    e.currentTarget.src = '/logos/walubi-logo.png';
                   }}
                 />
-                <span className="hidden w-full h-full items-center justify-center font-serif font-black text-amber-400 text-sm tracking-tighter">
-                  WLB
-                </span>
               </div>
             </div>
             <div>
@@ -102,12 +98,20 @@ export default function MaintenancePage({ onOpenAdminLogin, isPreview = false, p
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-12 sm:py-16">
         <div className="max-w-3xl w-full mx-auto text-center space-y-8 animate-in fade-in zoom-in-95 duration-300">
           
-          {/* Animated Central Icon */}
-          <div className="relative inline-flex items-center justify-center">
+          {/* Animated Central Icon with Radiating Seismic Waves */}
+          <div className="relative inline-flex items-center justify-center w-40 h-40 mx-auto">
+            {/* Seismic wave pulses radiating outward */}
+            <div className="seismic-wave-ring seismic-wave-ring-4" />
+            <div className="seismic-wave-ring seismic-wave-ring-3" />
+            <div className="seismic-wave-ring seismic-wave-ring-2" />
+            <div className="seismic-wave-ring seismic-wave-ring-1" />
+            <div className="seismic-wave-crest seismic-wave-crest-2" />
+            <div className="seismic-wave-crest seismic-wave-crest-1" />
+
             {/* Spinning decorative halo */}
-            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-amber-500/30 via-red-500/20 to-blue-500/30 blur-xl animate-pulse" />
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gray-900/90 border-2 border-amber-500/40 shadow-2xl flex items-center justify-center relative backdrop-blur-md">
-              <Wrench className="w-12 h-12 text-amber-400 animate-bounce duration-1000" />
+            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-amber-500/20 via-red-500/15 to-blue-500/20 blur-xl animate-pulse" />
+            <div className="seismic-epicenter w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gray-900/90 border-2 border-amber-500/50 shadow-2xl flex items-center justify-center relative z-10 backdrop-blur-md">
+              <Wrench className="w-11 h-11 text-amber-400 animate-bounce duration-1000" />
               <div className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-amber-400 text-gray-950 flex items-center justify-center font-black text-xs shadow-md">
                 ⚡
               </div>

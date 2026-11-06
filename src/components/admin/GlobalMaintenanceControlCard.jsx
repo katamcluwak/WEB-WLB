@@ -186,7 +186,21 @@ export default function GlobalMaintenanceControlCard({ onShowToast, compact = fa
               )}
             </button>
 
-            <div className="flex items-center gap-1.5 pt-1">
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              {isEnabled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.hash = '#/';
+                  }}
+                  className="px-2.5 py-1 text-[11px] font-extrabold text-amber-950 bg-amber-400 hover:bg-amber-300 border border-amber-500 rounded-lg transition-colors flex items-center gap-1 cursor-pointer shadow-2xs"
+                  title="Buka halaman beranda untuk melihat Tampilan Pengunjung saat Maintenance Aktif"
+                >
+                  <Eye className="w-3 h-3 text-gray-950" />
+                  <span>Lihat Tampilan Pengunjung</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => setIsPreviewOpen(true)}

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   PieChart as PieIcon,
   BarChart3,
@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useAdmin } from '../../context/AdminContext';
+import AnimatedCounter from '../common/AnimatedCounter';
 import {
   BAKSOS_YEARLY_DATA,
   BAKSOS_CATEGORIES_DATA,
@@ -43,6 +44,12 @@ export default function BaksosChartsSection() {
     currentUser,
     isAuthenticated
   } = useAdmin();
+
+  // Otorisasi: History Baksos hanya dapat diedit dan ditambah oleh admin saja
+  const isAdmin = Boolean(
+    isAuthenticated &&
+    (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator')
+  );
 
   // Dynamic yearly data synced with AdminContext / LocalStorage
   const yearlyData = useMemo(() => {
@@ -69,6 +76,25 @@ export default function BaksosChartsSection() {
     return yearlyData[yearlyData.length - 1].cumulative || yearlyData.reduce((s, i) => s + Number(i.patients), 0);
   }, [yearlyData]);
 
+  // Ref & State untuk animasi counter modul angka saat digulung / scroll ke viewport
+  const metricsRef = useRef(null);
+  const [hasMetricsAnimated, setHasMetricsAnimated] = useState(false);
+
+  useEffect(() => {
+    if (!metricsRef.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHasMetricsAnimated(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(metricsRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   // Chart Tabs: 'pie' | 'bar' | 'area' | 'radar' | 'map'
   const [activeTab, setActiveTab] = useState('pie');
   
@@ -93,6 +119,10 @@ export default function BaksosChartsSection() {
   const fmt = (num) => new Intl.NumberFormat('id-ID').format(num);
 
   const handleOpenAddRecord = () => {
+    if (!isAdmin) {
+      alert('Hanya Administrator yang memiliki wewenang untuk menambah data History Baksos.');
+      return;
+    }
     setEditingRecordYear(null);
     const nextY = endYear ? endYear + 1 : 2027;
     setModalYear(nextY.toString());
@@ -103,6 +133,10 @@ export default function BaksosChartsSection() {
   };
 
   const handleOpenEditRecord = (record) => {
+    if (!isAdmin) {
+      alert('Hanya Administrator yang memiliki wewenang untuk mengedit data History Baksos.');
+      return;
+    }
     setEditingRecordYear(record.year);
     setModalYear(record.year.toString());
     setModalPatients(record.patients.toString());
@@ -113,6 +147,7 @@ export default function BaksosChartsSection() {
 
   const handleSaveModalRecord = (e) => {
     e.preventDefault();
+    if (!isAdmin) return;
     const y = parseInt(modalYear, 10);
     const p = parseInt(modalPatients, 10);
     const ev = parseInt(modalEvents, 10) || 1;
@@ -146,6 +181,10 @@ export default function BaksosChartsSection() {
   };
 
   const handleDeleteRecord = (year) => {
+    if (!isAdmin) {
+      alert('Hanya Administrator yang memiliki wewenang untuk menghapus data History Baksos.');
+      return;
+    }
     if (confirm(`Apakah Anda yakin ingin menghapus data baksos tahun ${year}?`)) {
       deleteBaksosYearlyRecord(year);
       setRecordToast(`Data baksos tahun ${year} telah dihapus.`);
@@ -394,36 +433,36 @@ export default function BaksosChartsSection() {
         </p>
       </div>
 
-      {/* 2. Top Summary Metrics Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-red-50 to-rose-50 border border-red-200/80 space-y-1">
+      {/* 2. Top Summary Metrics Cards (Dengan Animasi Menghitung / Counter) */}
+      <div ref={metricsRef} className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-red-50 to-rose-50 border border-red-200/80 space-y-1 group hover:-translate-y-1 transition-all duration-300">
           <span className="text-[11px] font-bold uppercase tracking-wider text-red-800">Total Pasien Terlayani</span>
           <div className="text-xl sm:text-3xl font-black text-red-700 tracking-tight">
-            {fmt(totalPatientsFromData)}+
+            <AnimatedCounter value={`${fmt(totalPatientsFromData)}+`} isVisible={hasMetricsAnimated} />
           </div>
           <span className="text-[11px] text-red-600 font-medium">Jiwa Menerima Manfaat</span>
         </div>
 
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200/80 space-y-1">
+        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200/80 space-y-1 group hover:-translate-y-1 transition-all duration-300">
           <span className="text-[11px] font-bold uppercase tracking-wider text-blue-800">Operasi Katarak & Mata</span>
           <div className="text-xl sm:text-3xl font-black text-blue-700 tracking-tight">
-            {fmt(BAKSOS_SUMMARY_METRICS.cataractSurgeries)}+
+            <AnimatedCounter value={`${fmt(BAKSOS_SUMMARY_METRICS.cataractSurgeries)}+`} isVisible={hasMetricsAnimated} />
           </div>
           <span className="text-[11px] text-blue-600 font-medium">Bebas dari Kebutaan</span>
         </div>
 
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/80 space-y-1">
+        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/80 space-y-1 group hover:-translate-y-1 transition-all duration-300">
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Kacamata & Poli Gigi</span>
           <div className="text-xl sm:text-3xl font-black text-emerald-700 tracking-tight">
-            148.850+
+            <AnimatedCounter value="148.850+" isVisible={hasMetricsAnimated} />
           </div>
           <span className="text-[11px] text-emerald-600 font-medium">Pasien Gigi & Refraksi Mata</span>
         </div>
 
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/80 space-y-1">
+        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/80 space-y-1 group hover:-translate-y-1 transition-all duration-300">
           <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">Jangkauan Pengabdian</span>
           <div className="text-xl sm:text-3xl font-black text-amber-700 tracking-tight">
-            {yearlyData.length} Tahun
+            <AnimatedCounter value={`${yearlyData.length} Tahun`} isVisible={hasMetricsAnimated} />
           </div>
           <span className="text-[11px] text-amber-600 font-medium">Lintas 34 Provinsi di Indonesia</span>
         </div>
@@ -1189,16 +1228,18 @@ export default function BaksosChartsSection() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Tombol Tambah Data Kegiatan Baksos */}
-            <button
-              type="button"
-              onClick={handleOpenAddRecord}
-              className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition hover:scale-102 active:scale-95 cursor-pointer"
-              title="Tambah kegiatan baksos tahun baru untuk langsung ditampilkan ke grafik"
-            >
-              <Plus className="w-4 h-4" />
-              <span>+ Tambah Data Kegiatan Baksos</span>
-            </button>
+            {/* Tombol Tambah Data Kegiatan Baksos (Hanya Tampil untuk Admin) */}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={handleOpenAddRecord}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition hover:scale-102 active:scale-95 cursor-pointer"
+                title="Tambah kegiatan baksos tahun baru untuk langsung ditampilkan ke grafik"
+              >
+                <Plus className="w-4 h-4" />
+                <span>+ Tambah Data Kegiatan Baksos</span>
+              </button>
+            )}
 
             {/* Search Box */}
             <div className="relative w-full sm:w-64">
@@ -1224,7 +1265,7 @@ export default function BaksosChartsSection() {
                 <th className="px-4 py-3 text-right">Pasien Kumulatif</th>
                 <th className="px-4 py-3 text-center">Jumlah Aksi</th>
                 <th className="px-4 py-3">Momen & Lokasi Aksi Baksos</th>
-                <th className="px-4 py-3 text-center">Aksi / Kelola</th>
+                {isAdmin && <th className="px-4 py-3 text-center">Aksi / Kelola</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 bg-white">
@@ -1247,26 +1288,28 @@ export default function BaksosChartsSection() {
                   <td className="px-4 py-3 text-gray-600 max-w-md font-medium leading-relaxed">
                     {row.highlight}
                   </td>
-                  <td className="px-4 py-3 text-center whitespace-nowrap">
-                    <div className="flex items-center justify-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditRecord(row)}
-                        className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition cursor-pointer"
-                        title={`Edit data baksos tahun ${row.year}`}
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteRecord(row.year)}
-                        className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition cursor-pointer"
-                        title={`Hapus catatan tahun ${row.year}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </td>
+                  {isAdmin && (
+                    <td className="px-4 py-3 text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditRecord(row)}
+                          className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                          title={`Edit data baksos tahun ${row.year}`}
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRecord(row.year)}
+                          className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                          title={`Hapus catatan tahun ${row.year}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -1274,8 +1317,8 @@ export default function BaksosChartsSection() {
         </div>
       </div>
 
-      {/* Modal Popup: Tambah / Edit Data Kegiatan Baksos */}
-      {isRecordModalOpen && (
+      {/* Modal Popup: Tambah / Edit Data Kegiatan Baksos (Hanya untuk Admin) */}
+      {isAdmin && isRecordModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150">
           <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-150">
             <div className="px-6 py-4 bg-gradient-to-r from-zinc-900 to-zinc-800 text-white flex items-center justify-between">

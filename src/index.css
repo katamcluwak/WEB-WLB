@@ -373,3 +373,125 @@
   pointer-events: auto;
 }
 
+/* ─── GELOMBANG SEISMIK HALUS (SEISMIC WAVE PROPAGATION) PADA LOGO WALUBI ─── */
+@keyframes seismicWaveEmanate {
+  0% {
+    transform: scale(0.64);
+    opacity: 0.95;
+    border-width: 2.5px;
+    box-shadow: 
+      0 0 16px 2px rgba(245, 158, 11, 0.65),
+      0 0 30px 4px rgba(234, 88, 12, 0.3),
+      inset 0 0 12px 1px rgba(251, 191, 36, 0.45);
+  }
+  20% {
+    opacity: 0.8;
+    border-width: 2px;
+  }
+  45% {
+    opacity: 0.5;
+    border-width: 1.5px;
+    box-shadow: 
+      0 0 24px 4px rgba(245, 158, 11, 0.4),
+      0 0 45px 6px rgba(234, 88, 12, 0.2),
+      inset 0 0 16px 2px rgba(251, 191, 36, 0.25);
+  }
+  75% {
+    opacity: 0.2;
+    border-width: 1px;
+  }
+  100% {
+    transform: scale(2.9);
+    opacity: 0;
+    border-width: 0.5px;
+    box-shadow: 
+      0 0 50px 10px rgba(245, 158, 11, 0),
+      0 0 60px 8px rgba(234, 88, 12, 0),
+      inset 0 0 24px 2px rgba(251, 191, 36, 0);
+  }
+}
+
+@keyframes seismicWaveCrest {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.75;
+    border-width: 1.5px;
+    filter: blur(0px);
+  }
+  30% {
+    opacity: 0.5;
+    border-width: 1.2px;
+  }
+  60% {
+    opacity: 0.25;
+    border-width: 1px;
+    filter: blur(0.5px);
+  }
+  100% {
+    transform: scale(3.3);
+    opacity: 0;
+    border-width: 0.5px;
+    filter: blur(1.5px);
+  }
+}
+
+@keyframes seismicEpicenterGlow {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 
+      0 0 25px rgba(245, 158, 11, 0.4),
+      0 0 60px rgba(245, 158, 11, 0.2);
+  }
+  25% {
+    transform: scale(1.035);
+    box-shadow: 
+      0 0 42px rgba(245, 158, 11, 0.7),
+      0 0 85px rgba(251, 191, 36, 0.4),
+      0 0 120px rgba(220, 38, 38, 0.25);
+  }
+  50% {
+    transform: scale(0.99);
+  }
+  75% {
+    transform: scale(1.015);
+  }
+}
+
+.seismic-wave-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border-style: solid;
+  border-color: rgba(251, 191, 36, 0.75);
+  background: radial-gradient(circle, transparent 60%, rgba(245, 158, 11, 0.06) 82%, rgba(251, 191, 36, 0.18) 100%);
+  pointer-events: none;
+  animation: seismicWaveEmanate 2.8s cubic-bezier(0.12, 0.75, 0.28, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.seismic-wave-ring-1 { animation-delay: 0s; }
+.seismic-wave-ring-2 { animation-delay: 0.7s; }
+.seismic-wave-ring-3 { animation-delay: 1.4s; }
+.seismic-wave-ring-4 { animation-delay: 2.1s; }
+
+.seismic-wave-crest {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+  animation: seismicWaveCrest 2.8s cubic-bezier(0.15, 0.8, 0.35, 1) infinite;
+  will-change: transform, opacity, filter;
+}
+
+.seismic-wave-crest-1 { animation-delay: 0.35s; }
+.seismic-wave-crest-2 { animation-delay: 1.05s; }
+.seismic-wave-crest-3 { animation-delay: 1.75s; }
+.seismic-wave-crest-4 { animation-delay: 2.45s; }
+
+.seismic-epicenter {
+  animation: seismicEpicenterGlow 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, box-shadow;
+}
+

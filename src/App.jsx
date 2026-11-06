@@ -41,11 +41,22 @@ const VideoPage = lazy(() => import('./pages/VideoPage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
 const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 
-// Lightweight Page Loading Spinner
+// Lightweight Page Loading with WALUBI Logo & Mini Seismic Wave
 function PageLoader() {
   return (
-    <div className="min-h-[50vh] flex flex-col items-center justify-center p-8 space-y-3 animate-in fade-in duration-200">
-      <div className="w-10 h-10 border-3 border-red-200 border-t-red-600 rounded-full animate-spin" />
+    <div className="min-h-[50vh] flex flex-col items-center justify-center p-8 space-y-4 animate-in fade-in duration-200">
+      <div className="relative w-20 h-20 flex items-center justify-center">
+        <div className="seismic-wave-ring seismic-wave-ring-1 opacity-70" />
+        <div className="seismic-wave-ring seismic-wave-ring-3 opacity-60" />
+        <div className="relative z-10 w-12 h-12 rounded-xl bg-white p-1.5 shadow-md border border-amber-300 flex items-center justify-center">
+          <img
+            src="/logos/walubi-icon.png"
+            alt="WALUBI"
+            className="w-full h-full object-contain"
+            onError={(e) => { e.target.src = '/logos/walubi-logo.png'; }}
+          />
+        </div>
+      </div>
       <span className="text-xs font-bold text-gray-500 tracking-wider uppercase">Memuat Halaman...</span>
     </div>
   );
@@ -200,6 +211,7 @@ function MainApp() {
     return initial.page === 'admin' || (isAdminSubdomain() && !isAuthenticated);
   });
   const [isAspirationModalOpen, setIsAspirationModalOpen] = useState(false);
+  const [adminBypassMaintenance, setAdminBypassMaintenance] = useState(false);
 
   // Central Navigation Handler
   const navigate = useCallback((page, params = {}) => {
@@ -407,12 +419,51 @@ function MainApp() {
     );
   }
 
-  // If Website Maintenance Mode is active and visitor is not authenticated
-  if (maintenanceSettings?.enabled && !isAuthenticated) {
+  // If Website Maintenance Mode is active (Pengunjung umum melihat tampilan maintenance; Admin dapat bypass atau kembali ke tampilan pengunjung)
+  if (maintenanceSettings?.enabled && (!isAuthenticated || !adminBypassMaintenance)) {
     return (
       <ErrorBoundary onReset={() => window.location.reload()}>
         <Suspense fallback={<PageLoader />}>
+          {/* Top Admin Sticky Toolbar when viewing Maintenance Page as Authenticated Administrator */}
+          {isAuthenticated && (
+            <div className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-gray-950 px-3 sm:px-6 py-2.5 text-xs font-black sticky top-0 z-[100] shadow-md border-b border-amber-600 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping" />
+                <span className="uppercase tracking-wide font-extrabold">MODE PEMELIHARAAN AKTIF (TAMPILAN PENGUNJUNG)</span>
+                <span className="hidden md:inline font-semibold text-gray-900">
+                  — Anda mengakses sebagai {currentUser?.role || 'Administrator'}. Ini adalah tampilan yang sedang dilihat pengunjung umum.
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('admin')}
+                  className="px-3 py-1 rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs"
+                >
+                  Buka Panel CMS
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminBypassMaintenance(true)}
+                  className="px-3 py-1 rounded-lg bg-white/50 hover:bg-white/80 text-gray-950 font-extrabold text-xs transition-colors cursor-pointer"
+                  title="Masuk ke tampilan website normal untuk inspeksi"
+                >
+                  Bypass (Lihat Isi Website)
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleMaintenanceMode}
+                  className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs transition-colors cursor-pointer shadow-xs"
+                  title="Matikan maintenance dan kembalikan website online"
+                >
+                  Matikan Maintenance (Go Live)
+                </button>
+              </div>
+            </div>
+          )}
+
           <MaintenancePage onOpenAdminLogin={() => setIsAdminLoginOpen(true)} />
+
           {isAdminLoginOpen && (
             <AdminLoginModal
               isOpen={isAdminLoginOpen}
@@ -448,10 +499,18 @@ function MainApp() {
             <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping" />
             <span className="uppercase tracking-wide font-extrabold">⚠️ Mode Pemeliharaan Seluruh Website Sedang AKTIF</span>
             <span className="hidden md:inline font-semibold text-gray-900">
-              — Seluruh pengunjung umum dialihkan ke halaman pemeliharaan. Anda mengakses situs sebagai {currentUser?.role || 'Administrator'}.
+              — Anda sedang mengakses via Bypass sebagai {currentUser?.role || 'Administrator'}. Pengunjung umum melihat halaman maintenance.
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAdminBypassMaintenance(false)}
+              className="px-3 py-1 rounded-lg bg-amber-900 hover:bg-amber-950 text-white font-bold text-[11px] transition-colors cursor-pointer shadow-xs"
+              title="Kembali ke tampilan pemeliharaan yang dilihat pengunjung"
+            >
+              Lihat Tampilan Pengunjung
+            </button>
             <button
               type="button"
               onClick={toggleMaintenanceMode}
