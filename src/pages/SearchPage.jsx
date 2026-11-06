@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Home, ChevronRight, Eye, MessageSquare, ArrowRight } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
+import ScrollReveal from '../components/common/ScrollReveal';
 
 export default function SearchPage({ initialQuery = "", onSelectArticle, onNavigate }) {
   const { articles } = useAdmin();
@@ -40,37 +41,39 @@ export default function SearchPage({ initialQuery = "", onSelectArticle, onNavig
       </nav>
 
       {/* 2. Search Toolbar Banner */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 shadow-xs space-y-4">
-        <h1 className="text-xl sm:text-2xl font-black text-gray-900">
-          Cari Berita & Informasi WALUBI
-        </h1>
-        
-        <div className="relative">
-          <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            autoFocus
-            placeholder="Ketik topik atau kata kunci (misal: Borobudur, katarak, Waisak, DPD, baksos, Semarang)..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="w-full pl-12 pr-4 py-3.5 text-sm sm:text-base bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-hidden focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-all shadow-inner"
-          />
-        </div>
+      <ScrollReveal direction="up" delay={40}>
+        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 shadow-xs space-y-4">
+          <h1 className="text-xl sm:text-2xl font-black text-gray-900">
+            Cari Berita & Informasi WALUBI
+          </h1>
+          
+          <div className="relative">
+            <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              type="text"
+              autoFocus
+              placeholder="Ketik topik atau kata kunci (misal: Borobudur, katarak, Waisak, DPD, baksos, Semarang)..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full pl-12 pr-4 py-3.5 text-sm sm:text-base bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-hidden focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-all shadow-inner"
+            />
+          </div>
 
-        {/* Quick Suggestion Pills */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-          <span className="text-gray-400 font-bold">Kata Kunci Populer:</span>
-          {['Waisak', 'Borobudur', 'Bakti Sosial', 'Katarak', 'DPD Sumut', 'Pendidikan'].map((tag) => (
-            <button
-              key={tag}
-              onClick={() => setQuery(tag)}
-              className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-600 font-semibold transition-colors cursor-pointer"
-            >
-              {tag}
-            </button>
-          ))}
+          {/* Quick Suggestion Pills */}
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+            <span className="text-gray-400 font-bold">Kata Kunci Populer:</span>
+            {['Waisak', 'Borobudur', 'Bakti Sosial', 'Katarak', 'DPD Sumut', 'Pendidikan'].map((tag) => (
+              <button
+                key={tag}
+                onClick={() => setQuery(tag)}
+                className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-600 font-semibold transition-colors cursor-pointer"
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* 3. Results Overview */}
       <div className="text-xs text-gray-500 font-medium">
@@ -82,6 +85,7 @@ export default function SearchPage({ initialQuery = "", onSelectArticle, onNavig
       </div>
 
       {/* 4. Results Grid */}
+      <ScrollReveal direction="up" delay={60}>
       {results.length === 0 ? (
         <div className="py-20 text-center bg-white rounded-3xl border border-gray-200 space-y-2">
           <p className="text-base font-bold text-gray-800">Tidak ada hasil yang cocok dengan pencarian Anda.</p>
@@ -135,6 +139,7 @@ export default function SearchPage({ initialQuery = "", onSelectArticle, onNavig
           ))}
         </div>
       )}
+      </ScrollReveal>
 
     </div>
   );

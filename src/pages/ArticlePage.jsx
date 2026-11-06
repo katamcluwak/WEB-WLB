@@ -23,6 +23,7 @@ import {
 import { useAdmin, calculateReadTime, extractSmartQuote, parseHashtags } from '../context/AdminContext';
 import ArticlePhotoCollage from '../components/common/ArticlePhotoCollage';
 import ShareBar from '../components/common/ShareBar';
+import ScrollReveal from '../components/common/ScrollReveal';
 import { updatePageSEO } from '../utils/seo';
 
 export default function ArticlePage({
@@ -263,101 +264,116 @@ export default function ArticlePage({
       </header>
 
       {/* 3. Requirement: Susunan Kolase Foto Otomatis jika terdapat beberapa foto */}
-      <ArticlePhotoCollage
-        primaryImage={article.image}
-        extraImages={article.images}
-        htmlContent={article.content}
-        articleTitle={article.title}
-      />
+      <ScrollReveal direction="up" delay={50}>
+        <ArticlePhotoCollage
+          primaryImage={article.image}
+          extraImages={article.images}
+          htmlContent={article.content}
+          articleTitle={article.title}
+        />
+      </ScrollReveal>
 
       {/* 4. Excerpt Lead */}
       {article.excerpt && (
-        <div className="p-6 rounded-2xl bg-gray-50 border-l-4 border-gray-400 text-base sm:text-lg font-semibold text-gray-700 leading-relaxed text-justify">
-          {article.excerpt}
-        </div>
+        <ScrollReveal direction="up" delay={60}>
+          <div className="p-6 rounded-2xl bg-gray-50 border-l-4 border-gray-400 text-base sm:text-lg font-semibold text-gray-700 leading-relaxed text-justify">
+            {article.excerpt}
+          </div>
+        </ScrollReveal>
       )}
 
       {/* 5. Requirement: Quote Otomatis yang Disusun Rapi */}
       {smartQuote && (
-        <figure className="relative my-8 p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-red-50/80 via-amber-50/50 to-white border border-red-200/70 shadow-xs overflow-hidden">
-          <div className="absolute top-3 right-4 text-red-200/60 pointer-events-none">
-            <Quote className="w-20 h-20 rotate-180 opacity-40" />
-          </div>
-          <div className="relative z-10 flex items-start gap-4">
-            <div className="w-10 h-10 rounded-2xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
-              <Quote className="w-5 h-5 rotate-180" />
+        <ScrollReveal direction="up" delay={60}>
+          <figure className="relative my-8 p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-red-50/80 via-amber-50/50 to-white border border-red-200/70 shadow-xs overflow-hidden">
+            <div className="absolute top-3 right-4 text-red-200/60 pointer-events-none">
+              <Quote className="w-20 h-20 rotate-180 opacity-40" />
             </div>
-            <div className="space-y-2">
-              <blockquote className="text-base sm:text-lg lg:text-xl font-extrabold text-gray-900 italic leading-relaxed text-justify">
-                "{smartQuote}"
-              </blockquote>
-              <figcaption className="text-xs font-bold text-red-600 uppercase tracking-wider flex items-center gap-1.5">
-                <span>— Intisari Pesan & Refleksi Warta WALUBI</span>
-              </figcaption>
+            <div className="relative z-10 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-2xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+                <Quote className="w-5 h-5 rotate-180" />
+              </div>
+              <div className="space-y-2">
+                <blockquote className="text-base sm:text-lg lg:text-xl font-extrabold text-gray-900 italic leading-relaxed text-justify">
+                  "{smartQuote}"
+                </blockquote>
+                <figcaption className="text-xs font-bold text-red-600 uppercase tracking-wider flex items-center gap-1.5">
+                  <span>— Intisari Pesan & Refleksi Warta WALUBI</span>
+                </figcaption>
+              </div>
             </div>
-          </div>
-        </figure>
+          </figure>
+        </ScrollReveal>
       )}
 
       {/* 6. Main Body Text (Requirement: Buat seluruh artikel justify & Gambar Proporsional) */}
-      <div
-        className="prose prose-lg max-w-none text-gray-800 leading-relaxed font-normal space-y-4 pt-2 text-justify"
-        onClick={(e) => {
-          const img = e.target.closest('img');
-          if (img && img.src) {
-            window.dispatchEvent(
-              new CustomEvent('open-article-photo-lightbox', { detail: { src: img.src } })
-            );
-          }
-        }}
-        dangerouslySetInnerHTML={{ __html: article.content || `<p>${article.excerpt}</p>` }}
-      />
+      <ScrollReveal direction="up" delay={70}>
+        <div
+          className="prose prose-lg max-w-none text-gray-800 leading-relaxed font-normal space-y-4 pt-2 text-justify"
+          onClick={(e) => {
+            const img = e.target.closest('img');
+            if (img && img.src) {
+              window.dispatchEvent(
+                new CustomEvent('open-article-photo-lightbox', { detail: { src: img.src } })
+              );
+            }
+          }}
+          dangerouslySetInnerHTML={{ __html: article.content || `<p>${article.excerpt}</p>` }}
+        />
+      </ScrollReveal>
 
       {/* 7. Hashtags Bar */}
       {hashtagsList.length > 0 && (
-        <div className="pt-6 pb-2 border-t border-gray-100 space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
-            <Hash className="w-3.5 h-3.5 text-red-600" />
-            <span>Topik & Hashtag Terkait</span>
+        <ScrollReveal direction="up" delay={50}>
+          <div className="pt-6 pb-2 border-t border-gray-100 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
+              <Hash className="w-3.5 h-3.5 text-red-600" />
+              <span>Topik & Hashtag Terkait</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {hashtagsList.map((tag, idx) => (
+                <button
+                  key={`tag-${idx}`}
+                  onClick={() => onNavigate('search', { query: tag.replace('#', '') })}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-700 text-xs font-bold transition-all border border-gray-200 hover:border-red-200 cursor-pointer shadow-2xs"
+                >
+                  <span>{tag}</span>
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {hashtagsList.map((tag, idx) => (
-              <button
-                key={`tag-${idx}`}
-                onClick={() => onNavigate('search', { query: tag.replace('#', '') })}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-700 text-xs font-bold transition-all border border-gray-200 hover:border-red-200 cursor-pointer shadow-2xs"
-              >
-                <span>{tag}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        </ScrollReveal>
       )}
 
       {/* 7b. WhatsApp & Social Media Share Bar */}
-      <ShareBar
-        title={article.title}
-        excerpt={article.excerpt || article.quote}
-        url={window.location.href}
-      />
+      <ScrollReveal direction="up" delay={60}>
+        <ShareBar
+          title={article.title}
+          excerpt={article.excerpt || article.quote}
+          url={window.location.href}
+        />
+      </ScrollReveal>
 
       {/* 8. Author Bio Card */}
-      <div className="p-6 rounded-2xl bg-gray-50 border border-gray-200 flex flex-col sm:flex-row items-center sm:items-start gap-4">
-        <div className="w-14 h-14 rounded-2xl bg-red-600 text-white flex items-center justify-center font-black text-xl shrink-0 shadow-sm">
-          W
+      <ScrollReveal direction="up" delay={60}>
+        <div className="p-6 rounded-2xl bg-gray-50 border border-gray-200 flex flex-col sm:flex-row items-center sm:items-start gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-red-600 text-white flex items-center justify-center font-black text-xl shrink-0 shadow-sm">
+            W
+          </div>
+          <div className="text-center sm:text-left space-y-1">
+            <h4 className="font-bold text-gray-900 text-base">Tim Media & Humas DPP WALUBI</h4>
+            <p className="text-xs text-gray-600 leading-relaxed">
+              Dikelola secara resmi oleh Departemen Media & Komunikasi Dewan Pengurus Pusat Perwakilan Umat Buddha Indonesia (WALUBI). Menyajikan warta keagamaan, kemanusiaan, dan toleransi kebangsaan di seluruh pelosok nusantara.
+            </p>
+          </div>
         </div>
-        <div className="text-center sm:text-left space-y-1">
-          <h4 className="font-bold text-gray-900 text-base">Tim Media & Humas DPP WALUBI</h4>
-          <p className="text-xs text-gray-600 leading-relaxed">
-            Dikelola secara resmi oleh Departemen Media & Komunikasi Dewan Pengurus Pusat Perwakilan Umat Buddha Indonesia (WALUBI). Menyajikan warta keagamaan, kemanusiaan, dan toleransi kebangsaan di seluruh pelosok nusantara.
-          </p>
-        </div>
-      </div>
+      </ScrollReveal>
 
       {/* 9. Related Articles Section */}
       {related.length > 0 && (
-        <section className="pt-8 mt-12 border-t border-gray-200 space-y-5">
-          <div className="flex items-center justify-between">
+        <ScrollReveal direction="up" delay={60}>
+          <section className="pt-8 mt-12 border-t border-gray-200 space-y-5">
+            <div className="flex items-center justify-between">
             <h3 className="text-xl font-black text-gray-900 flex items-center gap-2">
               <span>Berita & Informasi Terkait Lainnya</span>
               <span className="w-2 h-2 rounded-full bg-red-600"></span>
@@ -404,18 +420,21 @@ export default function ArticlePage({
             ))}
           </div>
         </section>
+      </ScrollReveal>
       )}
 
       {/* Bottom Back Button */}
-      <div className="pt-6 text-center">
-        <button
-          onClick={() => onNavigate('home')}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs tracking-wider transition-colors shadow-xs cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>KEMBALI KE BERANDA UTAMA</span>
-        </button>
-      </div>
+      <ScrollReveal direction="up" delay={80}>
+        <div className="pt-6 text-center">
+          <button
+            onClick={() => onNavigate('home')}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs tracking-wider transition-colors shadow-xs cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>KEMBALI KE BERANDA UTAMA</span>
+          </button>
+        </div>
+      </ScrollReveal>
 
     </article>
   );

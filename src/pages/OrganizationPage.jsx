@@ -39,6 +39,7 @@ import { DEFAULT_ORGANIZATION_CONTENT } from '../data/defaultSiteContent';
 import { uploadFile } from '../utils/fileUploadHelper';
 import OrganizationEditorModal from '../components/admin/OrganizationEditorModal';
 import CaptchaBox from '../components/common/CaptchaBox';
+import ScrollReveal from '../components/common/ScrollReveal';
 
 // Helper for Majelis colored badges
 export function getMajelisBadgeClass(majelis = '') {
@@ -633,88 +634,93 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
       )}
 
       {/* 2. Page Header Banner */}
-      <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl shadow-md space-y-4 relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white inline-block">
-                DPP WALUBI
-              </span>
-              <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-amber-400 text-gray-950 inline-block shadow-xs">
-                Masa Bakti 2025 - 2030
-              </span>
+      <ScrollReveal direction="up" delay={40}>
+        <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl shadow-md space-y-4 relative overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white inline-block">
+                  DPP WALUBI
+                </span>
+                <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-amber-400 text-gray-950 inline-block shadow-xs">
+                  Masa Bakti 2025 - 2030
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+                Perwakilan Umat Buddha Indonesia
+              </h1>
+              <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
+                Wadah kebersamaan organisasi umat Buddha Indonesia yang berlandaskan Pancasila, UUD 1945, dan Kitab Suci Tipitaka Sang Buddha.
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
-              Perwakilan Umat Buddha Indonesia
-            </h1>
-            <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
-              Wadah kebersamaan organisasi umat Buddha Indonesia yang berlandaskan Pancasila, UUD 1945, dan Kitab Suci Tipitaka Sang Buddha.
-            </p>
-          </div>
 
-          {/* Action Toolbar */}
-          <div className="shrink-0 flex flex-wrap items-center gap-2">
-            {/* Export JSON Button */}
-            <button
-              onClick={handleExportJson}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-              title="Ekspor seluruh struktur organisasi ke berkas JSON"
-            >
-              <Download className="w-3.5 h-3.5 text-amber-300" />
-              <span>Ekspor JSON</span>
-            </button>
-
-            {/* Import JSON Button */}
-            {isAdmin && (
+            {/* Action Toolbar */}
+            <div className="shrink-0 flex flex-wrap items-center gap-2">
+              {/* Export JSON Button */}
               <button
-                onClick={() => setIsImportModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border border-emerald-500 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-                title="Impor struktur organisasi dari berkas JSON"
+                onClick={handleExportJson}
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                title="Ekspor seluruh struktur organisasi ke berkas JSON"
               >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Impor JSON</span>
+                <Download className="w-3.5 h-3.5 text-amber-300" />
+                <span>Ekspor JSON</span>
               </button>
-            )}
 
-            {/* Admin edit button */}
-            {isAdmin && (
-              <button
-                onClick={() => setIsEditorOpen(true)}
-                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
-                title="Edit materi organisasi"
-              >
-                <Edit3 className="w-4 h-4" />
-                <span>Edit Materi</span>
-              </button>
-            )}
+              {/* Import JSON Button */}
+              {isAdmin && (
+                <button
+                  onClick={() => setIsImportModalOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border border-emerald-500 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  title="Impor struktur organisasi dari berkas JSON"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Impor JSON</span>
+                </button>
+              )}
+
+              {/* Admin edit button */}
+              {isAdmin && (
+                <button
+                  onClick={() => setIsEditorOpen(true)}
+                  className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
+                  title="Edit materi organisasi"
+                >
+                  <Edit3 className="w-4 h-4" />
+                  <span>Edit Materi</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* 3. Section Tabs */}
-      <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex items-center gap-2 overflow-x-auto scrollbar-none">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
-                isActive
-                  ? 'bg-red-600 text-white shadow-xs'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <ScrollReveal direction="up" delay={50}>
+        <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex items-center gap-2 overflow-x-auto scrollbar-none">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? 'bg-red-600 text-white shadow-xs'
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </ScrollReveal>
 
       {/* 4. Section Content */}
-      <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-10 shadow-xs space-y-8 text-gray-700 leading-relaxed text-sm">
+      <ScrollReveal direction="up" delay={60}>
+        <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-10 shadow-xs space-y-8 text-gray-700 leading-relaxed text-sm">
         
         {/* SECTION: PROFIL & SEJARAH */}
         {activeTab === 'profil' && (
@@ -2155,6 +2161,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
         )}
 
       </div>
+      </ScrollReveal>
 
       {/* Organization Content Editor Modal */}
       <OrganizationEditorModal

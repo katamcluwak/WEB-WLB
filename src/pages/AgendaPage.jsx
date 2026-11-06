@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Calendar, MapPin, Clock, Users, Home, ChevronRight } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
+import ScrollReveal from '../components/common/ScrollReveal';
 
 export default function AgendaPage({ onNavigate }) {
   const { agendas } = useAdmin();
@@ -26,53 +27,54 @@ export default function AgendaPage({ onNavigate }) {
       </nav>
 
       {/* 2. Banner Header */}
-      <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-3 shadow-md">
-        <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white">
-          Jadwal Resmi
-        </span>
-        <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
-          Kalender Agenda Kegiatan WALUBI
-        </h1>
-        <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
-          Rangkaian jadwal upacara peribadatan keagamaan, musyawarah nasional, rapat kerja, dan aksi bakti sosial kemanusiaan sepanjang tahun.
-        </p>
-      </div>
+      <ScrollReveal direction="up" delay={50}>
+        <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-3 shadow-md">
+          <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white">
+            Jadwal Resmi
+          </span>
+          <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+            Kalender Agenda Kegiatan WALUBI
+          </h1>
+          <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
+            Rangkaian jadwal upacara peribadatan keagamaan, musyawarah nasional, rapat kerja, dan aksi bakti sosial kemanusiaan sepanjang tahun.
+          </p>
+        </div>
+      </ScrollReveal>
 
-      {/* 3. Agendas List */}
+      {/* 3. Agendas List (Animasi Muncul Saat Digulung / Scrolled) */}
       <div className="space-y-4">
-        {agendas.map((agenda) => (
-          <div
-            key={`agenda-page-${agenda.id}`}
-            className="p-6 sm:p-8 rounded-3xl border border-gray-200 bg-white hover:border-red-300 hover:shadow-lg transition-all flex flex-col sm:flex-row items-start gap-6"
-          >
-            {/* Date Badge */}
-            <div className="flex sm:flex-col items-center justify-center w-full sm:w-24 p-4 rounded-2xl bg-red-50 text-red-700 shrink-0 border border-red-100 gap-2 sm:gap-0 shadow-2xs">
-              <span className="text-3xl sm:text-4xl font-black leading-none">{agenda.day}</span>
-              <span className="text-xs font-black uppercase tracking-wider mt-1">{agenda.month}</span>
-            </div>
+        {agendas.map((agenda, idx) => (
+          <ScrollReveal key={`agenda-page-${agenda.id}`} direction="up" delay={Math.min(idx * 70, 280)}>
+            <div className="p-6 sm:p-8 rounded-3xl border border-gray-200 bg-white hover:border-red-300 hover:shadow-lg transition-all flex flex-col sm:flex-row items-start gap-6">
+              {/* Date Badge */}
+              <div className="flex sm:flex-col items-center justify-center w-full sm:w-24 p-4 rounded-2xl bg-red-50 text-red-700 shrink-0 border border-red-100 gap-2 sm:gap-0 shadow-2xs">
+                <span className="text-3xl sm:text-4xl font-black leading-none">{agenda.day}</span>
+                <span className="text-xs font-black uppercase tracking-wider mt-1">{agenda.month}</span>
+              </div>
 
-            {/* Event Info */}
-            <div className="space-y-2 flex-1">
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900 leading-snug">
-                {agenda.title}
-              </h2>
-              
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed font-normal">
-                {agenda.description}
-              </p>
+              {/* Event Info */}
+              <div className="space-y-2 flex-1">
+                <h2 className="text-lg sm:text-xl font-bold text-gray-900 leading-snug">
+                  {agenda.title}
+                </h2>
+                
+                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed font-normal">
+                  {agenda.description}
+                </p>
 
-              <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-5 text-xs font-medium text-gray-500">
-                <div className="flex items-center gap-1.5 text-gray-700 font-semibold">
-                  <MapPin className="w-4 h-4 text-red-600" />
-                  <span>{agenda.location} ({agenda.venue})</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-gray-500">
-                  <Clock className="w-4 h-4 text-gray-400" />
-                  <span>{agenda.time}</span>
+                <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-5 text-xs font-medium text-gray-500">
+                  <div className="flex items-center gap-1.5 text-gray-700 font-semibold">
+                    <MapPin className="w-4 h-4 text-red-600" />
+                    <span>{agenda.location} ({agenda.venue})</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-gray-500">
+                    <Clock className="w-4 h-4 text-gray-400" />
+                    <span>{agenda.time}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
         ))}
       </div>
 

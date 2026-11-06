@@ -28,6 +28,7 @@ import { useAdmin } from '../context/AdminContext';
 import QuickArticleModal from '../components/admin/QuickArticleModal';
 import AdminLoginModal from '../components/admin/AdminLoginModal';
 import MajelisEditorModal from '../components/admin/MajelisEditorModal';
+import ScrollReveal from '../components/common/ScrollReveal';
 
 function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
   return (
@@ -154,47 +155,50 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
       )}
 
       {/* 2. Banner Header */}
-      <div className="bg-gradient-to-r from-[#163a83] via-[#1b4396] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-4 shadow-lg relative overflow-hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white inline-block">
-              Wadah Kebersamaan
-            </span>
-            <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
-              {majelisList.length} Majelis Agama Buddha Anggota WALUBI
-            </h1>
-            <p className="text-xs sm:text-sm text-blue-100 font-normal leading-relaxed">
-              Menghimpun seluruh silsilah dan tradisi luhur Buddha Dharma di Indonesia (Theravada, Mahayana, Tantrayana, Kasogatan, Tridharma, Maitreya, dan Nichiren Shoshu) dalam satu wadah persatuan nasional.
-            </p>
-          </div>
+      <ScrollReveal direction="up" delay={40}>
+        <div className="bg-gradient-to-r from-[#163a83] via-[#1b4396] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-4 shadow-lg relative overflow-hidden">
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white inline-block">
+                Wadah Kebersamaan
+              </span>
+              <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+                {majelisList.length} Majelis Agama Buddha Anggota WALUBI
+              </h1>
+              <p className="text-xs sm:text-sm text-blue-100 font-normal leading-relaxed">
+                Menghimpun seluruh silsilah dan tradisi luhur Buddha Dharma di Indonesia (Theravada, Mahayana, Tantrayana, Kasogatan, Tridharma, Maitreya, dan Nichiren Shoshu) dalam satu wadah persatuan nasional.
+              </p>
+            </div>
 
-          <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            {isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator') && (
+            <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              {isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator') && (
+                <button
+                  onClick={() => {
+                    setEditingMajelis(null);
+                    setIsEditorOpen(true);
+                  }}
+                  className="px-4 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer transform hover:-translate-y-0.5"
+                  title="Tambah majelis anggota baru"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>+ Tambah Majelis</span>
+                </button>
+              )}
+
               <button
-                onClick={() => {
-                  setEditingMajelis(null);
-                  setIsEditorOpen(true);
-                }}
-                className="px-4 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer transform hover:-translate-y-0.5"
-                title="Tambah majelis anggota baru"
+                onClick={handleOpenUpload}
+                className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
               >
-                <Plus className="w-4 h-4" />
-                <span>+ Tambah Majelis</span>
+                <PlusCircle className="w-4 h-4" />
+                <span>+ Upload Berita Majelis</span>
               </button>
-            )}
-
-            <button
-              onClick={handleOpenUpload}
-              className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>+ Upload Berita Majelis</span>
-            </button>
+            </div>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* View Switcher: Kartu vs Tabel Resmi */}
+      <ScrollReveal direction="up" delay={50}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-gray-200 shadow-2xs">
         <div className="flex items-center gap-2">
           <button
@@ -625,8 +629,10 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
 
         </div>
       )}
+      </ScrollReveal>
 
       {/* 4. Dedicated Warta Khusus Majelis Section */}
+      <ScrollReveal direction="up" delay={60}>
       <div className="pt-8 border-t border-gray-200 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -728,6 +734,7 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
           </div>
         )}
       </div>
+      </ScrollReveal>
 
       {/* Quick Article Modal for Majelis */}
       <QuickArticleModal

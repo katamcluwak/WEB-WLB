@@ -45,32 +45,24 @@ const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 function PageLoader() {
   return (
     <div className="min-h-[50vh] flex flex-col items-center justify-center p-8 space-y-4 animate-in fade-in duration-200">
-      <div className="relative w-44 h-24 flex items-center justify-center">
-        <div className="water-glow-under !w-32 !h-14" />
-        <div className="horizontal-water-waves-wrap !w-44 !h-24">
-          <svg className="water-wave-svg-track water-wave-slow-1" viewBox="0 0 1200 140" preserveAspectRatio="none">
-            <path
-              d="M 0 70 C 75 52, 75 52, 150 70 C 225 88, 225 88, 300 70 C 375 52, 375 52, 450 70 C 525 88, 525 88, 600 70 C 675 52, 675 52, 750 70 C 825 88, 825 88, 900 70 C 975 52, 975 52, 1050 70 C 1125 88, 1125 88, 1200 70 L 1200 140 L 0 140 Z"
-              fill="rgba(245, 158, 11, 0.25)"
-            />
-            <path
-              d="M 0 70 C 75 52, 75 52, 150 70 C 225 88, 225 88, 300 70 C 375 52, 375 52, 450 70 C 525 88, 525 88, 600 70 C 675 52, 675 52, 750 70 C 825 88, 825 88, 900 70 C 975 52, 975 52, 1050 70 C 1125 88, 1125 88, 1200 70"
-              fill="none"
-              stroke="rgba(251, 191, 36, 0.7)"
-              strokeWidth="2"
-            />
-          </svg>
-        </div>
-        <div className="water-float-logo relative z-10 w-12 h-12 rounded-xl bg-white p-1.5 shadow-md border border-amber-300 flex items-center justify-center">
+      <div className="relative w-48 h-24 flex items-center justify-center">
+        {/* Shimmering cyan reflection glow under logo */}
+        <div className="water-pool-cyan-glow !w-36 !h-16 !opacity-70" />
+        
+        {/* Transparent floating WALUBI logo without white box */}
+        <div className="water-float-logo relative z-10 w-16 h-16 flex items-center justify-center">
           <img
             src="/logos/walubi-icon.png"
             alt="WALUBI"
-            className="w-full h-full object-contain"
+            className="w-full h-full object-contain drop-shadow-[0_8px_20px_rgba(0,240,255,0.6)] drop-shadow-[0_2px_8px_rgba(251,191,36,0.35)] select-none pointer-events-none"
             onError={(e) => { e.target.src = '/logos/walubi-logo.png'; }}
           />
         </div>
       </div>
-      <span className="text-xs font-bold text-gray-500 tracking-wider uppercase">Memuat Halaman...</span>
+      <div className="flex items-center gap-2">
+        <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+        <span className="text-xs font-bold text-gray-500 tracking-wider uppercase">Memuat Halaman...</span>
+      </div>
     </div>
   );
 }

@@ -26,6 +26,7 @@ import { DEFAULT_WAISAK_CONTENT } from '../data/defaultSiteContent';
 import WaisakEditorModal from '../components/admin/WaisakEditorModal';
 import { parseGoogleDriveUrl } from '../utils/googleDrive';
 import { uploadFile } from '../utils/fileUploadHelper';
+import ScrollReveal from '../components/common/ScrollReveal';
 
 export default function WaisakPage({ onNavigate }) {
   const { waisakContent, updateWaisakContent, currentUser, isAuthenticated, menuTitles } = useAdmin();
@@ -187,119 +188,124 @@ export default function WaisakPage({ onNavigate }) {
       )}
 
       {/* 2. Hero Banner */}
-      <div className="relative bg-gradient-to-r from-[#991b1b] to-[#7f1d1d] text-white p-8 sm:p-12 rounded-3xl shadow-xl overflow-hidden space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400 text-gray-950 text-xs font-black uppercase tracking-wider">
-              <Sparkles className="w-4 h-4 fill-current" />
-              <span>Pusat Kegiatan Nasional</span>
+      <ScrollReveal direction="up" delay={40}>
+        <div className="relative bg-gradient-to-r from-[#991b1b] to-[#7f1d1d] text-white p-8 sm:p-12 rounded-3xl shadow-xl overflow-hidden space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-3">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400 text-gray-950 text-xs font-black uppercase tracking-wider">
+                <Sparkles className="w-4 h-4 fill-current" />
+                <span>Pusat Kegiatan Nasional</span>
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+                {content.title || 'Tri Suci Waisak Nasional 2568 BE / 2026'}
+              </h1>
+              <p className="text-xs sm:text-sm text-red-100 max-w-2xl font-normal leading-relaxed">
+                {content.subtitle || 'Rangkaian Prosesi Suci Candi Mendut, Candi Pawon, dan Candi Agung Borobudur, Magelang, Jawa Tengah.'}
+              </p>
             </div>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-              {content.title || 'Tri Suci Waisak Nasional 2568 BE / 2026'}
-            </h1>
-            <p className="text-xs sm:text-sm text-red-100 max-w-2xl font-normal leading-relaxed">
-              {content.subtitle || 'Rangkaian Prosesi Suci Candi Mendut, Candi Pawon, dan Candi Agung Borobudur, Magelang, Jawa Tengah.'}
-            </p>
-          </div>
 
-          {/* Admin edit button */}
-          <div className="shrink-0 flex items-center gap-2">
-            {isAdmin && (
-              <button
-                onClick={() => setIsEditorOpen(true)}
-                className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
-                title="Edit konten Waisak"
-              >
-                <Edit3 className="w-4 h-4" />
-                <span>Edit Materi Waisak</span>
-              </button>
-            )}
+            {/* Admin edit button */}
+            <div className="shrink-0 flex items-center gap-2">
+              {isAdmin && (
+                <button
+                  onClick={() => setIsEditorOpen(true)}
+                  className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
+                  title="Edit konten Waisak"
+                >
+                  <Edit3 className="w-4 h-4" />
+                  <span>Edit Materi Waisak</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* 3. Navigation Tabs */}
-      <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 overflow-x-auto scrollbar-none">
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
-          <button
-            onClick={() => setActiveTab('prosesi')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'prosesi'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-            }`}
-          >
-            {content.tabTitles?.prosesi || menuTitles?.waisakTabProsesi || 'Rundown Acara'}
-          </button>
-          <button
-            onClick={() => setActiveTab('streaming')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'streaming'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-            }`}
-          >
-            {content.tabTitles?.streaming || menuTitles?.waisakTabStreaming || 'Live Streaming'}
-          </button>
-          <button
-            onClick={() => setActiveTab('tema')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'tema'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-            }`}
-          >
-            {content.tabTitles?.tema || menuTitles?.waisakTabTema || 'Tema & Makna Waisak'}
-          </button>
+      <ScrollReveal direction="up" delay={50}>
+        <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 overflow-x-auto scrollbar-none">
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+            <button
+              onClick={() => setActiveTab('prosesi')}
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                activeTab === 'prosesi'
+                  ? 'bg-red-600 text-white shadow-xs'
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+              }`}
+            >
+              {content.tabTitles?.prosesi || menuTitles?.waisakTabProsesi || 'Rundown Acara'}
+            </button>
+            <button
+              onClick={() => setActiveTab('streaming')}
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                activeTab === 'streaming'
+                  ? 'bg-red-600 text-white shadow-xs'
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+              }`}
+            >
+              {content.tabTitles?.streaming || menuTitles?.waisakTabStreaming || 'Live Streaming'}
+            </button>
+            <button
+              onClick={() => setActiveTab('tema')}
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                activeTab === 'tema'
+                  ? 'bg-red-600 text-white shadow-xs'
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+              }`}
+            >
+              {content.tabTitles?.tema || menuTitles?.waisakTabTema || 'Tema & Makna Waisak'}
+            </button>
 
-          {/* Sub-Menu Tambahan Kustom */}
-          {Array.isArray(content.customTabs) &&
-            content.customTabs
-              .filter(ct => ct.id !== 'tab-karya-bakti' && ct.id !== 'tab-lampion' && ct.title !== 'Karya Bakti' && ct.title !== 'Festival Lampion')
-              .map((ct) => (
-              <button
-                key={ct.id}
-                onClick={() => setActiveTab(ct.id)}
-                className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === ct.id
-                    ? 'bg-red-600 text-white shadow-xs'
-                    : 'text-gray-700 bg-gray-50/80 hover:bg-gray-100 hover:text-gray-900 border border-gray-200'
-                }`}
-              >
-                <span>{ct.title}</span>
-                {Array.isArray(ct.documents) && ct.documents.length > 0 && (
-                  <span
-                    className={`text-[9px] px-1.5 py-0.2 rounded-full font-black ${
-                      activeTab === ct.id
-                        ? 'bg-white/20 text-white'
-                        : 'bg-red-50 text-red-700 border border-red-200'
-                    }`}
-                  >
-                    {ct.documents.length}
-                  </span>
-                )}
-              </button>
-            ))}
+            {/* Sub-Menu Tambahan Kustom */}
+            {Array.isArray(content.customTabs) &&
+              content.customTabs
+                .filter(ct => ct.id !== 'tab-karya-bakti' && ct.id !== 'tab-lampion' && ct.title !== 'Karya Bakti' && ct.title !== 'Festival Lampion')
+                .map((ct) => (
+                <button
+                  key={ct.id}
+                  onClick={() => setActiveTab(ct.id)}
+                  className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+                    activeTab === ct.id
+                      ? 'bg-red-600 text-white shadow-xs'
+                      : 'text-gray-700 bg-gray-50/80 hover:bg-gray-100 hover:text-gray-900 border border-gray-200'
+                  }`}
+                >
+                  <span>{ct.title}</span>
+                  {Array.isArray(ct.documents) && ct.documents.length > 0 && (
+                    <span
+                      className={`text-[9px] px-1.5 py-0.2 rounded-full font-black ${
+                        activeTab === ct.id
+                          ? 'bg-white/20 text-white'
+                          : 'bg-red-50 text-red-700 border border-red-200'
+                      }`}
+                    >
+                      {ct.documents.length}
+                    </span>
+                  )}
+                </button>
+              ))}
+          </div>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditorInitialTab('judulTab');
+                setIsEditorOpen(true);
+              }}
+              className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-2xs"
+              title="Kustomisasi & tambah judul tab sub-menu Waisak"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-amber-700" />
+              <span>Ubah / Tambah Judul Tab</span>
+            </button>
+          )}
         </div>
-
-        {isAdmin && (
-          <button
-            type="button"
-            onClick={() => {
-              setEditorInitialTab('judulTab');
-              setIsEditorOpen(true);
-            }}
-            className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-2xs"
-            title="Kustomisasi & tambah judul tab sub-menu Waisak"
-          >
-            <Edit3 className="w-3.5 h-3.5 text-amber-700" />
-            <span>Ubah / Tambah Judul Tab</span>
-          </button>
-        )}
-      </div>
+      </ScrollReveal>
 
       {/* 4. Tab Content */}
-      <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-10 shadow-xs space-y-6 text-sm text-gray-700">
+      <ScrollReveal direction="up" delay={60}>
+        <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-10 shadow-xs space-y-6 text-sm text-gray-700">
         
         {/* TAB 1: Rundown Acara */}
         {activeTab === 'prosesi' && (() => {
@@ -790,6 +796,7 @@ export default function WaisakPage({ onNavigate }) {
         })()}
 
       </div>
+      </ScrollReveal>
 
       {/* Waisak Editor Modal */}
       <WaisakEditorModal

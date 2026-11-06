@@ -28,6 +28,7 @@ import { DEFAULT_BAKSOS_CONTENT } from '../data/defaultSiteContent';
 import BaksosEditorModal from '../components/admin/BaksosEditorModal';
 import BaksosChartsSection from '../components/baksos/BaksosChartsSection';
 import { BAKSOS_HIGHLIGHT_MISSIONS, BAKSOS_SUMMARY_METRICS } from '../data/baksosData';
+import ScrollReveal from '../components/common/ScrollReveal';
 
 export default function BaksosPage({ onNavigate }) {
   const { baksosContent, currentUser, isAuthenticated, updateBaksosContent } = useAdmin();
@@ -95,68 +96,75 @@ export default function BaksosPage({ onNavigate }) {
       )}
 
       {/* 2. Hero Banner */}
-      <div className="bg-gradient-to-r from-[#18181b] via-[#232328] to-[#27272a] text-white p-8 sm:p-10 md:p-12 rounded-3xl space-y-4 shadow-xl border border-gray-800 relative overflow-hidden">
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-radial from-red-600/15 to-transparent pointer-events-none" />
+      <ScrollReveal direction="up" delay={40}>
+        <div className="bg-gradient-to-r from-[#18181b] via-[#232328] to-[#27272a] text-white p-8 sm:p-10 md:p-12 rounded-3xl space-y-4 shadow-xl border border-gray-800 relative overflow-hidden">
+          <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-radial from-red-600/15 to-transparent pointer-events-none" />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-3 max-w-2xl">
-            <span className="px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-gradient-to-r from-amber-400 to-amber-500 text-gray-950 inline-flex items-center gap-1.5 shadow-sm">
-              <HeartHandshake className="w-3.5 h-3.5" />
-              Misi Kemanusiaan Lintas Agama & Suku
-            </span>
-            <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
-              {content.title || 'Bakti Sosial Kemanusiaan WALUBI'}
-            </h1>
-            <p className="text-xs sm:text-sm text-gray-300 font-normal leading-relaxed">
-              {content.subtitle || 'Pengabdian tulus berlandaskan cinta kasih (Metta) dan welas asih (Karuna) tanpa membedakan suku, agama, dan golongan di seluruh pelosok nusantara.'}
-            </p>
-          </div>
-
-          {/* Admin edit button */}
-          <div className="shrink-0 flex items-center gap-2">
-            {isAdmin && (
-              <button
-                onClick={() => setIsEditorOpen(true)}
-                className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
-                title="Edit konten bakti sosial"
-              >
-                <Edit3 className="w-4 h-4" />
-                <span>Edit Materi Baksos</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Three Main Pillars */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        {content.pillars?.map((pil, idx) => {
-          const Icon = pillarIcons[idx % pillarIcons.length];
-          const colors = [
-            { bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-100' },
-            { bg: 'bg-red-50', text: 'text-red-600', border: 'border-red-100' },
-            { bg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-100' }
-          ][idx % 3];
-
-          return (
-            <div key={pil.id || idx} className={`p-6 rounded-3xl bg-white border ${colors.border} space-y-3 shadow-xs hover:shadow-md transition-shadow`}>
-              <div className={`w-12 h-12 rounded-2xl ${colors.bg} ${colors.text} flex items-center justify-center shadow-xs`}>
-                <Icon className="w-6 h-6" />
-              </div>
-              <h2 className="font-extrabold text-gray-900 text-base">{pil.title}</h2>
-              <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                {pil.desc}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative z-10">
+            <div className="space-y-3 max-w-2xl">
+              <span className="px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-gradient-to-r from-amber-400 to-amber-500 text-gray-950 inline-flex items-center gap-1.5 shadow-sm">
+                <HeartHandshake className="w-3.5 h-3.5" />
+                Misi Kemanusiaan Lintas Agama & Suku
+              </span>
+              <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
+                {content.title || 'Bakti Sosial Kemanusiaan WALUBI'}
+              </h1>
+              <p className="text-xs sm:text-sm text-gray-300 font-normal leading-relaxed">
+                {content.subtitle || 'Pengabdian tulus berlandaskan cinta kasih (Metta) dan welas asih (Karuna) tanpa membedakan suku, agama, dan golongan di seluruh pelosok nusantara.'}
               </p>
             </div>
-          );
-        })}
-      </div>
+
+            {/* Admin edit button */}
+            <div className="shrink-0 flex items-center gap-2">
+              {isAdmin && (
+                <button
+                  onClick={() => setIsEditorOpen(true)}
+                  className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
+                  title="Edit konten bakti sosial"
+                >
+                  <Edit3 className="w-4 h-4" />
+                  <span>Edit Materi Baksos</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </ScrollReveal>
+
+      {/* 3. Three Main Pillars */}
+      <ScrollReveal direction="up" delay={60}>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          {content.pillars?.map((pil, idx) => {
+            const Icon = pillarIcons[idx % pillarIcons.length];
+            const colors = [
+              { bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-100' },
+              { bg: 'bg-red-50', text: 'text-red-600', border: 'border-red-100' },
+              { bg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-100' }
+            ][idx % 3];
+
+            return (
+              <div key={pil.id || idx} className={`p-6 rounded-3xl bg-white border ${colors.border} space-y-3 shadow-xs hover:shadow-md transition-shadow`}>
+                <div className={`w-12 h-12 rounded-2xl ${colors.bg} ${colors.text} flex items-center justify-center shadow-xs`}>
+                  <Icon className="w-6 h-6" />
+                </div>
+                <h2 className="font-extrabold text-gray-900 text-base">{pil.title}</h2>
+                <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                  {pil.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </ScrollReveal>
 
       {/* 4. VISUALISASI DATA RESMI HISTORIS XLSX (5 MODEL GRAFIK INTERAKTIF) */}
-      <BaksosChartsSection />
+      <ScrollReveal direction="up" delay={60}>
+        <BaksosChartsSection />
+      </ScrollReveal>
 
       {/* 5. Rekam Jejak Misi Kemanusiaan Terkini & Unggulan */}
-      <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-10 space-y-6 shadow-xs">
+      <ScrollReveal direction="up" delay={60}>
+        <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-10 space-y-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-gray-900">
@@ -299,8 +307,10 @@ export default function BaksosPage({ onNavigate }) {
           })}
         </div>
       </div>
+      </ScrollReveal>
 
       {/* 7. Rekening Donasi WALUBI Peduli & Tombol Konfirmasi WhatsApp (Dapat diaktifkan/dinonaktifkan) */}
+      <ScrollReveal direction="up" delay={60}>
       {content.donation && content.donation.enabled !== false ? (
         <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 space-y-5 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -418,6 +428,7 @@ export default function BaksosPage({ onNavigate }) {
           </div>
         )
       )}
+      </ScrollReveal>
 
       {/* Editor Modal */}
       <BaksosEditorModal

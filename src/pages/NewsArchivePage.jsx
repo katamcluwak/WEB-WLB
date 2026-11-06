@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search, Calendar, Eye, MessageSquare, ChevronLeft, ChevronRight, Home, ChevronDown, Filter } from 'lucide-react';
+import ScrollReveal from '../components/common/ScrollReveal';
 
 export default function NewsArchivePage({
   articles = [],
@@ -81,20 +82,23 @@ export default function NewsArchivePage({
       </nav>
 
       {/* 2. Header Banner */}
-      <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-3 shadow-md">
-        <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white">
-          Arsip Resmi
-        </span>
-        <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
-          Pusat Warta & Media Informasi WALUBI
-        </h1>
-        <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
-          Kumpulan berita terlengkap kegiatan sosial, keagamaan, pembinaan umat, wawasan Dharma, dan kebijakan organisasi dari DPP WALUBI serta pengurus daerah se-Indonesia.
-        </p>
-      </div>
+      <ScrollReveal direction="up" delay={40}>
+        <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-3 shadow-md">
+          <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white">
+            Arsip Resmi
+          </span>
+          <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+            Pusat Warta & Media Informasi WALUBI
+          </h1>
+          <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
+            Kumpulan berita terlengkap kegiatan sosial, keagamaan, pembinaan umat, wawasan Dharma, dan kebijakan organisasi dari DPP WALUBI serta pengurus daerah se-Indonesia.
+          </p>
+        </div>
+      </ScrollReveal>
 
       {/* 3. Toolbar & Filters */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-4">
+      <ScrollReveal direction="up" delay={50}>
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           
           {/* Category Pill Filters */}
@@ -143,8 +147,10 @@ export default function NewsArchivePage({
           )}
         </div>
       </div>
+      </ScrollReveal>
 
       {/* 4. Articles Grid */}
+      <ScrollReveal direction="up" delay={60}>
       {paginatedArticles.length === 0 ? (
         <div className="py-24 text-center bg-white rounded-3xl border border-gray-200 space-y-3">
           <p className="text-lg font-bold text-gray-800">Tidak ada berita yang sesuai pencarian.</p>
@@ -221,33 +227,36 @@ export default function NewsArchivePage({
           ))}
         </div>
       )}
+      </ScrollReveal>
 
       {/* 5. Pagination */}
       {totalPages > 1 && (
-        <div className="bg-white p-4 rounded-2xl border border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <span className="text-gray-500">
-            Halaman <strong className="text-gray-900">{currentPage}</strong> dari <strong className="text-gray-900">{totalPages}</strong>
-          </span>
+        <ScrollReveal direction="up" delay={50}>
+          <div className="bg-white p-4 rounded-2xl border border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <span className="text-gray-500">
+              Halaman <strong className="text-gray-900">{currentPage}</strong> dari <strong className="text-gray-900">{totalPages}</strong>
+            </span>
 
-          <div className="flex items-center gap-2">
-            <button
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 font-bold cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Sebelumnya</span>
-            </button>
-            <button
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 font-bold cursor-pointer"
-            >
-              <span>Berikutnya</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 font-bold cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Sebelumnya</span>
+              </button>
+              <button
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 font-bold cursor-pointer"
+              >
+                <span>Berikutnya</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
-        </div>
+        </ScrollReveal>
       )}
 
     </div>
