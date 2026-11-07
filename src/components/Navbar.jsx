@@ -27,6 +27,9 @@ export default function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tentangDropdown, setTentangDropdown] = useState(false);
   const [mediaDropdown, setMediaDropdown] = useState(false);
+  const [majelisDropdown, setMajelisDropdown] = useState(false);
+  const [agendaDropdown, setAgendaDropdown] = useState(false);
+  const [layananDropdown, setLayananDropdown] = useState(false);
   const [isMenuEditorOpen, setIsMenuEditorOpen] = useState(false);
   const [isModulesModalOpen, setIsModulesModalOpen] = useState(false);
   const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Administrator' || currentUser?.role === 'Super Administrator'));
@@ -35,6 +38,9 @@ export default function Navbar({
     setMobileMenuOpen(false);
     setTentangDropdown(false);
     setMediaDropdown(false);
+    setMajelisDropdown(false);
+    setAgendaDropdown(false);
+    setLayananDropdown(false);
 
     if (onNavigate) {
       if (view === 'organization' || section) {
@@ -54,6 +60,9 @@ export default function Navbar({
     setMobileMenuOpen(false);
     setTentangDropdown(false);
     setMediaDropdown(false);
+    setMajelisDropdown(false);
+    setAgendaDropdown(false);
+    setLayananDropdown(false);
     if (onNavigate) {
       onNavigate(page, params);
     }
@@ -85,7 +94,7 @@ export default function Navbar({
                   WALUBI
                 </span>
               </div>
-              <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider hidden sm:block">
+              <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider hidden xl:block">
                 Perwakilan Umat Buddha Indonesia
               </p>
             </div>
@@ -216,30 +225,67 @@ export default function Navbar({
               </div>
             )}
 
-            {/* Majelis */}
+            {/* Majelis Dropdown */}
             {isModuleEnabled('majelis') && (
-              <button
-                onClick={() => {
-                  if (onNavigate) onNavigate('majelis');
-                  else if (onOpenMajelisModal) onOpenMajelisModal();
-                }}
-                className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight transition-all duration-200 ease-out flex items-center cursor-pointer whitespace-nowrap active:scale-95 ${
-                  currentView === 'majelis'
-                    ? 'text-red-600 font-black'
-                    : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
-                }`}
+              <div
+                className="relative group/menu"
+                onMouseEnter={() => setMajelisDropdown(true)}
+                onMouseLeave={() => setMajelisDropdown(false)}
               >
-                <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
-                  {menuTitles?.majelis || 'Majelis'}
-                </span>
-                <span
-                  className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
-                    currentView === 'majelis'
-                      ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
-                      : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                <button
+                  className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight transition-all duration-200 ease-out flex items-center gap-1 cursor-pointer whitespace-nowrap active:scale-95 ${
+                    currentView === 'majelis' || majelisDropdown
+                      ? 'text-red-600 font-black bg-red-50/40'
+                      : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
                   }`}
-                />
-              </button>
+                  onClick={() => {
+                    if (onNavigate) onNavigate('majelis');
+                    else if (onOpenMajelisModal) onOpenMajelisModal();
+                  }}
+                >
+                  <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                    {menuTitles?.majelis || 'Majelis'}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-300 ease-out ${
+                      majelisDropdown ? 'rotate-180 text-red-600' : 'text-gray-400 group-hover:text-red-500'
+                    }`}
+                  />
+                  <span
+                    className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
+                      currentView === 'majelis'
+                        ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
+                        : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                    }`}
+                  />
+                </button>
+
+                <div className={`navbar-dropdown-wrapper ${majelisDropdown ? 'is-open' : 'is-closed'}`}>
+                  <div className="w-64 bg-white/98 backdrop-blur-xl rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.18),0_0_1px_1px_rgba(0,0,0,0.06)] border border-gray-100/90 py-2 px-1.5 ring-1 ring-black/5">
+                    <button
+                      onClick={() => {
+                        setMajelisDropdown(false);
+                        if (onNavigate) onNavigate('majelis');
+                        else if (onOpenMajelisModal) onOpenMajelisModal();
+                      }}
+                      className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                      <span className="group-hover/item:translate-x-1 transition-transform duration-200">14 Majelis Anggota WALUBI</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMajelisDropdown(false);
+                        if (onOpenViharaModal) onOpenViharaModal();
+                      }}
+                      className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-blue-700 hover:bg-blue-50/80 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-blue-600 transition-all duration-200 shrink-0"></span>
+                      <span className="group-hover/item:translate-x-1 transition-transform duration-200">Direktori Vihara (GPS Terdekat)</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
 
             {/* Media Dropdown */}
@@ -383,30 +429,67 @@ export default function Navbar({
               </div>
             )}
 
-            {/* Agenda Kegiatan */}
+            {/* Agenda Dropdown */}
             {isModuleEnabled('agenda') && (
-              <button
-                onClick={() => {
-                  if (onNavigate) onNavigate('agenda');
-                  else if (onOpenAgendaModal) onOpenAgendaModal();
-                }}
-                className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight transition-all duration-200 ease-out flex items-center cursor-pointer whitespace-nowrap active:scale-95 ${
-                  currentView === 'agenda'
-                    ? 'text-red-600 font-black'
-                    : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
-                }`}
+              <div
+                className="relative group/menu"
+                onMouseEnter={() => setAgendaDropdown(true)}
+                onMouseLeave={() => setAgendaDropdown(false)}
               >
-                <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
-                  {menuTitles?.agenda || 'Agenda'}
-                </span>
-                <span
-                  className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
-                    currentView === 'agenda'
-                      ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
-                      : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                <button
+                  className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight transition-all duration-200 ease-out flex items-center gap-1 cursor-pointer whitespace-nowrap active:scale-95 ${
+                    currentView === 'agenda' || agendaDropdown
+                      ? 'text-red-600 font-black bg-red-50/40'
+                      : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
                   }`}
-                />
-              </button>
+                  onClick={() => {
+                    if (onNavigate) onNavigate('agenda');
+                    else if (onOpenAgendaModal) onOpenAgendaModal();
+                  }}
+                >
+                  <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                    {menuTitles?.agenda || 'Agenda'}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-300 ease-out ${
+                      agendaDropdown ? 'rotate-180 text-red-600' : 'text-gray-400 group-hover:text-red-500'
+                    }`}
+                  />
+                  <span
+                    className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
+                      currentView === 'agenda'
+                        ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
+                        : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                    }`}
+                  />
+                </button>
+
+                <div className={`navbar-dropdown-wrapper ${agendaDropdown ? 'is-open' : 'is-closed'}`}>
+                  <div className="w-64 bg-white/98 backdrop-blur-xl rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.18),0_0_1px_1px_rgba(0,0,0,0.06)] border border-gray-100/90 py-2 px-1.5 ring-1 ring-black/5">
+                    <button
+                      onClick={() => {
+                        setAgendaDropdown(false);
+                        if (onNavigate) onNavigate('agenda');
+                        else if (onOpenAgendaModal) onOpenAgendaModal();
+                      }}
+                      className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-400 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-red-600 transition-all duration-200 shrink-0"></span>
+                      <span className="group-hover/item:translate-x-1 transition-transform duration-200">Agenda & Jadwal Kegiatan</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setAgendaDropdown(false);
+                        if (onOpenLiturgyModal) onOpenLiturgyModal();
+                      }}
+                      className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-amber-800 hover:bg-amber-50/80 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-amber-600 transition-all duration-200 shrink-0"></span>
+                      <span className="group-hover/item:translate-x-1 transition-transform duration-200">Kalender Liturgis Buddhis (.ics)</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
 
             {/* Bakti Sosial */}
@@ -467,49 +550,98 @@ export default function Navbar({
           </nav>
 
           {/* Action Tools */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Tombol Kalender Liturgis Buddhis */}
-            <button
-              onClick={() => onOpenLiturgyModal && onOpenLiturgyModal()}
-              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 hover:bg-amber-100/90 text-amber-900 border border-amber-200/80 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-              title="Buka Kalender Liturgis & Hari Raya Buddhis (Ekspor Google Calendar & .ics)"
+          <div className="flex items-center gap-1.5 xl:gap-2 shrink-0">
+            {/* Layanan Umat Unified Menu */}
+            <div
+              className="relative group/layanan hidden lg:block"
+              onMouseEnter={() => setLayananDropdown(true)}
+              onMouseLeave={() => setLayananDropdown(false)}
             >
-              <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span>Kalender Liturgis</span>
-            </button>
-
-            {/* Tombol Direktori Vihara & Candi 14 Majelis */}
-            <button
-              onClick={() => onOpenViharaModal && onOpenViharaModal()}
-              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-blue-50 hover:bg-blue-100/90 text-blue-900 border border-blue-200/80 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-              title="Direktori Rumah Ibadah, Vihara & Candi 14 Majelis (GPS Terdekat)"
-            >
-              <Building2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-              <span>Cari Vihara</span>
-            </button>
-
-            {/* Layanan Aspirasi Umat Button */}
-            {isModuleEnabled('aspirasi') && (
               <button
-                onClick={() => onOpenAspirationModal && onOpenAspirationModal()}
-                className="hidden xl:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-50 hover:bg-rose-100/90 text-rose-700 border border-rose-200/80 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-2xs whitespace-nowrap group shrink-0"
-                title="Kirim Aspirasi & Pertanyaan Umat ke DPP / DPD WALUBI"
+                type="button"
+                onClick={() => setLayananDropdown((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-2xs whitespace-nowrap active:scale-95 ${
+                  layananDropdown
+                    ? 'bg-red-50 text-red-700 border border-red-300 ring-2 ring-red-100'
+                    : 'bg-gradient-to-r from-red-50/90 via-amber-50/70 to-blue-50/80 hover:from-red-100 hover:to-amber-100 text-gray-800 border border-gray-200/90 hover:border-red-200'
+                }`}
+                title="Layanan & Fitur Interaktif Umat (Kalender Liturgis, Direktori Vihara, Form Aspirasi)"
               >
-                <HeartHandshake className="w-3.5 h-3.5 text-rose-600 group-hover:scale-110 transition-transform duration-200 shrink-0" />
-                <span className="whitespace-nowrap">{menuTitles?.aspirasi || 'Layanan Aspirasi Umat'}</span>
+                <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span>Layanan Umat</span>
+                <ChevronDown
+                  className={`w-3 h-3 text-gray-500 transition-transform duration-300 ease-out ${
+                    layananDropdown ? 'rotate-180 text-red-600' : ''
+                  }`}
+                />
               </button>
-            )}
 
-            {/* Aspirasi Umat Compact Icon on lg screens (1024-1279px) */}
-            {isModuleEnabled('aspirasi') && (
-              <button
-                onClick={() => onOpenAspirationModal && onOpenAspirationModal()}
-                className="hidden lg:inline-flex xl:hidden p-2 rounded-xl text-rose-600 hover:bg-rose-50 border border-rose-200/60 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-2xs shrink-0"
-                title="Kirim Aspirasi & Pertanyaan Umat"
-              >
-                <HeartHandshake className="w-4 h-4 text-rose-600" />
-              </button>
-            )}
+              <div className={`navbar-dropdown-wrapper right-align ${layananDropdown ? 'is-open' : 'is-closed'}`}>
+                <div className="w-80 bg-white/98 backdrop-blur-xl rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.18),0_0_1px_1px_rgba(0,0,0,0.06)] border border-gray-100/90 p-2 ring-1 ring-black/5 space-y-1">
+                  {/* Item 1: Kalender Liturgis */}
+                  <button
+                    onClick={() => {
+                      setLayananDropdown(false);
+                      if (onOpenLiturgyModal) onOpenLiturgyModal();
+                    }}
+                    className="dropdown-menu-item w-full text-left p-2.5 rounded-xl hover:bg-amber-50/80 transition-all duration-200 flex items-start gap-3 group/item cursor-pointer"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform shadow-xs">
+                      <Calendar className="w-4 h-4 text-amber-700" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-gray-900 group-hover/item:text-amber-800">Kalender Liturgis</span>
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-200/70 text-amber-900">.ICS / Google</span>
+                      </div>
+                      <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">Jadwal hari raya 2570 BE / 2026 & Uposatha</p>
+                    </div>
+                  </button>
+
+                  {/* Item 2: Direktori Vihara */}
+                  <button
+                    onClick={() => {
+                      setLayananDropdown(false);
+                      if (onOpenViharaModal) onOpenViharaModal();
+                    }}
+                    className="dropdown-menu-item w-full text-left p-2.5 rounded-xl hover:bg-blue-50/80 transition-all duration-200 flex items-start gap-3 group/item cursor-pointer"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform shadow-xs">
+                      <Building2 className="w-4 h-4 text-blue-700" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-gray-900 group-hover/item:text-blue-800">Cari Vihara Terdekat</span>
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-200/70 text-blue-900">GPS Maps</span>
+                      </div>
+                      <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">Rumah ibadah 14 Majelis se-Indonesia</p>
+                    </div>
+                  </button>
+
+                  {/* Item 3: Layanan Aspirasi Umat */}
+                  {isModuleEnabled('aspirasi') && (
+                    <button
+                      onClick={() => {
+                        setLayananDropdown(false);
+                        if (onOpenAspirationModal) onOpenAspirationModal();
+                      }}
+                      className="dropdown-menu-item w-full text-left p-2.5 rounded-xl hover:bg-rose-50/80 transition-all duration-200 flex items-start gap-3 group/item cursor-pointer"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform shadow-xs">
+                        <HeartHandshake className="w-4 h-4 text-rose-700" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-gray-900 group-hover/item:text-rose-800">Layanan Aspirasi Umat</span>
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-rose-200/70 text-rose-900">DPP WALUBI</span>
+                        </div>
+                        <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">Kirim pesan & aspirasi langsung ke pengurus</p>
+                      </div>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
 
             {/* Search Trigger */}
             <button

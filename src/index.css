@@ -11,10 +11,14 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    max-width: 100vw;
   }
 
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    overflow-x: hidden;
+    max-width: 100vw;
   }
 
   /* Requirement: Buat seluruh artikel justify */
@@ -311,6 +315,12 @@
               transform 0.26s cubic-bezier(0.16, 1, 0.3, 1),
               visibility 0.26s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform, opacity;
+}
+
+.navbar-dropdown-wrapper.right-align {
+  left: auto;
+  right: 0;
+  transform-origin: top right;
 }
 
 .navbar-dropdown-wrapper.is-open {

@@ -495,7 +495,7 @@ function MainApp() {
       : null;
 
   return (
-    <div className="min-h-screen bg-[#fafbfc] flex flex-col selection:bg-red-500 selection:text-white relative">
+    <div className="min-h-screen bg-[#fafbfc] flex flex-col selection:bg-red-500 selection:text-white relative overflow-x-hidden w-full max-w-full">
       {/* Animasi Loading dengan Logo WALUBI saat Akses Pertama Kali */}
       <InitialSplashLoader />
 
