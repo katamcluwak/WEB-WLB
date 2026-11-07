@@ -964,15 +964,23 @@ app.post('/api/world-buddhist-news/approve/:id', (req, res) => {
   writeCollection('world_buddhist_news', published);
 
   // Sync segera ke koleksi artikel portal utama agar muncul di seluruh daftar artikel terbit
+  let portalArticle = null;
   try {
     let mainArticles = readCollection('articles', []);
     const portalArticleId = `wbn-${article.id}`;
     const existIdx = mainArticles.findIndex(a => String(a.id) === portalArticleId || (a.sourceUrl && a.sourceUrl === rawItem.url));
-    const portalArticle = {
+    const shortSrc = rawItem.source ? rawItem.source.split('&')[0]?.trim() : (article.source ? article.source.split('&')[0]?.trim() : 'Media Internasional');
+    portalArticle = {
       id: portalArticleId,
       slug: (article.title || 'warta-dunia').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80),
       title: article.title,
       category: 'Warta Dunia',
+      categories: ['Warta Dunia', 'Berita Buddhis Dunia', 'Internasional'],
+      isWorldNews: true,
+      country: rawItem.country || article.country || '',
+      flag: rawItem.flag || article.flag || '🌐',
+      source: rawItem.source || article.source || 'Warta Internasional',
+      shortSource: shortSrc,
       dpd: null,
       majelis: null,
       author: article.source ? `${article.source} • Warta Internasional` : 'Warta Dunia',
@@ -1001,7 +1009,7 @@ app.post('/api/world-buddhist-news/approve/:id', (req, res) => {
   }
 
   logActivity(1, approvedBy, 'APPROVE_WORLD_BUDDHIST_NEWS', 'NEWS', String(id), `Artikel diterbitkan: ${article.title}`);
-  res.json({ success: true, message: 'Artikel berhasil diterbitkan.', data: article, pendingCount: pending.length, publishedCount: published.length });
+  res.json({ success: true, message: 'Artikel berhasil diterbitkan.', data: article, portalArticle, pendingCount: pending.length, publishedCount: published.length });
 });
 
 // ── POST /api/world-buddhist-news/approve-all ───────────────────────────────
@@ -1020,16 +1028,24 @@ app.post('/api/world-buddhist-news/approve-all', (req, res) => {
   writeCollection('world_buddhist_news', published);
 
   // Sync semua ke daftar artikel utama portal
+  const portalArticles = [];
   try {
     let mainArticles = readCollection('articles', []);
     approved.forEach(article => {
       const portalArticleId = `wbn-${article.id}`;
       const existIdx = mainArticles.findIndex(a => String(a.id) === portalArticleId || (a.sourceUrl && a.sourceUrl === article.url));
+      const shortSrc = article.source ? article.source.split('&')[0]?.trim() : 'Media Internasional';
       const portalArticle = {
         id: portalArticleId,
         slug: (article.title || 'warta-dunia').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80),
         title: article.title,
         category: 'Warta Dunia',
+        categories: ['Warta Dunia', 'Berita Buddhis Dunia', 'Internasional'],
+        isWorldNews: true,
+        country: article.country || '',
+        flag: article.flag || '🌐',
+        source: article.source || 'Warta Internasional',
+        shortSource: shortSrc,
         dpd: null,
         majelis: null,
         author: article.source ? `${article.source} • Warta Internasional` : 'Warta Dunia',
@@ -1047,6 +1063,7 @@ app.post('/api/world-buddhist-news/approve-all', (req, res) => {
         submittedBy: approvedBy,
         sourceUrl: article.url || article.link || ''
       };
+      portalArticles.push(portalArticle);
       if (existIdx >= 0) {
         mainArticles[existIdx] = { ...mainArticles[existIdx], ...portalArticle };
       } else {
@@ -1059,7 +1076,7 @@ app.post('/api/world-buddhist-news/approve-all', (req, res) => {
   }
 
   logActivity(1, approvedBy, 'APPROVE_ALL_WORLD_BUDDHIST_NEWS', 'NEWS', 'GLOBAL', `${approved.length} artikel diterbitkan sekaligus`);
-  res.json({ success: true, message: `${approved.length} artikel berhasil diterbitkan.`, addedCount: approved.length, publishedCount: published.length });
+  res.json({ success: true, message: `${approved.length} artikel berhasil diterbitkan.`, addedCount: approved.length, publishedCount: published.length, portalArticles });
 });
 
 // ── POST /api/world-buddhist-news/reject/:id ────────────────────────────────
@@ -1336,6 +1353,71 @@ app.delete('/api/agendas/:id', (req, res) => {
   writeCollection('agendas', list);
   logActivity(1, 'Admin', 'DELETE_AGENDA', 'AGENDA', String(id), `Menghapus agenda ID: ${id}`);
   res.json({ success: true, message: 'Agenda berhasil dihapus' });
+});
+
+// -------------------------------------------------------------
+// KALENDER LITURGIS BUDDHIS ENDPOINTS
+// -------------------------------------------------------------
+app.get('/api/liturgy', (req, res) => {
+  const data = readCollection('buddhist_liturgy', []);
+  res.json({ success: true, data });
+});
+
+app.post('/api/liturgy', (req, res) => {
+  const item = req.body;
+  const list = readCollection('buddhist_liturgy', []);
+  item.id = item.id || `liturgy-${Date.now()}`;
+  const existingIdx = list.findIndex(e => String(e.id) === String(item.id));
+  if (existingIdx >= 0) {
+    list[existingIdx] = { ...list[existingIdx], ...item };
+  } else {
+    list.unshift(item);
+  }
+  writeCollection('buddhist_liturgy', list);
+  res.json({ success: true, message: 'Jadwal liturgis berhasil disimpan', data: item });
+});
+
+app.delete('/api/liturgy/:id', (req, res) => {
+  const { id } = req.params;
+  let list = readCollection('buddhist_liturgy', []);
+  list = list.filter(e => String(e.id) !== String(id));
+  writeCollection('buddhist_liturgy', list);
+  res.json({ success: true, message: 'Jadwal liturgis berhasil dihapus' });
+});
+
+// -------------------------------------------------------------
+// DIREKTORI RUMAH IBADAH & VIHARA ENDPOINTS
+// -------------------------------------------------------------
+app.get('/api/viharas', (req, res) => {
+  const data = readCollection('vihara_directory', []);
+  res.json({ success: true, data });
+});
+
+app.post('/api/viharas', (req, res) => {
+  const item = req.body;
+  const list = readCollection('vihara_directory', []);
+  item.id = item.id || `vih-${Date.now()}`;
+  const existingIdx = list.findIndex(v => String(v.id) === String(item.id));
+  if (existingIdx >= 0) {
+    list[existingIdx] = { ...list[existingIdx], ...item };
+  } else {
+    list.unshift(item);
+  }
+  writeCollection('vihara_directory', list);
+  res.json({ success: true, message: 'Data vihara berhasil disimpan', data: item });
+});
+
+app.delete('/api/viharas/:id', (req, res) => {
+  const { id } = req.params;
+  let list = readCollection('vihara_directory', []);
+  list = list.filter(v => String(v.id) !== String(id));
+  writeCollection('vihara_directory', list);
+  res.json({ success: true, message: 'Data vihara berhasil dihapus' });
+});
+
+app.delete('/api/viharas', (req, res) => {
+  writeCollection('vihara_directory', []);
+  res.json({ success: true, message: 'Seluruh data vihara berhasil dikosongkan' });
 });
 
 // -------------------------------------------------------------

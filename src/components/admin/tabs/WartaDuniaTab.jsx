@@ -13,6 +13,7 @@ import {
   ExternalLink, Info, Download, Play, Square, Hash, Layers,
   Check, X as XIcon, Bell, Key, Lock, Plus, Star, Rss, BookOpen, FileText
 } from 'lucide-react';
+import { useAdmin } from '../../../context/AdminContext';
 import {
   syncWorldBuddhistNewsApi,
   fetchPendingBuddhistNewsApi,
@@ -234,6 +235,12 @@ function ArticleCard({ item, mode, onApprove, onReject, onDelete, onDeletePendin
 
 // ── MAIN COMPONENT ────────────────────────────────────────────────────────────
 export default function WartaDuniaTab({ currentUser }) {
+  const {
+    publishWorldNewsArticle,
+    publishWorldNewsArticles,
+    removeWorldNewsArticle
+  } = useAdmin();
+
   const [pendingNews,   setPendingNews]   = useState([]);
   const [publishedNews, setPublishedNews] = useState([]);
   const [schedulerStatus, setSchedulerStatus] = useState(null);
@@ -326,12 +333,16 @@ export default function WartaDuniaTab({ currentUser }) {
     try {
       const res = await approveBuddhistNewsApi(id, adminName);
       if (res.success) {
-        showToast('Artikel berhasil diterbitkan! 🎉', 'success');
+        showToast('Artikel berhasil disetujui & otomatis tayang di Berita Terbaru Beranda! 🎉', 'success');
         setPendingNews(p => p.filter(n => n.id !== id));
-        if (itemToApprove) {
-          const approvedObj = res.data || { ...itemToApprove, status: 'published', publishedAt: new Date().toISOString() };
-          setPublishedNews(prev => [approvedObj, ...prev.filter(x => x.id !== id)]);
+        const approvedObj = res.portalArticle || res.data || { ...itemToApprove, status: 'published', publishedAt: new Date().toISOString() };
+        setPublishedNews(prev => [approvedObj, ...prev.filter(x => x.id !== id)]);
+
+        // Pasang otomatis ke Berita Terbaru dan Slider 5 Berita Utama
+        if (publishWorldNewsArticle) {
+          publishWorldNewsArticle(approvedObj);
         }
+
         // Segera alihkan tampilan ke daftar artikel yang telah terbit
         setActiveSection('published');
         await loadAll();
@@ -370,13 +381,20 @@ export default function WartaDuniaTab({ currentUser }) {
   };
 
   const handleApproveAll = async () => {
-    if (!window.confirm(`Terbitkan semua ${pendingNews.length} artikel sekaligus?`)) return;
+    if (!window.confirm(`Terbitkan semua ${pendingNews.length} artikel sekaligus? Artikel akan langsung terpasang otomatis di Berita Terbaru Beranda.`)) return;
     setIsApprovingAll(true);
     try {
+      const pendingSnapshot = [...pendingNews];
       const res = await approveAllBuddhistNewsApi(adminName);
       if (res.success) {
-        showToast(res.message || `${res.addedCount} artikel diterbitkan!`, 'success');
+        showToast(res.message || `${res.addedCount} artikel diterbitkan & tayang di Beranda! 🎉`, 'success');
         setPendingNews([]);
+
+        // Pasang semua artikel yang disetujui otomatis ke Berita Terbaru Beranda
+        if (publishWorldNewsArticles) {
+          publishWorldNewsArticles(res.portalArticles || pendingSnapshot);
+        }
+
         await loadAll();
         setActiveSection('published');
       } else showToast(res.error || 'Gagal.', 'error');
@@ -391,8 +409,11 @@ export default function WartaDuniaTab({ currentUser }) {
     try {
       const res = await deletePublishedBuddhistNewsApi(id);
       if (res.success) {
-        showToast('Artikel dihapus.', 'warning');
+        showToast('Artikel dihapus dari daftar terbit dan Beranda.', 'warning');
         setPublishedNews(p => p.filter(n => n.id !== id));
+        if (removeWorldNewsArticle) {
+          removeWorldNewsArticle(id);
+        }
       } else showToast(res.error || 'Gagal menghapus.', 'error');
     } finally {
       setLoadingIds(prev => { const s = new Set(prev); s.delete(id); return s; });

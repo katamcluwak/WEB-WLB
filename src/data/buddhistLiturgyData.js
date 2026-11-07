@@ -215,9 +215,10 @@ export function generateIcsContent(event) {
 /**
  * Generate 1 file .ics gabungan seluruh kalender liturgis WALUBI
  */
-export function generateFullIcsCalendar() {
+export function generateFullIcsCalendar(eventsList = BUDDHIST_HOLY_DAYS) {
   const now = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-  const eventsIcs = BUDDHIST_HOLY_DAYS.map((event) => {
+  const list = Array.isArray(eventsList) && eventsList.length > 0 ? eventsList : BUDDHIST_HOLY_DAYS;
+  const eventsIcs = list.map((event) => {
     const start = formatIcsDateTime(event.date, event.time);
     const end = formatIcsDateTime(event.date, '12:00');
     return [
@@ -227,7 +228,7 @@ export function generateFullIcsCalendar() {
       `DTSTART;TZID=Asia/Jakarta:${start}`,
       `DTEND;TZID=Asia/Jakarta:${end}`,
       `SUMMARY:[WALUBI] ${event.title}`,
-      `DESCRIPTION:${event.significance.replace(/\n/g, '\\n')}\\n\\nDPP WALUBI`,
+      `DESCRIPTION:${(event.significance || '').replace(/\n/g, '\\n')}\\n\\nDPP WALUBI`,
       `LOCATION:${event.location || 'Vihara / Cetiya Anggota WALUBI'}`,
       'STATUS:CONFIRMED',
       'END:VEVENT'
@@ -250,8 +251,8 @@ export function generateFullIcsCalendar() {
 /**
  * Unduh berkas .ics ke perangkat pengguna
  */
-export function downloadIcsFile(eventOrAll) {
-  const content = eventOrAll?.id ? generateIcsContent(eventOrAll) : generateFullIcsCalendar();
+export function downloadIcsFile(eventOrAll, customList = null) {
+  const content = eventOrAll?.id ? generateIcsContent(eventOrAll) : generateFullIcsCalendar(customList || BUDDHIST_HOLY_DAYS);
   const filename = eventOrAll?.id ? `walubi_${eventOrAll.id}.ics` : `kalender_liturgis_walubi_2026.ics`;
 
   const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });

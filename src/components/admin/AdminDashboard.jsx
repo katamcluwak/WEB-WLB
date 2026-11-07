@@ -21,7 +21,8 @@ import {
   FileSpreadsheet,
   Check,
   Users,
-  Sparkles
+  Sparkles,
+  CalendarPlus
 } from 'lucide-react';
 import {
   useAdmin,
@@ -47,6 +48,8 @@ import SettingsTab from './tabs/SettingsTab';
 import ModulesControlTab from './tabs/ModulesControlTab';
 import AspirationsTab from './tabs/AspirationsTab';
 import WartaDuniaTab from './tabs/WartaDuniaTab';
+import LiturgyTab from './tabs/LiturgyTab';
+import ViharasTab from './tabs/ViharasTab';
 
 // Views & Managers
 import WebsiteReportView from './WebsiteReportView';
@@ -118,7 +121,9 @@ export default function AdminDashboard({ onExitToWebsite }) {
     dpdAccounts,
     aspirations,
     updateAspirationStatus,
-    deleteAspiration
+    deleteAspiration,
+    buddhistEvents = [],
+    viharas = []
   } = useAdmin();
 
   // Role permissions
@@ -136,7 +141,7 @@ export default function AdminDashboard({ onExitToWebsite }) {
   // Strict RBAC Tab Enforcement
   useEffect(() => {
     if (isPengurusMajelis) {
-      const allowedMajelisTabs = ['overview', 'articles', 'majelis'];
+      const allowedMajelisTabs = ['overview', 'articles', 'majelis', 'viharas'];
       if (!allowedMajelisTabs.includes(activeTab)) {
         setActiveTab('overview');
       }
@@ -835,6 +840,25 @@ export default function AdminDashboard({ onExitToWebsite }) {
                     </span>
                   </button>
 
+                  <button
+                    onClick={() => setActiveTab('liturgy')}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                      activeTab === 'liturgy'
+                        ? 'bg-amber-600 text-white shadow-xs'
+                        : 'text-gray-700 hover:bg-amber-50/70 hover:text-amber-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <CalendarPlus className="w-4 h-4 text-amber-500" />
+                      <span>Kalender Liturgis</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      activeTab === 'liturgy' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'
+                    }`}>
+                      {buddhistEvents.length}
+                    </span>
+                  </button>
+
                   {/* ORGANISASI & WILAYAH */}
                   <div className="pt-2 pb-1 px-3 text-[10px] font-black uppercase tracking-wider text-gray-400">
                     Organisasi & Wilayah
@@ -866,6 +890,25 @@ export default function AdminDashboard({ onExitToWebsite }) {
                     </div>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'majelis' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'}`}>
                       {majelisList?.length || 14}
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab('viharas')}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                      activeTab === 'viharas'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-gray-700 hover:bg-blue-50/70 hover:text-blue-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Building2 className="w-4 h-4 text-blue-600" />
+                      <span>Direktori Vihara (ZFZ)</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      activeTab === 'viharas' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-900'
+                    }`}>
+                      {viharas.length}
                     </span>
                   </button>
 
@@ -1169,6 +1212,10 @@ export default function AdminDashboard({ onExitToWebsite }) {
               />
             )}
 
+            {activeTab === 'liturgy' && (
+              <LiturgyTab showToast={showToast} />
+            )}
+
             {activeTab === 'magazines' && (
               <MagazinesTab
                 magazinesList={magazinesList}
@@ -1203,6 +1250,10 @@ export default function AdminDashboard({ onExitToWebsite }) {
                 deleteMajelis={deleteMajelis}
                 showToast={showToast}
               />
+            )}
+
+            {activeTab === 'viharas' && (
+              <ViharasTab showToast={showToast} />
             )}
 
             {activeTab === 'waisak' && (

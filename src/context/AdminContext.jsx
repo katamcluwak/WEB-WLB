@@ -31,9 +31,12 @@ import {
   updateMenuTitlesApi,
   updateAspirationStatusApi,
   fetchMaintenanceApi,
-  updateMaintenanceApi
+  updateMaintenanceApi,
+  fetchWorldBuddhistNewsApi
 } from '../services/api';
 import { WORLD_BUDDHIST_ARTICLES } from '../data/worldBuddhistNewsData';
+import { BUDDHIST_HOLY_DAYS } from '../data/buddhistLiturgyData';
+import { VIHARA_DIRECTORY_DATA } from '../data/viharaDirectoryData';
 
 // Default sample Layanan Aspirasi & Pesan Umat
 export const DEFAULT_ASPIRATIONS = [
@@ -603,6 +606,55 @@ export function injectWorldNewsArticles(articleList) {
   return result;
 }
 
+// Helper: Format a World Buddhist News item to portal article format
+export function formatWorldNewsToPortalArticle(item, approvedBy = 'Administrator') {
+  if (!item) return null;
+  const rawId = item.id ? String(item.id).replace(/^wbn-/, '') : Date.now();
+  const portalArticleId = `wbn-${rawId}`;
+  const dateFormatted = item.date || new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+  const shortSrc = item.shortSource || (item.source ? item.source.split('&')[0]?.trim() : 'Media Internasional');
+  const fullText = `${item.content || ''} ${item.excerpt || ''} ${item.summary || ''}`;
+  const autoReadTime = item.readTime || calculateReadTime(fullText);
+
+  return {
+    id: portalArticleId,
+    slug: (item.title || 'warta-dunia').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80),
+    title: item.title || 'Warta Buddhis Internasional',
+    category: 'Warta Dunia',
+    categories: ['Warta Dunia', 'Berita Buddhis Dunia', 'Internasional'],
+    isWorldNews: true,
+    shortSource: shortSrc,
+    source: item.source || 'Warta Dunia Internasional',
+    sourceUrl: item.sourceUrl || item.url || item.link || '',
+    country: item.country || '',
+    flag: item.flag || '🌐',
+    dpd: null,
+    majelis: null,
+    author: item.source ? `${item.source} • Warta Internasional` : 'Redaksi Warta Dunia WALUBI',
+    excerpt: (item.excerpt || item.summary || (item.content ? item.content.slice(0, 160) : '')).trim(),
+    content: item.content || item.summary || item.excerpt || '',
+    image: item.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
+    images: item.image ? [item.image] : ['https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200'],
+    hashtags: parseHashtags(item.hashtags || ['#WartaDunia', '#Buddhisme', '#Dharma', '#WALUBI']),
+    quote: item.excerpt || item.title,
+    readTime: autoReadTime,
+    date: dateFormatted,
+    isoDate: item.publishedAt || item.isoDate || new Date().toISOString(),
+    views: item.views || 180,
+    likes: item.likes || 15,
+    comments: item.comments || 0,
+    status: 'published',
+    submittedBy: item.approvedBy || approvedBy,
+    submittedByRole: 'Administrator',
+    validatedBy: item.approvedBy || approvedBy,
+    validatedAt: item.publishedAt || new Date().toISOString()
+  };
+}
+
 // Helper: Load Safe Articles with fallback and preservation
 function loadSafeArticles() {
   let loaded = ARTICLES_DATA;
@@ -868,6 +920,53 @@ export function AdminProvider({ children }) {
     }
     return DEFAULT_ASPIRATIONS;
   });
+
+  // Kalender Liturgis & Hari Raya Buddhis state
+  const [buddhistEvents, setBuddhistEvents] = useState(() => {
+    try {
+      const saved = localStorage.getItem('walubi_custom_liturgy');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return BUDDHIST_HOLY_DAYS;
+  });
+
+  // Direktori Vihara & Rumah Ibadah 14 Majelis state (memuat 65 Vihara Resmi ZFZ Kasogatan)
+  const [viharas, setViharas] = useState(() => {
+    try {
+      const saved = localStorage.getItem('walubi_custom_viharas');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const hasKasogatan = parsed.some(v => v.majelis === 'ZFZ Kasogatan');
+          if (hasKasogatan) return parsed;
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return VIHARA_DIRECTORY_DATA;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('walubi_custom_liturgy', JSON.stringify(buddhistEvents));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [buddhistEvents]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('walubi_custom_viharas', JSON.stringify(viharas));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [viharas]);
 
   // Majalah & Tabloid Digital state
   const [magazinesList, setMagazinesList] = useState(() => {
@@ -1407,6 +1506,13 @@ export function AdminProvider({ children }) {
           checkedAt: new Date().toISOString()
         });
       }
+
+      // Sync published world buddhist news into main articles state
+      fetchWorldBuddhistNewsApi().then((published) => {
+        if (Array.isArray(published) && published.length > 0) {
+          publishWorldNewsArticles(published);
+        }
+      }).catch(() => {});
     });
     return () => { isMounted = false; };
   }, []);
@@ -2069,6 +2175,146 @@ export function AdminProvider({ children }) {
   const deleteAgenda = (id) => {
     setAgendas(prev => prev.filter(ag => ag.id !== id));
     fetch(`/api/agendas/${id}`, { method: 'DELETE' }).catch(() => {});
+  };
+
+  // Kalender Liturgis CRUD
+  const addBuddhistEvent = (item) => {
+    const id = item.id || `liturgy-${Date.now()}`;
+    const newEvent = { ...item, id };
+    setBuddhistEvents(prev => [newEvent, ...prev]);
+    fetch('/api/liturgy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newEvent)
+    }).catch(() => {});
+  };
+
+  const updateBuddhistEvent = (id, item) => {
+    setBuddhistEvents(prev => prev.map(ev => String(ev.id) === String(id) ? { ...ev, ...item } : ev));
+    fetch('/api/liturgy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...item, id })
+    }).catch(() => {});
+  };
+
+  const deleteBuddhistEvent = (id) => {
+    setBuddhistEvents(prev => prev.filter(ev => String(ev.id) !== String(id)));
+    fetch(`/api/liturgy/${id}`, { method: 'DELETE' }).catch(() => {});
+  };
+
+  const resetBuddhistEvents = () => {
+    setBuddhistEvents(BUDDHIST_HOLY_DAYS);
+    localStorage.removeItem('walubi_custom_liturgy');
+  };
+
+  // Direktori Vihara CRUD
+  const addVihara = (item) => {
+    const id = item.id || `vih-${Date.now()}`;
+    const newVihara = { ...item, id };
+    setViharas(prev => [newVihara, ...prev]);
+    fetch('/api/viharas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newVihara)
+    }).catch(() => {});
+  };
+
+  const updateVihara = (id, item) => {
+    setViharas(prev => prev.map(v => String(v.id) === String(id) ? { ...v, ...item } : v));
+    fetch('/api/viharas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...item, id })
+    }).catch(() => {});
+  };
+
+  const deleteVihara = (id) => {
+    setViharas(prev => prev.filter(v => String(v.id) !== String(id)));
+    fetch(`/api/viharas/${id}`, { method: 'DELETE' }).catch(() => {});
+  };
+
+  const clearAllViharas = () => {
+    setViharas([]);
+    localStorage.setItem('walubi_custom_viharas', JSON.stringify([]));
+    fetch('/api/viharas', { method: 'DELETE' }).catch(() => {});
+  };
+
+  const resetViharasToDefault = () => {
+    setViharas(VIHARA_DIRECTORY_DATA);
+    localStorage.removeItem('walubi_custom_viharas');
+    fetch('/api/viharas', { method: 'DELETE' }).then(() => {
+      VIHARA_DIRECTORY_DATA.forEach(v => {
+        fetch('/api/viharas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(v)
+        }).catch(() => {});
+      });
+    }).catch(() => {});
+  };
+
+  // -------------------------------------------------------------
+  // Warta Dunia Portal Integration (Otomatis Masuk ke Berita Terbaru & Slider)
+  // -------------------------------------------------------------
+  const publishWorldNewsArticle = (worldNewsItem) => {
+    if (!worldNewsItem) return;
+    const portalArticle = formatWorldNewsToPortalArticle(worldNewsItem, currentUser?.name || 'Administrator');
+    if (!portalArticle) return;
+
+    setArticles(prev => {
+      const filtered = (Array.isArray(prev) ? prev : []).filter(
+        a => String(a.id) !== String(portalArticle.id) && 
+             (!portalArticle.sourceUrl || a.sourceUrl !== portalArticle.sourceUrl)
+      );
+      const next = [portalArticle, ...filtered];
+      try {
+        localStorage.setItem('walubi_custom_articles', JSON.stringify(next));
+      } catch (e) {
+        console.warn('Could not save articles to localStorage', e);
+      }
+      return next;
+    });
+  };
+
+  const publishWorldNewsArticles = (worldNewsItems = []) => {
+    if (!Array.isArray(worldNewsItems) || worldNewsItems.length === 0) return;
+    const formatted = worldNewsItems
+      .map(item => formatWorldNewsToPortalArticle(item, currentUser?.name || 'Administrator'))
+      .filter(Boolean);
+    if (formatted.length === 0) return;
+
+    const newIds = new Set(formatted.map(f => String(f.id)));
+    const newUrls = new Set(formatted.map(f => f.sourceUrl).filter(Boolean));
+
+    setArticles(prev => {
+      const filtered = (Array.isArray(prev) ? prev : []).filter(
+        a => !newIds.has(String(a.id)) && (!a.sourceUrl || !newUrls.has(a.sourceUrl))
+      );
+      const next = [...formatted, ...filtered];
+      try {
+        localStorage.setItem('walubi_custom_articles', JSON.stringify(next));
+      } catch (e) {
+        console.warn('Could not save articles to localStorage', e);
+      }
+      return next;
+    });
+  };
+
+  const removeWorldNewsArticle = (id) => {
+    const rawId = String(id).replace(/^wbn-/, '');
+    const portalArticleId = `wbn-${rawId}`;
+    setArticles(prev => {
+      const next = (Array.isArray(prev) ? prev : []).filter(
+        a => String(a.id) !== portalArticleId && String(a.id) !== String(id)
+      );
+      try {
+        localStorage.setItem('walubi_custom_articles', JSON.stringify(next));
+      } catch (e) {
+        console.warn('Could not save articles to localStorage', e);
+      }
+      return next;
+    });
   };
 
   // Video updates
@@ -3166,6 +3412,23 @@ export function AdminProvider({ children }) {
         siteInfo,
         updateSiteInfo,
         updateSocials,
+        // Kalender Liturgis State & Methods
+        buddhistEvents,
+        addBuddhistEvent,
+        updateBuddhistEvent,
+        deleteBuddhistEvent,
+        resetBuddhistEvents,
+        // Direktori Vihara State & Methods
+        viharas,
+        addVihara,
+        updateVihara,
+        deleteVihara,
+        clearAllViharas,
+        resetViharasToDefault,
+        // Warta Dunia Portal Integration
+        publishWorldNewsArticle,
+        publishWorldNewsArticles,
+        removeWorldNewsArticle,
         resetToDefaults,
         // Backup & Restore Facilities
         lastBackupTime,

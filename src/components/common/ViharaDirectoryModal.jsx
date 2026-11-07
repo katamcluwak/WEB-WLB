@@ -13,23 +13,61 @@ import {
   ExternalLink,
   LocateFixed,
   Loader2,
-  Check
+  Check,
+  Plus,
+  Edit2,
+  Trash2,
+  Settings,
+  Save,
+  AlertCircle,
+  RotateCcw,
+  Mail,
+  Printer,
+  Trees,
+  Landmark,
+  FileText
 } from 'lucide-react';
 import {
-  VIHARA_DIRECTORY_DATA,
   calculateDistanceKm,
   getGoogleMapsNavigationUrl
 } from '../../data/viharaDirectoryData';
+import { useAdmin } from '../../context/AdminContext';
 
 export default function ViharaDirectoryModal({ isOpen, onClose }) {
+  const {
+    isAuthenticated,
+    currentUser,
+    viharas = [],
+    addVihara,
+    updateVihara,
+    deleteVihara,
+    clearAllViharas,
+    resetViharasToDefault
+  } = useAdmin();
+
+  const isAdmin = Boolean(
+    isAuthenticated &&
+      (currentUser?.role === 'Administrator' ||
+        currentUser?.role === 'Super Administrator' ||
+        currentUser?.role?.includes('Admin') ||
+        currentUser?.role === 'Pengurus Majelis')
+  );
+
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedAreaType, setSelectedAreaType] = useState('Semua'); // 'Semua' | 'Perkotaan' | 'Pedesaan'
   const [selectedMajelis, setSelectedMajelis] = useState('Semua');
   const [userLocation, setUserLocation] = useState(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
 
+  // Admin Editor States
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [editingViharaId, setEditingViharaId] = useState(null);
+  const [adminActionMsg, setAdminActionMsg] = useState('');
+
   const majelisOptions = [
     'Semua',
+    'ZFZ Kasogatan',
     'Mapanbumi',
     'Mahabudhi',
     'MUNI',
@@ -37,7 +75,6 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
     'LKBI',
     'Majubuthi',
     'MABGI',
-    'ZFZ Kasogatan',
     'Majabumi TS',
     'Majubumi',
     'Martrisia Agung',
@@ -45,6 +82,38 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
     'Madhatantri',
     'PBDNSI'
   ];
+
+  const [viharaForm, setViharaForm] = useState({
+    mandarinName: '',
+    name: '',
+    tier: 'Leizangsi (雷藏寺)',
+    type: 'Vihara',
+    majelis: 'ZFZ Kasogatan',
+    areaType: 'Perkotaan',
+    province: 'DKI Jakarta',
+    city: '',
+    address: '',
+    leader: '',
+    phone: '',
+    whatsapp: '',
+    fax: '',
+    email: '',
+    note: '',
+    schedule: 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go',
+    lat: '',
+    lng: '',
+    image: ''
+  });
+
+  // Count area categories
+  const areaCounts = useMemo(() => {
+    const list = Array.isArray(viharas) ? viharas : [];
+    return {
+      total: list.length,
+      perkotaan: list.filter(v => v.areaType === 'Perkotaan').length,
+      pedesaan: list.filter(v => v.areaType === 'Pedesaan').length
+    };
+  }, [viharas]);
 
   // Request browser GPS position
   const handleGetLocation = () => {
@@ -65,7 +134,38 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
       },
       (err) => {
         setLocating(false);
-        setLocationError('Izin akses lokasi ditolak. Anda tetap dapat mencari vihara berdasarkan kota atau majelis.');
+        setLocationError('Izin akses lokasi ditolak. Anda tetap dapat mencari vihara berdasarkan nama, kota, atau majelis.');
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  };
+
+  // Helper to autofill form GPS coordinates from current user location
+  const handleAutofillFormGps = () => {
+    if (userLocation?.lat && userLocation?.lng) {
+      setViharaForm((prev) => ({
+        ...prev,
+        lat: String(userLocation.lat),
+        lng: String(userLocation.lng)
+      }));
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      alert('Peramban tidak mendukung GPS.');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setViharaForm((prev) => ({
+          ...prev,
+          lat: String(pos.coords.latitude),
+          lng: String(pos.coords.longitude)
+        }));
+      },
+      () => {
+        alert('Gagal mendeteksi lokasi GPS saat ini. Silakan masukkan koordinat secara manual.');
       },
       { timeout: 10000, enableHighAccuracy: true }
     );
@@ -73,7 +173,7 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
 
   // Filter & calculate distance if location available
   const viharaList = useMemo(() => {
-    const list = VIHARA_DIRECTORY_DATA.map((v) => {
+    const list = (Array.isArray(viharas) ? viharas : []).map((v) => {
       let distance = null;
       if (userLocation && v.coordinates?.lat && v.coordinates?.lng) {
         distance = calculateDistanceKm(
@@ -88,21 +188,26 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
 
     const filtered = list.filter((v) => {
       const matchMajelis = selectedMajelis === 'Semua' || v.majelis === selectedMajelis;
+      const matchArea = selectedAreaType === 'Semua' || v.areaType === selectedAreaType;
+
       const q = searchQuery.toLowerCase().trim();
       const matchQuery =
         !q ||
-        v.name.toLowerCase().includes(q) ||
-        v.city.toLowerCase().includes(q) ||
-        v.province.toLowerCase().includes(q) ||
-        v.address.toLowerCase().includes(q) ||
-        v.leader.toLowerCase().includes(q);
+        (v.name && v.name.toLowerCase().includes(q)) ||
+        (v.mandarinName && v.mandarinName.toLowerCase().includes(q)) ||
+        (v.city && v.city.toLowerCase().includes(q)) ||
+        (v.province && v.province.toLowerCase().includes(q)) ||
+        (v.address && v.address.toLowerCase().includes(q)) ||
+        (v.leader && v.leader.toLowerCase().includes(q)) ||
+        (v.tier && v.tier.toLowerCase().includes(q)) ||
+        (v.note && v.note.toLowerCase().includes(q));
 
-      return matchMajelis && matchQuery;
+      return matchMajelis && matchArea && matchQuery;
     });
 
-    // If user located, sort by closest distance
+    // If GPS is active, sort by nearest distance
     if (userLocation) {
-      filtered.sort((a, b) => {
+      return filtered.sort((a, b) => {
         if (a.distance === null) return 1;
         if (b.distance === null) return -1;
         return a.distance - b.distance;
@@ -110,7 +215,113 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
     }
 
     return filtered;
-  }, [searchQuery, selectedMajelis, userLocation]);
+  }, [viharas, selectedMajelis, selectedAreaType, searchQuery, userLocation]);
+
+  const openAddForm = () => {
+    setEditingViharaId(null);
+    setViharaForm({
+      mandarinName: '',
+      name: '',
+      tier: 'Leizangsi (雷藏寺)',
+      type: 'Vihara',
+      majelis: 'ZFZ Kasogatan',
+      areaType: 'Perkotaan',
+      province: 'DKI Jakarta',
+      city: '',
+      address: '',
+      leader: '',
+      phone: '',
+      whatsapp: '',
+      fax: '',
+      email: '',
+      note: '',
+      schedule: 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go',
+      lat: userLocation?.lat ? String(userLocation.lat) : '',
+      lng: userLocation?.lng ? String(userLocation.lng) : '',
+      image: ''
+    });
+    setIsEditorOpen(true);
+  };
+
+  const openEditForm = (vihara) => {
+    setEditingViharaId(vihara.id);
+    setViharaForm({
+      mandarinName: vihara.mandarinName || '',
+      name: vihara.name || '',
+      tier: vihara.tier || 'Leizangsi (雷藏寺)',
+      type: vihara.type || 'Vihara',
+      majelis: vihara.majelis || 'ZFZ Kasogatan',
+      areaType: vihara.areaType || 'Perkotaan',
+      province: vihara.province || '',
+      city: vihara.city || '',
+      address: vihara.address || '',
+      leader: vihara.leader || '',
+      phone: vihara.phone || '',
+      whatsapp: vihara.whatsapp || '',
+      fax: vihara.fax || '',
+      email: vihara.email || '',
+      note: vihara.note || '',
+      schedule: vihara.schedule || 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go',
+      lat: vihara.coordinates?.lat ? String(vihara.coordinates.lat) : '',
+      lng: vihara.coordinates?.lng ? String(vihara.coordinates.lng) : '',
+      image: vihara.image || ''
+    });
+    setIsEditorOpen(true);
+  };
+
+  const handleSaveForm = (e) => {
+    e.preventDefault();
+    if (!viharaForm.name || !viharaForm.city) {
+      alert('Mohon isi Nama Rumah Ibadah dan Kota/Kabupaten.');
+      return;
+    }
+
+    const coordinates = {
+      lat: viharaForm.lat ? parseFloat(viharaForm.lat) : null,
+      lng: viharaForm.lng ? parseFloat(viharaForm.lng) : null
+    };
+
+    const payload = {
+      ...viharaForm,
+      coordinates
+    };
+
+    if (editingViharaId) {
+      updateVihara(editingViharaId, payload);
+      setAdminActionMsg(`Data vihara "${viharaForm.name}" berhasil diperbarui.`);
+    } else {
+      addVihara(payload);
+      setAdminActionMsg(`Data vihara baru "${viharaForm.name}" berhasil ditambahkan.`);
+    }
+
+    setIsEditorOpen(false);
+    setEditingViharaId(null);
+    setTimeout(() => setAdminActionMsg(''), 4000);
+  };
+
+  const handleDelete = (id, name) => {
+    if (window.confirm(`Yakin ingin menghapus data vihara "${name}"?`)) {
+      deleteVihara(id);
+      setAdminActionMsg(`Data vihara "${name}" telah dihapus.`);
+      setTimeout(() => setAdminActionMsg(''), 4000);
+    }
+  };
+
+  const handleClearAll = () => {
+    if (window.confirm('Yakin ingin mengosongkan seluruh data vihara pada semua majelis?')) {
+      clearAllViharas();
+      setAdminActionMsg('Seluruh isi data vihara pada semua majelis telah disingkirkan / dikosongkan.');
+      setTimeout(() => setAdminActionMsg(''), 4000);
+    }
+  };
+
+  const handleResetToDefault = () => {
+    if (window.confirm('Muat ulang 65 data resmi Rumah Ibadah & Vihara Majelis Zhenfozong Kasogatan (27 Desa & 38 Perkotaan)?')) {
+      resetViharasToDefault();
+      setAdminActionMsg('Data resmi 65 Vihara ZFZ Kasogatan (Desa & Perkotaan) berhasil dimuat ulang!');
+      setTimeout(() => setAdminActionMsg(''), 4000);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -122,221 +333,655 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
         <div className="px-6 py-5 bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 text-white flex items-center justify-between shrink-0 shadow-md">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30 shadow-inner">
-              <Building2 className="w-6 h-6 text-sky-200" />
+              <Building2 className="w-6 h-6 text-blue-200" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-sky-300 text-blue-950">
-                  14 Majelis Anggota WALUBI
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-300 text-blue-950">
+                  Direktori Nasional
                 </span>
-                <span className="text-blue-200 text-xs font-semibold">Lintas 34 Provinsi</span>
+                <span className="text-blue-200 text-xs font-semibold">Majelis Zhenfozong Kasogatan & 14 Majelis WALUBI</span>
+                {isAdmin && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-blue-950">
+                    Mode Pengaturan Admin
+                  </span>
+                )}
               </div>
               <h2 className="text-lg sm:text-xl font-black tracking-tight leading-snug">
-                Direktori Rumah Ibadah, Vihara & Candi
+                Direktori Rumah Ibadah, Vihara & Candi ZFZ Kasogatan
               </h2>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors text-white"
-            title="Tutup Direktori"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
 
-        {/* GPS Quick Nearby Toolbar */}
-        <div className="px-6 py-3.5 bg-blue-50/80 border-b border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
-            <LocateFixed className="w-4 h-4 text-blue-600 shrink-0" />
-            <p className="text-xs text-blue-950 font-medium">
-              {userLocation
-                ? '✅ Lokasi Anda terdeteksi. Direktori diurutkan berdasarkan jarak terdekat.'
-                : 'Aktifkan GPS untuk menemukan vihara dan cetiya terdekat dari posisi Anda saat ini.'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {locationError && (
-              <span className="text-[11px] text-red-600 font-semibold">{locationError}</span>
+            {isAdmin && (
+              <>
+                <button
+                  onClick={openAddForm}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-400 hover:bg-blue-300 text-blue-950 font-extrabold text-xs transition-all shadow-sm active:scale-95 cursor-pointer"
+                  title="Tambah Vihara atau Candi Baru ke Direktori"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Tambah Vihara</span>
+                </button>
+                <button
+                  onClick={handleResetToDefault}
+                  className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition-all cursor-pointer"
+                  title="Muat ulang 65 Data Resmi Vihara ZFZ Kasogatan"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Data Resmi (65)</span>
+                </button>
+              </>
             )}
             <button
-              onClick={handleGetLocation}
-              disabled={locating}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-2xs transition-all active:scale-95 ${
-                userLocation
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
-              }`}
+              onClick={onClose}
+              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors text-white cursor-pointer"
+              title="Tutup Direktori"
             >
-              {locating ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Mencari Lokasi...</span>
-                </>
-              ) : userLocation ? (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  <span>GPS Aktif (Urut Jarak)</span>
-                </>
-              ) : (
-                <>
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span>Cari Vihara Terdekat (GPS)</span>
-                </>
-              )}
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* Search & Majelis Filter Toolbar */}
-        <div className="px-6 py-3.5 bg-gray-50/80 border-b border-gray-200 flex flex-col md:flex-row items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-            <span className="text-xs font-bold text-gray-500 shrink-0">Majelis:</span>
-            <div className="flex items-center gap-1.5 flex-nowrap">
-              {majelisOptions.slice(0, 7).map((m) => (
+        {/* GPS Location Bar & Status */}
+        <div className="px-6 py-3 bg-blue-50/80 border-b border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={handleGetLocation}
+              disabled={locating}
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer shadow-2xs ${
+                userLocation
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'bg-blue-600 text-white hover:bg-blue-700'
+              }`}
+              title="Gunakan sensor GPS perangkat Anda untuk mengurutkan vihara terdekat"
+            >
+              {locating ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Mendeteksi Lokasi GPS...</span>
+                </>
+              ) : userLocation ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>GPS Aktif: Vihara Diurutkan Terdekat</span>
+                </>
+              ) : (
+                <>
+                  <LocateFixed className="w-3.5 h-3.5" />
+                  <span>Cari Vihara Terdekat (Aktifkan GPS)</span>
+                </>
+              )}
+            </button>
+
+            {locationError && (
+              <span className="text-[11px] text-red-600 font-medium">
+                {locationError}
+              </span>
+            )}
+
+            {adminActionMsg && (
+              <span className="text-[11px] text-blue-700 font-bold flex items-center gap-1 animate-in fade-in">
+                <Check className="w-3.5 h-3.5" />
+                <span>{adminActionMsg}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {isAdmin && (
+              <>
                 <button
-                  key={m}
-                  onClick={() => setSelectedMajelis(m)}
-                  className={`px-2.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                    selectedMajelis === m
-                      ? 'bg-blue-700 text-white shadow-2xs'
-                      : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-100'
-                  }`}
+                  onClick={openAddForm}
+                  className="sm:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold text-xs"
                 >
-                  {m}
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tambah</span>
                 </button>
-              ))}
-              <select
-                value={selectedMajelis}
-                onChange={(e) => setSelectedMajelis(e.target.value)}
-                className="px-2.5 py-1 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 focus:outline-none"
+                <button
+                  onClick={handleClearAll}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs transition-colors cursor-pointer"
+                  title="Singkirkan / Kosongkan seluruh data vihara dari semua majelis"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Kosongkan Semua</span>
+                </button>
+              </>
+            )}
+            <span className="text-xs text-blue-900 font-bold">
+              Total: {areaCounts.total} Rumah Ibadah
+            </span>
+          </div>
+        </div>
+
+        {/* PRIMARY FILTER BAR: Pemisah Vihara Perkotaan & Vihara Desa */}
+        <div className="px-6 py-2.5 bg-gradient-to-r from-amber-50/70 via-blue-50/40 to-emerald-50/70 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-black text-gray-700 flex items-center gap-1">
+              <Compass className="w-3.5 h-3.5 text-blue-700" />
+              <span>Wilayah:</span>
+            </span>
+            <div className="inline-flex p-1 bg-white rounded-2xl border border-gray-300 shadow-2xs gap-1">
+              <button
+                onClick={() => setSelectedAreaType('Semua')}
+                className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedAreaType === 'Semua'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                }`}
               >
-                <option value="Semua">Semua Majelis...</option>
-                {majelisOptions.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+                <span>Semua Wilayah</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${selectedAreaType === 'Semua' ? 'bg-white/25 text-white' : 'bg-gray-200 text-gray-700'}`}>
+                  {areaCounts.total}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setSelectedAreaType('Perkotaan')}
+                className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedAreaType === 'Perkotaan'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5" />
+                <span>Vihara Perkotaan</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${selectedAreaType === 'Perkotaan' ? 'bg-white/25 text-white' : 'bg-indigo-100 text-indigo-800'}`}>
+                  {areaCounts.perkotaan}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setSelectedAreaType('Pedesaan')}
+                className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedAreaType === 'Pedesaan'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                }`}
+              >
+                <Trees className="w-3.5 h-3.5" />
+                <span>Vihara Desa (Pedesaan)</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${selectedAreaType === 'Pedesaan' ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800'}`}>
+                  {areaCounts.pedesaan}
+                </span>
+              </button>
             </div>
           </div>
 
-          <div className="relative w-full md:w-72">
+          {/* Quick Search */}
+          <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Cari vihara, kota, alamat, pimpinan..."
+              placeholder="Cari nama Hanzi, Indonesia, kota, tangzhu..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-white border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full pl-9 pr-3 py-1.5 bg-white border border-gray-300 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>
 
-        {/* Vihara Cards List */}
+        {/* Admin Form Drawer if open */}
+        {isEditorOpen && (
+          <div className="bg-blue-50/95 border-b border-blue-200 p-5 shrink-0 max-h-[58vh] overflow-y-auto animate-in slide-in-from-top-2">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-black text-blue-950 flex items-center gap-2">
+                <Settings className="w-4 h-4 text-blue-600" />
+                <span>{editingViharaId ? 'Edit Data Rumah Ibadah ZFZ Kasogatan' : 'Tambah Rumah Ibadah / Vihara Baru'}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsEditorOpen(false)}
+                className="text-gray-500 hover:text-gray-800 p-1 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveForm} className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Nama Mandarin (中文名)</label>
+                <input
+                  type="text"
+                  value={viharaForm.mandarinName}
+                  onChange={(e) => setViharaForm({ ...viharaForm, mandarinName: e.target.value })}
+                  placeholder="Contoh: 印尼雷藏寺 / 圓果雷藏寺"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-bold font-serif focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Nama Vihara Indonesia (印尼名) *</label>
+                <input
+                  type="text"
+                  required
+                  value={viharaForm.name}
+                  onChange={(e) => setViharaForm({ ...viharaForm, name: e.target.value })}
+                  placeholder="Contoh: Vihara Vajra Bumi Nusantara"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-bold focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Kategori Wilayah (Pemisah Desa/Kota) *</label>
+                <select
+                  value={viharaForm.areaType}
+                  onChange={(e) => setViharaForm({ ...viharaForm, areaType: e.target.value })}
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-black text-blue-900"
+                >
+                  <option value="Perkotaan">🏙️ Vihara Perkotaan (Urban)</option>
+                  <option value="Pedesaan">🌾 Vihara Desa (Pedesaan / Rural)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Tingkatan / Tier</label>
+                <select
+                  value={viharaForm.tier}
+                  onChange={(e) => setViharaForm({ ...viharaForm, tier: e.target.value })}
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-semibold"
+                >
+                  <option value="Leizangsi (雷藏寺)">Leizangsi (雷藏寺)</option>
+                  <option value="Tang (堂)">Tang (堂)</option>
+                  <option value="Tongxiuhui (同修會)">Tongxiuhui / Cetiya (同修會)</option>
+                  <option value="Vihara">Vihara</option>
+                  <option value="Candi">Candi Buddhis</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Naungan Majelis WALUBI *</label>
+                <select
+                  value={viharaForm.majelis}
+                  onChange={(e) => setViharaForm({ ...viharaForm, majelis: e.target.value })}
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-bold text-amber-900"
+                >
+                  {majelisOptions.filter((m) => m !== 'Semua').map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">堂主 / Pimpinan Vihara</label>
+                <input
+                  type="text"
+                  value={viharaForm.leader}
+                  onChange={(e) => setViharaForm({ ...viharaForm, leader: e.target.value })}
+                  placeholder="Nama Tangzhu / Ketua Vihara"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Kota / Kabupaten *</label>
+                <input
+                  type="text"
+                  required
+                  value={viharaForm.city}
+                  onChange={(e) => setViharaForm({ ...viharaForm, city: e.target.value })}
+                  placeholder="Contoh: Tangerang / Semarang / Cilacap"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Provinsi *</label>
+                <input
+                  type="text"
+                  required
+                  value={viharaForm.province}
+                  onChange={(e) => setViharaForm({ ...viharaForm, province: e.target.value })}
+                  placeholder="Banten / Jawa Tengah / dll."
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Telepon</label>
+                <input
+                  type="text"
+                  value={viharaForm.phone}
+                  onChange={(e) => setViharaForm({ ...viharaForm, phone: e.target.value })}
+                  placeholder="Contoh: 021-5919080"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Fax</label>
+                <input
+                  type="text"
+                  value={viharaForm.fax}
+                  onChange={(e) => setViharaForm({ ...viharaForm, fax: e.target.value })}
+                  placeholder="Nomor Fax (opsional)"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Email</label>
+                <input
+                  type="email"
+                  value={viharaForm.email}
+                  onChange={(e) => setViharaForm({ ...viharaForm, email: e.target.value })}
+                  placeholder="alamat@email.com"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">WhatsApp Pengurus</label>
+                <input
+                  type="text"
+                  value={viharaForm.whatsapp}
+                  onChange={(e) => setViharaForm({ ...viharaForm, whatsapp: e.target.value })}
+                  placeholder="628123456789"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block font-bold text-gray-700 mb-1">Alamat Lengkap</label>
+                <input
+                  type="text"
+                  value={viharaForm.address}
+                  onChange={(e) => setViharaForm({ ...viharaForm, address: e.target.value })}
+                  placeholder="Jl. ... RT/RW ... Kelurahan ... Kecamatan ..."
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Catatan Khusus (Lahan, Surat, Renovasi)</label>
+                <input
+                  type="text"
+                  value={viharaForm.note}
+                  onChange={(e) => setViharaForm({ ...viharaForm, note: e.target.value })}
+                  placeholder="Keterangan status vihara / tanah"
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium"
+                />
+              </div>
+
+              {/* GPS Coordinates Group */}
+              <div className="md:col-span-3 bg-white p-3 rounded-xl border border-blue-200">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-gray-800 flex items-center gap-1.5">
+                    <Navigation className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Koordinat GPS (Untuk Navigasi Google Maps & Deteksi Terdekat)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAutofillFormGps}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold text-[11px] cursor-pointer"
+                  >
+                    <LocateFixed className="w-3 h-3 text-blue-700" />
+                    <span>Gunakan Koordinat GPS Saya Saat Ini</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-gray-600 font-semibold mb-0.5">Latitude (Lintang)</label>
+                    <input
+                      type="text"
+                      value={viharaForm.lat}
+                      onChange={(e) => setViharaForm({ ...viharaForm, lat: e.target.value })}
+                      placeholder="-6.2485"
+                      className="w-full px-3 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-xs font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-600 font-semibold mb-0.5">Longitude (Bujur)</label>
+                    <input
+                      type="text"
+                      value={viharaForm.lng}
+                      onChange={(e) => setViharaForm({ ...viharaForm, lng: e.target.value })}
+                      placeholder="106.5872"
+                      className="w-full px-3 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-xs font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="md:col-span-3 flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditorOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md transition-colors cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{editingViharaId ? 'Simpan Perubahan' : 'Tambahkan ke Direktori'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* Scrollable Vihara Cards List */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {viharaList.length === 0 ? (
-            <div className="text-center py-16 text-gray-500">
-              <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <p className="text-sm font-bold">Tidak ada vihara yang sesuai dengan kriteria pencarian Anda.</p>
+            <div className="text-center py-16 px-4 max-w-md mx-auto">
+              <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4 border border-blue-100 shadow-xs">
+                <Building2 className="w-8 h-8" />
+              </div>
+              <h3 className="text-base font-bold text-gray-900 mb-1.5">
+                Tidak Ada Rumah Ibadah Ditemukan
+              </h3>
+              <p className="text-xs text-gray-500 leading-relaxed mb-5">
+                {searchQuery
+                  ? `Tidak ada vihara yang cocok dengan kata kunci "${searchQuery}". Coba kata kunci lain atau pilih Semua Wilayah.`
+                  : 'Direktori vihara saat ini kosong. Klik tombol Reset Data Resmi di bawah untuk memuat 65 Vihara Resmi ZFZ Kasogatan.'}
+              </p>
+              {isAdmin && (
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    onClick={handleResetToDefault}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>Muat 65 Vihara ZFZ Kasogatan</span>
+                  </button>
+                  <button
+                    onClick={openAddForm}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs border border-gray-300 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Tambah Manual</span>
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {viharaList.map((v) => {
-                const mapsUrl = getGoogleMapsNavigationUrl(v);
-                const waMessage = encodeURIComponent(
-                  `Namo Buddhaya. Saya ingin menanyakan jadwal kebaktian & kegiatan keumatan di ${v.name}. Terima kasih.`
-                );
-                const waUrl = v.whatsapp ? `https://wa.me/${v.whatsapp}?text=${waMessage}` : null;
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {viharaList.map((vihara, index) => {
+                const mapsUrl = getGoogleMapsNavigationUrl(vihara);
+                const isDesa = vihara.areaType === 'Pedesaan';
+                const waNumber = vihara.whatsapp || (vihara.phone ? vihara.phone.replace(/[^0-9]/g, '') : null);
+                const waUrl = waNumber && waNumber.length > 7
+                  ? `https://wa.me/${waNumber.startsWith('0') ? '62' + waNumber.slice(1) : waNumber}?text=${encodeURIComponent(
+                      `Namo Buddhaya, salam kebajikan dari umat WALUBI. Saya ingin bertanya mengenai jadwal kebaktian di ${vihara.name}.`
+                    )}`
+                  : null;
 
                 return (
                   <div
-                    key={v.id}
-                    className="p-4 sm:p-5 rounded-2xl bg-white border border-gray-200/90 hover:border-blue-300 hover:shadow-md transition-all flex flex-col justify-between space-y-3 relative group"
+                    key={vihara.id || `vih-${index}`}
+                    className={`p-5 rounded-2xl border transition-all flex flex-col justify-between ${
+                      isDesa
+                        ? 'border-emerald-200/80 bg-gradient-to-br from-white via-emerald-50/20 to-white hover:border-emerald-400 hover:shadow-md'
+                        : 'border-blue-200/80 bg-gradient-to-br from-white via-blue-50/20 to-white hover:border-blue-400 hover:shadow-md'
+                    }`}
                   >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-200 shadow-2xs">
-                            {v.type}
+                    <div>
+                      {/* Top Badges */}
+                      <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {/* Area Badge: Desa vs Perkotaan */}
+                          <span
+                            className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full flex items-center gap-1 border ${
+                              isDesa
+                                ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                                : 'bg-indigo-100 text-indigo-900 border-indigo-300'
+                            }`}
+                          >
+                            {isDesa ? <Trees className="w-2.5 h-2.5 text-emerald-700" /> : <Building2 className="w-2.5 h-2.5 text-indigo-700" />}
+                            <span>{isDesa ? '🌾 Vihara Desa' : '🏙️ Perkotaan'}</span>
                           </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
-                            {v.majelis}
+
+                          {/* Tier Badge */}
+                          {vihara.tier && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                              {vihara.tier}
+                            </span>
+                          )}
+
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 border border-gray-200">
+                            {vihara.majelis || 'ZFZ Kasogatan'}
                           </span>
                         </div>
-                        {v.distance !== null && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200">
-                            <Navigation className="w-3 h-3 text-emerald-600" />
-                            {v.distance} km
+
+                        {vihara.distance !== null && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            <Compass className="w-3 h-3 text-emerald-600" />
+                            <span>{vihara.distance} km</span>
                           </span>
                         )}
                       </div>
 
-                      <h3 className="text-base sm:text-lg font-black text-gray-900 tracking-tight leading-snug">
-                        {v.name}
-                      </h3>
-
-                      <div className="text-xs text-gray-600 flex items-start gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0 mt-0.5" />
-                        <span className="leading-relaxed">
-                          {v.address}, <span className="font-semibold text-gray-800">{v.city}</span>, {v.province}
-                        </span>
+                      {/* Dual Names: Mandarin (Hanzi) & Indonesian */}
+                      <div className="mb-2.5">
+                        {vihara.mandarinName && (
+                          <div className="font-serif text-lg sm:text-xl font-black text-amber-950 tracking-wider mb-0.5">
+                            {vihara.mandarinName}
+                          </div>
+                        )}
+                        <h3 className="text-base font-black text-gray-900 leading-snug">
+                          {vihara.name}
+                        </h3>
                       </div>
 
-                      {v.leader && (
-                        <div className="text-xs text-gray-600 flex items-center gap-1.5 pt-0.5">
-                          <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                          <span>Pimpinan / Rohaniwan: <strong className="text-gray-800 font-semibold">{v.leader}</strong></span>
-                        </div>
-                      )}
+                      {/* Info rows */}
+                      <div className="space-y-1.5 text-xs text-gray-600 mb-3">
+                        {/* Tangzhu / Pimpinan */}
+                        {vihara.leader && (
+                          <div className="flex items-center gap-2 text-gray-800 bg-amber-50/70 p-1.5 rounded-lg border border-amber-100">
+                            <User className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                            <span className="font-bold text-amber-950">
+                              堂主 (Pimpinan): <span className="font-semibold text-gray-900">{vihara.leader}</span>
+                            </span>
+                          </div>
+                        )}
 
-                      {v.schedule && (
-                        <div className="text-xs text-blue-900 bg-blue-50/70 p-2.5 rounded-xl border border-blue-100 flex items-start gap-1.5 mt-1">
-                          <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
-                          <span className="leading-snug">{v.schedule}</span>
+                        {/* Alamat Lengkap */}
+                        <div className="flex items-start gap-2 pt-1">
+                          <MapPin className="w-3.5 h-3.5 text-red-500 shrink-0 mt-0.5" />
+                          <span className="line-clamp-2 text-gray-700">
+                            {vihara.address} — <strong className="text-gray-900">{vihara.city}, {vihara.province}</strong>
+                          </span>
                         </div>
-                      )}
+
+                        {/* Kontak: Telp, Fax, Email */}
+                        <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
+                          {vihara.phone && (
+                            <div className="flex items-center gap-1 text-gray-700">
+                              <Phone className="w-3 h-3 text-blue-600 shrink-0" />
+                              <a href={`tel:${vihara.phone}`} className="hover:underline font-semibold">
+                                {vihara.phone}
+                              </a>
+                            </div>
+                          )}
+
+                          {vihara.fax && (
+                            <div className="flex items-center gap-1 text-gray-600">
+                              <Printer className="w-3 h-3 text-gray-500 shrink-0" />
+                              <span>Fax: {vihara.fax}</span>
+                            </div>
+                          )}
+
+                          {vihara.email && (
+                            <div className="flex items-center gap-1 text-gray-700">
+                              <Mail className="w-3 h-3 text-indigo-600 shrink-0" />
+                              <a href={`mailto:${vihara.email}`} className="hover:underline font-medium text-indigo-700">
+                                {vihara.email}
+                              </a>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Catatan Khusus jika ada */}
+                        {vihara.note && (
+                          <div className="flex items-start gap-1.5 bg-yellow-50/80 p-2 rounded-xl border border-yellow-200 text-yellow-950 text-[11px] mt-1.5">
+                            <FileText className="w-3 h-3 text-yellow-700 shrink-0 mt-0.5" />
+                            <span><strong className="font-bold">Keterangan:</strong> {vihara.note}</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2">
+                    <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <a
+                          href={mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors shadow-2xs"
+                          title="Buka rute navigasi Google Maps"
+                        >
+                          <Navigation className="w-3 h-3" />
+                          <span>Rute Maps</span>
+                        </a>
+
                         {waUrl && (
                           <a
                             href={waUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200 transition-colors shadow-2xs"
-                            title="Chat WhatsApp pengurus vihara"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-300 transition-colors shadow-2xs"
+                            title="Hubungi pengurus via WhatsApp"
                           >
-                            <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+                            <MessageCircle className="w-3 h-3 text-emerald-600" />
                             <span>WhatsApp</span>
                           </a>
                         )}
 
-                        {v.phone && (
+                        {vihara.email && (
                           <a
-                            href={`tel:${v.phone}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-bold border border-gray-200 transition-colors shadow-2xs"
-                            title={`Telepon ${v.phone}`}
+                            href={`mailto:${vihara.email}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition-colors"
+                            title="Kirim email ke vihara"
                           >
-                            <Phone className="w-3.5 h-3.5 text-gray-500" />
-                            <span>{v.phone}</span>
+                            <Mail className="w-3 h-3 text-gray-600" />
+                            <span>Email</span>
                           </a>
                         )}
                       </div>
 
-                      <a
-                        href={mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition-all active:scale-95"
-                        title="Buka rute navigasi Google Maps"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Buka di Google Maps</span>
-                      </a>
+                      {isAdmin && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => openEditForm(vihara)}
+                            className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors cursor-pointer"
+                            title="Edit Data Vihara Ini"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(vihara.id, vihara.name)}
+                            className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition-colors cursor-pointer"
+                            title="Hapus Data Vihara Ini"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -345,9 +990,19 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
           )}
         </div>
 
-        {/* Footer info */}
-        <div className="px-6 py-3 bg-gray-50 border-t border-gray-200 text-center text-[11px] text-gray-500 font-medium shrink-0">
-          Data direktori resmi dihimpun dari 14 Majelis Agama Buddha se-Indonesia di bawah koordinasi DPP WALUBI.
+        {/* Footer Note */}
+        <div className="px-6 py-2.5 bg-gray-50 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-gray-500 font-medium shrink-0">
+          <span>
+            Direktori Resmi Rumah Ibadah Majelis Zhenfozong Kasogatan & DPP WALUBI • Total 65 Vihara (38 Perkotaan, 27 Pedesaan).
+          </span>
+          {isAdmin && (
+            <button
+              onClick={handleResetToDefault}
+              className="text-blue-700 hover:text-blue-900 font-bold hover:underline cursor-pointer"
+            >
+              Pulihkan 65 Data Resmi ZFZ Kasogatan
+            </button>
+          )}
         </div>
       </div>
     </div>

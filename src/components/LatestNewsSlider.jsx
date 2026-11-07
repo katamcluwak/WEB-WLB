@@ -126,9 +126,19 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
       >
         {/* Category Badge & Read Time */}
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-red-600 text-white text-[11px] sm:text-xs font-bold uppercase tracking-wider shadow-sm">
-            <Sparkles className="w-3 h-3 fill-current" />
-            <span>{currentArticle.category || "Warta Walubi"}</span>
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold uppercase tracking-wider shadow-sm ${
+              currentArticle.isWorldNews
+                ? 'bg-blue-950/90 text-amber-300 border border-amber-400/40'
+                : 'bg-red-600 text-white'
+            }`}
+          >
+            <Sparkles className={`w-3 h-3 fill-current ${currentArticle.isWorldNews ? 'text-amber-400' : 'text-white'}`} />
+            <span>
+              {currentArticle.isWorldNews
+                ? `🌐 Warta Dunia • ${currentArticle.shortSource || 'Internasional'}`
+                : (currentArticle.category || "Warta Walubi")}
+            </span>
           </span>
           <span className="text-xs text-gray-300 font-medium inline-flex items-center gap-1">
             <Clock className="w-3 h-3 text-red-400" />
