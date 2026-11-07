@@ -1,0 +1,7 @@
+*.png
+*.webp
+*.jpg
+node_modules/
+.DS_Store
+graphify-out/cache/
+*.zip

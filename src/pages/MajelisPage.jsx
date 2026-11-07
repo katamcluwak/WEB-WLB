@@ -29,6 +29,7 @@ import QuickArticleModal from '../components/admin/QuickArticleModal';
 import AdminLoginModal from '../components/admin/AdminLoginModal';
 import MajelisEditorModal from '../components/admin/MajelisEditorModal';
 import ScrollReveal from '../components/common/ScrollReveal';
+import ViharaDirectoryModal from '../components/common/ViharaDirectoryModal';
 
 function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
   return (
@@ -52,6 +53,7 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
   });
 
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [isViharaModalOpen, setIsViharaModalOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingMajelis, setEditingMajelis] = useState(null);
@@ -238,11 +240,22 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
           
           {/* Left: Majelis Cards Grid (lg:col-span-7) */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-gray-200">
+            <div className="flex items-center justify-between pb-2 border-b border-gray-200 flex-wrap gap-2">
               <h2 className="font-extrabold text-base text-gray-900">
                 Daftar Majelis Anggota Penuh ({majelisList.length})
               </h2>
-              <span className="text-xs text-gray-500 font-medium">Klik untuk melihat profil & warta</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsViharaModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                  title="Buka direktori Vihara & Candi se-Indonesia binaan 14 Majelis"
+                >
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>Direktori Vihara & Candi</span>
+                </button>
+                <span className="text-xs text-gray-500 font-medium hidden sm:inline">• Klik untuk profil & warta</span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -816,6 +829,12 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
           setToastMessage(msg);
           setTimeout(() => setToastMessage(''), 5000);
         }}
+      />
+
+      {/* Vihara Directory Modal */}
+      <ViharaDirectoryModal
+        isOpen={isViharaModalOpen}
+        onClose={() => setIsViharaModalOpen(false)}
       />
 
     </div>

@@ -48,6 +48,9 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('node_modules/pdfjs-dist') || id.includes('node_modules/react-pageflip') || id.includes('node_modules/page-flip')) {
+            return 'vendor-pdf-flipbook';
+          }
           if (id.includes('node_modules/xlsx')) {
             return 'vendor-xlsx';
           }
@@ -56,6 +59,9 @@ export default defineConfig({
           }
           if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/scheduler')) {
             return 'vendor-react';
+          }
+          if (id.includes('src/data/walubiData')) {
+            return 'data-walubi';
           }
           if (id.includes('src/data/youtubeVideosData') || id.includes('src/data/indonesiaMapData')) {
             return 'data-media-map';

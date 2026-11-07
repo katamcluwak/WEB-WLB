@@ -5,7 +5,7 @@ import { useAdmin } from '../context/AdminContext';
 import TopTickerCalendar from './common/TopTickerCalendar';
 import TopTickerWeather from './common/TopTickerWeather';
 
-export default function TopTicker({ onSelectArticle, latestArticles = [] }) {
+export default function TopTicker({ onSelectArticle, latestArticles = [], onOpenLiturgyModal }) {
   const { dpdBroadcasts } = useAdmin();
 
   // Use recent articles for ticker items with safe fallback
@@ -61,7 +61,7 @@ export default function TopTicker({ onSelectArticle, latestArticles = [] }) {
         </div>
 
         {/* Right: Date & Edition Info (Alternating Gregorian & Buddhist Lunar Calendar) */}
-        <TopTickerCalendar />
+        <TopTickerCalendar onOpenLiturgyModal={onOpenLiturgyModal} />
       </div>
     </div>
   );

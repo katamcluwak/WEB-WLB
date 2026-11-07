@@ -5,7 +5,7 @@
     "category": "Publikasi",
     "enabled": true,
     "description": "Modul publikasi warta nasional, DPD, dan majelis agama Buddha se-Indonesia.",
-    "updatedAt": "2026-11-04T04:15:09.464Z",
+    "updatedAt": "2026-11-06T12:06:21.285Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "majalah": {
@@ -14,7 +14,7 @@
     "category": "Media Digital",
     "enabled": true,
     "description": "Pusat bacaan digital dan unduhan edisi Majalah WALUBI berkala.",
-    "updatedAt": "2026-11-04T04:15:09.464Z",
+    "updatedAt": "2026-11-06T12:06:21.285Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "dpd": {
@@ -23,7 +23,7 @@
     "category": "Organisasi Daerah",
     "enabled": true,
     "description": "Peta kepengurusan 34 DPD se-Indonesia beserta informasi sekretariat daerah.",
-    "updatedAt": "2026-11-04T04:15:09.464Z",
+    "updatedAt": "2026-11-06T12:06:21.285Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "majelis": {
@@ -32,16 +32,16 @@
     "category": "Kelembagaan",
     "enabled": true,
     "description": "Profil, kontak, dan vihara binaan 14 Majelis Agama Buddha anggota WALUBI.",
-    "updatedAt": "2026-11-04T04:15:09.464Z",
+    "updatedAt": "2026-11-06T12:06:21.285Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "aspirasi": {
     "id": "aspirasi",
     "name": "Layanan Aspirasi & Pertanyaan Umat",
     "category": "Layanan Umat",
-    "enabled": false,
+    "enabled": true,
     "description": "Kanal komunikasi resmi pengaduan dan aspirasi umat ke pengurus pusat.",
-    "updatedAt": "2026-11-05T07:06:42.455Z",
+    "updatedAt": "2026-11-06T12:06:21.285Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "organisasi": {
@@ -50,7 +50,7 @@
     "category": "Profil Organisasi",
     "enabled": true,
     "description": "Bagan organisasi, jajaran pimpinan, Vidyaka Sabha, dan ketetapan AD/ART.",
-    "updatedAt": "2026-11-04T04:15:09.464Z",
+    "updatedAt": "2026-11-06T12:06:21.285Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "waisak": {
@@ -59,7 +59,7 @@
     "category": "Hari Suci & Tradisi",
     "enabled": true,
     "description": "Portal agenda resmi, ritual prosesi, dan panduan peringatan Tri Suci Waisak.",
-    "updatedAt": "2026-11-04T04:15:09.464Z",
+    "updatedAt": "2026-11-06T12:06:21.285Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "baksos": {
@@ -68,7 +68,7 @@
     "category": "Kemanusiaan",
     "enabled": true,
     "description": "Laporan pengobatan gratis massal, operasi katarak, dan kepedulian sosial.",
-    "updatedAt": "2026-11-04T04:15:09.464Z",
+    "updatedAt": "2026-11-06T12:06:21.285Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "agenda": {
@@ -77,7 +77,7 @@
     "category": "Kalender",
     "enabled": true,
     "description": "Jadwal upacara, perayaan, musyawarah, dan agenda kegiatan keagamaan.",
-    "updatedAt": "2026-11-04T04:15:09.464Z",
+    "updatedAt": "2026-11-06T12:06:21.285Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "video": {
@@ -86,7 +86,7 @@
     "category": "Multimedia",
     "enabled": true,
     "description": "Arsip video ceramah dharma, liputan warta, dan dokumentasi sejarah.",
-    "updatedAt": "2026-11-04T04:15:09.464Z",
+    "updatedAt": "2026-11-06T12:06:21.285Z",
     "updatedBy": "Administrator DPP WALUBI"
   }
 }

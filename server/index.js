@@ -12,6 +12,10 @@ import {
   getAllSnapshot
 } from './fileDb.js';
 import { fetchAndTranslateBuddhistNews, RSS_SOURCES_INFO, inspectRssFeed, translateAndAnalyzeWithGemini } from './buddhistNewsFetcher.js';
+import { signToken, verifyToken, setAuthCookie, clearAuthCookie, parseCookies } from './jwtHelper.js';
+import { createRateLimiter, validateUploadFile, requireAdminAuth, requireDpdOrAdminAuth } from './securityMiddleware.js';
+import { storageAdapter } from './storageAdapter.js';
+import { verifyDatabaseConnection, initMysqlSchema, migrateJsonToMysql, getDatabaseStatus } from './dbRepository.js';
 
 dotenv.config();
 
@@ -21,8 +25,16 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Rate Limiters
+const loginLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 10, message: 'Terlalu banyak percobaan masuk. Mohon tunggu 1 menit.' });
+const uploadLimiter = createRateLimiter({ windowMs: 5 * 60 * 1000, max: 60, message: 'Batas frekuensi upload tercapai. Mohon tunggu beberapa saat.' });
+
 // Initialize embedded JSON file database on boot
 await initFileDb();
+
+// Inisialisasi Database Relasional MySQL jika tersedia
+await verifyDatabaseConnection();
+await initMysqlSchema();
 
 // ── Muat API Key dari fileDb jika belum ada di env ─────────────────────────
 (function loadSecureConfig() {
@@ -140,7 +152,7 @@ app.get('/api/sync/all', async (req, res) => {
 // -------------------------------------------------------------
 // 3. AUTHENTICATION
 // -------------------------------------------------------------
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', loginLimiter, async (req, res) => {
   const { username, password } = req.body;
   const u = (username || '').trim().toLowerCase();
   const p = (password || '').trim();
@@ -160,8 +172,12 @@ app.post('/api/auth/login', async (req, res) => {
       canPublishDirectly: true,
       canExportReports: true
     };
-    await logActivity(1, u, 'LOGIN', 'USER', '1', 'Login Super Administrator berhasil');
-    return res.json({ success: true, user });
+    // Sign standard HS256 JWT Token
+    const token = signToken({ username: u, role: user.role, name: user.name });
+    // Pasang cookie HTTP-Only, Secure, SameSite=Strict
+    setAuthCookie(res, token);
+    await logActivity(1, u, 'LOGIN', 'USER', '1', 'Login Super Administrator berhasil via JWT');
+    return res.json({ success: true, user, token });
   }
 
   if (contributorUsers.includes(u) && validPasswords.includes(p)) {
@@ -171,17 +187,55 @@ app.post('/api/auth/login', async (req, res) => {
       role: 'Kontributor Berita',
       email: 'kontributor@walubi.or.id',
       avatar: '/logos/walubi-icon.png',
-      canPublishDirectly: false, // Must be validated by admin!
+      canPublishDirectly: false,
       canExportReports: false
     };
-    await logActivity(2, u, 'LOGIN', 'USER', '2', 'Login Kontributor Berita berhasil');
-    return res.json({ success: true, user });
+    const token = signToken({ username: u, role: user.role, name: user.name });
+    setAuthCookie(res, token);
+    await logActivity(2, u, 'LOGIN', 'USER', '2', 'Login Kontributor Berita berhasil via JWT');
+    return res.json({ success: true, user, token });
   }
 
   res.status(401).json({
     success: false,
     error: 'Username atau password salah. Gunakan username: "admin" atau "kontributor", password: "walubi2026"'
   });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  clearAuthCookie(res);
+  res.json({ success: true, message: 'Sesi berhasil diakhiri.' });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const cookies = parseCookies(req);
+  let token = cookies['walubi_auth_token'];
+  if (!token && req.headers.authorization?.startsWith('Bearer ')) {
+    token = req.headers.authorization.substring(7).trim();
+  }
+  if (!token) {
+    return res.status(401).json({ authenticated: false, error: 'Belum login' });
+  }
+  const decoded = verifyToken(token);
+  if (!decoded) {
+    return res.status(401).json({ authenticated: false, error: 'Sesi kedaluwarsa' });
+  }
+  res.json({ authenticated: true, user: decoded });
+});
+
+// Database Status & Migration Routes
+app.get('/api/admin/db/status', (req, res) => {
+  res.json({ success: true, ...getDatabaseStatus(), storage: storageAdapter.getStatus() });
+});
+
+app.post('/api/admin/db/migrate', requireAdminAuth, async (req, res) => {
+  try {
+    const summary = await migrateJsonToMysql();
+    await logActivity(req.user?.id || 1, req.user?.username || 'Admin', 'DB_MIGRATE', 'DATABASE', 'MYSQL', `Migrasi data JSON ke MySQL selesai: ${summary.articles} artikel`);
+    res.json({ success: true, message: 'Migrasi data dari FileDB ke MySQL berhasil diproses.', summary });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
 });
 
 // -------------------------------------------------------------
@@ -288,8 +342,8 @@ app.get('/api/articles/:id', async (req, res) => {
   }
 });
 
-// POST: Tambah Berita Baru
-app.post('/api/articles', async (req, res) => {
+// POST: Tambah Berita Baru (Dilindungi JWT Auth)
+app.post('/api/articles', requireAdminAuth, async (req, res) => {
   try {
     const {
       title,
@@ -376,8 +430,8 @@ app.post('/api/articles', async (req, res) => {
   }
 });
 
-// PUT: Perbarui Berita
-app.put('/api/articles/:id', async (req, res) => {
+// PUT: Perbarui Berita (Dilindungi JWT Auth)
+app.put('/api/articles/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
@@ -425,8 +479,8 @@ app.put('/api/articles/:id', async (req, res) => {
   }
 });
 
-// DELETE: Hapus Berita
-app.delete('/api/articles/:id', async (req, res) => {
+// DELETE: Hapus Berita (Dilindungi JWT Auth)
+app.delete('/api/articles/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
     let articles = readCollection('articles', []);
@@ -1288,77 +1342,131 @@ app.delete('/api/agendas/:id', (req, res) => {
 // Endpoint Unggah Berkas Fisik (PDF Dokumen Rundown, Foto Pengurus, dll)
 // Menulis langsung ke storage /public/uploads/ agar bebas batas 5MB localStorage
 // -------------------------------------------------------------
-app.post('/api/upload', (req, res) => {
+app.post('/api/upload', uploadLimiter, requireAdminAuth, async (req, res) => {
   try {
     const { fileName, fileData, category = 'general' } = req.body;
     if (!fileData) {
       return res.status(400).json({ success: false, message: 'Tidak ada data berkas yang dikirim.' });
     }
 
-    const targetSubDir = category === 'pdf' ? 'pdf' : (category === 'leaders' ? 'leaders' : (category === 'audio' ? 'audio' : 'general'));
-    const destDir = path.join(uploadsDir, targetSubDir);
-    if (!fs.existsSync(destDir)) {
-      fs.mkdirSync(destDir, { recursive: true });
-    }
-
     let base64Content = fileData;
-    let detectedExt = '';
+    let mimeType = 'application/octet-stream';
     const matches = fileData.match(/^data:([A-Za-z-+/0-9.]+);base64,(.+)$/);
     if (matches && matches.length === 3) {
-      const mime = matches[1].toLowerCase();
+      mimeType = matches[1].toLowerCase();
       base64Content = matches[2];
-      if (mime.includes('pdf')) detectedExt = '.pdf';
-      else if (mime.includes('audio') || mime.includes('mpeg') || mime.includes('mp3') || mime.includes('wav') || mime.includes('ogg')) detectedExt = '.mp3';
-      else if (mime.includes('jpeg') || mime.includes('jpg')) detectedExt = '.jpg';
-      else if (mime.includes('png')) detectedExt = '.png';
-      else if (mime.includes('webp')) detectedExt = '.webp';
-      else if (mime.includes('gif')) detectedExt = '.gif';
-      else if (mime.includes('spreadsheet') || mime.includes('excel') || mime.includes('sheet')) detectedExt = '.xlsx';
     }
-
-    const originalName = (fileName || `file_${Date.now()}`)
-      .replace(/[^a-zA-Z0-9._-]/g, '_');
-    
-    let safeName = originalName;
-    if (detectedExt && !safeName.toLowerCase().endsWith(detectedExt)) {
-      safeName += detectedExt;
-    }
-
-    const uniqueName = `${Date.now()}_${safeName}`;
-    const filePath = path.join(destDir, uniqueName);
 
     const buffer = Buffer.from(base64Content, 'base64');
-    fs.writeFileSync(filePath, buffer);
 
-    // Also mirror to dist/uploads if dist exists
+    // 1. Validasi Keamanan Magic Bytes
+    const validation = validateUploadFile(buffer, fileName);
+    if (!validation.valid) {
+      return res.status(400).json({ success: false, message: validation.error });
+    }
+
+    // 2. Simpan melalui Universal Storage Adapter (Local Disk / Cloud Object Storage R2/S3)
+    const saved = await storageAdapter.saveFile(buffer, fileName, category, validation.mime || mimeType);
+
+    // Cermin ke dist/uploads jika dist ada (untuk production build)
     try {
+      const targetSubDir = category === 'pdf' ? 'pdf' : (category === 'leaders' ? 'leaders' : (category === 'audio' ? 'audio' : 'general'));
       const distDir = path.join(__dirname, '../dist/uploads', targetSubDir);
       if (fs.existsSync(path.join(__dirname, '../dist'))) {
         fs.mkdirSync(distDir, { recursive: true });
-        fs.writeFileSync(path.join(distDir, uniqueName), buffer);
+        fs.writeFileSync(path.join(distDir, saved.fileName), buffer);
       }
-    } catch (e) {
-      // ignore
-    }
+    } catch (e) {}
 
-    const publicUrl = `/uploads/${targetSubDir}/${uniqueName}`;
     const formattedSize = buffer.length > 1024 * 1024
       ? `${(buffer.length / (1024 * 1024)).toFixed(1)} MB`
       : `${Math.round(buffer.length / 1024)} KB`;
 
-    console.log(`[Upload API] Berkas tersimpan: ${publicUrl} (${formattedSize})`);
+    await logActivity(
+      req.user?.id || 1,
+      req.user?.username || 'Admin',
+      'UPLOAD_FILE',
+      'FILE',
+      saved.fileName,
+      `Upload berkas ${category}: ${fileName} (${formattedSize}, driver: ${saved.driver})`
+    );
 
     return res.json({
       success: true,
-      url: publicUrl,
-      fileName: fileName || safeName,
+      url: saved.url,
+      fileName: fileName || saved.fileName,
       fileSize: formattedSize,
-      sizeBytes: buffer.length
+      driver: saved.driver,
+      message: 'Berkas berhasil diverifikasi dan disimpan.'
     });
   } catch (err) {
     console.error('[Upload API Error]', err);
     return res.status(500).json({ success: false, message: 'Gagal memproses berkas: ' + err.message });
   }
+});
+
+// -------------------------------------------------------------
+// OpenGraph Dynamic Preview untuk WhatsApp, Facebook, Telegram, Twitter
+// Menghasilkan pratinjau thumbnail & ringkasan berita resmi saat tautan dibagikan
+// -------------------------------------------------------------
+app.get(['/berita/:id', '/artikel/:id', '/share/berita/:id'], (req, res) => {
+  const userAgent = (req.headers['user-agent'] || '').toLowerCase();
+  const isSocialCrawler = /whatsapp|facebookexternalhit|twitterbot|telegrambot|slackbot|linkedinbot|discordbot/.test(userAgent);
+
+  const articleId = Number(req.params.id);
+  const articles = readCollection('articles', []);
+  const article = articles.find(a => Number(a.id) === articleId);
+
+  // Jika pengunjung biasa (manusia) di peramban, alihkan langsung ke SPA hash route
+  if (!isSocialCrawler) {
+    return res.redirect(`/#berita/${articleId}`);
+  }
+
+  // Jika bot sosial, kirimkan halaman HTML yang memuat meta tag OpenGraph dinamis
+  if (!article) {
+    return res.redirect('/');
+  }
+
+  const host = req.get('host');
+  const proto = req.protocol;
+  const baseUrl = `${proto}://${host}`;
+  const imageUrl = article.image?.startsWith('http')
+    ? article.image
+    : `${baseUrl}${article.image?.startsWith('/') ? '' : '/'}${article.image || 'logos/walubi-icon.png'}`;
+  const excerpt = (article.excerpt || article.title || '').replace(/"/g, '&quot;');
+  const title = (article.title || '').replace(/"/g, '&quot;');
+
+  const ogHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>${title} - DPP WALUBI</title>
+  <meta name="description" content="${excerpt}">
+  <!-- Open Graph / WhatsApp / Facebook -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Portal Resmi DPP WALUBI">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${excerpt}">
+  <meta property="og:image" content="${imageUrl}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="${baseUrl}/#berita/${articleId}">
+  <!-- Twitter Cards -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${title}">
+  <meta name="twitter:description" content="${excerpt}">
+  <meta name="twitter:image" content="${imageUrl}">
+</head>
+<body style="font-family:sans-serif;padding:20px;text-align:center;">
+  <h2>${title}</h2>
+  <p>${excerpt}</p>
+  <img src="${imageUrl}" alt="${title}" style="max-width:100%;height:auto;border-radius:12px;" />
+  <script>window.location.href = "/#berita/${articleId}";</script>
+</body>
+</html>`;
+
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(ogHtml);
 });
 
 app.get('/api/magazines', (req, res) => {

@@ -1741,6 +1741,18 @@ export function AdminProvider({ children }) {
       setCurrentUser(user);
       localStorage.setItem('walubi_auth', 'true');
       localStorage.setItem('walubi_user', JSON.stringify(user));
+      // Sinkronisasi Sesi JWT Backend & Pasang Cookie HttpOnly
+      fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u, password: p }),
+        credentials: 'include'
+      })
+        .then(res => res.json())
+        .then(resData => {
+          if (resData.token) localStorage.setItem('walubi_auth_token', resData.token);
+        })
+        .catch(() => {});
       return { success: true, user };
     } else if (contributorUsers.includes(u) && (adminPasswords.includes(p) || contributorPasswords.includes(p))) {
       const user = {
@@ -1757,6 +1769,17 @@ export function AdminProvider({ children }) {
       setCurrentUser(user);
       localStorage.setItem('walubi_auth', 'true');
       localStorage.setItem('walubi_user', JSON.stringify(user));
+      fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u, password: p }),
+        credentials: 'include'
+      })
+        .then(res => res.json())
+        .then(resData => {
+          if (resData.token) localStorage.setItem('walubi_auth_token', resData.token);
+        })
+        .catch(() => {});
       return { success: true, user };
     } else {
       // 3. Check DPD Accounts (Managed dynamically by Admin & Super Admin)
@@ -1893,6 +1916,8 @@ export function AdminProvider({ children }) {
     setIsLiveEditingFrontpage(false);
     localStorage.removeItem('walubi_auth');
     localStorage.removeItem('walubi_user');
+    localStorage.removeItem('walubi_auth_token');
+    fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
   };
 
   // Frontpage Settings Live Update

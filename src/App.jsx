@@ -26,6 +26,9 @@ const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 const DpdUserDashboard = lazy(() => import('./components/admin/DpdUserDashboard'));
 const LiveFrontpageCustomizer = lazy(() => import('./components/admin/LiveFrontpageCustomizer'));
 const AspirationModal = lazy(() => import('./components/AspirationModal'));
+const BuddhistLiturgyModal = lazy(() => import('./components/common/BuddhistLiturgyModal'));
+const ViharaDirectoryModal = lazy(() => import('./components/common/ViharaDirectoryModal'));
+const PwaInstallPrompt = lazy(() => import('./components/common/PwaInstallPrompt'));
 
 // Lazy-loaded Dedicated Sub-Pages (Code Splitting)
 const ArticlePage = lazy(() => import('./pages/ArticlePage'));
@@ -216,6 +219,8 @@ function MainApp() {
     return initial.page === 'admin' || (isAdminSubdomain() && !isAuthenticated);
   });
   const [isAspirationModalOpen, setIsAspirationModalOpen] = useState(false);
+  const [isLiturgyModalOpen, setIsLiturgyModalOpen] = useState(false);
+  const [isViharaModalOpen, setIsViharaModalOpen] = useState(false);
   const [adminBypassMaintenance, setAdminBypassMaintenance] = useState(false);
 
   // Central Navigation Handler
@@ -543,6 +548,7 @@ function MainApp() {
       <TopTicker
         latestArticles={publicArticles}
         onSelectArticle={(art) => navigate('article', { id: art.id })}
+        onOpenLiturgyModal={() => setIsLiturgyModalOpen(true)}
       />
 
       {/* 2. Main Navigation Bar */}
@@ -559,6 +565,8 @@ function MainApp() {
         onOpenVideoModal={() => navigate('video')}
         onOpenBaksosModal={() => navigate('baksos')}
         onOpenAspirationModal={() => setIsAspirationModalOpen(true)}
+        onOpenLiturgyModal={() => setIsLiturgyModalOpen(true)}
+        onOpenViharaModal={() => setIsViharaModalOpen(true)}
         onOpenAdminLogin={() => setIsAdminLoginOpen(true)}
         onOpenAdminDashboard={() => navigate('admin')}
       />
@@ -740,16 +748,37 @@ function MainApp() {
         onOpenVideoModal={() => navigate('video')}
         onOpenBaksosModal={() => navigate('baksos')}
         onOpenAspirationModal={() => setIsAspirationModalOpen(true)}
+        onOpenLiturgyModal={() => setIsLiturgyModalOpen(true)}
+        onOpenViharaModal={() => setIsViharaModalOpen(true)}
         onOpenAdminLogin={() => setIsAdminLoginOpen(true)}
         onOpenAdminDashboard={() => navigate('admin')}
       />
 
-      {/* Lazy Modals: Aspirasi Umat & Admin Login */}
+      {/* PWA Floating Install Prompt */}
+      <Suspense fallback={null}>
+        <PwaInstallPrompt />
+      </Suspense>
+
+      {/* Lazy Modals: Aspirasi Umat, Kalender Liturgis, Direktori Vihara & Admin Login */}
       <Suspense fallback={null}>
         {isAspirationModalOpen && (
           <AspirationModal
             isOpen={isAspirationModalOpen}
             onClose={() => setIsAspirationModalOpen(false)}
+          />
+        )}
+
+        {isLiturgyModalOpen && (
+          <BuddhistLiturgyModal
+            isOpen={isLiturgyModalOpen}
+            onClose={() => setIsLiturgyModalOpen(false)}
+          />
+        )}
+
+        {isViharaModalOpen && (
+          <ViharaDirectoryModal
+            isOpen={isViharaModalOpen}
+            onClose={() => setIsViharaModalOpen(false)}
           />
         )}
 

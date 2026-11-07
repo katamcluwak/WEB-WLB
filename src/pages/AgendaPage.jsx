@@ -1,10 +1,12 @@
-import React, { useEffect } from 'react';
-import { Calendar, MapPin, Clock, Users, Home, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Calendar, MapPin, Clock, Users, Home, ChevronRight, Download } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import ScrollReveal from '../components/common/ScrollReveal';
+import BuddhistLiturgyModal from '../components/common/BuddhistLiturgyModal';
 
 export default function AgendaPage({ onNavigate }) {
   const { agendas } = useAdmin();
+  const [isLiturgyModalOpen, setIsLiturgyModalOpen] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -28,10 +30,20 @@ export default function AgendaPage({ onNavigate }) {
 
       {/* 2. Banner Header */}
       <ScrollReveal direction="up" delay={50}>
-        <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-3 shadow-md">
-          <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white">
-            Jadwal Resmi
-          </span>
+        <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-4 shadow-md">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white">
+              Jadwal Resmi
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsLiturgyModalOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all active:scale-95 cursor-pointer"
+            >
+              <Calendar className="w-3.5 h-3.5 text-amber-950" />
+              <span>Kalender Liturgis & Hari Raya (.ics)</span>
+            </button>
+          </div>
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
             Kalender Agenda Kegiatan WALUBI
           </h1>
@@ -77,6 +89,12 @@ export default function AgendaPage({ onNavigate }) {
           </ScrollReveal>
         ))}
       </div>
+
+      {/* Buddhist Liturgy Modal */}
+      <BuddhistLiturgyModal
+        isOpen={isLiturgyModalOpen}
+        onClose={() => setIsLiturgyModalOpen(false)}
+      />
 
     </div>
   );

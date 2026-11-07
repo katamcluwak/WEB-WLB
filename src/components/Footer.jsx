@@ -13,6 +13,8 @@ export default function Footer({
   onOpenVideoModal,
   onOpenBaksosModal,
   onOpenAspirationModal,
+  onOpenLiturgyModal,
+  onOpenViharaModal,
   onOpenAdminLogin,
   onOpenAdminDashboard
 }) {
@@ -235,15 +237,35 @@ export default function Footer({
                 </li>
               )}
               {(!isModuleEnabled || isModuleEnabled('agenda')) && (
-                <li>
-                  <button
-                    onClick={() => onNavigate ? onNavigate('agenda') : null}
-                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                    <span>{menuTitles?.agenda || 'Agenda Kegiatan'}</span>
-                  </button>
-                </li>
+                <>
+                  <li>
+                    <button
+                      onClick={() => onNavigate ? onNavigate('agenda') : null}
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                      <span>{menuTitles?.agenda || 'Agenda Kegiatan'}</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => onOpenLiturgyModal && onOpenLiturgyModal()}
+                      className="hover:text-amber-600 transition-colors flex items-center gap-2 cursor-pointer text-amber-900 font-semibold"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                      <span>Kalender Liturgis (.ics)</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => onOpenViharaModal && onOpenViharaModal()}
+                      className="hover:text-blue-600 transition-colors flex items-center gap-2 cursor-pointer text-blue-900 font-semibold"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                      <span>Direktori Vihara 14 Majelis</span>
+                    </button>
+                  </li>
+                </>
               )}
               {(!isModuleEnabled || isModuleEnabled('waisak')) && (
                 <li>

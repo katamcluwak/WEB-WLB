@@ -28,7 +28,7 @@ const LUNAR_HOKKIEN_SHORT = [
   'Cit Gwee', 'Pwe Gwee', 'Kauw Gwee', 'Cap Gwee', 'Cap It Gwee', 'Cap Ji Gwee'
 ];
 
-export default function TopTickerCalendar() {
+export default function TopTickerCalendar({ onOpenLiturgyModal }) {
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [mode, setMode] = useState('masehi'); // 'masehi' | 'lunar'
   const [isHovered, setIsHovered] = useState(false);
@@ -169,6 +169,20 @@ export default function TopTickerCalendar() {
           title="Kalender Lunar Buddhis (BE)"
         />
       </div>
+
+      {/* Tautan Kalender Liturgis */}
+      {onOpenLiturgyModal && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenLiturgyModal();
+          }}
+          className="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[10px] font-bold text-amber-300 transition-colors shrink-0"
+          title="Buka Kalender Liturgis Resmi Buddhis 2570 BE / 2026 (.ics)"
+        >
+          Lihat Kalender
+        </button>
+      )}
     </div>
   );
 }

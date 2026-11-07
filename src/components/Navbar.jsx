@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Menu, X, ChevronDown, BookOpen, Users, Compass, Globe, Sparkles, Lock, ShieldCheck, Newspaper, Video, HeartHandshake, Edit3, Sliders } from 'lucide-react';
+import { Search, Menu, X, ChevronDown, BookOpen, Users, Compass, Globe, Sparkles, Lock, ShieldCheck, Newspaper, Video, HeartHandshake, Edit3, Sliders, Calendar, Building2 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import MenuTitlesEditorModal from './admin/MenuTitlesEditorModal';
 import SiteModulesModal from './admin/SiteModulesModal';
@@ -18,6 +18,8 @@ export default function Navbar({
   onOpenVideoModal,
   onOpenBaksosModal,
   onOpenAspirationModal,
+  onOpenLiturgyModal,
+  onOpenViharaModal,
   onOpenAdminLogin,
   onOpenAdminDashboard
 }) {
@@ -466,6 +468,26 @@ export default function Navbar({
 
           {/* Action Tools */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Tombol Kalender Liturgis Buddhis */}
+            <button
+              onClick={() => onOpenLiturgyModal && onOpenLiturgyModal()}
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 hover:bg-amber-100/90 text-amber-900 border border-amber-200/80 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
+              title="Buka Kalender Liturgis & Hari Raya Buddhis (Ekspor Google Calendar & .ics)"
+            >
+              <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span>Kalender Liturgis</span>
+            </button>
+
+            {/* Tombol Direktori Vihara & Candi 14 Majelis */}
+            <button
+              onClick={() => onOpenViharaModal && onOpenViharaModal()}
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-blue-50 hover:bg-blue-100/90 text-blue-900 border border-blue-200/80 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
+              title="Direktori Rumah Ibadah, Vihara & Candi 14 Majelis (GPS Terdekat)"
+            >
+              <Building2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <span>Cari Vihara</span>
+            </button>
+
             {/* Layanan Aspirasi Umat Button */}
             {isModuleEnabled('aspirasi') && (
               <button
@@ -692,6 +714,30 @@ export default function Navbar({
                 <HeartHandshake className="w-4 h-4 text-rose-600" />
               </button>
             )}
+
+            {/* Mobile: Kalender Liturgis */}
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                if (onOpenLiturgyModal) onOpenLiturgyModal();
+              }}
+              className="w-full text-left px-3 py-2 text-sm font-bold text-amber-800 bg-amber-50 rounded flex items-center justify-between"
+            >
+              <span>KALENDER LITURGIS BUDDHIS (.ICS)</span>
+              <Calendar className="w-4 h-4 text-amber-600" />
+            </button>
+
+            {/* Mobile: Direktori Vihara */}
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                if (onOpenViharaModal) onOpenViharaModal();
+              }}
+              className="w-full text-left px-3 py-2 text-sm font-bold text-blue-800 bg-blue-50 rounded flex items-center justify-between"
+            >
+              <span>DIREKTORI VIHARA (GPS TERDEKAT)</span>
+              <Building2 className="w-4 h-4 text-blue-600" />
+            </button>
           </div>
 
           {/* Mobile Admin Link */}
