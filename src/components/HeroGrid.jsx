@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ChevronRight, Calendar, MapPin, Heart, ArrowUpRight, Flame, Sparkles, Clock, ArrowRight, BookOpen, Radio, Bot, Globe } from 'lucide-react';
 import { AGENDAS_DATA, MAGAZINES_DATA, ARTICLES_DATA } from '../data/walubiData';
 import { useAdmin } from '../context/AdminContext';
