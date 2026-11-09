@@ -20,7 +20,7 @@ import {
   Globe,
   ExternalLink
 } from 'lucide-react';
-import { useAdmin, calculateReadTime, extractSmartQuote, parseHashtags } from '../context/AdminContext';
+import { useAdmin, calculateReadTime, extractSmartQuote, parseHashtags, isBoilerplateText } from '../context/AdminContext';
 import ArticlePhotoCollage from '../components/common/ArticlePhotoCollage';
 import ShareBar from '../components/common/ShareBar';
 import ScrollReveal from '../components/common/ScrollReveal';
@@ -56,8 +56,29 @@ export default function ArticlePage({
   // Compute or extract smart pull quote (mengambil intisari sejati dari artikel yang bersangkutan)
   const smartQuote = useMemo(() => {
     if (!article) return null;
-    return extractSmartQuote(article.content, article.excerpt, article.quote, article.title);
+    const q = extractSmartQuote(article.content, article.excerpt, article.quote, article.title);
+    if (!q || isBoilerplateText(q)) return null;
+    return q;
   }, [article]);
+
+  // Clean and filter excerpt (buang boilerplate jika ada)
+  const cleanExcerpt = useMemo(() => {
+    if (!article?.excerpt) return null;
+    if (isBoilerplateText(article.excerpt)) return null;
+    return article.excerpt.trim();
+  }, [article?.excerpt]);
+
+  // Clean content HTML (buang sisa-sisa paragraf boilerplate jika tersimpan di cache lama)
+  const cleanContentHtml = useMemo(() => {
+    if (!article) return '';
+    let html = article.content || (cleanExcerpt ? `<p>${cleanExcerpt}</p>` : '');
+    if (isBoilerplateText(html)) {
+      html = html.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '');
+      html = html.replace(/<p[^>]*>.*?warta keagamaan buddha internasional.*?<\/p>/gis, '');
+      html = html.replace(/<div[^>]*>.*?diterjemahkan mesin otomatis.*?<\/div>/gis, '');
+    }
+    return html;
+  }, [article?.content, cleanExcerpt]);
 
   // Extract hashtags
   const hashtagsList = useMemo(() => {
@@ -274,10 +295,10 @@ export default function ArticlePage({
       </ScrollReveal>
 
       {/* 4. Excerpt Lead */}
-      {article.excerpt && (
+      {cleanExcerpt && (
         <ScrollReveal direction="up" delay={60}>
           <div className="p-6 rounded-2xl bg-gray-50 border-l-4 border-gray-400 text-base sm:text-lg font-semibold text-gray-700 leading-relaxed text-justify">
-            {article.excerpt}
+            {cleanExcerpt}
           </div>
         </ScrollReveal>
       )}
@@ -322,7 +343,7 @@ export default function ArticlePage({
               );
             }
           }}
-          dangerouslySetInnerHTML={{ __html: article.content || `<p>${article.excerpt}</p>` }}
+          dangerouslySetInnerHTML={{ __html: cleanContentHtml }}
         />
       </ScrollReveal>
 

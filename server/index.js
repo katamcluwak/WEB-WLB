@@ -360,6 +360,13 @@ const BOILERPLATE_QUOTE_PATTERNS = [
   /vc_row/i
 ];
 
+function isBoilerplateText(text) {
+  if (!text || typeof text !== 'string') return false;
+  const t = text.trim();
+  if (t.length < 15) return false;
+  return BOILERPLATE_QUOTE_PATTERNS.some(p => p.test(t));
+}
+
 function isBoilerplateQuote(text) {
   if (!text || typeof text !== 'string') return true;
   const t = text.trim();
@@ -1166,8 +1173,8 @@ app.post('/api/world-buddhist-news/approve/:id', (req, res) => {
       dpd: null,
       majelis: null,
       author: article.source ? `${article.source} • Artikel Buddhis Internasional` : 'Artikel Buddhis',
-      excerpt: article.excerpt || article.summary || article.content?.slice(0, 160) || '',
-      content: article.content || article.summary || '',
+      excerpt: isBoilerplateText(article.excerpt) ? '' : (article.excerpt || article.summary || article.content?.slice(0, 160) || ''),
+      content: isBoilerplateText(article.content) ? article.content.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '') : (article.content || article.summary || ''),
       image: article.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
       images: article.image ? [article.image] : [],
       hashtags: article.tags && article.tags.length ? article.tags : ['#ArtikelBuddhis', '#Buddhism', '#Dharma', '#WALUBI'],
@@ -1231,8 +1238,8 @@ app.post('/api/world-buddhist-news/approve-all', (req, res) => {
         dpd: null,
         majelis: null,
         author: article.source ? `${article.source} • Artikel Buddhis Internasional` : 'Artikel Buddhis',
-        excerpt: article.excerpt || article.summary || article.content?.slice(0, 160) || '',
-        content: article.content || article.summary || '',
+        excerpt: isBoilerplateText(article.excerpt) ? '' : (article.excerpt || article.summary || article.content?.slice(0, 160) || ''),
+        content: isBoilerplateText(article.content) ? article.content.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '') : (article.content || article.summary || ''),
         image: article.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
         images: article.image ? [article.image] : [],
         hashtags: article.tags && article.tags.length ? article.tags : ['#ArtikelBuddhis', '#Buddhism', '#Dharma', '#WALUBI'],

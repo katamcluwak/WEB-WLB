@@ -24,6 +24,7 @@ import {
   changeMajelisPasswordApi,
   submitAspirationApi,
   syncAllApi,
+  fetchApiArticles,
   createApiArticle,
   updateApiArticle,
   deleteApiArticle,
@@ -283,10 +284,11 @@ export function calculateReadTime(text = '') {
   return `${minutes} min read`;
 }
 
-// Pola kalimat boilerplate yang TIDAK BOLEH dijadikan kutipan intisari berita
+// Pola kalimat boilerplate yang TIDAK BOLEH dijadikan kutipan intisari berita atau excerpt
 const BOILERPLATE_QUOTE_PATTERNS = [
   /warta keagamaan buddha internasional/i,
   /content yang disintesis dalam bahasa indonesia/i,
+  /yang disintesis dalam bahasa indonesia/i,
   /pedoman umum ejaan bahasa indonesia/i,
   /seluruh content.*diterjemahkan/i,
   /diterjemahkan mesin otomatis/i,
@@ -295,11 +297,19 @@ const BOILERPLATE_QUOTE_PATTERNS = [
   /pemberitaan terverifikasi dari portal/i,
   /dalam pemberitaan resmi yang dilansir/i,
   /warta bertajuk/i,
+  /menyelami hakikat peristiwa ini, para guru dharma/i,
   /portal resmi dpp walubi/i,
   /redaktur berita/i,
   /wp-block/i,
   /vc_row/i
 ];
+
+export function isBoilerplateText(text) {
+  if (!text || typeof text !== 'string') return false;
+  const t = text.trim();
+  if (t.length < 15) return false;
+  return BOILERPLATE_QUOTE_PATTERNS.some(p => p.test(t));
+}
 
 export function isBoilerplateQuote(text) {
   if (!text || typeof text !== 'string') return true;
@@ -716,6 +726,13 @@ export function formatWorldNewsToPortalArticle(item, approvedBy = 'Administrator
   const fullText = `${item.content || ''} ${item.excerpt || ''} ${item.summary || ''}`;
   const autoReadTime = item.readTime || calculateReadTime(fullText);
 
+  const rawExcerpt = (item.excerpt || item.summary || (item.content ? item.content.slice(0, 160) : '')).trim();
+  const cleanExcerpt = isBoilerplateText(rawExcerpt) ? '' : rawExcerpt;
+  let cleanContent = item.content || item.summary || item.excerpt || '';
+  if (isBoilerplateText(cleanContent)) {
+    cleanContent = cleanContent.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '');
+  }
+
   return {
     id: portalArticleId,
     slug: (item.title || 'artikel-buddhis').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80),
@@ -730,13 +747,13 @@ export function formatWorldNewsToPortalArticle(item, approvedBy = 'Administrator
     flag: item.flag || '🌐',
     dpd: null,
     majelis: null,
-    author: item.source ? `${item.source} • Warta Internasional` : 'Redaksi Artikel Buddhis WALUBI',
-    excerpt: (item.excerpt || item.summary || (item.content ? item.content.slice(0, 160) : '')).trim(),
-    content: item.content || item.summary || item.excerpt || '',
+    author: item.source ? `${item.source} • Artikel Buddhis Internasional` : 'Redaksi Artikel Buddhis WALUBI',
+    excerpt: cleanExcerpt,
+    content: cleanContent,
     image: item.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
     images: item.image ? [item.image] : ['https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200'],
     hashtags: parseHashtags(item.hashtags || ['#ArtikelBuddhis', '#Buddhisme', '#Dharma', '#WALUBI']),
-    quote: extractSmartQuote(item.content, item.summary || item.excerpt, item.quote, item.title),
+    quote: extractSmartQuote(cleanContent, cleanExcerpt, item.quote, item.title),
     readTime: autoReadTime,
     date: dateFormatted,
     isoDate: item.publishedAt || item.isoDate || new Date().toISOString(),
@@ -786,15 +803,39 @@ function loadSafeArticles() {
 
   const filteredLoaded = (loaded || []).filter(a => !deletedSet.has(String(a.id)));
 
-  // Sanitasi quote agar selalu mengambil intisari sejati dari berita, bukan boilerplate
+  // Sanitasi & sinkronisasi data artikel (termasuk membersihkan cache localStorage lama yang memuat boilerplate)
+  const worldMap = new Map((WORLD_BUDDHIST_ARTICLES || []).map(w => [String(w.id), w]));
+
   const sanitized = filteredLoaded.map(a => {
-    if (isBoilerplateQuote(a.quote) || a.quote === a.title) {
-      return {
-        ...a,
-        quote: extractSmartQuote(a.content, a.excerpt, '', a.title)
-      };
+    let art = { ...a };
+    // Jika artikel wbn memiliki cache boilerplate lama, perbarui dengan data neural segar dari WORLD_BUDDHIST_ARTICLES
+    if (art.isWorldNews || String(art.id).startsWith('wbn-')) {
+      const fresh = worldMap.get(String(art.id)) || worldMap.get(`wbn-${String(art.id).replace(/^wbn-/, '')}`);
+      if (fresh) {
+        if (
+          isBoilerplateText(art.content) ||
+          isBoilerplateText(art.excerpt) ||
+          isBoilerplateText(art.quote) ||
+          !art.content ||
+          art.content.length < 300
+        ) {
+          art = { ...art, ...fresh };
+        }
+      }
     }
-    return a;
+    // Bersihkan paragraf boilerplate dari content jika masih tersisa
+    if (art.content && isBoilerplateText(art.content)) {
+      art.content = art.content.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '');
+    }
+    // Bersihkan excerpt boilerplate
+    if (isBoilerplateText(art.excerpt)) {
+      art.excerpt = '';
+    }
+    // Sanitasi quote agar selalu mengambil intisari sejati dari berita, bukan boilerplate
+    if (isBoilerplateQuote(art.quote) || isBoilerplateText(art.quote) || art.quote === art.title) {
+      art.quote = extractSmartQuote(art.content, art.excerpt, '', art.title);
+    }
+    return art;
   });
 
   const injected = injectWorldNewsArticles(sanitized);
@@ -1629,6 +1670,28 @@ export function AdminProvider({ children }) {
       fetchWorldBuddhistNewsApi().then((published) => {
         if (Array.isArray(published) && published.length > 0) {
           publishWorldNewsArticles(published);
+        }
+      }).catch(() => {});
+
+      // Sync all fresh articles from API to ensure local storage cache is always up-to-date
+      fetchApiArticles().then((apiArticles) => {
+        if (Array.isArray(apiArticles) && apiArticles.length > 0 && isMounted) {
+          setArticles(prev => {
+            const apiMap = new Map(apiArticles.map(a => [String(a.id), a]));
+            const merged = (Array.isArray(prev) ? prev : []).map(item => {
+              if (apiMap.has(String(item.id))) {
+                return { ...item, ...apiMap.get(String(item.id)) };
+              }
+              return item;
+            });
+            const existingIds = new Set(merged.map(a => String(a.id)));
+            const newFromApi = apiArticles.filter(a => !existingIds.has(String(a.id)));
+            const result = [...newFromApi, ...merged];
+            try {
+              localStorage.setItem('walubi_custom_articles', JSON.stringify(result));
+            } catch (e) {}
+            return result;
+          });
         }
       }).catch(() => {});
     });

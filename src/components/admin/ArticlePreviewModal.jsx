@@ -20,6 +20,7 @@ import {
   Maximize2
 } from 'lucide-react';
 import ArticlePhotoCollage from '../common/ArticlePhotoCollage';
+import { isBoilerplateText } from '../../context/AdminContext';
 
 /**
  * ArticlePreviewModal
@@ -301,14 +302,14 @@ export default function ArticlePreviewModal({
           )}
 
           {/* Excerpt / Lead */}
-          {article.excerpt && (
+          {article.excerpt && !isBoilerplateText(article.excerpt) && (
             <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-50 to-orange-50 border-l-4 border-red-600 text-gray-800 font-semibold leading-relaxed text-sm sm:text-base italic">
               "{article.excerpt}"
             </div>
           )}
 
           {/* Smart Quote (jika ada) */}
-          {article.quote && (
+          {article.quote && !isBoilerplateText(article.quote) && (
             <blockquote className="p-4 rounded-2xl bg-blue-50/70 border-l-4 border-blue-600 text-blue-900 font-medium italic text-sm">
               <p className="font-bold text-xs uppercase tracking-wider text-blue-700 mb-1">
                 Kutipan Sorotan
@@ -325,7 +326,9 @@ export default function ArticlePreviewModal({
             <div
               className="prose prose-sm sm:prose-base max-w-none text-gray-800 leading-relaxed font-normal space-y-4"
               dangerouslySetInnerHTML={{
-                __html: article.content || `<p>${article.excerpt || 'Tidak ada teks isi berita.'}</p>`
+                __html: isBoilerplateText(article.content)
+                  ? article.content.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '')
+                  : (article.content || `<p>${article.excerpt || 'Tidak ada teks isi berita.'}</p>`)
               }}
             />
           </div>

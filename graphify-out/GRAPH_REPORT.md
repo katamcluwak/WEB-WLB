@@ -1,17 +1,17 @@
 # Graph Report - WEB-WLB  (2026-11-09)
 
 ## Corpus Check
-- 165 files · ~895,478 words
+- 165 files · ~898,727 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 7, .example 1, .css 1)
 
 ## Summary
-- 618 nodes · 1729 edges · 23 communities (20 shown, 3 thin omitted)
+- 618 nodes · 1730 edges · 23 communities (20 shown, 3 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 6 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8d33432a`
+- Built from commit: `677ba400`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -45,23 +45,23 @@
 3. `lucide-react` - 95 edges
 4. `MainApp()` - 40 edges
 5. `AdminDashboard()` - 39 edges
-6. `WartaDuniaTab()` - 25 edges
-7. `AdminProvider()` - 25 edges
-8. `CaptchaBox()` - 25 edges
+6. `CaptchaBox()` - 25 edges
+7. `WartaDuniaTab()` - 25 edges
+8. `AdminProvider()` - 25 edges
 9. `uploadFile()` - 18 edges
 10. `ScrollReveal()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `MainApp()` --calls--> `MajelisLogos()`  [EXTRACTED]
   src/App.jsx → src/components/MajelisLogos.jsx
-- `MainApp()` --calls--> `HeroGrid()`  [EXTRACTED]
-  src/App.jsx → src/components/HeroGrid.jsx
-- `HeroGrid()` --calls--> `ScrollReveal()`  [EXTRACTED]
-  src/components/HeroGrid.jsx → src/components/common/ScrollReveal.jsx
-- `HeroGrid()` --calls--> `WorldBuddhistNewsModal()`  [EXTRACTED]
-  src/components/HeroGrid.jsx → src/components/WorldBuddhistNewsModal.jsx
-- `HeroGrid()` --calls--> `useAdmin()`  [EXTRACTED]
-  src/components/HeroGrid.jsx → src/context/AdminContext.jsx
+- `runNewsSync()` --calls--> `fetchAndTranslateBuddhistNews()`  [EXTRACTED]
+  server/index.js → server/buddhistNewsFetcher.js
+- `ArticlePage()` --calls--> `ScrollReveal()`  [EXTRACTED]
+  src/pages/ArticlePage.jsx → src/components/common/ScrollReveal.jsx
+- `ArticlePage()` --calls--> `useAdmin()`  [EXTRACTED]
+  src/pages/ArticlePage.jsx → src/context/AdminContext.jsx
+- `AdminLoginModal()` --calls--> `useAdmin()`  [EXTRACTED]
+  src/components/admin/AdminLoginModal.jsx → src/context/AdminContext.jsx
 
 ## Import Cycles
 - None detected.
@@ -101,7 +101,7 @@ Cohesion: 0.10
 Nodes (19): 10. `stats` (Statistik Capaian Organisasi), 11. `activity_logs` (Audit Trail & Laporan Website), 1. Ringkasan File Database, 1. `users` (Pengguna Administrator & Kontributor), 2. `categories` (Kategori Berita), 2. Struktur Tabel & Skema Relasi, 3. `articles` (Berita & Warta - 140 Artikel Lengkap), 3. Cara Import Database ke MySQL (+11 more)
 
 ### Community 8 - "buddhistNewsFetcher.js"
-Cohesion: 0.21
+Cohesion: 0.22
 Nodes (16): BUDDHIST_RSS_SOURCES, CATEGORY_KEYWORDS, detectCategory(), DIVERSE_BUDDHIST_IMAGES, extractImageUrl(), extractLink(), fetchAndTranslateBuddhistNews(), fetchRealOgImage() (+8 more)
 
 ### Community 9 - "fetch_all_data.py"
