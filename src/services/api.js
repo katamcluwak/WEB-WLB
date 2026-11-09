@@ -519,9 +519,34 @@ export async function previewRssSourceApi(feedUrl) {
   }
 }
 
+export async function updateRssSourceApi(id, sourceData) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sourceData)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function resetRssSourceApi(id) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${encodeURIComponent(id)}/reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
 export async function deleteCustomRssSourceApi(id) {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${id}`, { method: 'DELETE' });
+    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${encodeURIComponent(id)}`, { method: 'DELETE' });
     return await res.json();
   } catch (err) {
     return { success: false, error: err.message };

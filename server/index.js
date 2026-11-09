@@ -11,7 +11,7 @@ import {
   writeCollection,
   getAllSnapshot
 } from './fileDb.js';
-import { fetchAndTranslateBuddhistNews, RSS_SOURCES_INFO, inspectRssFeed, translateAndAnalyzeWithGemini } from './buddhistNewsFetcher.js';
+import { fetchAndTranslateBuddhistNews, BUDDHIST_RSS_SOURCES, RSS_SOURCES_INFO, inspectRssFeed, translateAndAnalyzeWithGemini } from './buddhistNewsFetcher.js';
 import { signToken, verifyToken, setAuthCookie, clearAuthCookie, parseCookies } from './jwtHelper.js';
 import { createRateLimiter, validateUploadFile, requireAdminAuth, requireDpdOrAdminAuth } from './securityMiddleware.js';
 import { storageAdapter } from './storageAdapter.js';
@@ -1383,16 +1383,66 @@ app.delete('/api/world-buddhist-news/api-key', (req, res) => {
   res.json({ success: true, message: 'API Key berhasil dihapus.' });
 });
 
+// ── Helper Normalisasi & Pencocokan ID Sumber RSS Bawaan ───────────
+function getBuiltinSourceId(name) {
+  return 'builtin-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function matchesBuiltinSource(source, targetId) {
+  if (!targetId || !source) return false;
+  const decodedTarget = decodeURIComponent(targetId).trim();
+  const cleanTarget = decodedTarget.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const cleanId = getBuiltinSourceId(source.name);
+  const legacyId = `builtin-${source.name.toLowerCase().replace(/\s+/g, '-')}`;
+
+  return cleanId === cleanTarget ||
+    legacyId.toLowerCase() === decodedTarget.toLowerCase() ||
+    cleanTarget === cleanId ||
+    source.name.toLowerCase() === decodedTarget.toLowerCase();
+}
+
 // ── GET /api/world-buddhist-news/rss-sources — semua sumber ────────
 app.get('/api/world-buddhist-news/rss-sources', (req, res) => {
-  const custom  = readCollection('custom_rss_sources', []);
-  const builtIn = RSS_SOURCES_INFO.map(s => ({
+  const overrides = readCollection('rss_sources_overrides', {});
+  const custom    = readCollection('custom_rss_sources', []);
+
+  const builtIn = BUDDHIST_RSS_SOURCES.map(s => {
+    const cleanId = getBuiltinSourceId(s.name);
+    const legacyId = `builtin-${s.name.toLowerCase().replace(/\s+/g, '-')}`;
+    const ov = overrides[cleanId] || overrides[legacyId] || overrides[s.name] || {};
+    const hasOverride = Object.keys(ov).length > 0;
+
+    return {
+      id: cleanId,
+      originalName: s.name,
+      name: ov.name || s.name,
+      shortSource: (ov.name || s.name).slice(0, 25),
+      url: ov.url || ov.sourceUrl || s.sourceUrl,
+      sourceUrl: ov.sourceUrl || ov.url || s.sourceUrl,
+      feedUrl: ov.feedUrl || s.url,
+      country: ov.country || s.country,
+      flag: ov.flag || s.flag,
+      region: ov.region || s.region,
+      countryCode: s.countryCode || 'XX',
+      isActive: ov.isActive !== undefined ? Boolean(ov.isActive) : true,
+      isBuiltIn: true,
+      isCustom:  false,
+      hasOverride,
+      updatedAt: ov.updatedAt || null
+    };
+  });
+
+  const customMapped = custom.map(s => ({
     ...s,
-    id: `builtin-${s.name.toLowerCase().replace(/\s+/g, '-')}`,
-    isBuiltIn: true,
-    isCustom:  false
+    url: s.url || s.sourceUrl || s.feedUrl,
+    sourceUrl: s.sourceUrl || s.url || s.feedUrl,
+    feedUrl: s.feedUrl || s.url,
+    isActive: s.isActive !== undefined ? Boolean(s.isActive) : true,
+    isBuiltIn: false,
+    isCustom:  true
   }));
-  res.json({ success: true, data: [...builtIn, ...custom.map(s => ({ ...s, isBuiltIn: false, isCustom: true }))] });
+
+  res.json({ success: true, data: [...builtIn, ...customMapped] });
 });
 
 // ── POST /api/world-buddhist-news/rss-sources — tambah sumber (cukup tempel tautan RSS)
@@ -1504,17 +1554,144 @@ app.post('/api/world-buddhist-news/retranslate-all', async (req, res) => {
   }
 });
 
+// ── PUT /api/world-buddhist-news/rss-sources/:id — ubah sumber RSS (bawaan & kustom) ────
+app.put('/api/world-buddhist-news/rss-sources/:id', (req, res) => {
+  const targetId = req.params.id;
+  const { name, feedUrl, url, sourceUrl, country, flag, region, isActive } = req.body || {};
+
+  // 1. Cek apakah ini sumber bawaan
+  const matchedBuiltIn = BUDDHIST_RSS_SOURCES.find(s => matchesBuiltinSource(s, targetId));
+
+  if (matchedBuiltIn) {
+    const overrides = readCollection('rss_sources_overrides', {});
+    const cleanId = getBuiltinSourceId(matchedBuiltIn.name);
+    const legacyId = `builtin-${matchedBuiltIn.name.toLowerCase().replace(/\s+/g, '-')}`;
+    const prevOv = overrides[cleanId] || overrides[legacyId] || {};
+
+    const updatedOverride = {
+      ...prevOv,
+      name:        name?.trim()        || prevOv.name        || matchedBuiltIn.name,
+      feedUrl:     feedUrl?.trim()     || prevOv.feedUrl     || matchedBuiltIn.url,
+      url:         (url || sourceUrl)?.trim() || prevOv.url || matchedBuiltIn.sourceUrl,
+      sourceUrl:   (sourceUrl || url)?.trim() || prevOv.sourceUrl || matchedBuiltIn.sourceUrl,
+      country:     country?.trim()     || prevOv.country     || matchedBuiltIn.country,
+      flag:        flag?.trim()        || prevOv.flag        || matchedBuiltIn.flag,
+      region:      region?.trim()      || prevOv.region      || matchedBuiltIn.region,
+      isActive:    isActive !== undefined ? Boolean(isActive) : (prevOv.isActive !== undefined ? Boolean(prevOv.isActive) : true),
+      updatedAt:   new Date().toISOString()
+    };
+
+    overrides[cleanId] = updatedOverride;
+    writeCollection('rss_sources_overrides', overrides);
+
+    logActivity(1, 'Admin', 'UPDATE_RSS_SOURCE', 'SETTINGS', cleanId, `Sumber RSS bawaan diperbarui: ${updatedOverride.name}`);
+    return res.json({
+      success: true,
+      message: `Pengaturan sumber RSS bawaan "${updatedOverride.name}" berhasil disimpan.`,
+      data: {
+        id: cleanId,
+        ...updatedOverride,
+        originalName: matchedBuiltIn.name,
+        isBuiltIn: true,
+        isCustom: false,
+        hasOverride: true
+      }
+    });
+  }
+
+  // 2. Cek apakah ini sumber kustom
+  let custom = readCollection('custom_rss_sources', []);
+  const index = custom.findIndex(s => s.id === targetId || s.id === decodeURIComponent(targetId));
+
+  if (index !== -1) {
+    const existing = custom[index];
+    const newName = name?.trim() || existing.name;
+    const updatedCustom = {
+      ...existing,
+      name:        newName,
+      shortSource: newName.length > 28 ? newName.slice(0, 25) + '...' : newName,
+      feedUrl:     feedUrl?.trim()     || existing.feedUrl   || existing.url,
+      url:         (url || sourceUrl)?.trim() || existing.url || existing.sourceUrl,
+      sourceUrl:   (sourceUrl || url)?.trim() || existing.sourceUrl || existing.url,
+      country:     country?.trim()     || existing.country   || 'Global',
+      flag:        flag?.trim()        || existing.flag      || '🌍',
+      region:      region?.trim()      || existing.region    || 'Global',
+      isActive:    isActive !== undefined ? Boolean(isActive) : (existing.isActive !== undefined ? Boolean(existing.isActive) : true),
+      updatedAt:   new Date().toISOString()
+    };
+
+    custom[index] = updatedCustom;
+    writeCollection('custom_rss_sources', custom);
+
+    logActivity(1, 'Admin', 'UPDATE_RSS_SOURCE', 'SETTINGS', targetId, `Sumber RSS kustom diperbarui: ${updatedCustom.name}`);
+    return res.json({
+      success: true,
+      message: `Pengaturan sumber RSS kustom "${updatedCustom.name}" berhasil disimpan.`,
+      data: {
+        ...updatedCustom,
+        isBuiltIn: false,
+        isCustom: true
+      }
+    });
+  }
+
+  return res.status(404).json({ success: false, error: 'Sumber RSS tidak ditemukan dalam database.' });
+});
+
+// ── POST /api/world-buddhist-news/rss-sources/:id/reset — reset ke setelan awal bawaan ────
+app.post('/api/world-buddhist-news/rss-sources/:id/reset', (req, res) => {
+  const targetId = req.params.id;
+  const matchedBuiltIn = BUDDHIST_RSS_SOURCES.find(s => matchesBuiltinSource(s, targetId));
+
+  if (!matchedBuiltIn) {
+    return res.status(400).json({ success: false, error: 'Hanya sumber bawaan sistem yang dapat di-reset ke nilai default.' });
+  }
+
+  const overrides = readCollection('rss_sources_overrides', {});
+  const cleanId = getBuiltinSourceId(matchedBuiltIn.name);
+  const legacyId = `builtin-${matchedBuiltIn.name.toLowerCase().replace(/\s+/g, '-')}`;
+
+  delete overrides[cleanId];
+  delete overrides[legacyId];
+  delete overrides[matchedBuiltIn.name];
+
+  writeCollection('rss_sources_overrides', overrides);
+  logActivity(1, 'Admin', 'RESET_RSS_SOURCE', 'SETTINGS', cleanId, `Sumber RSS bawaan dikembalikan ke default: ${matchedBuiltIn.name}`);
+
+  res.json({
+    success: true,
+    message: `Sumber RSS "${matchedBuiltIn.name}" berhasil dikembalikan ke setelan awal default.`,
+    data: {
+      id: cleanId,
+      originalName: matchedBuiltIn.name,
+      name: matchedBuiltIn.name,
+      shortSource: (matchedBuiltIn.shortSource || matchedBuiltIn.name).slice(0, 25),
+      url: matchedBuiltIn.sourceUrl,
+      sourceUrl: matchedBuiltIn.sourceUrl,
+      feedUrl: matchedBuiltIn.url,
+      country: matchedBuiltIn.country,
+      flag: matchedBuiltIn.flag,
+      region: matchedBuiltIn.region,
+      countryCode: matchedBuiltIn.countryCode || 'XX',
+      isActive: true,
+      isBuiltIn: true,
+      isCustom: false,
+      hasOverride: false
+    }
+  });
+});
+
 // ── DELETE /api/world-buddhist-news/rss-sources/:id ───────────────
 app.delete('/api/world-buddhist-news/rss-sources/:id', (req, res) => {
   let custom = readCollection('custom_rss_sources', []);
   const before = custom.length;
-  custom = custom.filter(s => s.id !== req.params.id);
+  custom = custom.filter(s => s.id !== req.params.id && s.id !== decodeURIComponent(req.params.id));
   if (custom.length === before) {
     return res.status(404).json({ success: false, error: 'Sumber tidak ditemukan atau merupakan sumber bawaan.' });
   }
   writeCollection('custom_rss_sources', custom);
   logActivity(1, 'Admin', 'DELETE_RSS_SOURCE', 'SETTINGS', req.params.id, 'Sumber RSS dihapus');
-  res.json({ success: true });
+  res.json({ success: true, message: 'Sumber RSS kustom berhasil dihapus.' });
 });
 
 // -------------------------------------------------------------

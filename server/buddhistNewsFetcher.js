@@ -133,11 +133,68 @@ export async function fetchRealOgImage(pageUrl) {
   if (!pageUrl || typeof pageUrl !== 'string' || !pageUrl.startsWith('http')) return null;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
+    const timer = setTimeout(() => controller.abort(), 6000);
     const res = await fetch(pageUrl, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9'
+      }
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const html = await res.text();
+
+    // 1. Meta OpenGraph (pastikan bukan unsplash)
+    const ogMatch = html.match(/<meta[^>]+property=["']og:image(?::(?:url|secure_url))?["'][^>]+content=["']([^"']+)["']/i) ||
+                    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::(?:url|secure_url))?["']/i);
+    if (ogMatch?.[1] && !ogMatch[1].includes('unsplash.com')) {
+      try {
+        return new URL(ogMatch[1].replace(/&amp;/g, '&'), pageUrl).href;
+      } catch {
+        return ogMatch[1].replace(/&amp;/g, '&');
+      }
+    }
+
+    // 2. Meta Twitter
+    const twitterMatch = html.match(/<meta[^>]+name=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']/i) ||
+                         html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image(?::src)?["']/i);
+    if (twitterMatch?.[1] && !twitterMatch[1].includes('unsplash.com')) {
+      try {
+        return new URL(twitterMatch[1].replace(/&amp;/g, '&'), pageUrl).href;
+      } catch {
+        return twitterMatch[1].replace(/&amp;/g, '&');
+      }
+    }
+
+    // 3. Img tag pertama dalam artikel (hanya ambil dari sumber asli, bukan unsplash/gravatar)
+    const articleImgMatch = html.match(/<(?:article|main|div[^>]*class=["'][^"']*(?:entry|post|content|article__body|article-body)[^"']*)[^>]*>[\s\S]*?<img[^>]+src=["']([^"']+)["']/i);
+    if (articleImgMatch?.[1] && !articleImgMatch[1].includes('unsplash.com') && !articleImgMatch[1].includes('gravatar.com')) {
+      try {
+        return new URL(articleImgMatch[1].replace(/&amp;/g, '&'), pageUrl).href;
+      } catch {
+        return articleImgMatch[1].replace(/&amp;/g, '&');
+      }
+    }
+  } catch (e) {
+    // Abaikan kegagalan jaringan per-URL agar proses tidak terhambat
+  }
+  return null;
+}
+
+/**
+ * Ambil seluruh isi teks artikel asli secara lengkap dari halaman situs sumber berita
+ */
+export async function fetchFullArticleText(pageUrl) {
+  if (!pageUrl || typeof pageUrl !== 'string' || !pageUrl.startsWith('http')) return null;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    const res = await fetch(pageUrl, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
       }
     });
@@ -145,39 +202,18 @@ export async function fetchRealOgImage(pageUrl) {
     if (!res.ok) return null;
     const html = await res.text();
 
-    // 1. Meta OpenGraph
-    const ogMatch = html.match(/<meta[^>]+property=["']og:image(?::(?:url|secure_url))?["'][^>]+content=["']([^"']+)["']/i) ||
-                    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::(?:url|secure_url))?["']/i);
-    if (ogMatch?.[1]) {
-      try {
-        return new URL(ogMatch[1], pageUrl).href;
-      } catch {
-        return ogMatch[1];
-      }
-    }
+    const bodyMatch = html.match(/<(?:article|div[^>]*class=["'][^"']*(?:entry-content|post-content|article__body|article-body|c-article__body)[^"']*)[^>]*>([\s\S]*?)<\/(?:article|div)>/i);
+    const targetHtml = bodyMatch ? bodyMatch[1] : html;
+    const paras = targetHtml.match(/<p[^>]*>([\s\S]*?)<\/p>/gi) || [];
+    const cleanParas = paras
+      .map(p => stripHtml(p).replace(/\s+/g, ' ').trim())
+      .filter(t => t.length > 50 && !/subscribe|cookie|sign up|newsletter|all rights reserved|log in|my account/i.test(t));
 
-    // 2. Meta Twitter
-    const twitterMatch = html.match(/<meta[^>]+name=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']/i) ||
-                         html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image(?::src)?["']/i);
-    if (twitterMatch?.[1]) {
-      try {
-        return new URL(twitterMatch[1], pageUrl).href;
-      } catch {
-        return twitterMatch[1];
-      }
-    }
-
-    // 3. Img tag pertama dalam artikel
-    const articleImgMatch = html.match(/<(?:article|main|div[^>]*class=["'][^"']*(?:entry|post|content)[^"']*)[^>]*>[\s\S]*?<img[^>]+src=["']([^"']+)["']/i);
-    if (articleImgMatch?.[1]) {
-      try {
-        return new URL(articleImgMatch[1], pageUrl).href;
-      } catch {
-        return articleImgMatch[1];
-      }
+    if (cleanParas.length > 0) {
+      return cleanParas.join('\n\n');
     }
   } catch (e) {
-    // Abaikan kegagalan jaringan per-URL agar proses tidak terhambat
+    // Abaikan kegagalan
   }
   return null;
 }
@@ -231,37 +267,30 @@ export function formatDateIndonesia(dateStr = '') {
   }
 }
 
-// Koleksi gambar warisan Buddhis yang kaya & beragam tanpa duplikasi
-const DIVERSE_BUDDHIST_IMAGES = [
-  'https://images.unsplash.com/photo-1543731068-7e0f5beff43a?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1590059390046-60980ec8b7d4?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1546484475-7f7bd55792da?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1578321272176-b7bbc0679853?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1528728329032-2972f65dfb3f?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1508672019048-805c876b67e2?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80'
-];
+// Koleksi gambar resmi autentik dari situs dan lembaga media Buddhis sumber asli (BUKAN stock image / unsplash)
+const AUTHENTIC_SOURCE_IMAGES = {
+  "lion's roar": 'https://www.lionsroar.com/wp-content/uploads/2026/09/love-in-action-retreat-2023-parallax-1024x576.jpg',
+  'lions roar': 'https://www.lionsroar.com/wp-content/uploads/2026/09/love-in-action-retreat-2023-parallax-1024x576.jpg',
+  'buddhism now': 'https://buddhismnow.com/wp-content/uploads/2021/12/bodhisattva-garland-of-jewels-img_3853.jpg',
+  'plum village': 'https://plumvillage.org/wp-content/uploads/2026/10/MG_2132.jpg',
+  'tricycle': 'https://tricycle.org/wp-content/uploads/2026/11/dog_final.jpg',
+  'dhamma wheel': 'https://www.accesstoinsight.org/img/favicon.ico',
+  'access to insight': 'https://www.accesstoinsight.org/img/favicon.ico',
+  'buddhistdoor': 'https://www.buddhistdoor.net/wp-content/uploads/2021/10/favicon.png',
+  'buddhist university': 'https://buddhistuniversity.net/content/articles/worlds-most-neglected-flavor'
+};
 
 /**
- * Gambar cadangan unik dan variatif jika halaman sumber tidak memiliki gambar
+ * Gambar cadangan resmi hanya dari penerbit Buddhis asli (tidak menggunakan Unsplash atau gambar luar)
  */
-export function getDefaultImage(category = '', seed = '') {
-  let hash = 0;
-  const str = `${category}_${seed}`;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + str.charCodeAt(i);
-    hash |= 0;
+export function getDefaultImage(category = '', sourceName = '') {
+  const norm = String(sourceName || category || '').toLowerCase();
+  for (const [key, img] of Object.entries(AUTHENTIC_SOURCE_IMAGES)) {
+    if (norm.includes(key)) {
+      return img;
+    }
   }
-  const idx = Math.abs(hash) % DIVERSE_BUDDHIST_IMAGES.length;
-  return DIVERSE_BUDDHIST_IMAGES[idx];
+  return AUTHENTIC_SOURCE_IMAGES['plum village'];
 }
 
 /**
@@ -393,7 +422,7 @@ export async function inspectRssFeed(rawUrl) {
 }
 
 /**
- * Ambil dan parse satu RSS feed
+ * Ambil dan parse satu RSS feed dengan ekstraksi gambar dan isi artikel autentik
  */
 async function fetchRssFeed(source) {
   try {
@@ -403,7 +432,7 @@ async function fetchRssFeed(source) {
     const res = await fetch(source.url || source.feedUrl, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; WALUBI-NewsBot/1.0; +https://walubi.or.id)',
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*'
       }
     });
@@ -427,17 +456,63 @@ async function fetchRssFeed(source) {
       items = Array.isArray(rawEntries) ? rawEntries : [rawEntries];
     }
 
-    // Ambil maksimal 4 item terbaru per sumber
-    return items.slice(0, 4).map((item) => {
+    // Ambil maksimal 4 item terbaru per sumber secara paralel
+    const processedItems = await Promise.all(items.slice(0, 4).map(async (item) => {
       const title = stripHtml(item.title?._ || item.title || '');
       const rawContent = item['content:encoded']?._ || item['content:encoded'] || item.content?._ || item.content || item.description || '';
-      const cleanContent = stripHtml(rawContent);
+      let cleanContent = stripHtml(rawContent);
       const description = stripHtml(item.description || item.summary?._ || item.summary || cleanContent).substring(0, 600);
       const link = extractLink(item.link, source.sourceUrl || source.url);
       const pubDate = item.pubDate || item.published || item.updated || new Date().toISOString();
-      const enclosureUrl = item.enclosure?.$ ? item.enclosure.$.url : null;
-      const mediaUrl = item['media:content']?.$ ? item['media:content'].$.url : null;
-      const imageUrl = enclosureUrl || mediaUrl || extractImageUrl(rawContent, null);
+
+      // Ekstrak gambar resmi dari RSS tag (media:content, media:thumbnail, enclosure, itunes:image, <img>)
+      let imageUrl = null;
+      if (item['media:content']) {
+        const mc = Array.isArray(item['media:content']) ? item['media:content'][0] : item['media:content'];
+        imageUrl = mc?.$?.url || mc?.url || null;
+      }
+      if (!imageUrl && item['media:thumbnail']) {
+        const mt = Array.isArray(item['media:thumbnail']) ? item['media:thumbnail'][0] : item['media:thumbnail'];
+        imageUrl = mt?.$?.url || mt?.url || null;
+      }
+      if (!imageUrl && item.enclosure) {
+        const enc = Array.isArray(item.enclosure) ? item.enclosure[0] : item.enclosure;
+        imageUrl = enc?.$?.url || enc?.url || null;
+      }
+      if (!imageUrl && item['itunes:image']) {
+        imageUrl = item['itunes:image']?.$?.href || item['itunes:image']?.href || null;
+      }
+      if (!imageUrl) {
+        imageUrl = extractImageUrl(rawContent, null);
+      }
+
+      // Pastikan bukan Unsplash / gravatar
+      if (imageUrl && (imageUrl.includes('unsplash.com') || imageUrl.includes('gravatar.com'))) {
+        imageUrl = null;
+      }
+
+      // Jika belum ada gambar atau isi artikel masih pendek, ambil langsung dari halaman artikel asli
+      if (link) {
+        try {
+          if (!imageUrl) {
+            const realImg = await fetchRealOgImage(link);
+            if (realImg && !realImg.includes('unsplash.com')) {
+              imageUrl = realImg;
+            }
+          }
+          if (cleanContent.length < 500) {
+            const fullText = await fetchFullArticleText(link);
+            if (fullText && fullText.length > cleanContent.length) {
+              cleanContent = fullText;
+            }
+          }
+        } catch (e) {}
+      }
+
+      // Fallback gambar HANYA ke banner identitas resmi sumber berita yang bersangkutan
+      if (!imageUrl || imageUrl.includes('unsplash.com')) {
+        imageUrl = getDefaultImage(title, source.name);
+      }
 
       const category = detectCategory(title, description);
 
@@ -451,7 +526,9 @@ async function fetchRssFeed(source) {
         _category: category,
         _source: source
       };
-    }).filter(item => item._rawTitle && item._rawTitle.length > 5);
+    }));
+
+    return processedItems.filter(item => item && item._rawTitle && item._rawTitle.length > 5);
 
   } catch (err) {
     console.warn(`[NewsFetcher] ⚠ Gagal mengambil feed dari ${source.name}:`, err.message);
@@ -625,27 +702,59 @@ export async function translateAndAnalyzeWithGemini(rawItems, apiKey = null) {
 
     if (model) {
       try {
-        const prompt = `Anda adalah redaktur berita Buddhis profesional dan pakar bahasa Indonesia resmi untuk portal DPP WALUBI (Perwakilan Umat Buddha Indonesia).
+        const prompt = `Anda adalah AI Professional Translator, Senior Indonesian Editor, dan International News Editorial Specialist yang bertugas menerjemahkan artikel berita internasional berbahasa Inggris ke dalam Bahasa Indonesia untuk portal berita resmi WALUBI (Perwakilan Umat Buddha Indonesia).
 
-Tugas Anda: Terjemahkan seluruh berita Buddhis berikut ke dalam Bahasa Indonesia yang baku, elegan, mengalir, dan patuh 100% pada Pedoman Umum Ejaan Bahasa Indonesia (EYD/PUEBI). Tuliskan seluruh isi berita secara lengkap dan mendalam (3-4 paragraf artikel resmi).
+KAPABILITAS & PENDEKATAN:
+- Neural Machine Translation berbasis pemahaman konteks & NLP.
+- Contextual Semantic Translation & Indonesian Journalistic Writing.
+- Buddhist Terminology and Religious Context Adaptation.
+- Editorial Proofreading and Language Refinement.
+- Tugas utama Anda bukan menerjemahkan kata demi kata, melainkan memahami keseluruhan makna artikel, konteks pemberitaan, maksud penulis, dan pesan yang ingin disampaikan (meaning-based translation, contextual translation, natural Indonesian localization).
 
-INFORMASI BERITA ASLI:
+STANDAR PENERJEMAHAN:
+1. Terjemahkan ke dalam Bahasa Indonesia yang baik dan benar sesuai Ejaan Bahasa Indonesia (EBI).
+2. Mengikuti kaidah tata bahasa Indonesia, struktur kalimat alami, efektif, mudah dipahami, alur logis & koheren.
+3. Diksi jurnalistik profesional media nasional yang elegan, lugas, tidak berlebihan, dan tidak kaku seperti mesin.
+4. Hindari: terjemahan harfiah kaku, susunan kalimat yang mengikuti bahasa Inggris secara paksa, pengulangan yang tidak perlu, atau kalimat berbelit-belit.
+
+STANDAR JURNALISTIK WALUBI:
+1. Profesional, informatif, objektif, berimbang, faktual, memiliki karakter editorial media berita kredibel.
+2. Memprioritaskan informasi utama dan nilai berita. Tidak menggunakan bahasa promosi atau opini pribadi.
+3. Artikel harus terasa seperti karya redaksi media berita Indonesia, bukan terjemahan dokumen asing.
+
+PENANGANAN ISTILAH BUDDHIS:
+1. Pertahankan istilah Pali, Sanskerta, Mandarin, Tibet yang merupakan istilah khusus (jangan diterjemahkan sembarangan).
+2. Gunakan padanan Indonesia yang lazim (Dharma/Dhamma, Sangha, Bhikkhu, Bhikkhuni, Bodhisattva, Nirwana/Nibbana, Tripitaka) sesuai konteks tradisi (Theravada, Mahayana, Vajrayana).
+3. Pertahankan nama resmi organisasi, vihara, lembaga, tokoh agama, dan institusi internasional.
+
+KETENTUAN NAMA, DATA, DAN FAKTA:
+1. Seluruh informasi faktual WAJIB dipertahankan (nama orang, organisasi, tanggal, tahun, tempat, angka, jabatan/gelar).
+2. Jangan menambahkan informasi yang tidak ada atau mengarang fakta.
+3. Kutipan langsung harus diterjemahkan secara akurat dengan tetap mempertahankan maksud, nada, dan konteks pernyataan.
+
+STRUKTUR ARTIKEL LENGKAP:
+- Judul berita adaptasi jurnalistik yang informatif, ringkas, jelas, tidak clickbait.
+- Subjudul / Ringkasan (lead) yang memperkuat informasi utama.
+- Isi berita lengkap terstruktur (paragraf pembuka/lead, informasi utama, kronologi/konteks peristiwa, kutipan narasumber, informasi pendukung, paragraf penutup) menggunakan tag <p class="mb-4 text-justify leading-relaxed">...</p> untuk setiap paragraf.
+
+INFORMASI ARTIKEL SUMBER ASLI:
 Sumber: ${item._source?.name || item.source || 'Media Internasional'}
 Judul Asli: "${item._rawTitle || item.title}"
-Ringkasan/Konten Asli: "${item._rawFullText || item._rawSummary || item.summary}"
+Konten Naskah Asli: "${item._rawFullText || item._rawSummary || item.summary}"
 Kategori: ${item._category || item.category || 'Umum'}
 
 Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik / markdown code block):
 {
-  "judulIndonesia": "Judul berita yang lugas, resmi, dan menarik dalam Bahasa Indonesia EYD (max 120 karakter)",
-  "ringkasan": "Ringkasan berita dalam Bahasa Indonesia EYD yang informatif (2-3 kalimat, min 150 karakter)",
-  "kutipanIntisari": "Kutipan atau intisari paling mendalam dan menginspirasi dari isi berita ini (1-2 kalimat bijak, 80-180 karakter)",
-  "isiLengkap": "SELURUH ISI BERITA LENGKAP: 3-4 paragraf narasi jurnalistik keagamaan yang mendalam, teratur, memuat konteks peristiwa, ajaran Dharma terkait, kutipan tokoh/guru bijak, dan nilai aplikatif bagi umat Buddha di Indonesia",
-  "analisisAI": "Analisis dan refleksi mendalam dari perspektif Buddhis untuk umat Indonesia (2-3 kalimat, berisi wawasan Dharma yang relevan)",
+  "judulIndonesia": "Judul berita yang diadaptasi secara jurnalistik sesuai standar EBI (max 120 karakter)",
+  "subjudul": "Subjudul atau ringkasan lead berita yang memperkuat informasi utama (2-3 kalimat)",
+  "ringkasan": "Ringkasan berita dalam Bahasa Indonesia jurnalistik yang informatif (2-3 kalimat)",
+  "kutipanIntisari": "Kutipan langsung narasumber atau intisari paling mendalam dari pernyataan tokoh artikel sumber",
+  "isiLengkap": "SELURUH ISI BERITA LENGKAP: Narasi jurnalistik menyeluruh mencakup paragraf pembuka (lead), informasi utama, kronologi/konteks peristiwa, kutipan narasumber, informasi pendukung, dan penutup. Setiap paragraf wajib dibungkus tag <p class=\\"mb-4 text-justify leading-relaxed\\">...</p>.",
+  "analisisAI": "Tinjauan redaksi jurnalistik dan refleksi perspektif Buddhis bagi masyarakat Indonesia",
   "poinInti": [
-    "Poin inti 1 dalam Bahasa Indonesia baku",
-    "Poin inti 2 dalam Bahasa Indonesia baku",
-    "Poin inti 3 dalam Bahasa Indonesia baku"
+    "Poin fakta utama 1 dalam Bahasa Indonesia baku",
+    "Poin fakta utama 2 dalam Bahasa Indonesia baku",
+    "Poin fakta utama 3 dalam Bahasa Indonesia baku"
   ],
   "kategori": "${item._category || item.category || 'Umum'}"
 }`;
@@ -675,14 +784,17 @@ Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik /
 
     const targetLink = extractLink(item._rawLink || item.sourceUrl || item.link);
     let finalImage = item._imageUrl || item.image || null;
-    if (!finalImage || finalImage.includes('photo-1544717305-2782549b5136')) {
+    if (finalImage && (finalImage.includes('unsplash.com') || finalImage.includes('gravatar.com'))) {
+      finalImage = null;
+    }
+    if (!finalImage && targetLink) {
       try {
         const scraped = await fetchRealOgImage(targetLink);
-        if (scraped) finalImage = scraped;
+        if (scraped && !scraped.includes('unsplash.com')) finalImage = scraped;
       } catch (e) {}
     }
-    if (!finalImage || finalImage.includes('photo-1544717305-2782549b5136')) {
-      finalImage = getDefaultImage(translated.kategori || item._category, item.id || finalTitle);
+    if (!finalImage || finalImage.includes('unsplash.com')) {
+      finalImage = getDefaultImage(translated.kategori || item._category, item._source?.name || item.source);
     }
 
     results.push({
@@ -731,27 +843,50 @@ export async function fetchAndTranslateBuddhistNews(geminiApiKey = null, existin
 
   const apiKey = geminiApiKey || process.env.GEMINI_API_KEY || null;
 
-  // 1. Gabungkan sumber RSS bawaan dengan sumber RSS kustom dari fileDb
-  let allSources = [...BUDDHIST_RSS_SOURCES];
+  // 1. Gabungkan sumber RSS bawaan (dengan override) & sumber kustom dari fileDb
+  let allSources = [];
   try {
     const { readCollection } = await import('./fileDb.js');
+    const overrides = readCollection('rss_sources_overrides', {});
     const customSources = readCollection('custom_rss_sources', []);
-    if (customSources.length > 0) {
-      const mapped = customSources.map(s => ({
-        name:        s.name,
-        shortSource: s.shortSource || s.name,
-        url:         s.feedUrl || s.url,
-        sourceUrl:   s.sourceUrl || s.url || s.feedUrl,
-        country:     s.country    || 'Global',
-        flag:        s.flag       || '🌍',
-        region:      s.region     || 'Global',
-        countryCode: s.countryCode|| 'XX'
-      }));
-      allSources = [...allSources, ...mapped];
-      console.log(`[NewsFetcher] ➕ ${customSources.length} sumber RSS kustom dimuat.`);
-    }
+
+    // Sumber bawaan dengan penyesuaian kustomisasi / override admin
+    const builtInProcessed = BUDDHIST_RSS_SOURCES.map(s => {
+      const cleanId = 'builtin-' + s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const legacyId = `builtin-${s.name.toLowerCase().replace(/\s+/g, '-')}`;
+      const ov = overrides[cleanId] || overrides[legacyId] || overrides[s.name] || {};
+
+      return {
+        name:        ov.name || s.name,
+        shortSource: (ov.name || s.name).slice(0, 25),
+        url:         ov.feedUrl || s.url,              // URL feed RSS
+        sourceUrl:   ov.url || ov.sourceUrl || s.sourceUrl, // URL beranda situs
+        country:     ov.country || s.country,
+        flag:        ov.flag || s.flag,
+        region:      ov.region || s.region,
+        countryCode: s.countryCode || 'XX',
+        isActive:    ov.isActive !== undefined ? Boolean(ov.isActive) : true
+      };
+    });
+
+    // Sumber kustom
+    const customProcessed = customSources.map(s => ({
+      name:        s.name,
+      shortSource: s.shortSource || s.name,
+      url:         s.feedUrl || s.url,
+      sourceUrl:   s.sourceUrl || s.url || s.feedUrl,
+      country:     s.country    || 'Global',
+      flag:        s.flag       || '🌍',
+      region:      s.region     || 'Global',
+      countryCode: s.countryCode|| 'XX',
+      isActive:    s.isActive !== undefined ? Boolean(s.isActive) : true
+    }));
+
+    allSources = [...builtInProcessed, ...customProcessed].filter(s => s.isActive !== false);
+    console.log(`[NewsFetcher] 📡 Memuat ${allSources.length} sumber aktif (${builtInProcessed.filter(s => s.isActive !== false).length} bawaan, ${customProcessed.filter(s => s.isActive !== false).length} kustom).`);
   } catch (e) {
-    console.warn('[NewsFetcher] ⚠ Gagal muat sumber RSS kustom:', e.message);
+    console.warn('[NewsFetcher] ⚠ Gagal muat konfigurasi sumber RSS:', e.message);
+    allSources = [...BUDDHIST_RSS_SOURCES];
   }
 
   // 2. Ambil semua feed secara paralel

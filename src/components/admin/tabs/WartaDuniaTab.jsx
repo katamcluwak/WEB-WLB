@@ -11,7 +11,8 @@ import {
   Clock, Newspaper, Trash2, Eye, Calendar, ChevronRight,
   Zap, Shield, Settings, AlertTriangle, ToggleLeft, ToggleRight,
   ExternalLink, Info, Download, Play, Square, Hash, Layers,
-  Check, X as XIcon, Bell, Key, Lock, Plus, Star, Rss, BookOpen, FileText
+  Check, X as XIcon, Bell, Key, Lock, Plus, Star, Rss, BookOpen, FileText,
+  Edit3, RotateCcw, Save
 } from 'lucide-react';
 import { useAdmin } from '../../../context/AdminContext';
 import {
@@ -31,6 +32,8 @@ import {
   deleteGeminiApiKeyApi,
   fetchAllRssSourcesApi,
   addCustomRssSourceApi,
+  updateRssSourceApi,
+  resetRssSourceApi,
   deleteCustomRssSourceApi
 } from '../../../services/api';
 
@@ -270,6 +273,10 @@ export default function WartaDuniaTab({ currentUser }) {
   const [newSource, setNewSource] = useState({ name: '', feedUrl: '', url: '', country: '', flag: '', region: '' });
   const [isAddingSource, setIsAddingSource] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingSource, setEditingSource] = useState(null);
+  const [isSavingEditSource, setIsSavingEditSource] = useState(false);
+  const [isResettingSource, setIsResettingSource] = useState(false);
+  const [loadingSourceId, setLoadingSourceId] = useState(null);
 
   const adminName = currentUser?.username || currentUser?.name || 'Admin';
 
@@ -529,17 +536,85 @@ export default function WartaDuniaTab({ currentUser }) {
     }
   };
 
-  // ── Hapus RSS Source Kustom ───────────────────────────────────────────────
-  const handleDeleteSource = async (id, name) => {
-    if (!window.confirm(`Hapus sumber RSS "${name}"?`)) return;
+  // ── Edit Pengaturan Sumber RSS (Bawaan & Kustom) ─────────────────────────
+  const handleOpenEditSource = (source) => {
+    setEditingSource({
+      id: source.id,
+      name: source.name || '',
+      originalName: source.originalName || source.name || '',
+      feedUrl: source.feedUrl || source.url || '',
+      url: source.url || source.sourceUrl || '',
+      sourceUrl: source.sourceUrl || source.url || '',
+      country: source.country || 'Global',
+      flag: source.flag || '🌍',
+      region: source.region || 'Global',
+      isActive: source.isActive !== false,
+      isBuiltIn: !!source.isBuiltIn,
+      isCustom: !!source.isCustom,
+      hasOverride: !!source.hasOverride
+    });
+  };
+
+  const handleCloseEditSource = () => {
+    setEditingSource(null);
+  };
+
+  const handleSaveEditSource = async () => {
+    if (!editingSource) return;
+    if (!editingSource.feedUrl?.trim()) return showToast('Tautan URL Feed RSS tidak boleh kosong.', 'error');
+    if (!editingSource.name?.trim()) return showToast('Nama media/sumber tidak boleh kosong.', 'error');
+
+    setIsSavingEditSource(true);
     try {
-      const res = await deleteCustomRssSourceApi(id);
+      const res = await updateRssSourceApi(editingSource.id, editingSource);
       if (res.success) {
-        showToast(`Sumber "${name}" dihapus.`, 'warning');
-        setAllSources(prev => prev.filter(s => s.id !== id));
-      } else showToast(res.error || 'Gagal menghapus sumber.', 'error');
+        showToast(res.message || 'Pengaturan sumber RSS berhasil disimpan!', 'success');
+        setEditingSource(null);
+        await loadSources();
+      } else {
+        showToast(res.error || 'Gagal menyimpan pengaturan sumber.', 'error');
+      }
     } catch (err) {
       showToast(err.message, 'error');
+    } finally {
+      setIsSavingEditSource(false);
+    }
+  };
+
+  const handleResetSource = async (id) => {
+    if (!window.confirm('Kembalikan sumber ini ke setelan awal bawaan sistem?')) return;
+    setIsResettingSource(true);
+    try {
+      const res = await resetRssSourceApi(id);
+      if (res.success) {
+        showToast(res.message || 'Sumber berhasil di-reset ke setelan awal bawaan.', 'success');
+        setEditingSource(null);
+        await loadSources();
+      } else {
+        showToast(res.error || 'Gagal mereset sumber.', 'error');
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setIsResettingSource(false);
+    }
+  };
+
+  const handleToggleSourceStatus = async (src) => {
+    const nextActive = src.isActive === false ? true : false;
+    setLoadingSourceId(src.id);
+    try {
+      const res = await updateRssSourceApi(src.id, { ...src, isActive: nextActive });
+      if (res.success) {
+        setAllSources(prev => prev.map(s => s.id === src.id ? { ...s, isActive: nextActive } : s));
+        showToast(`Sumber "${src.name}" sekarang ${nextActive ? 'Aktif' : 'Nonaktif'}.`, nextActive ? 'success' : 'warning');
+      } else {
+        showToast(res.error || 'Gagal mengubah status sumber.', 'error');
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setLoadingSourceId(null);
     }
   };
 
@@ -1185,6 +1260,9 @@ export default function WartaDuniaTab({ currentUser }) {
                       {src.isBuiltIn && (
                         <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-blue-100 text-blue-700">BAWAAN</span>
                       )}
+                      {src.hasOverride && (
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-purple-100 text-purple-700">DIUBAH</span>
+                      )}
                     </div>
                     <p className="text-[10px] text-gray-400 truncate">{src.country}</p>
                     <a href={src.url || src.feedUrl} target="_blank" rel="noopener noreferrer"
@@ -1196,18 +1274,40 @@ export default function WartaDuniaTab({ currentUser }) {
                     )}
                   </div>
                   <div className="flex flex-col items-end gap-1.5 shrink-0">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />Aktif
-                    </span>
-                    {src.isCustom && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSourceStatus(src)}
+                      disabled={loadingSourceId === src.id}
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black flex items-center gap-1 transition-colors cursor-pointer ${
+                        src.isActive !== false
+                          ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                          : 'bg-gray-100 text-gray-500 hover:bg-gray-200 line-through'
+                      }`}
+                      title={src.isActive !== false ? 'Klik untuk menonaktifkan' : 'Klik untuk mengaktifkan'}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${src.isActive !== false ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'}`} />
+                      {src.isActive !== false ? 'Aktif' : 'Nonaktif'}
+                    </button>
+                    <div className="flex items-center gap-1">
                       <button
-                        onClick={() => handleDeleteSource(src.id, src.name)}
-                        className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors cursor-pointer"
-                        title="Hapus sumber ini"
+                        type="button"
+                        onClick={() => handleOpenEditSource(src)}
+                        className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 transition-colors cursor-pointer"
+                        title={`Edit Pengaturan Sumber "${src.name}"`}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Edit3 className="w-3.5 h-3.5" />
                       </button>
-                    )}
+                      {src.isCustom && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSource(src.id, src.name)}
+                          className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors cursor-pointer"
+                          title="Hapus sumber ini"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1217,6 +1317,155 @@ export default function WartaDuniaTab({ currentUser }) {
                   <p className="text-sm font-bold">Belum ada sumber RSS</p>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Modal Edit Sumber RSS */}
+          {editingSource && (
+            <div className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
+              <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200">
+                <div className="px-6 py-4 bg-gradient-to-r from-blue-700 to-indigo-800 text-white flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 bg-white/10 rounded-xl">
+                      <Edit3 className="w-4 h-4 text-white" />
+                    </div>
+                    <div>
+                      <h4 className="font-black text-sm">Edit Pengaturan Sumber RSS</h4>
+                      <p className="text-[11px] text-blue-100/80">
+                        {editingSource.isBuiltIn ? `Sumber Bawaan: ${editingSource.originalName}` : 'Sumber Berita Kustom'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleCloseEditSource}
+                    className="p-1.5 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <XIcon className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-6 space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-700">Nama Media / Publikasi *</label>
+                    <input
+                      type="text"
+                      value={editingSource.name}
+                      onChange={e => setEditingSource(p => ({ ...p, name: e.target.value }))}
+                      placeholder="Contoh: Tricycle: The Buddhist Review"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-semibold"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-700 flex items-center gap-1">
+                      <Rss className="w-3.5 h-3.5 text-blue-600" /> Tautan Feed RSS (XML / Atom) *
+                    </label>
+                    <input
+                      type="url"
+                      value={editingSource.feedUrl}
+                      onChange={e => setEditingSource(p => ({ ...p, feedUrl: e.target.value }))}
+                      placeholder="https://situs-buddhis.org/feed/"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    />
+                    <p className="text-[10px] text-gray-400">Tautan feed yang dibaca robot AI saat sinkronisasi warta internasional.</p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-700 flex items-center gap-1">
+                      <ExternalLink className="w-3.5 h-3.5 text-blue-600" /> URL Situs Web Resmi
+                    </label>
+                    <input
+                      type="url"
+                      value={editingSource.url}
+                      onChange={e => setEditingSource(p => ({ ...p, url: e.target.value }))}
+                      placeholder="https://situs-buddhis.org"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-gray-700">Bendera</label>
+                      <input
+                        type="text"
+                        value={editingSource.flag}
+                        onChange={e => setEditingSource(p => ({ ...p, flag: e.target.value }))}
+                        placeholder="🌍 / 🇺🇸"
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-center text-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      />
+                    </div>
+                    <div className="col-span-2 space-y-1">
+                      <label className="text-xs font-bold text-gray-700">Negara Asal</label>
+                      <input
+                        type="text"
+                        value={editingSource.country}
+                        onChange={e => setEditingSource(p => ({ ...p, country: e.target.value }))}
+                        placeholder="Amerika Serikat / Global / Inggris"
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-2xl flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-gray-800">Status Keaktifan Sumber</p>
+                      <p className="text-[11px] text-gray-500">
+                        {editingSource.isActive ? 'Sumber aktif dimonitor dan diambil warta beritanya.' : 'Sumber dinonaktifkan sementara dari sinkronisasi.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingSource(p => ({ ...p, isActive: !p.isActive }))}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-black transition-colors cursor-pointer flex items-center gap-1.5 ${
+                        editingSource.isActive
+                          ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                          : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${editingSource.isActive ? 'bg-white' : 'bg-gray-400'}`} />
+                      {editingSource.isActive ? 'Aktif' : 'Nonaktif'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-3">
+                  <div>
+                    {editingSource.isBuiltIn && editingSource.hasOverride && (
+                      <button
+                        type="button"
+                        onClick={() => handleResetSource(editingSource.id)}
+                        disabled={isResettingSource}
+                        className="px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        title="Kembalikan ke nilai awal bawaan sistem"
+                      >
+                        <RotateCcw className={`w-3.5 h-3.5 ${isResettingSource ? 'animate-spin' : ''}`} />
+                        <span>Reset Default</span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCloseEditSource}
+                      className="px-4 py-2 rounded-xl border border-gray-200 hover:bg-gray-100 text-gray-600 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveEditSource}
+                      disabled={isSavingEditSource}
+                      className="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-black flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm disabled:opacity-50"
+                    >
+                      {isSavingEditSource ? (
+                        <><RefreshCw className="w-3.5 h-3.5 animate-spin" /><span>Menyimpan...</span></>
+                      ) : (
+                        <><Save className="w-3.5 h-3.5" /><span>Simpan Pengaturan</span></>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 

@@ -1,8 +1,7 @@
 {
-  "0": "CaptchaBox",
+  "0": "ViharaDirectoryModal.jsx",
   "1": "AdminContext.jsx",
   "2": "index.js",
-  "3": "BuddhistLiturgyModal.jsx",
   "4": "walubiData.js",
   "5": "package.json",
   "6": "server/package.json",
@@ -19,7 +18,6 @@
   "17": "TopTicker.jsx",
   "18": "MagazineFlipbookModal.jsx",
   "19": "index.js",
-  "20": "BaksosChartsSection.jsx",
   "21": "storageAdapter.js",
   "23": "seoHelper.js"
 }

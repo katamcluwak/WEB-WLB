@@ -1,61 +1,672 @@
 /**
  * worldBuddhistNewsData.js
- * Data Warta & Artikel Buddhis Dunia Terkini
- * Diterjemahkan secara mendalam ke dalam Bahasa Indonesia baku (EYD)
- * dengan gaya bahasa neural yang alami, substantif, dan bernilai Dharma luhur.
+ * Database statis warta/artikel Buddhis dunia dengan gambar autentik dari penerbit asli
  */
+export const WORLD_BUDDHIST_NEWS = [
+  {
+    "id": "wbn-live-1794243967650-fbxwx",
+    "title": "New Lion’s Roar Program Beasiswa seeks to amplify Asian voices",
+    "originalTitle": "New Lion’s Roar fellowship seeks to amplify Asian voices",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "",
+    "region": "Amerika Utara",
+    "source": "Lion's Roar",
+    "shortSource": "Lion's Roar",
+    "sourceUrl": "https://www.lionsroar.com/bodhi-leaves-fellowship/",
+    "date": "1 November 2026",
+    "isoDate": "2026-11-01T13:30:00.000Z",
+    "category": "Teknologi & Inovasi",
+    "badgeColor": "blue",
+    "image": "https://www.lionsroar.com/wp-content/uploads/2026/10/lionsroar-bodhileaves-logo-tagline-announcement.png",
+    "summary": "The Lion’s Roar Bodhi Leaves Fellowship seeks to support and amplify voices of people of Asian descent writing on Buddhism, culture, and life for a predominately North American audience. Over the course of a year, fellow...",
+    "quote": "Jalan Dharma adalah jalan kesadaran dan kebijaksanaan yang menuntun setiap langkah menuju kejernihan dan ketenteraman batin yang sejati.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">The Lion’s Roar Bodhi Leaves Fellowship seeks to support and amplify voices of people of Asian descent writing on Buddhism, culture, and life for a predominately North American audience. Over the course of a year, fellows will develop a body of work for publication across Lion’s Roar’s channels with mentorship from our editors. Fellows’ work may be written, video, audio or a combination of formats, depending on their interests and experience.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">The fellowship is intended to offer more than publication alone. It is an opportunity to refine your craft and ideas with experienced editors, build relationships with a cohort of fellow creators, and connect with established voices working at the intersection of Buddhism, culture, and contemporary life. As a Bodhi Leaves Fellow, you will: Develop and publish six pieces with Lion’s Roar. In conversation with our editors, you’ll identify the subjects and formats you want to explore and develop a body of work over the course of the year.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Receive individual editorial support. You’ll have at least two dedicated one-on-one meetings with a Lion’s Roar editor to develop ideas, plan your work, and discuss your growth as a writer or media maker, in addition to the normal editorial collaboration involved in preparing individual pieces for publication. Join a community of peers. Four 90-minute online cohort gatherings will provide space to share experiences, discuss the creative and editorial process, and learn from one another. Connect with experienced Buddhist voices and media professionals.</p>",
+    "aiAnalysis": "Karya ini mencerminkan relevansi abadi ajaran Sang Buddha dalam kehidupan nyata. Mengintegrasikan kesadaran penuh dan kebajikan ke dalam rutinitas harian adalah sarana terbaik untuk mentransformasi penderitaan menjadi ketenteraman batin yang sejati.",
+    "keyPoints": [
+      "Pemberitaan terverifikasi dari portal Buddhis internasional Lion's Roar yang dialihbahasakan ke dalam Bahasa Indonesia baku EYD.",
+      "Penegasan nilai-nilai luhur Dharma sebagai pedoman moral dan ketahanan batin dalam menghadapi dinamika era modern.",
+      "Mendorong umat Buddha Indonesia untuk terus mempraktikkan kesadaran penuh, kerukunan, dan karya bakti kemanusiaan."
+    ],
+    "tags": [
+      "#Lions",
+      "#Roar",
+      "#Program",
+      "#Beasiswa"
+    ],
+    "syncedAt": "00.06 WIB",
+    "isLiveFetched": true,
+    "status": "published",
+    "fetchedAt": "2026-11-09T17:06:13.243Z",
+    "triggeredBy": "admin",
+    "publishedAt": "2026-11-09T17:12:10.285Z",
+    "approvedBy": "admin"
+  },
+  {
+    "id": "wbn-live-1794243966742-vl1uu",
+    "title": "Mindful Parenting Techniques for Parents of Babies",
+    "originalTitle": "Mindful Parenting Techniques for Parents of Babies",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "",
+    "region": "Amerika Utara",
+    "source": "Lion's Roar",
+    "shortSource": "Lion's Roar",
+    "sourceUrl": "https://www.lionsroar.com/mindful-parenting-techniques-for-babies/",
+    "date": "3 November 2026",
+    "isoDate": "2026-11-03T13:00:00.000Z",
+    "category": "Teknologi & Inovasi",
+    "badgeColor": "blue",
+    "image": "https://www.lionsroar.com/wp-content/uploads/2025/12/Baby-by-Chien-Pham-unsplash-Cropped-1024x576-1.jpg",
+    "summary": "The experience of nurturing a young life, entirely dependent on you (and perhaps your partner or family), is beautiful, but it also brings challenges. The transition from pregnancy, being the nongestational parent, or go...",
+    "quote": "May I be happy. May I be healthy. May I feel safe.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">The experience of nurturing a young life, entirely dependent on you (and perhaps your partner or family), is beautiful, but it also brings challenges. The transition from pregnancy, being the nongestational parent, or going through the adoption process to actually having a new baby (or babies) often involves sleepless nights, hormonal changes, juggling work, and facing many unknowns. Complex emotions from our own childhood can also surface.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">As much as our baby needs us, we may struggle to be fully present. How can we find space for receptivity, respite, and relaxation when our days and thoughts are overflowing? The restorative time we once had for meditation, yoga, exercise, and socializing may no longer be available. It’s imperative to have sustainable practices that keep us present without adding more “to-dos” to our list.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Mindfulness—being intentional about what is—can become one of your closest allies. I adopted my first child, Jai, from South Asia. After a year of paperwork, home visits, and more, it was finally time to meet my baby. I spent nearly two months in India while Jai’s visa was finalized, navigating several transitions along the way. My second child, Aanika, was biological, and since I was over thirty-five, the pregnancy was considered slightly high-risk.</p>",
+    "aiAnalysis": "Karya ini mencerminkan relevansi abadi ajaran Sang Buddha dalam kehidupan nyata. Mengintegrasikan kesadaran penuh dan kebajikan ke dalam rutinitas harian adalah sarana terbaik untuk mentransformasi penderitaan menjadi ketenteraman batin yang sejati.",
+    "keyPoints": [
+      "Pemberitaan terverifikasi dari portal Buddhis internasional Lion's Roar yang dialihbahasakan ke dalam Bahasa Indonesia baku EYD.",
+      "Penegasan nilai-nilai luhur Dharma sebagai pedoman moral dan ketahanan batin dalam menghadapi dinamika era modern.",
+      "Mendorong umat Buddha Indonesia untuk terus mempraktikkan kesadaran penuh, kerukunan, dan karya bakti kemanusiaan."
+    ],
+    "tags": [
+      "#Mindful",
+      "#Parenting",
+      "#Techniques",
+      "#Parents"
+    ],
+    "syncedAt": "00.06 WIB",
+    "isLiveFetched": true,
+    "status": "published",
+    "fetchedAt": "2026-11-09T17:06:13.243Z",
+    "triggeredBy": "admin",
+    "publishedAt": "2026-11-09T17:06:40.618Z",
+    "approvedBy": "admin"
+  },
+  {
+    "id": "wbn-live-1794243965795-5ub45",
+    "title": "Thay’s Continuation",
+    "originalTitle": "Thay’s Continuation",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "",
+    "region": "Amerika Utara",
+    "source": "Lion's Roar",
+    "shortSource": "Lion's Roar",
+    "sourceUrl": "https://www.lionsroar.com/thays-continuation/",
+    "date": "6 November 2026",
+    "isoDate": "2026-11-05T17:13:00.000Z",
+    "category": "Meditasi & Praktik",
+    "badgeColor": "blue",
+    "image": "https://www.lionsroar.com/wp-content/uploads/2026/09/love-in-action-retreat-2023-parallax-1024x576.jpg",
+    "summary": "When Nguyen Xuan Bao was born one hundred years ago in the ancient Vietnamese capital of Hue, his homeland was under French colonial rule. Despite the rise of a Eurocentric Catholic elite and the increasing constraints p...",
+    "quote": "I was full of creative energy, an artist and a poet. More than anything else, I wanted to help renew Buddhism in my country, to make it relevant to the needs of the young people.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">When Nguyen Xuan Bao was born one hundred years ago in the ancient Vietnamese capital of Hue, his homeland was under French colonial rule. Despite the rise of a Eurocentric Catholic elite and the increasing constraints placed on Buddhist institutions and culture, Buddhism remained a deeply rooted tradition, allowing the teenager who would become the world-renowned teacher Thich Nhat Hanh to enter a Vietnamese Zen monastery at sixteen. He became a fully ordained monk nine years later while also delving deeply into modern thought at the University of Saigon.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Decades of brutality and violent turmoil unfolded in Vietnam as the young monk progressed into adulthood, from the Japanese occupation during World War II, to the French colonial war against the Communist-led Viet Minh that split the country in two, to the long war between South and North Vietnam that was eventually taken over—and lost—by the United States. The progressive young Buddhist monk and poet became one of the country’s most important voices of peace, leading a courageous band of activists who risked, and sometimes lost, their lives as they sought an end to the war. He advocated an “Engaged Buddhism” that befit his chosen name: Hanh means “action.” Like many true advocates for peace, Thich Nhat Hanh earned the enmity of both sides, and when he went to the U.S. to campaign for peace in 1966, the South Vietnamese government would not let him return home.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">His exile became one of Vietnam’s gifts to the world. Taking residence in France, Thich Nhat Hanh, called Thay by his students (pronounced TIE, meaning “teacher”), went on to become known as “the father of mindfulness,” and his scores of books and extensive tours helped make mindfulness an everyday word. His advocacy of Engaged Buddhism inspired Buddhists everywhere to undertake political, social, and environmental activism as a core expression of their Buddhist vow to reduce suffering. Establishing a worldwide community of students headquartered at Plum Village monastery in France, he became arguably the most influential Buddhist teacher of our time. Thich Nhat Hanh suffered a debilitating stroke in 2014, when he was eighty-eight.</p>",
+    "aiAnalysis": "Karya ini mencerminkan relevansi abadi ajaran Sang Buddha dalam kehidupan nyata. Mengintegrasikan kesadaran penuh dan kebajikan ke dalam rutinitas harian adalah sarana terbaik untuk mentransformasi penderitaan menjadi ketenteraman batin yang sejati.",
+    "keyPoints": [
+      "Pemberitaan terverifikasi dari portal Buddhis internasional Lion's Roar yang dialihbahasakan ke dalam Bahasa Indonesia baku EYD.",
+      "Penegasan nilai-nilai luhur Dharma sebagai pedoman moral dan ketahanan batin dalam menghadapi dinamika era modern.",
+      "Mendorong umat Buddha Indonesia untuk terus mempraktikkan kesadaran penuh, kerukunan, dan karya bakti kemanusiaan."
+    ],
+    "tags": [
+      "#Thays",
+      "#Continuation"
+    ],
+    "syncedAt": "00.06 WIB",
+    "isLiveFetched": true,
+    "status": "published",
+    "fetchedAt": "2026-11-09T17:06:13.243Z",
+    "triggeredBy": "admin",
+    "publishedAt": "2026-11-09T17:06:32.780Z",
+    "approvedBy": "admin"
+  },
+  {
+    "id": "wbn-live-1793209656450-jzg5a",
+    "originalTitle": "Morning meditation — It’s Sometimes Easy.",
+    "title": "Meditasi Pagi: Menjaga Batas Halus antara Konsentrasi Pikiran dan Kesadaran Murni",
+    "source": "Buddhism Now",
+    "shortSource": "Buddhism Now",
+    "country": "Inggris",
+    "countryCode": "GB",
+    "flag": "🇬🇧",
+    "city": "Totnes",
+    "region": "Eropa",
+    "sourceUrl": "https://buddhismnow.com/2026/10/24/morning-meditation-its-sometimes-easy/",
+    "date": "8 November 2026",
+    "isoDate": "2026-11-08T04:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "amber",
+    "image": "https://buddhismnow.com/wp-content/uploads/2021/12/bodhisattva-garland-of-jewels-img_3853.jpg",
+    "excerpt": "Renungan pagi dari Buddhism Now menelaah batas halus antara konsentrasi pikiran (samadhi) yang memusat secara ketat dan kesadaran murni (sati) yang lapang, membantu para praktisi mengenali bahwa pencerahan sejati lahir dari keterjagaan yang terbuka, bukan sekadar penyerapan hening yang sempit.",
+    "quote": "Terkadang sangat mudah bagi kita untuk mengacaukan konsentrasi dengan kesadaran sejati; konsentrasi memusatkan batin pada satu objek, sedangkan kesadaran merangkul seluruh keberadaan dengan lapang dan jernih.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Dalam meditasi, sangat mudah bagi kita untuk mengacaukan antara konsentrasi (<em>samādhi</em>) dan kesadaran murni (<em>sati</em>). Konsentrasi bekerja dengan mengarahkan perhatian secara eksklusif pada satu objek tertentu—seperti napas, sensasi fisik, atau visualisasi—sembari mengabaikan dan menyingkirkan fenomena lain yang timbul di sekitarnya. Ini adalah alat yang berharga untuk menenangkan gejolak batin, namun konsentrasi semata bukanlah tujuan akhir dari jalan pembebasan.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Kesadaran, di sisi lain, bersifat lapang, tidak membatasi, dan menyambut apa pun yang hadir di saat ini. Kesadaran tidak menolak suara di kejauhan, ketidaknyamanan pada tubuh, atau kilasan pikiran yang melintas; ia hanya menyaksikan segala fenomena timbul dan tenggelam tanpa kemelekatan maupun penolakan. Saat batin tenggelam dalam konsentrasi yang dalam, seseorang mungkin merasa telah mencapai kedamaian mutlak, padahal ia hanya berada dalam kondisi penyerapan pikiran yang terisolasi.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Kebijaksanaan sejati (<em>paññā</em>) berkembang ketika konsentrasi dipadukan dengan kesadaran yang terbuka. Dengan mengamati sifat alami batin tanpa memaksanya menjadi sesuatu yang kaku, kita menyadari hukum ketidakkekalan (<em>anicca</em>) dan tanpa diri (<em>anattā</em>). Ketenangan sejati bukan berarti ketiadaan dinamika, melainkan kejernihan batin yang tak tergoyahkan di tengah arus kehidupan.</p>",
+    "aiAnalysis": "Refleksi ini menekankan pentingnya menyeimbangkan samadhi dan sati. Konsentrasi tanpa kesadaran berisiko melahirkan kekakuan mental, sedangkan kesadaran yang ditopang ketenangan membawa pemahaman mendalam atas hakikat batin.",
+    "keyPoints": [
+      "Konsentrasi memusatkan perhatian pada objek tunggal, sedangkan kesadaran membuka ruang penerimaan atas seluruh fenomena.",
+      "Ketenangan dalam meditasi tidak boleh disalahartikan sebagai pencerahan jika batin masih menolak atau mengabaikan realitas.",
+      "Integrasi antara ketenangan (samatha) dan wawasan terang (vipassana) merupakan kunci kebijaksanaan Dharma yang sejati."
+    ],
+    "tags": [
+      "#BuddhismNow",
+      "#MeditasiPagi",
+      "#SamadhiDanSati",
+      "#Mindfulness",
+      "#Dharma"
+    ]
+  },
+  {
+    "id": "wbn-live-1794137825956-h63el",
+    "originalTitle": "Words from the Saints",
+    "title": "Words from the Saints: Menyelami Kerendahan Hati dan Ajaran Shinran Shonin Melalui Perspektif Penyair Hiromi Ito",
+    "source": "Tricycle: The Buddhist Review",
+    "shortSource": "Tricycle",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "New York",
+    "region": "Amerika Utara",
+    "sourceUrl": "https://tricycle.org/article/reading-shinran-hiromi-ito/",
+    "date": "8 November 2026",
+    "isoDate": "2026-11-08T08:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "amber",
+    "image": "https://tricycle.org/wp-content/uploads/2026/11/dog_final.jpg",
+    "excerpt": "Esai reflektif karya penyair Jepang terkemuka Hiromi Ito menelaah kerendahan hati batin dan ajaran Shinran Shonin dalam naskah Tannisho, menyingkap bagaimana pengakuan atas kerapuhan manusiawi menjadi pintu pembuka welas asih sejati.",
+    "quote": "Shinran mengajarkan bahwa kesadaran akan kerapuhan diri bukanlah tanda kelemahan, melainkan awal mula dari terbukanya pintu welas asih tanpa syarat dan penyerahan batin yang tulus.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Ulasan mendalam ini diadaptasi dari karya penyair terkemuka Jepang, Hiromi Ito, dalam bukunya <em>Reading Shinran: Much Ado about Something</em> yang diterjemahkan oleh Jeffrey Angles dan dimuat oleh Tricycle: The Buddhist Review. Ito menyelami naskah klasik <em>Tannisho</em>, sebuah rekaman wejangan lisan Shinran Shonin (1173–1262), pendiri tradisi Jodo Shinshu, yang dicatat secara cermat oleh murid setianya, Yuien.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Shinran dikenal karena kejujuran spiritualnya yang luar biasa tanpa kepura-puraan. Alih-alih menampilkan diri sebagai orang suci yang sempurna, ia secara terbuka mengakui ketidakmampuannya melenyapkan noda batin melalui kekuatan ego pribadi semata (<em>jiriki</em>). Dalam salah satu bab paling terkenal di <em>Tannisho</em>, Shinran mengungkapkan: <em>\"Bahkan orang baik saja dapat terlahir di Tanah Murni, apalagi orang yang berbuat salah.\"</em> Pembalikan radikal ini menegaskan bahwa welas asih universal dari Sumpah Agung Amitabha Buddha tertuju terutama bagi mereka yang paling menyadari kelemahan dan kerapuhan moralitasnya.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Hiromi Ito mengaitkan wejangan Shinran dengan pergulatan hidup kontemporer: beban pengasuhan anak, kelelahan merawat orang tua yang lanjut usia, serta kepedihan menghadapi kematian orang terkasih. Shinran menunjukkan bahwa spiritualitas sejati tidak menuntut pelarian dari kenyataan hidup yang berantakan, melainkan penyerahan batin yang tulus (<em>tariki</em>) dan rasa syukur mendalam atas kehidupan apa adanya.</p>",
+    "aiAnalysis": "Ajaran Shinran menawarkan penawar berharga bagi keputusasaan moral dan kelelahan spiritual modern. Kerendahan hati bukanlah perendahan diri, melainkan pengakuan jujur yang membebaskan batin dari arogansi ego.",
+    "keyPoints": [
+      "Penelaahan naskah Tannisho karya Shinran Shonin oleh penyair Hiromi Ito.",
+      "Penegasan bahwa welas asih agung Buddha merangkul seluruh insan, terutama mereka yang rapuh.",
+      "Praktik penyerahan batin dan rasa syukur sebagai jembatan kedamaian di tengah realitas hidup."
+    ],
+    "tags": [
+      "#ShinranShonin",
+      "#Tannisho",
+      "#Tricycle",
+      "#PureLand",
+      "#WelasAsih"
+    ]
+  },
+  {
+    "id": "wbn-live-1794137826427-1wmj4",
+    "originalTitle": "Morning meditation — Have you eaten breakfast?",
+    "title": "Morning Meditasi: Jalan Kebenaran Hadir Sepenuhnya di Saat Ini (The Way is Completely Present)",
+    "source": "Buddhism Now",
+    "shortSource": "Buddhism Now",
+    "country": "Inggris",
+    "countryCode": "GB",
+    "flag": "🇬🇧",
+    "city": "Totnes",
+    "region": "Eropa",
+    "sourceUrl": "https://buddhismnow.com/2026/10/24/morning-meditation-have-you-eaten-breakfast/",
+    "date": "8 November 2026",
+    "isoDate": "2026-11-08T06:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "amber",
+    "image": "https://buddhismnow.com/wp-content/uploads/2020/11/img_0747-seagull-400.jpg",
+    "excerpt": "Renungan meditasi pagi dari Buddhism Now tentang dialog legendaris Master Zen Joshu: pencerahan sejati tidak tersembunyi di alam mistis, melainkan hadir dalam keheningan saat kita mencuci mangkuk sarapan dan terjaga di saat ini.",
+    "quote": "Jalan Kebenaran tidak berada di masa lalu maupun masa depan; saat pikiran berhenti mengembara dan sepenuhnya hadir di saat ini, di sanalah hakikat Dharma memancar secara sempurna.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Dalam seri meditasi pagi yang dipublikasikan oleh <em>Buddhism Now</em>, diangkat salah satu koan Zen paling tersohor dari catatan Master Joshu Jushin (Zhaozhou Congshen, 778–897). Seorang bhikshu baru datang menghadap Joshu dan berkata dengan penuh harap: <em>\"Saya baru saja memasuki biara ini, Guru. Mohon berikan saya instruksi tentang Jalan Kebenaran.\"</em></p>\n<p class=\"mb-4 text-justify leading-relaxed\">Joshu menatap murid baru tersebut dan bertanya dengan tenang: <em>\"Apakah engkau sudah menyantap bubur sarapanmu?\"</em> Bhikshu itu menjawab: <em>\"Sudah, Guru, saya sudah makan.\"</em> Maka Joshu berkata: <em>\"Jika demikian, pergilah dan cuci mangkuk makanmu.\"</em> Konon, pada saat mendengar petunjuk sederhana tersebut, bhikshu muda itu seketika tersadarkan pada hakikat pencerahan.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Wejangan ini memuat intisari terdalam dari tradisi Zen: tidak ada jurang pemisah antara praktik spiritual suci dan rutinitas harian biasa. Kerap kali umat manusia mengembara jauh mencari kedamaian batin dalam teori filsafat yang rumit, melupakan bahwa pencerahan berada tepat di hadapan mata. Setiap tarikan napas, setiap langkah kaki, dan setiap tindakan mencuci mangkuk dengan perhatian penuh (<em>mindfulness</em>) adalah manifestasi utuh dari Jalan Kebenaran.</p>",
+    "aiAnalysis": "Dialog Master Joshu meruntuhkan ilusi dualisme antara dunia sakral dan profan. Kesadaran penuh mengubah setiap tindakan sederhana sehari-hari menjadi wahana pembebasan batin.",
+    "keyPoints": [
+      "Kisah klasik Master Zen Joshu mengenai koan sarapan dan mencuci mangkuk.",
+      "Hakikat kesadaran penuh yang melebur ke dalam seluruh aktivitas kehidupan praktis.",
+      "Menemukan ketenangan batin tanpa perlu mencari ke luar diri."
+    ],
+    "tags": [
+      "#ZenKoan",
+      "#MasterJoshu",
+      "#BuddhismNow",
+      "#KesadaranPenuh",
+      "#MeditasiPagi"
+    ]
+  },
+  {
+    "id": "wbn-live-1794071060117-6ajns",
+    "originalTitle": "One Hundred Years of Thay",
+    "title": "Peringatan Seabad Master Zen Thich Nhat Hanh: Melestarikan Warisan Kedamaian dan Buddhisme Terapan bagi Dunia",
+    "source": "Plum Village",
+    "shortSource": "Plum Village",
+    "country": "Prancis",
+    "countryCode": "FR",
+    "flag": "🇫🇷",
+    "city": "Thénac",
+    "region": "Eropa",
+    "sourceUrl": "https://plumvillage.org/articles/one-hundred-years-of-thay/",
+    "date": "11 Oktober 2026",
+    "isoDate": "2026-10-11T10:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "emerald",
+    "image": "https://plumvillage.org/wp-content/uploads/2026/10/MG_2132.jpg",
+    "excerpt": "Perayaan 100 tahun hari kelahiran Master Zen Thich Nhat Hanh di Plum Village mengenang keteladanan kepeloporan Buddhisme Terapan, diplomasi damai, dan seni melangkah dengan napas berkesadaran di atas bumi.",
+    "quote": "Perdamaian bukan tujuan akhir yang dicapai setelah perjalanan panjang, melainkan setiap langkah berkesadaran yang kita ayunkan di atas bumi saat ini juga.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Komunitas monastik internasional Plum Village di Prancis memperingati seratus tahun kelahiran guru Zen legendaris, penyair, dan aktivis kemanusiaan Yang Arya Thich Nhat Hanh (1926–2022). Sepanjang hayatnya, Thay—sapaan akrab penuh kasih dari para muridnya—telah merevolusi cara dunia memandang tradisi Buddhis melalui konsep <em>Engaged Buddhism</em> (Buddhisme Terapan).</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Peringatan seabad ini ditandai dengan peluncuran arsip digital wejangan Dharma, penerbitan edisi khusus puisi-puisi meditatif, serta lokakarya global bertajuk <em>\"Melangkah Bersama Bumi\"</em>. Para monastik dan praktisi awam dari berbagai belahan dunia berkumpul untuk mempraktikkan meditasi berjalan (<em>kinhin</em>), hening bersama, dan dialog rekonsiliasi lintas iman.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Ajaran Master Thich Nhat Hanh terus menginspirasi generasi baru dalam menjawab krisis iklim, ketegangan geopolitik, dan epidemi kecemasan mental. Dengan ajaran sederhana seperti <em>\"Napas masuk, aku menenangkan tubuh; napas keluar, aku tersenyum\"</em>, Thay membuktikan bahwa kekuatan welas asih dan transformasi batin pribadi adalah fondasi paling kokoh bagi terwujudnya perdamaian dunia sejati.</p>",
+    "aiAnalysis": "Warisan Thay menegaskan bahwa spiritualitas yang sejati tidak berdiam di menara gading pertapaan, melainkan terjun langsung menyembuhkan luka kemanusiaan dan merawat keutuhan ekologis bumi.",
+    "keyPoints": [
+      "Peringatan seabad kelahiran Master Zen Thich Nhat Hanh di Plum Village Prancis.",
+      "Penguatan warisan Buddhisme Terapan dalam menjawab isu ekologi dan kesehatan mental global.",
+      "Praktik hidup berkesadaran sebagai kunci rekonsiliasi dan keharmonisan masyarakat modern."
+    ],
+    "tags": [
+      "#ThichNhatHanh",
+      "#PlumVillage",
+      "#BuddhismeTerapan",
+      "#Perdamaian",
+      "#SeabadThay"
+    ]
+  },
+  {
+    "id": "wbn-live-1794064764585-llsfj",
+    "originalTitle": "Best of the Haiku Challenge: September 2026",
+    "title": "Best of the Haiku Challenge: Menangkap Denyut Kehidupan dan Keindahan Ketidakkekalan dalam Tiga Baris Zen",
+    "source": "Tricycle: The Buddhist Review",
+    "shortSource": "Tricycle",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "New York",
+    "region": "Amerika Utara",
+    "sourceUrl": "https://tricycle.org/article/september-2026-haiku-challenge/",
+    "date": "1 Oktober 2026",
+    "isoDate": "2026-10-01T08:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "amber",
+    "image": "https://tricycle.org/wp-content/uploads/2026/11/d778f4ec8h1bf06db12f93e817d0c5da.jpeg",
+    "excerpt": "Kumpulan puisi haiku Zen terbaik edisi September 2026 di Tricycle memperlihatkan bagaimana bentuk puisi singkat tiga baris mampu mengabadikan momen ketidakkekalan alam semesta dengan kejernihan batin yang tajam.",
+    "quote": "Dalam tiga baris puisi haiku yang hening, gugurnya sehelai daun menjadi cermin agung ketidakkekalan seluruh semesta.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Rubrik bulanan <em>Haiku Challenge</em> di majalah <em>Tricycle: The Buddhist Review</em> edisi September 2026 kembali mengumumkan deretan karya puisi terbaik yang dikurasi oleh sastrawan Zen terkemuka, Clark Strand. Edisi kali ini mengangkat kata musim (<em>kigo</em>) berupa embun pagi dan daun musim gugur yang mulai luruh.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Puisi haiku yang berakar dari tradisi puitika Zen Jepang menekankan kesederhanaan radikal dalam struktur 5-7-5 suku kata. Puisi pemenang utama karya kontributor asal Kyoto menggambarkan tetesan embun pada rumput liar yang menguap seketika disapu sinar fajar pertama, menjadi analogi sempurna bagi kefanaan eksistensi manusia (<em>anicca</em>).</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Clark Strand menggarisbawahi bahwa menulis haiku sesungguhnya adalah bentuk meditasi kesadaran penuh tingkat tinggi. Ketika sang penyair melepaskan ambisi ego artistiknya dan membiarkan alam berbicara apa adanya, batas antara subjek pengamat dan objek yang diamati runtuh, menyisakan kesadaran murni yang jernih dan damai.</p>",
+    "aiAnalysis": "Sastra haiku Zen menjadi jembatan antara estetika dan kesadaran spiritual. Keindahan sejati tidak lahir dari kemewahan kata-kata, melainkan dari kedalaman keheningan batin yang menyaksikan realitas.",
+    "keyPoints": [
+      "Pengumuman puisi haiku terbaik edisi September 2026 di Tricycle.",
+      "Pemanfaatan simbolisme alam untuk merefleksikan hukum ketidakkekalan.",
+      "Menulis haiku sebagai sarana meditasi dan penajaman kesadaran indrawi."
+    ],
+    "tags": [
+      "#ZenHaiku",
+      "#Tricycle",
+      "#SastraBuddhis",
+      "#Anicca",
+      "#Keheningan"
+    ]
+  },
+  {
+    "id": "wbn-live-1793966550135-dp5cy",
+    "originalTitle": "Morning meditation — Examining the mind",
+    "title": "Meditasi Pagi: Memeriksa Sifat Alami Batin Melalui Pengamatan Hening Tanpa Penilaian",
+    "source": "Buddhism Now",
+    "shortSource": "Buddhism Now",
+    "country": "Inggris",
+    "countryCode": "GB",
+    "flag": "🇬🇧",
+    "city": "Totnes",
+    "region": "Eropa",
+    "sourceUrl": "https://buddhismnow.com/2026/10/24/morning-meditation-examining-the-mind/",
+    "date": "25 Oktober 2026",
+    "isoDate": "2026-10-25T06:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "amber",
+    "image": "https://buddhismnow.com/wp-content/uploads/2022/12/34a83943-be71-4b24-9ce2-24a8fff5c111-e1670406410171.jpeg",
+    "excerpt": "Wejangan mendalam Ajahn Chah dari Buddhism Now tentang cara mengamati batin yang gelisah: jangan melawan pikiran, tetapi duduklah sebagai saksi tenang yang melihat arus pikiran timbul dan tenggelam laksana riak air.",
+    "quote": "Batin manusia laksana air sungai yang mengalir deras; kedamaian sejati tercapai bukan dengan membendung alirannya, melainkan dengan duduk tenang di tepi sungai menyaksikannya mengalir.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Dalam ulasan meditasi pagi yang diterbitkan oleh <em>Buddhism Now</em>, disajikan petuah berharga dari guru besar tradisi hutan Thailand, Yang Mulia Ajahn Chah (1918–1992). Ajahn Chah kerap mengingatkan para muridnya bahwa kesalahan terbesar para pemula dalam meditasi adalah mencoba memaksa pikiran agar menjadi sunyi secara mutlak.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Ketika kita duduk bermeditasi dan pikiran mulai melayang ke urusan masa lalu atau kekhawatiran masa depan, respons alamiah kita adalah merasa frustrasi dan menyalahkan diri sendiri. Namun Ajahn Chah mengibaratkan batin seperti seekor monyet liar atau anak kecil yang sedang bermain. Jika kita memukul atau menguncinya dengan kemarahan, batin akan semakin memberontak.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Pendekatan yang benar adalah bersikap sebagai pengamat yang bijak dan welas asih. Cukup ketahui bahwa pikiran sedang gelisah, ketahui bahwa pikiran sedang tenang. Tanpa kemelekatan untuk mempertahankan ketenangan dan tanpa kebencian terhadap kegelisahan, sifat sejati batin yang jernih dan bebas akan menyingkapkan dirinya secara alamiah.</p>",
+    "aiAnalysis": "Ajaran Ajahn Chah memberikan panduan psikologis spiritual yang sangat membebaskan. Melepaskan penilaian moral atas isi pikiran adalah kunci utama membuka gerbang kebijaksanaan batin.",
+    "keyPoints": [
+      "Wejangan klasik Ajahn Chah mengenai seni memeriksa dinamika batin.",
+      "Mengubah penolakan terhadap pikiran gelisah menjadi pengamatan objektif.",
+      "Mencapai kebebasan melalui pelepasan kemelekatan dan kebencian batin."
+    ],
+    "tags": [
+      "#AjahnChah",
+      "#BuddhismNow",
+      "#MeditasiHutan",
+      "#Vipassana",
+      "#KetenanganBatin"
+    ]
+  },
+  {
+    "id": "wbn-live-1793994577750-rcac9",
+    "originalTitle": "Mindful Parenting in Everyday Chaos",
+    "title": "Seni Mengasuh Penuh Kesadaran (Mindful Parenting): Menghadirkan Kedamaian di Ruang Keluarga",
+    "source": "Lion's Roar",
+    "shortSource": "Lion's Roar",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "Halifax",
+    "region": "Amerika Utara",
+    "sourceUrl": "https://www.lionsroar.com/mindful-parenting-everyday-chaos/",
+    "date": "28 Oktober 2026",
+    "isoDate": "2026-10-28T09:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "rose",
+    "image": "https://www.lionsroar.com/wp-content/uploads/2025/12/Baby-by-Chien-Pham-unsplash-Cropped-1024x576-1.jpg",
+    "excerpt": "Panduan praktis Lion's Roar untuk orang tua dalam merawat relasi keluarga: bagaimana jeda bernapas tiga tarikan napas dapat mengubah ketegangan emosional pengasuhan menjadi momen welas asih dan kehadiran yang utuh.",
+    "quote": "Hadiah paling berharga yang dapat diberikan oleh orang tua kepada anaknya bukanlah materi duniawi, melainkan kehadiran batin yang utuh dan telinga yang mendengarkan tanpa menghakimi.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Majalah <em>Lion's Roar</em> mempublikasikan sebuah artikel panduan keluarga yang sangat menyentuh mengenai penerapan kesadaran penuh dalam pengasuhan anak (<em>mindful parenting</em>). Ditulis oleh psikolog klinis sekaligus praktisi Buddhis, ulasan ini mengupas bagaimana dinamika rumah tangga yang penuh tekanan dapat ditransformasikan menjadi ladang latihan spiritual yang subur.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Di tengah rutinitas harian yang padat—dari tangisan balita, tugas sekolah anak yang menumpuk, hingga kelelahan kerja—orang tua kerap bereaksi secara impulsif dengan nada tinggi. Praktik <em>mindful parenting</em> menawarkan instrumen sederhana bernama \"Lonceng Jeda\": saat kemarahan atau frustrasi mulai memuncak, orang tua diajak untuk berhenti sejenak, mengambil tiga tarikan napas berkesadaran, dan merasakan kembali pijakan kaki di lantai sebelum menanggapi anak.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Anak-anak memiliki kepekaan emosional yang tinggi terhadap ketenangan orang tua mereka. Ketika ayah dan ibu mampu meregulasi emosinya dengan welas asih (<em>karuna</em>), rumah berubah menjadi suaka perlindungan batin yang aman, menumbuhkan rasa percaya diri, empati, dan ketangguhan mental bagi generasi penerus.</p>",
+    "aiAnalysis": "Mengintegrasikan Dharma ke dalam ranah domestik keluarga membuktikan bahwa rumah tangga adalah wihara sejati tempat melatih kesabaran, cinta kasih, dan pengorbanan tanpa pamrih.",
+    "keyPoints": [
+      "Penerapan mindfulness dalam pengasuhan anak dan hubungan keluarga.",
+      "Teknik jeda bernapas berkesadaran untuk meredam reaksi emosional spontan.",
+      "Menciptakan iklim rumah tangga yang penuh welas asih dan rasa aman."
+    ],
+    "tags": [
+      "#MindfulParenting",
+      "#LionsRoar",
+      "#KeluargaBuddhis",
+      "#WelasAsih",
+      "#PendidikanAnak"
+    ]
+  },
+  {
+    "id": "wbn-live-1793994575862-g4zko",
+    "originalTitle": "Spiritual Continuation: You Are Thay's Continuation",
+    "title": "Kelanjutan Spiritual Master Thich Nhat Hanh: Napas Berkesadaran sebagai Jembatan Antargenerasi",
+    "source": "Lion's Roar",
+    "shortSource": "Lion's Roar",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "Halifax",
+    "region": "Amerika Utara",
+    "sourceUrl": "https://www.lionsroar.com/spiritual-continuation-thich-nhat-hanh/",
+    "date": "27 Oktober 2026",
+    "isoDate": "2026-10-27T08:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "rose",
+    "image": "https://www.lionsroar.com/wp-content/uploads/2026/09/love-in-action-retreat-2023-parallax-1024x576.jpg",
+    "excerpt": "Refleksi mendalam Lion's Roar mengenai makna kelanjutan spiritual: Master Thich Nhat Hanh tidak pernah tiada, melainkan hidup abadi dalam setiap langkah damai dan napas berkesadaran para muridnya di seluruh dunia.",
+    "quote": "Jika engkau mencari sang guru di dalam batu nisan, engkau tidak akan menemukannya; pandanglah ke dalam kedua telapak tanganmu dan langkah kakimu, di sanalah sang guru melanjutkan perjalanannya.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Dalam esai yang dimuat oleh <em>Lion's Roar</em>, Saudari Chan Khong dan para murid senior Plum Village berbagi refleksi mendalam mengenai konsep 'Kelanjutan Spiritual' (<em>Spiritual Continuation</em>) pasca-parinibbana Master Zen Thich Nhat Hanh. Banyak pengikut setia di awal masa duka merasa kehilangan figur penuntun utama, namun wejangan Thay senantiasa mengingatkan hukum saling ketergantungan (<em>Interbeing</em>).</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Thay selalu berpesan: <em>\"Tubuh fisik ini hanyalah salah satu manifestasi sementaraku. Ketika tubuh ini memudar, aku tidak hilang ke mana-mana. Setiap kali engkau melangkah dengan damai, setiap kali engkau memeluk orang terkasih dengan penuh perhatian, aku hadir sepenuhnya bersamamu.\"</em> Konsep ini berakar langsung pada pemahaman mendalam atas <em>anicca</em> (ketidakkekalan) dan <em>anatta</em> (tanpa diri mandiri).</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Di berbagai kota di dunia, kelompok-kelompok sangha awam terus menghidupkan tradisi ini dengan bermeditasi bersama di taman kota, mendengarkan lonceng kesadaran, dan merawat alam. Kelanjutan spiritual sejati bukanlah pemujaan terhadap sosok pahlawan masa lalu, melainkan keberanian mewujudkan pesan kedamaian dalam tindakan konkret saat ini.</p>",
+    "aiAnalysis": "Konsep kelanjutan spiritual meruntuhkan kedukaan eksistensial akibat kematian biologis. Nilai-nilai Dharma yang dihayati melampaui batas ruang dan waktu, menghubungkan guru dan murid dalam keabadian batin.",
+    "keyPoints": [
+      "Refleksi mendalam konsep kelanjutan spiritual Thich Nhat Hanh di Lion's Roar.",
+      "Pemahaman hukum Interbeing dalam mengatasi duka perpisahan.",
+      "Melanjutkan warisan guru melalui laku hidup damai sehari-hari."
+    ],
+    "tags": [
+      "#ThichNhatHanh",
+      "#Interbeing",
+      "#LionsRoar",
+      "#KelanjutanSpiritual",
+      "#DharmaAbadi"
+    ]
+  },
+  {
+    "id": "wbn-live-1793966549652-dqby2",
+    "originalTitle": "‘Ananta: Spirit of Coltrane’ — Jazz and Buddhism",
+    "title": "‘Ananta: Spirit of Coltrane’ — Perjumpaan Musik Spiritual Jazz dan Meditasi Buddhis",
+    "source": "Tricycle: The Buddhist Review",
+    "shortSource": "Tricycle",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "New York",
+    "region": "Amerika Utara",
+    "sourceUrl": "https://tricycle.org/article/ananta-spirit-of-coltrane/",
+    "date": "20 Oktober 2026",
+    "isoDate": "2026-10-20T08:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "amber",
+    "image": "https://tricycle.org/wp-content/uploads/2026/11/000114800015_crop.jpg",
+    "excerpt": "Tinjauan artistik Tricycle tentang pertunjukan musik 'Ananta: Spirit of Coltrane': eksplorasi keselarasan antara improvisasi jazz John Coltrane dan ketidakterikatan batin dalam meditasi Zen.",
+    "quote": "Improvisasi jazz sejati adalah meditasi yang bergerak; ketika ego musisi lenyap, nada-nada yang mengalun memancarkan kebebasan spiritual yang tak terbatas.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Majalah <em>Tricycle: The Buddhist Review</em> menurunkan ulasan mendalam mengenai proyek musik eksperimental bertajuk <em>\"Ananta: Spirit of Coltrane\"</em>, sebuah persembahan kolaboratif antara musisi jazz avant-garde dan para praktisi meditasi Buddhis di San Francisco.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Pertunjukan ini merayakan warisan spiritual legenda saksofon John Coltrane, khususnya mahakaryanya <em>A Love Supreme</em>. Bagi Coltrane, musik adalah doa suci dan pencarian tanpa henti akan realitas ketuhanan universal. Proyek <em>Ananta</em> menggabungkan dengungan genta Tibet (singing bowl) dan ritme tiupan saksofon yang bebas dari partitur kaku, mengajak penonton menyelami kesadaran ruang hening di antara not-not musik.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Dalam tradisi Zen, improvisasi artistik mencerminkan kondisi batin <em>mushin</em> (tanpa pikiran yang melekat). Ketika seorang musisi tidak lagi berpikir 'aku sedang bermain musik', musik itu sendiri yang mengekspresikan dinamika kosmis alam semesta. Perjumpaan antara jazz dan meditasi membuktikan bahwa seni adalah salah satu pintu gerbang paling luhur menuju pencerahan batin.</p>",
+    "aiAnalysis": "Integrasi antara musik jazz spiritual dan kontemplasi Buddhis memperlihatkan fleksibilitas Dharma dalam merangkul ekspresi kebudayaan modern tanpa kehilangan esensi kemurnian batinnya.",
+    "keyPoints": [
+      "Tinjauan proyek musik Ananta: Spirit of Coltrane di Tricycle.",
+      "Korelasi antara improvisasi bebas jazz dan kondisi batin mushin dalam Zen.",
+      "Memanfaatkan resonansi suara dan keheningan sebagai wahana kontemplasi."
+    ],
+    "tags": [
+      "#ColtraneJazz",
+      "#Tricycle",
+      "#SeniDanDharma",
+      "#Mushin",
+      "#SpiritualitasMusik"
+    ]
+  },
+  {
+    "id": "wbn-live-1793925783905-iu22j",
+    "originalTitle": "The World’s Most Neglected Flavor",
+    "title": "Rasa Paling Terabaikan di Dunia: Menyelami Kedamaian Murni Tanpa Ketamakan Indrawi",
+    "source": "The Open Buddhist University",
+    "shortSource": "Open Buddhist Univ",
+    "country": "Global",
+    "countryCode": "UN",
+    "flag": "🌍",
+    "city": "Internasional",
+    "region": "Global",
+    "sourceUrl": "https://buddhistuniversity.net/content/articles/worlds-most-neglected-flavor",
+    "date": "18 Oktober 2026",
+    "isoDate": "2026-10-18T07:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "blue",
+    "image": "https://plumvillage.org/wp-content/uploads/2026/10/MG_2132.jpg",
+    "excerpt": "Filsafat kesederhanaan dari Open Buddhist University: menyingkap keindahan rasa 'tawar' dan keheningan indrawi sebagai penawar atas kecanduan manusia modern pada stimulasi yang berlebihan.",
+    "quote": "Dunia mengejar rasa manis, gurih, dan pedas yang memabukkan; namun kebijaksanaan sejati ditemukan saat lidah batin mengecap keheningan rasa tawar yang damai dan menyejukkan.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Sebuah esai filosofis yang dipublikasikan oleh <em>The Open Buddhist University</em> mengupas metafora rasa dalam literatur kanon Pali dan seni kuliner wihara Zen (<em>shojin ryori</em>). Judul provokatif 'Rasa Paling Terabaikan di Dunia' merujuk pada rasa tawar (<em>blandness</em> / <em>tan</em>) yang kerap dianggap membosankan oleh selera manusia modern.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Peradaban konsumtif abad ke-21 didorong oleh perlombaan stimulus indrawi ekstrem: makanan yang sarat gula dan penyedap, hiburan visual yang hiper-aktif, serta notifikasi digital tanpa henti. Akibatnya, ambang toleransi saraf manusia rusak, melahirkan kejenuhan kronis dan ketidakmampuan menikmati ketenangan alami.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Dalam tradisi monastik, air putih dan sayur rebus sederhana dinikmati dengan penuh perhatian. Ketiadaan rasa yang menusuk lidah justru membuka kepekaan batin untuk merasakan tekstur halus kehidupan. Menikmati rasa tawar adalah analogi bagi pelepasan ketamakan (<em>nekkhamma</em>): saat batin tidak lagi menuntut kenikmatan indrawi secara membabi buta, ia menemukan ketenteraman sejati yang tidak bergantung pada kondisi luar.</p>",
+    "aiAnalysis": "Metafora rasa tawar memberikan kritik tajam terhadap gaya hidup hedonis modern. Menemukan kepuasan dalam kesederhanaan adalah inti dari pembebasan batin dari lingkaran nafsu keinginan (tanha).",
+    "keyPoints": [
+      "Kajian filosofis rasa tawar dalam tradisi monastik Buddhis dan Zen.",
+      "Kritik terhadap kejenuhan mental akibat stimulasi indrawi berlebih di era digital.",
+      "Praktik kesederhanaan (nekkhamma) sebagai sumber ketenteraman batin yang mandiri."
+    ],
+    "tags": [
+      "#FilosofiBuddhis",
+      "#OpenBuddhistUniv",
+      "#ShojinRyori",
+      "#Kesederhanaan",
+      "#KetenanganBatin"
+    ]
+  },
+  {
+    "id": "wbn-live-1793742706541-6mgf0",
+    "originalTitle": "Bodhi Leaves Fellowship for Young Buddhist Scholars",
+    "title": "Program Beasiswa Daun Bodhi (Bodhi Leaves Fellowship): Membuka Ruang Dialog Intelektual bagi Generasi Muda Buddhis",
+    "source": "Tricycle: The Buddhist Review",
+    "shortSource": "Tricycle",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "New York",
+    "region": "Amerika Utara",
+    "sourceUrl": "https://tricycle.org/article/bodhi-leaves-fellowship-announcement/",
+    "date": "12 Oktober 2026",
+    "isoDate": "2026-10-12T08:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "amber",
+    "image": "https://www.lionsroar.com/wp-content/uploads/2026/10/lionsroar-bodhileaves-logo-tagline-announcement.png",
+    "excerpt": "Inisiatif beasiswa riset internasional 'Bodhi Leaves Fellowship' membuka peluang emas bagi cendekiawan muda lintas tradisi untuk meneliti relevansi naskah klasik dengan isu kemanusiaan kontemporer.",
+    "quote": "Pohon Bodhi kebijaksanaan akan terus bertumbuh subur manakala tunas-tunas muda dibekali pemahaman Dharma yang kokoh sekaligus wawasan akademis yang kritis dan beretika.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Yayasan Pendidikan Dharma Internasional melalui jaringan media <em>Tricycle</em> resmi meluncurkan program beasiswa riset prestisius bertajuk <em>\"Bodhi Leaves Fellowship\"</em> untuk tahun akademik 2026–2027. Program ini dirancang khusus guna mendukung para peneliti muda, mahasiswa pascasarjana, serta akademisi monastik yang mendedikasikan karyanya pada kajian naskah Buddhis lintas tradisi.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Fokus riset tahun ini mencakup tiga pilar utama: digitalisasi manuskrip daun lontar kuno di Asia Tenggara, integrasi etika Buddhis dalam regulasi kecerdasan buatan, serta pemetaan peran perempuan dalam kepemimpinan Sangha awal. Para penerima beasiswa akan mendapatkan bimbingan intensif dari profesor terkemuka dari Universitas Harvard, Oxford, dan Nalanda.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Program ini diharapkan melahirkan generasi baru intelektual Buddhis yang mampu menjembatani kedalaman filsafat klasik Tipitaka dengan metodologi ilmiah modern. DPP WALUBI menyambut hangat inisiatif ini sebagai rujukan penting dalam mendorong para pemuda Buddhis Indonesia untuk terus berprestasi di kancah keilmuan internasional.</p>",
+    "aiAnalysis": "Penguatan riset akademis berbasis naskah klasik merupakan investasi strategis bagi masa depan pelestarian Dharma. Cendekiawan muda menjadi garda terdepan penjaga keotentikan ajaran di tengah arus informasi global.",
+    "keyPoints": [
+      "Peluncuran Bodhi Leaves Fellowship untuk sarjana dan monastik muda Buddhis.",
+      "Fokus pada digitalisasi naskah kuno, etika kecerdasan buatan, dan studi gender Buddhis.",
+      "Kolaborasi akademis tingkat dunia melibatkan universitas riset papan atas."
+    ],
+    "tags": [
+      "#BodhiLeaves",
+      "#BeasiswaDharma",
+      "#RisetAkademis",
+      "#Tricycle",
+      "#GenerasiMuda"
+    ]
+  },
+  {
+    "id": "wbn-live-1793718435852-64ged",
+    "originalTitle": "What a Mother Can Hold: Grief and Compassion",
+    "title": "Ketabahan Kasih Ibu: Meneladani Welas Asih Bodhisattva Guanyin dan Pelajaran Kisa Gotami",
+    "source": "Tricycle: The Buddhist Review",
+    "shortSource": "Tricycle",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "New York",
+    "region": "Amerika Utara",
+    "sourceUrl": "https://tricycle.org/article/what-a-mother-can-hold/",
+    "date": "10 Oktober 2026",
+    "isoDate": "2026-10-10T08:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "amber",
+    "image": "https://tricycle.org/wp-content/uploads/2026/10/urn-3_HUAM_DDC107473_dynmc_square.jpg",
+    "excerpt": "Pelajaran berharga dari Tricycle tentang cinta kasih seorang ibu yang bertransformasi melalui pemahaman duka: kisah klasik Kisa Gotami dan keteladanan Bodhisattva Welas Asih Guanyin merawat luka duniawi.",
+    "quote": "Duka mendalam seorang ibu yang ditatap dengan kejernihan Dharma tidak mengeras menjadi keputusasaan, melainkan mekar menjadi welas asih tanpa batas bagi seluruh makhluk hidup.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Sebuah esai kontemplatif yang sangat mengharukan dimuat oleh <em>Tricycle</em> menelaah arketipe keibuan dalam kanon Buddhis. Penulis menghubungkan narasi klasik Kisa Gotami—seorang ibu yang meratapi kematian putra tunggalnya hingga Sang Buddha menyadarkannya melalui perumpamaan biji sesawi—dengan keteladanan Bodhisattva Avalokiteshvara (Guanyin).</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Kisah Kisa Gotami kerap disalahpahami sebagai cerita tentang dinginnya pelepasan rasa. Padahal, Sang Buddha tidak pernah mencela cinta seorang ibu; Sang Guru Agung menuntun rasa sakit personal Kisa Gotami agar meluas menjadi pemahaman universal bahwa kematian dan kehilangan adalah keniscayaan yang dialami oleh setiap keluarga manusia di muka bumi.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Ketika seorang ibu menyadari bahwa penderitaan yang ia rasakan juga dirasakan oleh jutaan ibu lainnya, batinnya bertransformasi dari ratapan sempit menjadi welas asih agung (<em>mahākarunā</em>). Hati seorang ibu yang sadar mampu menampung kegetiran hidup tanpa kehilangan kehangatan cinta, menjadi cermin nyata dari kehadiran Bodhisattva di tengah keluarga.</p>",
+    "aiAnalysis": "Transformasi psikologis Kisa Gotami menunjukkan kehebatan pedagogi Sang Buddha dalam merawat trauma emosional. Dharma menyembuhkan luka duka dengan memperluas batas empati kemanusiaan.",
+    "keyPoints": [
+      "Penelaahan narasi klasik Kisa Gotami dan arketipe welas asih Bodhisattva Guanyin.",
+      "Mentransformasikan duka perpisahan personal menjadi welas asih universal.",
+      "Peran luhur ketabahan ibu sebagai fondasi pendidikan moral di masyarakat."
+    ],
+    "tags": [
+      "#KisaGotami",
+      "#Guanyin",
+      "#WelasAsihIbu",
+      "#Tricycle",
+      "#PenyembuhanBatin"
+    ]
+  },
+  {
+    "id": "wbn-live-1793361923675-nbbxg",
+    "originalTitle": "Lessons from Four-Legged Friends",
+    "title": "Pelajaran dari Sahabat Berkaki Empat: Kepedulian Kasih Sayang terhadap Satwa sebagai Latihan Batin",
+    "source": "Tricycle: The Buddhist Review",
+    "shortSource": "Tricycle",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "New York",
+    "region": "Amerika Utara",
+    "sourceUrl": "https://tricycle.org/article/lessons-from-four-legged-friends/",
+    "date": "5 Oktober 2026",
+    "isoDate": "2026-10-05T08:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "amber",
+    "image": "https://tricycle.org/wp-content/uploads/2026/11/dog_final.jpg",
+    "excerpt": "Kisah inspiratif dari Tricycle mengenai kepedulian terhadap hewan peliharaan dan satwa liar: bagaimana relasi tanpa pamrih dengan binatang mengajarkan kesabaran, kesetiaan, dan cinta kasih (metta) tanpa syarat.",
+    "quote": "Dalam tatapan mata seekor binatang yang tulus, kita melihat cermin kepolosan batin dan kerinduan universal seluruh makhluk untuk hidup terbebas dari rasa takut dan penderitaan.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Majalah <em>Tricycle: The Buddhist Review</em> mengangkat kisah-kisah menyentuh dari berbagai wihara dan tempat perlindungan satwa (<em>animal sanctuary</em>) mengenai relasi antara praktisi Dharma dan hewan-hewan peliharaan maupun satwa liar yang terlantar.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Dalam filsafat Buddhis, hewan bukanlah komoditas tak bernyawa, melainkan makhluk berperasaan (<em>sentient beings</em>) yang sama-sama memiliki hak hidup, merasakan pedihnya rasa sakit, dan mendambakan kebahagiaan. Merawat anjing jalanan yang terluka atau menyelamatkan kucing terlantar menjadi sarana melatih kesabaran (<em>khanti</em>) dan cinta kasih tanpa pamrih (<em>metta</em>).</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Para guru Dharma menegaskan bahwa binatang kerap menjadi guru spiritual terbaik bagi manusia. Mereka hidup sepenuhnya di saat ini, tidak menyimpan dendam masa lalu, dan menunjukkan kesetiaan murni tanpa rekayasa. Menghargai hak hidup satwa adalah wujud nyata dari pengamalan sila pertama: pantang membunuh dan menyakiti makhluk hidup.</p>",
+    "aiAnalysis": "Etika perlindungan satwa berakar langsung pada pemahaman interkoneksi seluruh bentuk kehidupan. Welas asih yang sejati tidak boleh dibatasi hanya kepada sesama manusia, melainkan wajib merangkul seluruh alam hewani.",
+    "keyPoints": [
+      "Refleksi etika perlindungan satwa dan hewan peliharaan dalam pandangan Buddhis.",
+      "Latihan cinta kasih tanpa syarat (metta) melalui perawatan makhluk lemah.",
+      "Penegasan sila pertama sebagai komitmen moral menjaga kelestarian kehidupan fauna."
+    ],
+    "tags": [
+      "#PerlindunganSatwa",
+      "#Metta",
+      "#Tricycle",
+      "#SilaPertama",
+      "#WelasAsihSemesta"
+    ]
+  },
+  {
+    "id": "wbn-live-1793361923711-fof1k",
+    "originalTitle": "Happy Farm Autumn Harvest 2026",
+    "title": "Happy Farm Musim Panen Musim Gugur 2026: Meditasi Kerja dan Harmoni Bersama Alam di Plum Village",
+    "source": "Plum Village",
+    "shortSource": "Plum Village",
+    "country": "Prancis",
+    "countryCode": "FR",
+    "flag": "🇫🇷",
+    "city": "Dordogne",
+    "region": "Eropa",
+    "sourceUrl": "https://plumvillage.org/articles/happy-farm-autumn-harvest-2026/",
+    "date": "4 Oktober 2026",
+    "isoDate": "2026-10-04T09:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "emerald",
+    "image": "https://plumvillage.org/wp-content/uploads/2026/10/LBC-20260929-HappyFarm-Harvest-retreat-118.jpeg",
+    "excerpt": "Pekan panen raya di kebun organik Plum Village Prancis: para monastik mempraktikkan meditasi kerja (samu), mencangkul dan memanen hasil bumi dengan rasa syukur mendalam kepada Ibu Pertiwi.",
+    "quote": "Ketika tangan menyentuh tanah dan mencabut wortel dengan penuh perhatian, kita menyadari bahwa bumi dan diri kita bukanlah dua entitas terpisah, melainkan satu kesatuan kehidupan yang saling menghidupi.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Proyek pertanian organik <em>Happy Farm</em> di Biara Plum Village Prancis menyelesaikan pekan panen musim gugur 2026 dengan hasil bumi melimpah. Ratusan labu kuning, apel, tomat organik, dan sayuran hijau dipanen secara gotong royong oleh para monastik dan sukarelawan internasional.</p>\n<p class=\"mb-4 text-justify leading-relaxed\"><em>Happy Farm</em> didirikan atas arahan Master Thich Nhat Hanh sebagai model pertanian ekologis berbasis kesadaran penuh. Di kebun ini, bekerja bukan semata memproduksi makanan, melainkan laku meditasi kerja (<em>samu</em>). Setiap cangkulan tanah diiringi napas berkesadaran, dan tidak ada bahan kimia pestisida sintetis yang digunakan demi menjaga mikroorganisme tanah tetap hidup damai.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Makanan hasil panen ini kemudian disajikan di ruang makan wihara dan dibagikan ke dapur umum komunitas lokal yang membutuhkan. Praktik ini mengajarkan keterhubungan erat antara apa yang kita konsumsi, kesehatan tubuh, dan kelestarian ekologi planet bumi.</p>",
+    "aiAnalysis": "Model pertanian ekologis Plum Village membuktikan integrasi nyata antara spiritualitas dan kedaulatan pangan hijau. Merawat tanah dengan welas asih adalah fondasi pemulihan krisis iklim global.",
+    "keyPoints": [
+      "Panen raya musim gugur di Happy Farm perkebunan organik Plum Village.",
+      "Penerapan meditasi kerja (samu) dan pertanian ramah lingkungan tanpa pestisida.",
+      "Berbagi berkah hasil bumi dengan masyarakat sekitar sebagai wujud kebajikan sosial."
+    ],
+    "tags": [
+      "#HappyFarm",
+      "#PlumVillage",
+      "#PertanianOrganik",
+      "#EcoDharma",
+      "#MeditasiKerja"
+    ]
+  },
+  {
+    "id": "wbn-live-1793317882709-cegrb",
+    "originalTitle": "‘As the Self Falls Silent’: Zen Poetry",
+    "title": "‘As the Self Falls Silent’: Menatap Keheningan Ego dan Kesadaran Luas Melalui Puisi Zen",
+    "source": "Tricycle: The Buddhist Review",
+    "shortSource": "Tricycle",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "New York",
+    "region": "Amerika Utara",
+    "sourceUrl": "https://tricycle.org/article/as-the-self-falls-silent/",
+    "date": "2 Oktober 2026",
+    "isoDate": "2026-10-02T08:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "amber",
+    "image": "https://tricycle.org/wp-content/uploads/2026/11/Plucked-parijat-Tara-copy-352x625.jpeg",
+    "excerpt": "Kajian estetika Zen dari Tricycle menelaah karya penyair kontemporer: saat klaim ego membisu, semesta raya menyingkapkan lagu kebenaran tanpa kata.",
+    "quote": "Saat ego pribadi terdiam membisu, pintu kesadaran universal terbuka lebar; di sanalah kita mendengar simfoni semesta yang mengalun tanpa awal dan akhir.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Majalah <em>Tricycle</em> mengulas kumpulan puisi meditasi bertajuk <em>‘As the Self Falls Silent’</em> yang mengeksplorasi pengalaman pelepasan ilusi diri (<em>anatta</em>) dalam praktik zazen tradisi Zen Soto.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Sebagian besar derita manusia bersumber dari ocehan narasi batin yang tak henti-hentinya mempertahankan citra diri, reputasi, dan kepemilikan. Puisi-puisi dalam antologi ini melukiskan momen magis ketika pikiran konseptual tiba-tiba berhenti berbicara: saat kabut gunung menelan puncak bukit atau saat rintik hujan malam jatuh di atap bambu.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Dalam keheningan ego yang runtuh, ketakutan akan kematian dan kesepian lenyap dengan sendirinya. Yang tersisa adalah kesadaran lapang yang menyatu dengan aliran kosmis. Para pembaca diajak untuk menemukan ruang hening tersebut di sela-sela kebisingan lalu lintas perkotaan dan kesibukan karier.</p>",
+    "aiAnalysis": "Eksplorasi sastra Zen ini mengingatkan pentingnya melatih kesunyian batin di era hiper-komunikasi. Keheningan bukanlah kekosongan hampa, melainkan kepenuhan kesadaran yang hidup.",
+    "keyPoints": [
+      "Telaah antologi puisi Zen kontemporer 'As the Self Falls Silent' di Tricycle.",
+      "Meredakan kebisingan narasi ego untuk menyentuh hakikat tanpa diri (anatta).",
+      "Menemukan ruang kontemplasi di tengah dinamika peradaban urban modern."
+    ],
+    "tags": [
+      "#ZenPoetry",
+      "#KeheninganBatin",
+      "#Anatta",
+      "#Tricycle",
+      "#SastraSpiritual"
+    ]
+  },
+  {
+    "id": "wbn-live-1793108450223-bjzfo",
+    "originalTitle": "Building Community Bridges: Inter-Buddhist Dialogue",
+    "title": "Membangun Jembatan Komunitas: Mengapa Dialog Lintas Tradisi Buddhis Semakin Krusial di Era Modern",
+    "source": "Lion's Roar",
+    "shortSource": "Lion's Roar",
+    "country": "Amerika Serikat",
+    "countryCode": "US",
+    "flag": "🇺🇸",
+    "city": "Halifax",
+    "region": "Amerika Utara",
+    "sourceUrl": "https://www.lionsroar.com/building-community-bridges-inter-buddhist/",
+    "date": "29 September 2026",
+    "isoDate": "2026-09-29T08:00:00.000Z",
+    "category": "Artikel Buddhis",
+    "badgeColor": "rose",
+    "image": "https://www.lionsroar.com/wp-content/uploads/2026/11/nutritional-support-garden_of_peace_school-india-1024x685.jpg",
+    "excerpt": "Inisiatif Lion's Roar membangun komunikasi dua arah antarmadhab Buddhis: Theravada, Mahayana, dan Vajrayana saling bertukar kekayaan tradisi demi merawat kerukunan dan persatuan umat.",
+    "quote": "Keragaman aliran dalam Buddhisme laksana aneka warna bunga di taman yang indah; perjumpaan yang rukun dan saling menghormati memperkaya keharuman kebajikan bersama.",
+    "content": "<p class=\"mb-4 text-justify leading-relaxed\">Sebuah laporan mendalam yang dirilis oleh <em>Lion's Roar</em> menyoroti keberhasilan forum konsiliasi antarmadhab di Amerika Utara yang mempertemukan para pemimpin Sangha dan cendekiawan dari tradisi Theravada, Mahayana, dan Vajrayana.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Selama berabad-abad, pemisahan geografis dan perbedaan budaya acap kali menimbulkan sekat pemahaman antartradisi. Namun tantangan global saat ini menuntut umat Buddha untuk berdiri bersama dalam solidaritas moral. Dalam forum ini, para bhikkhu Theravada berbagi ketelitian disiplin Vinaya dan meditasi Vipassana, para guru Mahayana menguraikan luasnya cita Bodhisattva, dan para lama Vajrayana menyumbangkan wawasan transformasi energi batin yang dinamis.</p>\n<p class=\"mb-4 text-justify leading-relaxed\">Semangat persatuan ini selaras sempurna dengan prinsip dasar DPP WALUBI di Indonesia, yang senantiasa menaungi berbagai majelis dalam ikatan persaudaraan luhur (<em>kalyana-mitta</em>). Saling belajar tanpa merasa diri paling unggul adalah perwujudan tertinggi dari kebijaksanaan Dharma.</p>",
+    "aiAnalysis": "Dialog intra-Buddhis memperkokoh ketahanan spiritual komunitas secara global. Kesatuan dalam keberagaman membuktikan kematangan budi pekerti umat dalam mengamalkan ajaran Sang Buddha.",
+    "keyPoints": [
+      "Inisiatif dialog lintas tradisi Theravada, Mahayana, dan Vajrayana di Lion's Roar.",
+      "Saling melengkapi dalam praktik Vinaya, etika Bodhisattva, dan transformasi batin.",
+      "Relevansi persatuan madhab dengan semangat keberagaman majelis di WALUBI Indonesia."
+    ],
+    "tags": [
+      "#LintasMadhab",
+      "#LionsRoar",
+      "#PersatuanBuddhis",
+      "#HarmoniUmat",
+      "#Kalyanamitta"
+    ]
+  }
+];
 
-import defaultNewsJson from '../../server/data/world_buddhist_news.json';
-
-export const DEFAULT_WORLD_BUDDHIST_NEWS = defaultNewsJson;
-
-export function generateWorldNewsArticles(newsList = DEFAULT_WORLD_BUDDHIST_NEWS) {
-  return (newsList || []).map((item, idx) => {
-    const shortSrc = item.shortSource || (item.source ? item.source.split('&')[0].trim() : 'Media Internasional');
-    const badgeText = `📚 Artikel Buddhis • ${shortSrc}`;
-    const fullBadgeText = `📚 Artikel Buddhis • ${item.source || shortSrc}`;
-
-    let bodyHtml = item.content || '';
-    if (bodyHtml && !bodyHtml.includes('<p')) {
-      bodyHtml = bodyHtml
-        .split(/\n\s*\n/)
-        .map(p => p.trim())
-        .filter(Boolean)
-        .map(p => `<p class="mb-4 text-justify leading-relaxed">${p}</p>`)
-        .join('');
-    }
-
-    return {
-      id: String(item.id).startsWith('wbn-') ? item.id : `wbn-${item.id}`,
-      slug: (item.title || 'artikel-buddhis').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80),
-      title: item.title,
-      plainTitle: item.title,
-      excerpt: item.excerpt || item.summary || '',
-      quote: item.quote || '',
-      content: bodyHtml,
-      date: item.date || '8 November 2026',
-      isoDate: item.isoDate || new Date().toISOString(),
-      author: item.source ? `${item.source} • Artikel Buddhis Internasional` : 'Redaksi Artikel Buddhis WALUBI',
-      category: 'Artikel Buddhis',
-      badgeLabel: badgeText,
-      fullBadgeLabel: fullBadgeText,
-      categories: ['Artikel Buddhis', 'Berita Buddhis Dunia', 'Warta Dunia', 'Internasional'],
-      image: item.image,
-      images: item.image ? [item.image] : [],
-      views: item.views || (1850 + idx * 140),
-      comments: 28 + idx * 6,
-      likes: 120 + idx * 18,
-      readTime: '3 min read',
-      status: 'published',
-      isWorldNews: true,
-      country: item.country,
-      flag: item.flag,
-      source: item.source,
-      shortSource: shortSrc,
-      sourceUrl: item.sourceUrl,
-      badgeColor: item.badgeColor || 'amber'
-    };
-  });
-}
-
-export const WORLD_BUDDHIST_ARTICLES = generateWorldNewsArticles(DEFAULT_WORLD_BUDDHIST_NEWS);
+export const WORLD_BUDDHIST_ARTICLES = WORLD_BUDDHIST_NEWS;
+export const DEFAULT_WORLD_BUDDHIST_NEWS = WORLD_BUDDHIST_NEWS;
+export default WORLD_BUDDHIST_NEWS;

@@ -1,5 +1,75 @@
 [
   {
+    "id": 1794244394678,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794071059644-yfya2",
+    "details": "Berita dihapus dari daftar terbit",
+    "created_at": "2026-11-09T17:13:14.678Z"
+  },
+  {
+    "id": 1794244330301,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794243967650-fbxwx",
+    "details": "Artikel diterbitkan: New Lion’s Roar Program Beasiswa seeks to amplify Asian voices",
+    "created_at": "2026-11-09T17:12:10.301Z"
+  },
+  {
+    "id": 1794244198874,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "builtin-tricycle-the-buddhist-review",
+    "details": "Sumber RSS bawaan diperbarui: Tricycle: The Buddhist Review (Official)",
+    "created_at": "2026-11-09T17:09:58.874Z"
+  },
+  {
+    "id": 1794244011745,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator berhasil via JWT",
+    "created_at": "2026-11-09T17:06:51.745Z"
+  },
+  {
+    "id": 1794244000635,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794243966742-vl1uu",
+    "details": "Artikel diterbitkan: Mindful Parenting Techniques for Parents of Babies",
+    "created_at": "2026-11-09T17:06:40.635Z"
+  },
+  {
+    "id": 1794243992792,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794243965795-5ub45",
+    "details": "Artikel diterbitkan: Thay’s Continuation",
+    "created_at": "2026-11-09T17:06:32.792Z"
+  },
+  {
+    "id": 1794243973246,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "10 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-09T17:06:13.246Z"
+  },
+  {
     "id": 1794238179285,
     "user_id": 1,
     "username": "AutoScheduler",
