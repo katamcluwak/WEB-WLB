@@ -170,8 +170,8 @@ Bagi segenap umat Buddha di Indonesia di bawah naungan DPP WALUBI, KTT New Delhi
 export function generateWorldNewsArticles(newsList = DEFAULT_WORLD_BUDDHIST_NEWS) {
   return (newsList || []).map((item, idx) => {
     const shortSrc = item.shortSource || (item.source ? item.source.split('&')[0].trim() : 'Media Internasional');
-    const badgeText = `🌐 Warta Dunia • ${shortSrc}`;
-    const fullBadgeText = `🌐 Warta Dunia • ${item.source || shortSrc}`;
+    const badgeText = `📚 Artikel Buddhis • ${shortSrc}`;
+    const fullBadgeText = `📚 Artikel Buddhis • ${item.source || shortSrc}`;
 
     const rawArticleBody = item.content || item.summary || '';
     const formattedParagraphs = rawArticleBody
@@ -216,18 +216,18 @@ export function generateWorldNewsArticles(newsList = DEFAULT_WORLD_BUDDHIST_NEWS
           </div>
 
           <div class="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600">
-            <span>🌐 Warta Dunia • Sumber Asli: <strong class="text-gray-900">${item.source}</strong> (${item.city ? `${item.city}, ` : ''}${item.country})</span>
+            <span>📚 Artikel Buddhis • Sumber Asli: <strong class="text-gray-900">${item.source}</strong> (${item.city ? `${item.city}, ` : ''}${item.country})</span>
             <span class="text-blue-800 font-semibold">Redaksi Warta Internasional DPP WALUBI</span>
           </div>
         </div>
       `,
       date: item.date || '24 Oktober 2026',
       isoDate: '2026-10-24T12:00:00.000Z',
-      author: 'Redaksi Warta Dunia WALUBI',
-      category: 'Berita Buddhis Dunia',
+      author: 'Redaksi Artikel Buddhis WALUBI',
+      category: 'Artikel Buddhis',
       badgeLabel: badgeText,
       fullBadgeLabel: fullBadgeText,
-      categories: ['Berita Buddhis Dunia', 'Warta Dunia', 'Internasional'],
+      categories: ['Artikel Buddhis', 'Berita Buddhis Dunia', 'Warta Dunia', 'Internasional'],
       image: item.image,
       images: [item.image],
       views: 1850 + idx * 140,

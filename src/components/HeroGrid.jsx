@@ -42,7 +42,7 @@ export default function HeroGrid({
     return rawList.filter(a => a.status === 'published' || !a.status);
   }, [articles]);
 
-  // Khusus Warta Dunia di beranda depan: tampilkan cukup 2 berita saja secara random
+  // Khusus Artikel Buddhis di beranda depan: tampilkan cukup 2 berita saja secara random
   const [randomWorldArticles, setRandomWorldArticles] = useState([]);
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export default function HeroGrid({
     const worldList = published.filter(art => {
       const cat = (art.category || '').toLowerCase();
       const cats = Array.isArray(art.categories) ? art.categories.map(c => c.toLowerCase()) : [];
-      return art.isWorldNews || cat.includes('dunia') || cats.some(c => c.includes('dunia'));
+      return art.isWorldNews || cat.includes('dunia') || cat.includes('artikel buddhis') || cats.some(c => c.includes('dunia') || c.includes('artikel buddhis'));
     });
 
     if (worldList.length > 0) {
@@ -63,20 +63,20 @@ export default function HeroGrid({
     }
   }, [articles]);
 
-  // Beranda Depan: kombinasikan berita reguler dengan cukup 2 berita random Warta Dunia
+  // Beranda Depan: kombinasikan berita reguler dengan cukup 2 berita random Artikel Buddhis
   const frontpageArticles = useMemo(() => {
     const rawList = (Array.isArray(articles) && articles.length > 0) ? articles : ARTICLES_DATA;
     const published = rawList.filter(a => a.status === 'published' || !a.status);
 
-    // Berita reguler (non Warta Dunia)
+    // Berita reguler (non Artikel Buddhis)
     const regular = published.filter(art => {
       const cat = (art.category || '').toLowerCase();
       const cats = Array.isArray(art.categories) ? art.categories.map(c => c.toLowerCase()) : [];
-      const isWorld = art.isWorldNews || cat.includes('dunia') || cats.some(c => c.includes('dunia'));
+      const isWorld = art.isWorldNews || cat.includes('dunia') || cat.includes('artikel buddhis') || cats.some(c => c.includes('dunia') || c.includes('artikel buddhis'));
       return !isWorld;
     });
 
-    // Sisipkan 2 berita random Warta Dunia ke feed beranda depan secara berimbang
+    // Sisipkan 2 berita random Artikel Buddhis ke feed beranda depan secara berimbang
     if (randomWorldArticles.length > 0) {
       const combined = [...regular];
       if (randomWorldArticles[0]) combined.splice(1, 0, randomWorldArticles[0]);
@@ -86,16 +86,16 @@ export default function HeroGrid({
     return regular;
   }, [articles, randomWorldArticles]);
 
-  // Category filter tabs (termasuk Warta Dunia)
-  const categories = ['Semua', 'Warta Walubi', 'Warta Dunia', 'Bakti Sosial', 'Warta DPD Walubi', 'Artikel Dharma'];
+  // Category filter tabs (menggunakan Artikel Buddhis)
+  const categories = ['Semua', 'Warta Walubi', 'Artikel Buddhis', 'Bakti Sosial', 'Warta DPD Walubi', 'Artikel Dharma'];
 
   // Filter latest articles
   const filteredArticles = useMemo(() => {
     if (activeCategory === 'Semua') return frontpageArticles;
     const target = activeCategory.toLowerCase();
     
-    // Tab Warta Dunia: tampilkan cukup 2 berita saja secara random
-    if (target.includes('dunia')) {
+    // Tab Artikel Buddhis: tampilkan cukup 2 berita saja secara random
+    if (target.includes('artikel buddhis') || target.includes('dunia')) {
       return randomWorldArticles;
     }
 
@@ -106,9 +106,9 @@ export default function HeroGrid({
     });
   }, [activeCategory, frontpageArticles, randomWorldArticles]);
 
-  // Display latest articles (grid Berita Terbaru: jika tab Warta Dunia, tampilkan tepat 2 berita random)
+  // Display latest articles (grid Berita Terbaru: jika tab Artikel Buddhis, tampilkan tepat 2 berita random)
   const latestNews = useMemo(() => {
-    if (activeCategory.toLowerCase().includes('dunia')) {
+    if (activeCategory.toLowerCase().includes('artikel buddhis') || activeCategory.toLowerCase().includes('dunia')) {
       return randomWorldArticles.slice(0, 2);
     }
     return filteredArticles.slice(0, 6);
@@ -217,23 +217,23 @@ export default function HeroGrid({
                         }`}
                         title={
                           item.isWorldNews
-                            ? `🌐 Warta Dunia • Sumber Asli: ${item.source || item.shortSource}`
+                            ? `📚 Artikel Buddhis • Sumber Asli: ${item.source || item.shortSource}`
                             : (item.category || "Warta Walubi")
                         }
                       >
                         {item.isWorldNews && <Sparkles className="w-2.5 h-2.5 text-amber-400 fill-current shrink-0" />}
                         <span className="truncate">
                           {item.isWorldNews
-                            ? `🌐 Warta Dunia • ${item.shortSource || item.source?.split('&')[0]?.trim() || 'Media Internasional'}`
+                            ? `📚 Artikel Buddhis • ${item.shortSource || item.source?.split('&')[0]?.trim() || 'Media Internasional'}`
                             : (item.category || "Warta Walubi")}
                         </span>
                       </div>
 
-                      {/* Top Right Badge: INTERNASIONAL for world news, TERBARU for brand new articles */}
+                      {/* Top Right Badge: ARTIKEL BUDDHIS for world articles, TERBARU for brand new articles */}
                       {item.isWorldNews ? (
                         <div className="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[9px] font-black bg-gradient-to-r from-amber-500 to-amber-600 text-gray-950 shadow-xs flex items-center gap-1">
                           <Globe className="w-3 h-3 text-gray-950" />
-                          <span>INTERNASIONAL</span>
+                          <span>ARTIKEL BUDDHIS</span>
                         </div>
                       ) : (
                         isBrandNew && (

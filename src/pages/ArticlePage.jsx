@@ -144,7 +144,7 @@ export default function ArticlePage({
             }`}
           >
             {article.isWorldNews
-              ? `🌐 Warta Dunia • ${article.source || article.shortSource || 'Media Internasional'}`
+              ? `📚 Artikel Buddhis • ${article.source || article.shortSource || 'Media Internasional'}`
               : (article.category || 'Warta Walubi')}
           </span>
           <span className="text-xs text-gray-500 font-semibold flex items-center gap-1 bg-gray-100 px-2.5 py-1 rounded-md">
@@ -168,14 +168,14 @@ export default function ArticlePage({
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1">
                     <Sparkles className="w-3 h-3 fill-current" />
-                    <span>Warta Buddhis Dunia Terkini</span>
+                    <span>Artikel & Warta Buddhis Dunia</span>
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-400 text-gray-950">
-                    Warta Internasional
+                    Artikel Terjemahan
                   </span>
                 </div>
                 <p className="text-xs text-blue-200 mt-0.5 leading-relaxed">
-                  🌐 Warta Dunia • Sumber Asli: <strong className="text-amber-300 font-bold">{article.source || 'Media Internasional'}</strong> {article.country ? `(${article.country})` : ''} • Dialihbahasakan ke Bahasa Indonesia Baku EYD
+                  📚 Artikel Buddhis • Sumber Asli: <strong className="text-amber-300 font-bold">{article.source || 'Media Internasional'}</strong> {article.country ? `(${article.country})` : ''} • Dialihbahasakan ke Bahasa Indonesia Baku EYD
                 </p>
               </div>
             </div>

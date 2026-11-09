@@ -185,8 +185,8 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
         }
 
         const addedInfo = result.addedCount > 0
-          ? `${result.addedCount} warta baru berhasil diterjemahkan ke Bahasa Indonesia EYD!`
-          : 'Seluruh warta dunia sudah terkini dalam Bahasa Indonesia EYD.';
+          ? `${result.addedCount} artikel baru berhasil diterjemahkan ke Bahasa Indonesia EYD!`
+          : 'Seluruh artikel Buddhis sudah terkini dalam Bahasa Indonesia EYD.';
 
         setToastMsg(`✅ ${addedInfo} (${result.elapsed || ''})`);
       } else {
@@ -294,10 +294,10 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-400 text-gray-950 flex items-center gap-1 shadow-2xs">
                   <Sparkles className="w-3 h-3 fill-current" />
-                  <span>Warta Dunia (Bahasa Indonesia EYD)</span>
+                  <span>Artikel Buddhis (Bahasa Indonesia EYD)</span>
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-blue-200 border border-white/10">
-                  {newsList.length} Warta Terjemahan Resmi
+                  {newsList.length} Artikel Terjemahan Resmi
                 </span>
                 {isAuthenticated && (
                   <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-500 text-white flex items-center gap-1">
@@ -306,7 +306,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
                 )}
               </div>
               <h3 className="text-xl sm:text-2xl font-black text-white mt-1 flex items-center gap-2">
-                <span>Warta & Berita Buddhis Dunia Terkini</span>
+                <span>Artikel & Warta Buddhis Dunia Terkini</span>
               </h3>
               <p className="text-xs text-blue-200/90 font-medium mt-0.5 leading-relaxed max-w-2xl">
                 Seluruh isi berita disajikan dalam <strong className="text-amber-300">Terjemahan Bahasa Indonesia Baku sesuai EYD</strong>. Dikelola dari sumber portal Buddhis terkemuka dunia.
@@ -675,7 +675,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
                 <div className="absolute inset-0 bg-gradient-to-t from-gray-950/70 via-transparent to-transparent" />
                 <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-gray-200">
                   <span className="truncate">Sumber Foto: {activeArticle.source}</span>
-                  <span className="font-bold text-amber-300">🌐 Warta Dunia DPP WALUBI</span>
+                  <span className="font-bold text-amber-300">📚 Artikel Buddhis DPP WALUBI</span>
                 </div>
               </div>
             )}
@@ -766,7 +766,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Cari warta dunia (cth: Meditasi, AI, Nalanda, Plum Village)..."
+                  placeholder="Cari artikel Buddhis (cth: Meditasi, AI, Nalanda, Plum Village)..."
                   className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all font-medium"
                 />
               </div>
@@ -846,7 +846,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
                               <span>{item.date}</span>
                             </span>
                             <span className="truncate max-w-[220px] font-bold text-amber-300" title={`Sumber Asli: ${item.source}`}>
-                              🌐 Warta Dunia • {item.shortSource || (item.source ? item.source.split('&')[0].trim() : 'Media Internasional')}
+                              📚 Artikel Buddhis • {item.shortSource || (item.source ? item.source.split('&')[0].trim() : 'Media Internasional')}
                             </span>
                           </div>
                         </div>

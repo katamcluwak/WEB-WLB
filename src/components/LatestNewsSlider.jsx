@@ -136,7 +136,7 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
             <Sparkles className={`w-3 h-3 fill-current ${currentArticle.isWorldNews ? 'text-amber-400' : 'text-white'}`} />
             <span>
               {currentArticle.isWorldNews
-                ? `🌐 Warta Dunia • ${currentArticle.shortSource || 'Internasional'}`
+                ? `📚 Artikel Buddhis • ${currentArticle.shortSource || 'Internasional'}`
                 : (currentArticle.category || "Warta Walubi")}
             </span>
           </span>

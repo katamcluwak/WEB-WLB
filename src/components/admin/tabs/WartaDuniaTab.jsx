@@ -1,7 +1,7 @@
 /**
  * WartaDuniaTab.jsx
  * ─────────────────────────────────────────────────────────────────────────────
- * Panel Admin — Warta Dunia (Pusat Kendali Berita Buddhis Dunia)
+ * Panel Admin — Artikel Buddhis (Pusat Kendali Artikel & Berita Buddhis Dunia)
  * Kelola berita Buddhis internasional: scheduler, pending queue, terbit, settings
  * ─────────────────────────────────────────────────────────────────────────────
  */
@@ -575,10 +575,10 @@ export default function WartaDuniaTab({ currentUser }) {
             </div>
             <h2 className="text-xl sm:text-2xl font-black flex items-center gap-2">
               <Globe className="w-6 h-6 text-amber-400" />
-              Warta Dunia — Pusat Kendali
+              Artikel Buddhis — Pusat Kendali
             </h2>
             <p className="text-xs text-blue-200/80 max-w-xl leading-relaxed">
-              Kelola pengambilan berita Buddhis internasional secara otomatis, terjemahkan ke Bahasa Indonesia EYD, validasi sebelum tayang, dan atur seluruh pengaturan sistem.
+              Kelola pengambilan artikel Buddhis internasional secara otomatis, terjemahkan ke Bahasa Indonesia EYD, validasi sebelum tayang, dan atur seluruh pengaturan sistem.
             </p>
           </div>
 
@@ -782,7 +782,7 @@ export default function WartaDuniaTab({ currentUser }) {
                 </span>
               </h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                Artikel yang sudah disetujui dan tampil di halaman <strong>Warta Dunia</strong>.
+                Artikel yang sudah disetujui dan tampil di rubrik <strong>Artikel Buddhis</strong>.
               </p>
             </div>
           </div>

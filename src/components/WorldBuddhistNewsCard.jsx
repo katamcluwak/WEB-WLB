@@ -68,7 +68,7 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       className="bg-gradient-to-br from-[#0a1931] via-[#102a5c] to-[#071329] rounded-2xl p-5 text-white shadow-md relative overflow-hidden group cursor-pointer border border-blue-800/40 hover:border-amber-400/50 hover:shadow-xl transition-all flex flex-col justify-between"
-      title="Buka Warta & Berita Buddhis Dunia Terkini (Bahasa Indonesia EYD)"
+      title="Buka Artikel Buddhis Dunia Terkini (Bahasa Indonesia EYD)"
     >
       {/* Subtle globe & cosmos watermark background */}
       <div className="absolute right-[-15px] bottom-[-20px] w-36 h-36 opacity-10 pointer-events-none group-hover:opacity-20 group-hover:scale-110 transition-all duration-700">
@@ -78,14 +78,14 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
       <div className="relative z-10 space-y-3">
         {/* Top Header Badge */}
         <div className="flex items-center justify-between">
-          <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-black uppercase tracking-wider border border-amber-400/30 flex items-center gap-1.5 shadow-2xs max-w-[72%] truncate" title={`🌐 Warta Dunia • Sumber Asli: ${currentItem.source}`}>
+          <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-black uppercase tracking-wider border border-amber-400/30 flex items-center gap-1.5 shadow-2xs max-w-[72%] truncate" title={`📚 Artikel Buddhis • Sumber Asli: ${currentItem.source}`}>
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping shrink-0" />
             <Sparkles className="w-2.5 h-2.5 fill-current shrink-0" />
-            <span className="truncate">🌐 Warta Dunia • {currentItem.shortSource || (currentItem.source ? currentItem.source.split('&')[0].trim() : 'Media Internasional')}</span>
+            <span className="truncate">📚 Artikel Buddhis • {currentItem.shortSource || (currentItem.source ? currentItem.source.split('&')[0].trim() : 'Media Internasional')}</span>
           </span>
 
           <span className="text-xs font-bold text-amber-300 group-hover:text-amber-200 flex items-center gap-1 transition-colors">
-            <span>{allNews.length} Warta</span>
+            <span>{allNews.length} Artikel</span>
             <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
           </span>
         </div>
@@ -140,7 +140,7 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
           </div>
 
           <span className="text-xs text-amber-300 font-bold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-            <span>Buka Warta Dunia</span>
+            <span>Buka Artikel Buddhis</span>
             <ArrowRight className="w-3 h-3" />
           </span>
         </div>
