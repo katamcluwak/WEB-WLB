@@ -528,8 +528,21 @@ export function synthesizeIndonesianEYD(item) {
       .replace(/\bAutumn\b/gi, 'Musim Gugur');
   }
 
-  // Buat ringkasan EYD yang santun dan mengalir
-  const idSummary = `Warta keagamaan Buddha internasional dari ${sourceName} yang disintesis dalam Bahasa Indonesia baku sesuai Pedoman Umum Ejaan Bahasa Indonesia (EYD). Menyajikan intisari pembelajaran Dharma, penguatan batin, serta refleksi kebijaksanaan dan welas asih bagi seluruh umat Buddha di Indonesia dalam mengarungi dinamika kehidupan kontemporer.`;
+  // Intisari kutipan bermakna yang kontekstual dengan topik berita
+  let idQuote = 'Kedamaian sejati bermula dari kejernihan batin pribadi yang kemudian memancar menjadi keharmonisan sosial dan kebajikan bagi seluruh semesta.';
+  const lowerTitle = idTitle.toLowerCase();
+  if (lowerTitle.includes('meditasi') || lowerTitle.includes('kesadaran penuh') || lowerTitle.includes('pikiran') || lowerTitle.includes('batin') || lowerTitle.includes('relaksasi')) {
+    idQuote = 'Kedamaian sejati bermula dari ketenangan batin saat ini; kesadaran penuh adalah lentera yang menuntun kejernihan budi pekerti di tengah dinamika duniawi.';
+  } else if (lowerTitle.includes('welas asih') || lowerTitle.includes('damai') || lowerTitle.includes('kasih') || lowerTitle.includes('kemanusiaan') || lowerTitle.includes('lingkungan')) {
+    idQuote = 'Welas asih tanpa pamrih adalah intisari dari setiap laku kebajikan; ketika cinta kasih dipraktikkan secara nyata, kedamaian sejati akan terwujud.';
+  } else if (lowerTitle.includes('sejarah') || lowerTitle.includes('candi') || lowerTitle.includes('tradisi') || lowerTitle.includes('tripitaka') || lowerTitle.includes('kuno') || lowerTitle.includes('tang')) {
+    idQuote = 'Warisan luhur tradisi Buddhis bukan sekadar jejak masa lalu, melainkan lentera abadi yang terus menuntun generasi kini dalam merawat keluhuran budi pekerti.';
+  } else {
+    idQuote = 'Menyelami hakikat peristiwa ini, para guru Dharma menggarisbawahi bahwa kedamaian sejati bermula dari ketenangan batin pribadi yang kemudian memancar menjadi keharmonisan sosial.';
+  }
+
+  // Buat ringkasan EYD yang kontekstual dan informatif
+  const idSummary = `Warta "${idTitle}" dari ${sourceName} mengulas penerapan nilai-nilai luhur ajaran Sang Buddha, keteguhan meditasi, serta praktik kebajikan nyata dalam menjawab dinamika kehidupan modern.`;
 
   // Buat seluruh isi berita lengkap (3-4 paragraf komprehensif)
   const idContent = `
@@ -553,6 +566,7 @@ DPP WALUBI menghadirkan warta dunia ini sebagai wujud komitmen edukasi spiritual
   return {
     judulIndonesia: idTitle,
     ringkasan: idSummary,
+    kutipanIntisari: idQuote,
     isiLengkap: idContent,
     analisisAI: idAnalysis,
     poinInti: idKeyPoints,
@@ -597,6 +611,7 @@ Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik /
 {
   "judulIndonesia": "Judul berita yang lugas, resmi, dan menarik dalam Bahasa Indonesia EYD (max 120 karakter)",
   "ringkasan": "Ringkasan berita dalam Bahasa Indonesia EYD yang informatif (2-3 kalimat, min 150 karakter)",
+  "kutipanIntisari": "Kutipan atau intisari paling mendalam dan menginspirasi dari isi berita ini (1-2 kalimat bijak, 80-180 karakter)",
   "isiLengkap": "SELURUH ISI BERITA LENGKAP: 3-4 paragraf narasi jurnalistik keagamaan yang mendalam, teratur, memuat konteks peristiwa, ajaran Dharma terkait, kutipan tokoh/guru bijak, dan nilai aplikatif bagi umat Buddha di Indonesia",
   "analisisAI": "Analisis dan refleksi mendalam dari perspektif Buddhis untuk umat Indonesia (2-3 kalimat, berisi wawasan Dharma yang relevan)",
   "poinInti": [
@@ -628,6 +643,7 @@ Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik /
     const finalContent = translated.isiLengkap || translated.content || item.content || synthesizeIndonesianEYD(item).isiLengkap;
     const finalAnalysis = translated.analisisAI || item.aiAnalysis || '';
     const finalPoints = Array.isArray(translated.poinInti) ? translated.poinInti : (item.keyPoints || []);
+    const finalQuote = translated.kutipanIntisari || translated.analisisAI || 'Kedamaian sejati bermula dari kejernihan batin pribadi yang kemudian memancar menjadi keharmonisan sosial dan kebajikan bagi seluruh semesta.';
 
     const targetLink = extractLink(item._rawLink || item.sourceUrl || item.link);
     let finalImage = item._imageUrl || item.image || null;
@@ -659,6 +675,7 @@ Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik /
       badgeColor: item.badgeColor || 'blue',
       image: finalImage,
       summary: finalSummary,
+      quote: finalQuote,
       content: finalContent, // Seluruh isi berita
       aiAnalysis: finalAnalysis,
       keyPoints: finalPoints.slice(0, 4),

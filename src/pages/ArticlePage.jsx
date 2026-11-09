@@ -53,10 +53,10 @@ export default function ArticlePage({
     return calculateReadTime(`${article.content || ''} ${article.excerpt || ''}`);
   }, [article]);
 
-  // Compute or extract smart pull quote
+  // Compute or extract smart pull quote (mengambil intisari sejati dari artikel yang bersangkutan)
   const smartQuote = useMemo(() => {
     if (!article) return null;
-    return article.quote || extractSmartQuote(article.content, article.excerpt);
+    return extractSmartQuote(article.content, article.excerpt, article.quote, article.title);
   }, [article]);
 
   // Extract hashtags
@@ -298,7 +298,11 @@ export default function ArticlePage({
                   "{smartQuote}"
                 </blockquote>
                 <figcaption className="text-xs font-bold text-red-600 uppercase tracking-wider flex items-center gap-1.5">
-                  <span>— Intisari Pesan & Refleksi Warta WALUBI</span>
+                  <span>
+                    {article.isWorldNews
+                      ? '— Intisari Pesan & Refleksi Warta Internasional'
+                      : '— Intisari Pesan & Refleksi Warta WALUBI'}
+                  </span>
                 </figcaption>
               </div>
             </div>

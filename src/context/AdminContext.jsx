@@ -282,38 +282,133 @@ export function calculateReadTime(text = '') {
   return `${minutes} min read`;
 }
 
-// Helper: Smart Quote Extractor
-export function extractSmartQuote(text = '', fallback = '') {
-  if (!text && !fallback) return null;
-  const source = (text || fallback).replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
-  
-  // 1. Look for sentences enclosed in quotes
-  const quotedMatch = source.match(/["“]([^"”]{20,180})["”]/);
-  if (quotedMatch && quotedMatch[1]) {
-    return quotedMatch[1].trim();
+// Pola kalimat boilerplate yang TIDAK BOLEH dijadikan kutipan intisari berita
+const BOILERPLATE_QUOTE_PATTERNS = [
+  /warta keagamaan buddha internasional/i,
+  /content yang disintesis dalam bahasa indonesia/i,
+  /pedoman umum ejaan bahasa indonesia/i,
+  /seluruh content.*diterjemahkan/i,
+  /diterjemahkan mesin otomatis/i,
+  /redaksi warta internasional/i,
+  /sumber asli/i,
+  /pemberitaan terverifikasi dari portal/i,
+  /dalam pemberitaan resmi yang dilansir/i,
+  /warta bertajuk/i,
+  /portal resmi dpp walubi/i,
+  /redaktur berita/i,
+  /wp-block/i,
+  /vc_row/i
+];
+
+export function isBoilerplateQuote(text) {
+  if (!text || typeof text !== 'string') return true;
+  const t = text.trim();
+  if (t.length < 25) return true;
+  return BOILERPLATE_QUOTE_PATTERNS.some(p => p.test(t));
+}
+
+// Helper: Smart Quote Extractor (Mengambil Intisari Sejati & Refleksi Dharma dari Berita yang Bersangkutan)
+export function extractSmartQuote(content = '', fallback = '', existingQuote = '', title = '') {
+  const cleanTitle = (title || '').trim().toLowerCase();
+
+  // 1. Jika existingQuote valid, bukan boilerplate, dan bukan cuma judul, gunakan langsung
+  if (existingQuote && typeof existingQuote === 'string') {
+    const q = existingQuote.trim().replace(/^["“']|["”']$/g, '').trim();
+    const qLower = q.toLowerCase();
+    if (q.length >= 35 && !isBoilerplateQuote(q) && qLower !== cleanTitle && !qLower.startsWith(cleanTitle)) {
+      return q;
+    }
   }
 
-  // 2. Look for sentences containing inspirational/dharma keywords
-  const sentences = source.split(/[.!?]+/).map(s => s.trim()).filter(s => {
-    const wc = s.split(/\s+/).length;
-    return wc >= 8 && wc <= 32;
-  });
+  // Bersihkan teks HTML dan karakter spasi berlebih
+  const raw = (content || fallback || '')
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<figure[^>]*>[\s\S]*?<\/figure>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
 
-  const keywords = [
-    'dharma', 'buddha', 'kebersamaan', 'toleransi', 'persatuan', 'bangsa',
-    'kemanusiaan', 'kasih', 'damai', 'welas asih', 'kerukunan', 'indonesia',
-    'pengabdian', 'baktiku', 'kebijaksanaan'
+  if (!raw) return null;
+
+  // 2. Cari kutipan langsung tokoh / narasumber dalam tanda kutip (“...” atau "...")
+  const quoteMatches = [...raw.matchAll(/["“]([^"”]{35,260})["”]/g)];
+  for (const m of quoteMatches) {
+    const cand = m[1].trim();
+    const candLower = cand.toLowerCase();
+    if (
+      !isBoilerplateQuote(cand) &&
+      candLower !== cleanTitle &&
+      !candLower.startsWith('warta') &&
+      !candLower.startsWith('foto') &&
+      !candLower.includes('http') &&
+      !candLower.includes('wp-')
+    ) {
+      return cand;
+    }
+  }
+
+  // 3. Pisahkan menjadi kalimat-kalimat utuh (tangani gelar akademis agar titik tidak memotong kalimat)
+  const preprocessed = raw
+    .replace(/\b(Dra|Dr|Drs|Ir|Prof|Bpk|Ibu|S\.E|M\.M|S\.H|M\.H|S\.Ag|M\.Ag|dr)\./gi, '$1___DOT___')
+    .replace(/([.!?])\s+/g, '$1\n');
+
+  const sentences = preprocessed
+    .split('\n')
+    .map(s => s.replace(/___DOT___/g, '.').trim())
+    .filter(s => {
+      const len = s.length;
+      const wc = s.split(/\s+/).length;
+      return len >= 45 && len <= 280 && wc >= 7 && wc <= 42 && !isBoilerplateQuote(s);
+    });
+
+  // 4. Prioritas 1: Kalimat yang memuat intisari spiritual mendalam & kebajikan luhur
+  const priorityKeywords = [
+    'kedamaian sejati bermula', 'kesadaran penuh', 'mindfulness', 'ketenangan batin',
+    'kebijaksanaan dharma', 'welas asih', 'keharmonisan', 'pemberdayaan', 'kebajikan',
+    'harmoni', 'ketenteraman batin', 'persaudaraan luhur', 'kalyana-mitta', 'paticcasamuppada',
+    'sinergi dan kerja sama', 'kemanusiaan', 'pengabdian', 'kerukunan hidup', 'karya nyata'
+  ];
+
+  for (const kw of priorityKeywords) {
+    const found = sentences.find(s => s.toLowerCase().includes(kw));
+    if (found) {
+      return found.replace(/^[-–—\s]+/, '').replace(/;$/, '.');
+    }
+  }
+
+  // 5. Prioritas 2: Kalimat bernilai Dharma / persatuan / kebaikan umum
+  const generalKeywords = [
+    'dharma', 'buddha', 'moralitas', 'sila', 'samadhi', 'meditasi', 'cinta kasih',
+    'metta', 'karuna', 'gotong royong', 'kerukunan', 'persatuan', 'semangat'
   ];
 
   for (const s of sentences) {
     const lower = s.toLowerCase();
-    if (keywords.some(kw => lower.includes(kw))) {
-      return s;
+    if (generalKeywords.some(kw => lower.includes(kw))) {
+      return s.replace(/^[-–—\s]+/, '').replace(/;$/, '.');
     }
   }
 
-  // 3. Fallback to first well-proportioned sentence
-  return sentences[0] || (fallback ? fallback.slice(0, 140) + '...' : null);
+  // 6. Fallback ke kalimat pertama dari isi berita yang berbobot
+  if (sentences.length > 0) {
+    return sentences[0].replace(/^[-–—\s]+/, '').replace(/;$/, '.');
+  }
+
+  const cleanFallback = (fallback || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (cleanFallback && !isBoilerplateQuote(cleanFallback) && cleanFallback.length >= 35) {
+    return cleanFallback.slice(0, 180) + '...';
+  }
+
+  return 'Kedamaian sejati bermula dari ketenangan batin pribadi yang kemudian memancar menjadi keharmonisan sosial dan kebajikan bagi semesta.';
 }
 
 // Helper: Generate Smart Excerpt automatically capturing the CORE ESSENCE (Intisari Berita)
@@ -640,7 +735,7 @@ export function formatWorldNewsToPortalArticle(item, approvedBy = 'Administrator
     image: item.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
     images: item.image ? [item.image] : ['https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200'],
     hashtags: parseHashtags(item.hashtags || ['#WartaDunia', '#Buddhisme', '#Dharma', '#WALUBI']),
-    quote: item.excerpt || item.title,
+    quote: extractSmartQuote(item.content, item.summary || item.excerpt, item.quote, item.title),
     readTime: autoReadTime,
     date: dateFormatted,
     isoDate: item.publishedAt || item.isoDate || new Date().toISOString(),
@@ -680,7 +775,19 @@ function loadSafeArticles() {
   } catch (e) {
     console.warn("Could not load saved articles from localStorage, using ARTICLES_DATA", e);
   }
-  return injectWorldNewsArticles(loaded);
+
+  // Sanitasi quote agar selalu mengambil intisari sejati dari berita, bukan boilerplate
+  const sanitized = (loaded || []).map(a => {
+    if (isBoilerplateQuote(a.quote) || a.quote === a.title) {
+      return {
+        ...a,
+        quote: extractSmartQuote(a.content, a.excerpt, '', a.title)
+      };
+    }
+    return a;
+  });
+
+  return injectWorldNewsArticles(sanitized);
 }
 
 export const DEFAULT_FRONTPAGE_SETTINGS = {
@@ -2042,7 +2149,7 @@ export function AdminProvider({ children }) {
 
     const fullText = `${newArticle.content || ''} ${newArticle.excerpt || ''}`;
     const autoReadTime = calculateReadTime(fullText);
-    const autoQuote = newArticle.quote || extractSmartQuote(newArticle.content, newArticle.excerpt);
+    const autoQuote = extractSmartQuote(newArticle.content, newArticle.excerpt, newArticle.quote, newArticle.title);
     const tags = parseHashtags(newArticle.hashtags);
     const imagesList = Array.isArray(newArticle.images) && newArticle.images.length > 0
       ? newArticle.images

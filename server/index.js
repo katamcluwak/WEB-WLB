@@ -342,6 +342,135 @@ app.get('/api/articles/:id', async (req, res) => {
   }
 });
 
+// Pola kalimat boilerplate yang TIDAK BOLEH dijadikan kutipan intisari berita
+const BOILERPLATE_QUOTE_PATTERNS = [
+  /warta keagamaan buddha internasional/i,
+  /content yang disintesis dalam bahasa indonesia/i,
+  /pedoman umum ejaan bahasa indonesia/i,
+  /seluruh content.*diterjemahkan/i,
+  /diterjemahkan mesin otomatis/i,
+  /redaksi warta internasional/i,
+  /sumber asli/i,
+  /pemberitaan terverifikasi dari portal/i,
+  /dalam pemberitaan resmi yang dilansir/i,
+  /warta bertajuk/i,
+  /portal resmi dpp walubi/i,
+  /redaktur berita/i,
+  /wp-block/i,
+  /vc_row/i
+];
+
+function isBoilerplateQuote(text) {
+  if (!text || typeof text !== 'string') return true;
+  const t = text.trim();
+  if (t.length < 25) return true;
+  return BOILERPLATE_QUOTE_PATTERNS.some(p => p.test(t));
+}
+
+// Helper: Smart Quote Extractor (Mengambil Intisari Sejati & Refleksi Dharma dari Berita yang Bersangkutan)
+function extractSmartQuote(content = '', fallback = '', existingQuote = '', title = '') {
+  const cleanTitle = (title || '').trim().toLowerCase();
+
+  // 1. Jika existingQuote valid, bukan boilerplate, dan bukan sekadar judul, gunakan langsung
+  if (existingQuote && typeof existingQuote === 'string') {
+    const q = existingQuote.trim().replace(/^["“']|["”']$/g, '').trim();
+    const qLower = q.toLowerCase();
+    if (q.length >= 35 && !isBoilerplateQuote(q) && qLower !== cleanTitle && !qLower.startsWith(cleanTitle)) {
+      return q;
+    }
+  }
+
+  // Bersihkan teks HTML dan karakter spasi berlebih
+  const raw = (content || fallback || '')
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<figure[^>]*>[\s\S]*?<\/figure>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!raw) return 'Kedamaian sejati bermula dari kejernihan batin pribadi yang kemudian memancar menjadi keharmonisan sosial dan kebajikan bagi seluruh semesta.';
+
+  // 2. Cari kutipan langsung tokoh / narasumber dalam tanda kutip (“...” atau "...")
+  const quoteMatches = [...raw.matchAll(/["“]([^"”]{35,260})["”]/g)];
+  for (const m of quoteMatches) {
+    const cand = m[1].trim();
+    const candLower = cand.toLowerCase();
+    if (
+      !isBoilerplateQuote(cand) &&
+      candLower !== cleanTitle &&
+      !candLower.startsWith('warta') &&
+      !candLower.startsWith('foto') &&
+      !candLower.includes('http') &&
+      !candLower.includes('wp-')
+    ) {
+      return cand;
+    }
+  }
+
+  // 3. Pisahkan menjadi kalimat-kalimat utuh (tangani gelar akademis agar titik tidak memotong kalimat)
+  const preprocessed = raw
+    .replace(/\b(Dra|Dr|Drs|Ir|Prof|Bpk|Ibu|S\.E|M\.M|S\.H|M\.H|S\.Ag|M\.Ag|dr)\./gi, '$1___DOT___')
+    .replace(/([.!?])\s+/g, '$1\n');
+
+  const sentences = preprocessed
+    .split('\n')
+    .map(s => s.replace(/___DOT___/g, '.').trim())
+    .filter(s => {
+      const len = s.length;
+      const wc = s.split(/\s+/).length;
+      return len >= 45 && len <= 280 && wc >= 7 && wc <= 42 && !isBoilerplateQuote(s);
+    });
+
+  // 4. Prioritas 1: Kalimat yang memuat intisari spiritual mendalam & kebajikan luhur
+  const priorityKeywords = [
+    'kedamaian sejati bermula', 'kesadaran penuh', 'mindfulness', 'ketenangan batin',
+    'kebijaksanaan dharma', 'welas asih', 'keharmonisan', 'pemberdayaan', 'kebajikan',
+    'harmoni', 'ketenteraman batin', 'persaudaraan luhur', 'kalyana-mitta', 'paticcasamuppada',
+    'sinergi dan kerja sama', 'kemanusiaan', 'pengabdian', 'kerukunan hidup', 'karya nyata'
+  ];
+
+  for (const kw of priorityKeywords) {
+    const found = sentences.find(s => s.toLowerCase().includes(kw));
+    if (found) {
+      return found.replace(/^[-–—\s]+/, '').replace(/;$/, '.');
+    }
+  }
+
+  // 5. Prioritas 2: Kalimat bernilai Dharma / persatuan / kebaikan umum
+  const generalKeywords = [
+    'dharma', 'buddha', 'moralitas', 'sila', 'samadhi', 'meditasi', 'cinta kasih',
+    'metta', 'karuna', 'gotong royong', 'kerukunan', 'persatuan', 'semangat'
+  ];
+
+  for (const s of sentences) {
+    const lower = s.toLowerCase();
+    if (generalKeywords.some(kw => lower.includes(kw))) {
+      return s.replace(/^[-–—\s]+/, '').replace(/;$/, '.');
+    }
+  }
+
+  // 6. Fallback ke kalimat pertama dari isi berita yang berbobot
+  if (sentences.length > 0) {
+    return sentences[0].replace(/^[-–—\s]+/, '').replace(/;$/, '.');
+  }
+
+  const cleanFallback = (fallback || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (cleanFallback && !isBoilerplateQuote(cleanFallback) && cleanFallback.length >= 35) {
+    return cleanFallback.slice(0, 180) + '...';
+  }
+
+  return 'Kedamaian sejati bermula dari kejernihan batin pribadi yang kemudian memancar menjadi keharmonisan sosial dan kebajikan bagi seluruh semesta.';
+}
+
 // POST: Tambah Berita Baru (Dilindungi JWT Auth)
 app.post('/api/articles', requireAdminAuth, async (req, res) => {
   try {
@@ -386,7 +515,7 @@ app.post('/api/articles', requireAdminAuth, async (req, res) => {
       image: primaryImage,
       images: images.length ? images : [primaryImage],
       hashtags,
-      quote,
+      quote: extractSmartQuote(content, excerpt, quote, title),
       readTime,
       date: dateFormatted,
       isoDate,
@@ -989,7 +1118,7 @@ app.post('/api/world-buddhist-news/approve/:id', (req, res) => {
       image: article.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
       images: article.image ? [article.image] : [],
       hashtags: ['#WartaDunia', '#Buddhism', '#Dharma', '#WALUBI'],
-      quote: article.excerpt || article.title,
+      quote: extractSmartQuote(article.content, article.summary || article.excerpt, article.quote, article.title),
       readTime: '3 min read',
       date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
       isoDate: new Date().toISOString(),
@@ -1054,7 +1183,7 @@ app.post('/api/world-buddhist-news/approve-all', (req, res) => {
         image: article.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
         images: article.image ? [article.image] : [],
         hashtags: ['#WartaDunia', '#Buddhism', '#Dharma', '#WALUBI'],
-        quote: article.excerpt || article.title,
+        quote: extractSmartQuote(article.content, article.summary || article.excerpt, article.quote, article.title),
         readTime: '3 min read',
         date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
         isoDate: new Date().toISOString(),
