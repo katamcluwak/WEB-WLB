@@ -300,7 +300,7 @@ export default function ArticlePage({
                 <figcaption className="text-xs font-bold text-red-600 uppercase tracking-wider flex items-center gap-1.5">
                   <span>
                     {article.isWorldNews
-                      ? '— Intisari Pesan & Refleksi Warta Internasional'
+                      ? '— Intisari Pesan & Refleksi Artikel Buddhis'
                       : '— Intisari Pesan & Refleksi Warta WALUBI'}
                   </span>
                 </figcaption>

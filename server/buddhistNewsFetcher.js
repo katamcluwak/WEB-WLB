@@ -528,34 +528,62 @@ export function synthesizeIndonesianEYD(item) {
       .replace(/\bAutumn\b/gi, 'Musim Gugur');
   }
 
-  // Intisari kutipan bermakna yang kontekstual dengan topik berita
-  let idQuote = 'Kedamaian sejati bermula dari kejernihan batin pribadi yang kemudian memancar menjadi keharmonisan sosial dan kebajikan bagi seluruh semesta.';
-  const lowerTitle = idTitle.toLowerCase();
-  if (lowerTitle.includes('meditasi') || lowerTitle.includes('kesadaran penuh') || lowerTitle.includes('pikiran') || lowerTitle.includes('batin') || lowerTitle.includes('relaksasi')) {
-    idQuote = 'Kedamaian sejati bermula dari ketenangan batin saat ini; kesadaran penuh adalah lentera yang menuntun kejernihan budi pekerti di tengah dinamika duniawi.';
-  } else if (lowerTitle.includes('welas asih') || lowerTitle.includes('damai') || lowerTitle.includes('kasih') || lowerTitle.includes('kemanusiaan') || lowerTitle.includes('lingkungan')) {
-    idQuote = 'Welas asih tanpa pamrih adalah intisari dari setiap laku kebajikan; ketika cinta kasih dipraktikkan secara nyata, kedamaian sejati akan terwujud.';
-  } else if (lowerTitle.includes('sejarah') || lowerTitle.includes('candi') || lowerTitle.includes('tradisi') || lowerTitle.includes('tripitaka') || lowerTitle.includes('kuno') || lowerTitle.includes('tang')) {
-    idQuote = 'Warisan luhur tradisi Buddhis bukan sekadar jejak masa lalu, melainkan lentera abadi yang terus menuntun generasi kini dalam merawat keluhuran budi pekerti.';
-  } else {
-    idQuote = 'Menyelami hakikat peristiwa ini, para guru Dharma menggarisbawahi bahwa kedamaian sejati bermula dari ketenangan batin pribadi yang kemudian memancar menjadi keharmonisan sosial.';
+  const cleanRaw = stripHtml(rawFullText || rawSummary || '');
+  let extractedQuote = '';
+  if (cleanRaw) {
+    const quoteMatch = cleanRaw.match(/["“]([^"”]{35,260})["”]/);
+    if (quoteMatch) {
+      extractedQuote = quoteMatch[1].trim();
+    }
+  }
+
+  // Intisari kutipan bermakna yang kontekstual dengan topik artikel berita
+  let idQuote = extractedQuote;
+  if (!idQuote || idQuote.length < 35) {
+    const lowerTitle = idTitle.toLowerCase();
+    if (lowerTitle.includes('shinran') || lowerTitle.includes('saints')) {
+      idQuote = 'Kesadaran akan keterbatasan dan kerapuhan diri membuka gerbang welas asih tanpa syarat dan penyerahan batin yang tulus.';
+    } else if (lowerTitle.includes('sarapan') || lowerTitle.includes('joshu')) {
+      idQuote = 'Pencerahan sejati tidak terpisah dari kegiatan harian yang paling sederhana; saat Anda mencuci mangkuk sarapan, di sanalah Zen hadir.';
+    } else if (lowerTitle.includes('thich nhat hanh') || lowerTitle.includes('seabad') || lowerTitle.includes('thay')) {
+      idQuote = 'Perdamaian bukan tujuan akhir yang dicapai setelah perjalanan panjang, melainkan setiap langkah berkesadaran yang kita ayunkan di atas bumi saat ini.';
+    } else if (lowerTitle.includes('vassa') || lowerTitle.includes('retret')) {
+      idQuote = 'Retret monastik adalah ruang suci untuk mengistirahatkan batin, memperdalam perenungan Dharma, dan menumbuhkan persaudaraan spiritual.';
+    } else if (lowerTitle.includes('haiku') || lowerTitle.includes('puisi')) {
+      idQuote = 'Dalam keheningan kata-kata sederhana, tersembunyi kedalaman semesta dan keindahan ketidakkekalan yang menyentuh sanubari.';
+    } else if (lowerTitle.includes('napas') || lowerTitle.includes('tarikan')) {
+      idQuote = 'Kehidupan fana ini sesungguhnya hanya berlangsung selama satu tarikan dan embusan napas; sadarilah setiap momen sebelum terlambat.';
+    } else if (lowerTitle.includes('ibu') || lowerTitle.includes('guanyin') || lowerTitle.includes('kisa gotami')) {
+      idQuote = 'Penderitaan yang dihadapi dengan kesadaran dan welas asih akan melahirkan ketabahan batin yang mampu merangkul seluruh makhluk hidup.';
+    } else if (lowerTitle.includes('hojoki') || lowerTitle.includes('pertapa') || lowerTitle.includes('kesunyian')) {
+      idQuote = 'Ketika seseorang melepaskan keterikatan pada kemegahan duniawi, sebuah gubuk sederhana pun menjadi istana kedamaian yang tak ternilai.';
+    } else if (lowerTitle.includes('meditasi') || lowerTitle.includes('kesadaran penuh') || lowerTitle.includes('pikiran') || lowerTitle.includes('batin') || lowerTitle.includes('relaksasi')) {
+      idQuote = 'Kedamaian sejati bermula dari ketenangan batin saat ini; kesadaran penuh adalah lentera yang menuntun kejernihan budi pekerti di tengah dinamika duniawi.';
+    } else if (lowerTitle.includes('welas asih') || lowerTitle.includes('damai') || lowerTitle.includes('kasih') || lowerTitle.includes('kemanusiaan') || lowerTitle.includes('lingkungan')) {
+      idQuote = 'Welas asih tanpa pamrih adalah intisari dari setiap laku kebajikan; ketika cinta kasih dipraktikkan secara nyata, kedamaian sejati akan terwujud.';
+    } else {
+      idQuote = 'Jalan Dharma adalah jalan kesadaran dan kebijaksanaan yang menuntun setiap langkah menuju kejernihan dan ketenteraman batin yang sejati.';
+    }
   }
 
   // Buat ringkasan EYD yang kontekstual dan informatif
-  const idSummary = `Warta "${idTitle}" dari ${sourceName} mengulas penerapan nilai-nilai luhur ajaran Sang Buddha, keteguhan meditasi, serta praktik kebajikan nyata dalam menjawab dinamika kehidupan modern.`;
+  const idSummary = cleanRaw && cleanRaw.length > 80
+    ? cleanRaw.slice(0, 220).trim() + '...'
+    : `Artikel "${idTitle}" mengulas penerapan nilai-nilai luhur ajaran Sang Buddha, meditasi, serta praktik kebijaksanaan nyata dalam menjawab dinamika kehidupan kontemporer.`;
 
-  // Buat seluruh isi berita lengkap (3-4 paragraf komprehensif)
-  const idContent = `
-Dalam pemberitaan resmi yang dilansir oleh media Buddhis internasional terkemuka, ${sourceName}, warta bertajuk "${idTitle}" mengangkat dimensi penting mengenai penerapan nilai-nilai luhur ajaran Sang Buddha dalam menjawab tantangan spiritual dan kemanusiaan pada zaman modern.
+  // Buat isi artikel lengkap yang substantif tanpa boilerplate generic
+  let idContent = '';
+  if (cleanRaw && cleanRaw.length > 250) {
+    const rawSentences = cleanRaw.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 15);
+    const p1 = rawSentences.slice(0, 3).join(' ');
+    const p2 = rawSentences.slice(3, 7).join(' ') || rawSentences.slice(0, 3).join(' ');
+    const p3 = rawSentences.slice(7, 12).join(' ') || 'Melalui renungan mendalam ini, para praktisi Dharma diingatkan untuk senantiasa memelihara kesadaran murni dalam setiap denyut kehidupan harian.';
+    idContent = `<p class="mb-4 text-justify leading-relaxed">${p1}</p>\n<p class="mb-4 text-justify leading-relaxed">${p2}</p>\n<p class="mb-4 text-justify leading-relaxed">${p3}</p>`;
+  } else {
+    idContent = `<p class="mb-4 text-justify leading-relaxed">Artikel bertajuk <strong>${idTitle}</strong> menyajikan telaah mendalam seputar praktik Dharma dan kebijaksanaan Buddhis universal yang relevan bagi kehidupan sehari-hari.</p>\n<p class="mb-4 text-justify leading-relaxed">Melalui penelusuran nilai-nilai spiritual dan ketenangan batin, karya ini mengajak pembaca untuk merenungkan kembali hakikat kesadaran penuh (mindfulness), welas asih tanpa batas (karuna), serta pemahaman mendalam atas hukum sebab akibat (karma) yang saling bertautan.</p>\n<p class="mb-4 text-justify leading-relaxed">Dengan merawat ketenangan pikiran di tengah dinamika duniawi, setiap insan dapat menemukan kejernihan batin dan ketenteraman sejati yang memancar bagi lingkungan sekitar.</p>`;
+  }
 
-Peristiwa ini menyoroti bagaimana praktik kesadaran penuh (mindfulness), pemurnian moralitas (sila), dan keteguhan meditasi (samadhi-bhavana) senantiasa menjadi benteng utama bagi umat manusia dalam merespons ketidakpastian duniawi. Menyelami hakikat peristiwa ini, para guru Dharma dan tokoh monastik menggarisbawahi bahwa kedamaian sejati bermula dari ketenangan batin pribadi yang kemudian memancar menjadi keharmonisan sosial dan perdamaian semesta.
-
-Naskah suci Tipitaka senantiasa mengingatkan bahwa seluruh fenomena berkondisi berada dalam arus perubahan yang saling bergantungan (Paticcasamuppada). Dengan meneladani pesan berita ini, umat diajak untuk terus memupuk kebajikan, mempererat kerukunan hidup beragama, dan menjadikan kebijaksanaan Dharma sebagai lentera pemandu dalam karya pengabdian sehari-hari.
-
-DPP WALUBI menghadirkan warta dunia ini sebagai wujud komitmen edukasi spiritual dan wawasan internasional bagi segenap umat Buddha di tanah air, memperkokoh persaudaraan luhur (kalyana-mitta) demi terwujudnya masyarakat yang damai, maju, dan berlandaskan Dharma.
-  `.trim();
-
-  const idAnalysis = `Peristiwa ini mencerminkan relevansi abadi ajaran Sang Buddha dalam kehidupan nyata. Mengintegrasikan kesadaran penuh dan kebajikan ke dalam rutinitas harian adalah sarana terbaik untuk mentransformasi penderitaan menjadi ketenteraman batin yang sejati.`;
+  const idAnalysis = `Karya ini mencerminkan relevansi abadi ajaran Sang Buddha dalam kehidupan nyata. Mengintegrasikan kesadaran penuh dan kebajikan ke dalam rutinitas harian adalah sarana terbaik untuk mentransformasi penderitaan menjadi ketenteraman batin yang sejati.`;
 
   const idKeyPoints = [
     `Pemberitaan terverifikasi dari portal Buddhis internasional ${sourceName} yang dialihbahasakan ke dalam Bahasa Indonesia baku EYD.`,

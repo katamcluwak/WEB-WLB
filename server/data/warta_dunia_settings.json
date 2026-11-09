@@ -1,6 +1,7 @@
 {
   "intervalHours": 6,
   "autoEnabled": true,
-  "maxArticles": 50,
-  "maxPerSync": 20
+  "maxArticles": 20,
+  "maxPerSync": 10,
+  "geminiKeySet": true
 }

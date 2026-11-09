@@ -1,5 +1,75 @@
 [
   {
+    "id": 1794216124233,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_WARTA_DUNIA_SETTINGS",
+    "entity_type": "SETTINGS",
+    "entity_id": "GLOBAL",
+    "details": "Pengaturan Warta Dunia AI diperbarui: interval=6j, auto=true",
+    "created_at": "2026-11-09T09:22:04.233Z"
+  },
+  {
+    "id": 1794216048893,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "1 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-09T09:20:48.893Z"
+  },
+  {
+    "id": 1794215180151,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "12 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-09T09:06:20.151Z"
+  },
+  {
+    "id": 1794202615858,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator berhasil via JWT",
+    "created_at": "2026-11-09T05:36:55.858Z"
+  },
+  {
+    "id": 1794202526903,
+    "user_id": 1,
+    "username": "admin",
+    "action": "BULK_DELETE_ARTICLES",
+    "entity_type": "ARTICLE",
+    "entity_id": "MULTIPLE",
+    "details": "Menghapus simultan 3 berita",
+    "created_at": "2026-11-09T05:35:26.903Z"
+  },
+  {
+    "id": 1794202488716,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator berhasil via JWT",
+    "created_at": "2026-11-09T05:34:48.716Z"
+  },
+  {
+    "id": 1794202467698,
+    "user_id": 1,
+    "username": "admin",
+    "action": "BULK_DELETE_ARTICLES",
+    "entity_type": "ARTICLE",
+    "entity_id": "MULTIPLE",
+    "details": "Menghapus simultan 27 berita",
+    "created_at": "2026-11-09T05:34:27.698Z"
+  },
+  {
     "id": 1794201057972,
     "user_id": 1,
     "username": "admin",
