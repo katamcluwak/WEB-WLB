@@ -42,27 +42,77 @@ export default function HeroGrid({
     return rawList.filter(a => a.status === 'published' || !a.status);
   }, [articles]);
 
+  // Khusus Warta Dunia di beranda depan: tampilkan cukup 2 berita saja secara random
+  const [randomWorldArticles, setRandomWorldArticles] = useState([]);
+
+  useEffect(() => {
+    const rawList = (Array.isArray(articles) && articles.length > 0) ? articles : ARTICLES_DATA;
+    const published = rawList.filter(a => a.status === 'published' || !a.status);
+    const worldList = published.filter(art => {
+      const cat = (art.category || '').toLowerCase();
+      const cats = Array.isArray(art.categories) ? art.categories.map(c => c.toLowerCase()) : [];
+      return art.isWorldNews || cat.includes('dunia') || cats.some(c => c.includes('dunia'));
+    });
+
+    if (worldList.length > 0) {
+      // Ambil tepat 2 berita saja secara acak/random
+      const shuffled = [...worldList].sort(() => 0.5 - Math.random());
+      setRandomWorldArticles(shuffled.slice(0, 2));
+    } else {
+      setRandomWorldArticles([]);
+    }
+  }, [articles]);
+
+  // Beranda Depan: kombinasikan berita reguler dengan cukup 2 berita random Warta Dunia
+  const frontpageArticles = useMemo(() => {
+    const rawList = (Array.isArray(articles) && articles.length > 0) ? articles : ARTICLES_DATA;
+    const published = rawList.filter(a => a.status === 'published' || !a.status);
+
+    // Berita reguler (non Warta Dunia)
+    const regular = published.filter(art => {
+      const cat = (art.category || '').toLowerCase();
+      const cats = Array.isArray(art.categories) ? art.categories.map(c => c.toLowerCase()) : [];
+      const isWorld = art.isWorldNews || cat.includes('dunia') || cats.some(c => c.includes('dunia'));
+      return !isWorld;
+    });
+
+    // Sisipkan 2 berita random Warta Dunia ke feed beranda depan secara berimbang
+    if (randomWorldArticles.length > 0) {
+      const combined = [...regular];
+      if (randomWorldArticles[0]) combined.splice(1, 0, randomWorldArticles[0]);
+      if (randomWorldArticles[1]) combined.splice(3, 0, randomWorldArticles[1]);
+      return combined;
+    }
+    return regular;
+  }, [articles, randomWorldArticles]);
+
   // Category filter tabs (termasuk Warta Dunia)
   const categories = ['Semua', 'Warta Walubi', 'Warta Dunia', 'Bakti Sosial', 'Warta DPD Walubi', 'Artikel Dharma'];
 
   // Filter latest articles
   const filteredArticles = useMemo(() => {
-    if (activeCategory === 'Semua') return safeArticles;
+    if (activeCategory === 'Semua') return frontpageArticles;
     const target = activeCategory.toLowerCase();
-    return safeArticles.filter(art => {
+    
+    // Tab Warta Dunia: tampilkan cukup 2 berita saja secara random
+    if (target.includes('dunia')) {
+      return randomWorldArticles;
+    }
+
+    return frontpageArticles.filter(art => {
       const cat = (art.category || '').toLowerCase();
       const cats = Array.isArray(art.categories) ? art.categories.map(c => c.toLowerCase()) : [];
-      if (target.includes('dunia')) {
-        return art.isWorldNews || cat.includes('dunia') || cats.some(c => c.includes('dunia'));
-      }
       return cat.includes(target) || cats.some(c => c.includes(target));
     });
-  }, [activeCategory, safeArticles]);
+  }, [activeCategory, frontpageArticles, randomWorldArticles]);
 
-  // Display 6 latest articles directly (so newly posted news and world news are instantly visible!)
+  // Display latest articles (grid Berita Terbaru: jika tab Warta Dunia, tampilkan tepat 2 berita random)
   const latestNews = useMemo(() => {
+    if (activeCategory.toLowerCase().includes('dunia')) {
+      return randomWorldArticles.slice(0, 2);
+    }
     return filteredArticles.slice(0, 6);
-  }, [filteredArticles]);
+  }, [filteredArticles, activeCategory, randomWorldArticles]);
 
   // Active agendas list
   const activeAgendas = agendas || AGENDAS_DATA;
@@ -79,7 +129,7 @@ export default function HeroGrid({
           
           {/* Requirement: Slider 5 Berita Terakhir yang telah diposting */}
           <LatestNewsSlider
-            articles={safeArticles}
+            articles={frontpageArticles}
             onSelectArticle={onSelectArticle}
           />
 

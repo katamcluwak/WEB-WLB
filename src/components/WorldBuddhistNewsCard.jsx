@@ -26,6 +26,7 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
 
   const [newsIndex, setNewsIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [randomTwoNews, setRandomTwoNews] = useState([]);
 
   // Sync dengan backend API
   useEffect(() => {
@@ -40,7 +41,16 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
     };
   }, []);
 
-  const topNews = allNews.slice(0, 4);
+  // Pilih 2 berita saja secara random dari Warta Dunia untuk beranda depan
+  useEffect(() => {
+    if (Array.isArray(allNews) && allNews.length > 0) {
+      const shuffled = [...allNews].sort(() => 0.5 - Math.random());
+      setRandomTwoNews(shuffled.slice(0, 2));
+      setNewsIndex(0);
+    }
+  }, [allNews]);
+
+  const topNews = randomTwoNews.length > 0 ? randomTwoNews : allNews.slice(0, 2);
   const currentItem = topNews[newsIndex] || topNews[0] || DEFAULT_WORLD_BUDDHIST_NEWS[0];
 
   // Auto-rotate featured story every 6 seconds if not hovered
