@@ -932,8 +932,8 @@ export default function AdminDashboard({ onExitToWebsite }) {
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Building2 className="w-4 h-4 text-blue-600" />
-                      <span>Direktori Vihara (ZFZ)</span>
+                      <Building2 className={`w-4 h-4 ${activeTab === 'viharas' ? 'text-white' : 'text-blue-600'}`} />
+                      <span>Direktori Vihara Majelis</span>
                     </div>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       activeTab === 'viharas' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-900'

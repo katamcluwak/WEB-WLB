@@ -29,7 +29,9 @@ import {
 } from 'lucide-react';
 import {
   calculateDistanceKm,
-  getGoogleMapsNavigationUrl
+  getGoogleMapsNavigationUrl,
+  OFFICIAL_14_MAJELIS,
+  matchesMajelis
 } from '../../data/viharaDirectoryData';
 import { useAdmin } from '../../context/AdminContext';
 
@@ -65,28 +67,27 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
   const [editingViharaId, setEditingViharaId] = useState(null);
   const [adminActionMsg, setAdminActionMsg] = useState('');
 
-  const majelisOptions = [
-    'Semua',
-    'ZFZ Kasogatan',
-    'Mapanbumi',
-    'Mahabudhi',
-    'MUNI',
-    'MBMI',
-    'LKBI',
-    'Majubuthi',
-    'MABGI',
-    'Majabumi TS',
-    'Majubumi',
-    'Martrisia Agung',
-    'Palpung',
-    'Madhatantri',
-    'PBDNSI'
-  ];
+  // Hitung jumlah vihara per majelis
+  const countsByMajelis = useMemo(() => {
+    const list = Array.isArray(viharas) ? viharas : [];
+    const counts = {};
+    OFFICIAL_14_MAJELIS.forEach((m) => {
+      counts[m.code] = list.filter((v) => matchesMajelis(v.majelis, m.code)).length;
+    });
+    return counts;
+  }, [viharas]);
+
+  // Vihara yang sesuai dengan filter majelis saat ini
+  const majelisFilteredViharas = useMemo(() => {
+    const list = Array.isArray(viharas) ? viharas : [];
+    if (selectedMajelis === 'Semua') return list;
+    return list.filter((v) => matchesMajelis(v.majelis, selectedMajelis));
+  }, [viharas, selectedMajelis]);
 
   const [viharaForm, setViharaForm] = useState({
     mandarinName: '',
     name: '',
-    tier: 'Leizangsi (雷藏寺)',
+    tier: 'Vihara',
     type: 'Vihara',
     majelis: 'ZFZ Kasogatan',
     areaType: 'Perkotaan',
@@ -99,21 +100,21 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
     fax: '',
     email: '',
     note: '',
-    schedule: 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go',
+    schedule: 'Kebaktian Rutin: Setiap Minggu & Hari Uposatha (Cap Go / Ce It)',
     lat: '',
     lng: '',
     image: ''
   });
 
-  // Count area categories
+  // Count area categories berdasarkan majelis terpilih
   const areaCounts = useMemo(() => {
-    const list = Array.isArray(viharas) ? viharas : [];
     return {
-      total: list.length,
-      perkotaan: list.filter(v => v.areaType === 'Perkotaan').length,
-      pedesaan: list.filter(v => v.areaType === 'Pedesaan').length
+      totalAll: Array.isArray(viharas) ? viharas.length : 0,
+      total: majelisFilteredViharas.length,
+      perkotaan: majelisFilteredViharas.filter((v) => v.areaType === 'Perkotaan').length,
+      pedesaan: majelisFilteredViharas.filter((v) => v.areaType === 'Pedesaan').length
     };
-  }, [viharas]);
+  }, [viharas, majelisFilteredViharas]);
 
   // Request browser GPS position
   const handleGetLocation = () => {
@@ -173,7 +174,7 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
 
   // Filter & calculate distance if location available
   const viharaList = useMemo(() => {
-    const list = (Array.isArray(viharas) ? viharas : []).map((v) => {
+    const list = (Array.isArray(majelisFilteredViharas) ? majelisFilteredViharas : []).map((v) => {
       let distance = null;
       if (userLocation && v.coordinates?.lat && v.coordinates?.lng) {
         distance = calculateDistanceKm(
@@ -187,7 +188,6 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
     });
 
     const filtered = list.filter((v) => {
-      const matchMajelis = selectedMajelis === 'Semua' || v.majelis === selectedMajelis;
       const matchArea = selectedAreaType === 'Semua' || v.areaType === selectedAreaType;
 
       const q = searchQuery.toLowerCase().trim();
@@ -200,9 +200,10 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
         (v.address && v.address.toLowerCase().includes(q)) ||
         (v.leader && v.leader.toLowerCase().includes(q)) ||
         (v.tier && v.tier.toLowerCase().includes(q)) ||
+        (v.majelis && v.majelis.toLowerCase().includes(q)) ||
         (v.note && v.note.toLowerCase().includes(q));
 
-      return matchMajelis && matchArea && matchQuery;
+      return matchArea && matchQuery;
     });
 
     // If GPS is active, sort by nearest distance
@@ -215,16 +216,17 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
     }
 
     return filtered;
-  }, [viharas, selectedMajelis, selectedAreaType, searchQuery, userLocation]);
+  }, [majelisFilteredViharas, selectedAreaType, searchQuery, userLocation]);
 
   const openAddForm = () => {
     setEditingViharaId(null);
+    const defaultMajelis = selectedMajelis !== 'Semua' ? selectedMajelis : 'ZFZ Kasogatan';
     setViharaForm({
       mandarinName: '',
       name: '',
-      tier: 'Leizangsi (雷藏寺)',
+      tier: 'Vihara',
       type: 'Vihara',
-      majelis: 'ZFZ Kasogatan',
+      majelis: defaultMajelis,
       areaType: 'Perkotaan',
       province: 'DKI Jakarta',
       city: '',
@@ -235,7 +237,7 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
       fax: '',
       email: '',
       note: '',
-      schedule: 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go',
+      schedule: 'Kebaktian Rutin: Setiap Minggu & Hari Uposatha (Cap Go / Ce It)',
       lat: userLocation?.lat ? String(userLocation.lat) : '',
       lng: userLocation?.lng ? String(userLocation.lng) : '',
       image: ''
@@ -248,7 +250,7 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
     setViharaForm({
       mandarinName: vihara.mandarinName || '',
       name: vihara.name || '',
-      tier: vihara.tier || 'Leizangsi (雷藏寺)',
+      tier: vihara.tier || 'Vihara',
       type: vihara.type || 'Vihara',
       majelis: vihara.majelis || 'ZFZ Kasogatan',
       areaType: vihara.areaType || 'Perkotaan',
@@ -261,7 +263,7 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
       fax: vihara.fax || '',
       email: vihara.email || '',
       note: vihara.note || '',
-      schedule: vihara.schedule || 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go',
+      schedule: vihara.schedule || 'Kebaktian Rutin: Setiap Minggu & Hari Uposatha (Cap Go / Ce It)',
       lat: vihara.coordinates?.lat ? String(vihara.coordinates.lat) : '',
       lng: vihara.coordinates?.lng ? String(vihara.coordinates.lng) : '',
       image: vihara.image || ''
@@ -340,7 +342,9 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-300 text-blue-950">
                   Direktori Nasional
                 </span>
-                <span className="text-blue-200 text-xs font-semibold">Majelis Zhenfozong Kasogatan & 14 Majelis WALUBI</span>
+                <span className="text-blue-200 text-xs font-semibold">
+                  {selectedMajelis === 'Semua' ? '14 Majelis Agama Buddha Anggota DPP WALUBI' : `Naungan Majelis ${selectedMajelis}`}
+                </span>
                 {isAdmin && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-blue-950">
                     Mode Pengaturan Admin
@@ -348,7 +352,9 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
                 )}
               </div>
               <h2 className="text-lg sm:text-xl font-black tracking-tight leading-snug">
-                Direktori Rumah Ibadah, Vihara & Candi ZFZ Kasogatan
+                {selectedMajelis === 'Semua'
+                  ? 'Direktori Rumah Ibadah & Vihara Majelis'
+                  : `Direktori Rumah Ibadah Majelis ${selectedMajelis}`}
               </h2>
             </div>
           </div>
@@ -370,7 +376,7 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
                   title="Muat ulang 65 Data Resmi Vihara ZFZ Kasogatan"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset Data Resmi (65)</span>
+                  <span>Muat 65 Resmi ZFZ</span>
                 </button>
               </>
             )}
@@ -455,66 +461,87 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
           </div>
         </div>
 
-        {/* PRIMARY FILTER BAR: Pemisah Vihara Perkotaan & Vihara Desa */}
+        {/* PRIMARY FILTER BAR: Majelis, Pemisah Vihara Perkotaan & Vihara Desa */}
         <div className="px-6 py-2.5 bg-gradient-to-r from-amber-50/70 via-blue-50/40 to-emerald-50/70 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-black text-gray-700 flex items-center gap-1">
-              <Compass className="w-3.5 h-3.5 text-blue-700" />
-              <span>Wilayah:</span>
-            </span>
-            <div className="inline-flex p-1 bg-white rounded-2xl border border-gray-300 shadow-2xs gap-1">
-              <button
-                onClick={() => setSelectedAreaType('Semua')}
-                className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedAreaType === 'Semua'
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                }`}
+          <div className="flex items-center gap-3 flex-wrap">
+            {/* Filter Majelis Dropdown */}
+            <div className="flex items-center gap-1.5">
+              <Landmark className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+              <span className="text-xs font-black text-gray-700">Majelis:</span>
+              <select
+                value={selectedMajelis}
+                onChange={(e) => setSelectedMajelis(e.target.value)}
+                className="px-2.5 py-1 bg-white border border-gray-300 rounded-xl text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs max-w-[210px] truncate"
               >
-                <span>Semua Wilayah</span>
-                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${selectedAreaType === 'Semua' ? 'bg-white/25 text-white' : 'bg-gray-200 text-gray-700'}`}>
-                  {areaCounts.total}
-                </span>
-              </button>
+                <option value="Semua">🏛️ Semua Majelis ({areaCounts.totalAll})</option>
+                {OFFICIAL_14_MAJELIS.map((m) => (
+                  <option key={m.code} value={m.code}>
+                    {m.code} — {m.name} ({countsByMajelis[m.code] || 0})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              <button
-                onClick={() => setSelectedAreaType('Perkotaan')}
-                className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedAreaType === 'Perkotaan'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                }`}
-              >
-                <Building2 className="w-3.5 h-3.5" />
-                <span>Vihara Perkotaan</span>
-                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${selectedAreaType === 'Perkotaan' ? 'bg-white/25 text-white' : 'bg-indigo-100 text-indigo-800'}`}>
-                  {areaCounts.perkotaan}
-                </span>
-              </button>
+            {/* Filter Wilayah */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-black text-gray-700 flex items-center gap-1">
+                <Compass className="w-3.5 h-3.5 text-blue-700" />
+                <span>Wilayah:</span>
+              </span>
+              <div className="inline-flex p-1 bg-white rounded-2xl border border-gray-300 shadow-2xs gap-1">
+                <button
+                  onClick={() => setSelectedAreaType('Semua')}
+                  className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                    selectedAreaType === 'Semua'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                  }`}
+                >
+                  <span>Semua</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${selectedAreaType === 'Semua' ? 'bg-white/25 text-white' : 'bg-gray-200 text-gray-700'}`}>
+                    {areaCounts.total}
+                  </span>
+                </button>
 
-              <button
-                onClick={() => setSelectedAreaType('Pedesaan')}
-                className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedAreaType === 'Pedesaan'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                }`}
-              >
-                <Trees className="w-3.5 h-3.5" />
-                <span>Vihara Desa (Pedesaan)</span>
-                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${selectedAreaType === 'Pedesaan' ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800'}`}>
-                  {areaCounts.pedesaan}
-                </span>
-              </button>
+                <button
+                  onClick={() => setSelectedAreaType('Perkotaan')}
+                  className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                    selectedAreaType === 'Perkotaan'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                  }`}
+                >
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>Perkotaan</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${selectedAreaType === 'Perkotaan' ? 'bg-white/25 text-white' : 'bg-indigo-100 text-indigo-800'}`}>
+                    {areaCounts.perkotaan}
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => setSelectedAreaType('Pedesaan')}
+                  className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                    selectedAreaType === 'Pedesaan'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                  }`}
+                >
+                  <Trees className="w-3.5 h-3.5" />
+                  <span>Vihara Desa</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${selectedAreaType === 'Pedesaan' ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800'}`}>
+                    {areaCounts.pedesaan}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
 
           {/* Quick Search */}
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Cari nama Hanzi, Indonesia, kota, tangzhu..."
+              placeholder="Cari nama, kota, pimpinan..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 bg-white border border-gray-300 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -528,7 +555,7 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-black text-blue-950 flex items-center gap-2">
                 <Settings className="w-4 h-4 text-blue-600" />
-                <span>{editingViharaId ? 'Edit Data Rumah Ibadah ZFZ Kasogatan' : 'Tambah Rumah Ibadah / Vihara Baru'}</span>
+                <span>{editingViharaId ? 'Edit Data Rumah Ibadah & Vihara' : 'Tambah Rumah Ibadah / Vihara Baru'}</span>
               </h3>
               <button
                 type="button"
@@ -582,11 +609,15 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
                   onChange={(e) => setViharaForm({ ...viharaForm, tier: e.target.value })}
                   className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-semibold"
                 >
+                  <option value="Vihara">Vihara</option>
+                  <option value="Cetiya">Cetiya</option>
+                  <option value="Klenteng / Bio">Klenteng / Bio</option>
+                  <option value="Candi">Candi Buddhis</option>
+                  <option value="Arama / Pusdiklat">Arama / Pusdiklat</option>
                   <option value="Leizangsi (雷藏寺)">Leizangsi (雷藏寺)</option>
                   <option value="Tang (堂)">Tang (堂)</option>
                   <option value="Tongxiuhui (同修會)">Tongxiuhui / Cetiya (同修會)</option>
-                  <option value="Vihara">Vihara</option>
-                  <option value="Candi">Candi Buddhis</option>
+                  <option value="Lainnya">Lainnya</option>
                 </select>
               </div>
 
@@ -597,8 +628,10 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
                   onChange={(e) => setViharaForm({ ...viharaForm, majelis: e.target.value })}
                   className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-bold text-amber-900"
                 >
-                  {majelisOptions.filter((m) => m !== 'Semua').map((m) => (
-                    <option key={m} value={m}>{m}</option>
+                  {OFFICIAL_14_MAJELIS.map((m) => (
+                    <option key={m.code} value={m.code}>
+                      {m.code} — {m.name}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -842,8 +875,9 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
                             </span>
                           )}
 
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 border border-gray-200">
-                            {vihara.majelis || 'ZFZ Kasogatan'}
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-900 border border-blue-200 flex items-center gap-1">
+                            <Landmark className="w-2.5 h-2.5 text-blue-600" />
+                            <span>{vihara.majelis || 'WALUBI'}</span>
                           </span>
                         </div>
 
@@ -874,7 +908,8 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
                           <div className="flex items-center gap-2 text-gray-800 bg-amber-50/70 p-1.5 rounded-lg border border-amber-100">
                             <User className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                             <span className="font-bold text-amber-950">
-                              堂主 (Pimpinan): <span className="font-semibold text-gray-900">{vihara.leader}</span>
+                              {vihara.mandarinName ? '堂主 (Pimpinan): ' : 'Pimpinan / Pengurus: '}
+                              <span className="font-semibold text-gray-900">{vihara.leader}</span>
                             </span>
                           </div>
                         )}
@@ -993,14 +1028,14 @@ export default function ViharaDirectoryModal({ isOpen, onClose }) {
         {/* Footer Note */}
         <div className="px-6 py-2.5 bg-gray-50 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-gray-500 font-medium shrink-0">
           <span>
-            Direktori Resmi Rumah Ibadah Majelis Zhenfozong Kasogatan & DPP WALUBI • Total 65 Vihara (38 Perkotaan, 27 Pedesaan).
+            Direktori Resmi Rumah Ibadah 14 Majelis Agama Buddha se-Indonesia di bawah naungan DPP WALUBI • {areaCounts.totalAll} Total Terdaftar.
           </span>
           {isAdmin && (
             <button
               onClick={handleResetToDefault}
               className="text-blue-700 hover:text-blue-900 font-bold hover:underline cursor-pointer"
             >
-              Pulihkan 65 Data Resmi ZFZ Kasogatan
+              Muat 65 Data Resmi ZFZ Kasogatan
             </button>
           )}
         </div>

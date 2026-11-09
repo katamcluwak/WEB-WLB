@@ -1703,6 +1703,37 @@ export const VIHARA_DIRECTORY_DATA = [
 /**
  * Rumus Haversine: Menghitung jarak lurus (km) antara 2 titik koordinat GPS
  */
+export const OFFICIAL_14_MAJELIS = [
+  { code: 'ZFZ Kasogatan', name: 'Majelis Zen Fo Zhong Kasogatan Indonesia' },
+  { code: 'Mapanbumi', name: 'Majelis Pandita Buddha Maitreya Indonesia' },
+  { code: 'Mahabudhi', name: 'Majelis Agama Buddha Mahayana Buddhis Indonesia' },
+  { code: 'MUNI', name: 'Majelis Umat Nyingma Indonesia' },
+  { code: 'MBMI', name: 'Majelis Agama Buddha Mahanikaya Indonesia' },
+  { code: 'LKBI', name: 'Lembaga Keagamaan Buddha Indonesia' },
+  { code: 'Majubuthi', name: 'Majelis Umat Buddha Theravada Indonesia' },
+  { code: 'MABGI', name: 'Majelis Agama Buddha Guang Ji Indonesia' },
+  { code: 'Majabumi TS', name: 'Majelis Agama Buddha Mahayana Tanah Suci Indonesia' },
+  { code: 'Majubumi', name: 'Majelis Umat Buddha Mahayana Indonesia' },
+  { code: 'Martrisia Agung', name: 'Majelis Agama Buddha Tridharma Indonesia' },
+  { code: 'Palpung', name: 'Palpung Indonesia' },
+  { code: 'Madhatantri', name: 'Majelis Agama Buddha Tantrayana Satya Buddha Indonesia' },
+  { code: 'PBDNSI', name: 'Parisadha Buddha Dharma Nichiren Syosyu Indonesia' }
+];
+
+export function matchesMajelis(itemMajelis, filterCode) {
+  if (!filterCode || filterCode === 'Semua') return true;
+  if (!itemMajelis) return false;
+  const im = itemMajelis.toLowerCase().trim();
+  const fc = filterCode.toLowerCase().trim();
+  if (im === fc) return true;
+  if (im.includes(fc) || fc.includes(im)) return true;
+  const matchObj = OFFICIAL_14_MAJELIS.find(m => m.code.toLowerCase() === fc);
+  if (matchObj && (im.includes(matchObj.name.toLowerCase()) || matchObj.name.toLowerCase().includes(im))) {
+    return true;
+  }
+  return false;
+}
+
 export function calculateDistanceKm(lat1, lon1, lat2, lon2) {
   const R = 6371; // Radius bumi dalam kilometer
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
