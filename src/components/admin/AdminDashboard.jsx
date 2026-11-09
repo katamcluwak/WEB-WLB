@@ -82,6 +82,7 @@ export default function AdminDashboard({ onExitToWebsite }) {
     addArticle,
     updateArticle,
     deleteArticle,
+    deleteArticlesBulk,
     validateArticle,
     agendas,
     addAgenda,
@@ -251,6 +252,35 @@ export default function AdminDashboard({ onExitToWebsite }) {
       deleteArticle(art.id);
       showToast('Berita berhasil dihapus!');
     }
+  };
+
+  const handleBulkDeleteArticles = (ids) => {
+    if (!Array.isArray(ids) || ids.length === 0) return;
+
+    let allowedIds = ids;
+    if (isPengurusMajelis || isPengurusDpd) {
+      allowedIds = ids.filter(id => {
+        const art = articles.find(a => String(a.id) === String(id));
+        if (!art) return false;
+        if (isPengurusMajelis) {
+          return art.majelis === currentUser?.majelisName ||
+                 art.majelis === currentUser?.majelisCode ||
+                 (art.author && (art.author.includes(currentUser?.majelisName) || art.author.includes(currentUser?.majelisCode)));
+        }
+        if (isPengurusDpd) {
+          return art.dpd === currentUser?.dpdProvince;
+        }
+        return false;
+      });
+
+      if (allowedIds.length === 0) {
+        alert('Akses Ditolak: Anda tidak memiliki izin untuk menghapus artikel yang dipilih.');
+        return;
+      }
+    }
+
+    deleteArticlesBulk(allowedIds);
+    showToast(`Berhasil menghapus ${allowedIds.length} berita secara simultan!`);
   };
 
   // Agenda State
@@ -1198,6 +1228,7 @@ export default function AdminDashboard({ onExitToWebsite }) {
                 validateArticle={validateArticle}
                 setHeroSpotlight={setHeroSpotlight}
                 handleDeleteArticle={handleDeleteArticle}
+                handleBulkDeleteArticles={handleBulkDeleteArticles}
                 showToast={showToast}
               />
             )}

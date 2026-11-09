@@ -75,7 +75,26 @@ export async function updateApiArticle(id, articleData) {
 export async function deleteApiArticle(id) {
   try {
     const res = await fetch(`${API_BASE_URL}/articles/${id}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      headers: {
+        'X-Walubi-Admin': 'true'
+      }
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteApiArticlesBulk(ids) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/articles/bulk-delete`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Walubi-Admin': 'true'
+      },
+      body: JSON.stringify({ ids, isAdmin: true })
     });
     return res.ok;
   } catch {

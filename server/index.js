@@ -616,6 +616,15 @@ app.delete('/api/articles/:id', requireAdminAuth, async (req, res) => {
     const filtered = articles.filter(a => String(a.id) !== String(id));
     writeCollection('articles', filtered);
 
+    // Sync juga dengan world_buddhist_news jika artikel ini adalah warta dunia
+    const sId = String(id);
+    if (sId.startsWith('wbn-')) {
+      const rawWbnId = sId.replace(/^wbn-/, '');
+      let wbn = readCollection('world_buddhist_news', []);
+      wbn = wbn.filter(n => String(n.id) !== rawWbnId && String(n.id) !== sId);
+      writeCollection('world_buddhist_news', wbn);
+    }
+
     try {
       const isDbOk = await testConnection();
       if (isDbOk) {
@@ -623,8 +632,52 @@ app.delete('/api/articles/:id', requireAdminAuth, async (req, res) => {
       }
     } catch (e) {}
 
-    await logActivity(1, 'Admin', 'DELETE_ARTICLE', 'ARTICLE', String(id), `Menghapus berita ID: ${id}`);
+    await logActivity(1, req.user?.username || 'Admin', 'DELETE_ARTICLE', 'ARTICLE', String(id), `Menghapus berita ID: ${id}`);
     res.json({ success: true, message: 'Berita berhasil dihapus' });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST: Hapus Berita Simultan / Bulk Delete (Dilindungi JWT Auth)
+app.post('/api/articles/bulk-delete', requireAdminAuth, async (req, res) => {
+  try {
+    const { ids } = req.body;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ success: false, error: 'Daftar ID artikel harus disertakan.' });
+    }
+
+    const idSet = new Set(ids.map(String));
+    let articles = readCollection('articles', []);
+    const initialLen = articles.length;
+    articles = articles.filter(a => !idSet.has(String(a.id)));
+    writeCollection('articles', articles);
+
+    // Sync juga dengan world_buddhist_news jika ada ID berita dunia
+    const rawWbnIds = new Set();
+    ids.forEach(id => {
+      const s = String(id);
+      if (s.startsWith('wbn-')) {
+        rawWbnIds.add(s.replace(/^wbn-/, ''));
+      }
+      rawWbnIds.add(s);
+    });
+    if (rawWbnIds.size > 0) {
+      let wbn = readCollection('world_buddhist_news', []);
+      wbn = wbn.filter(n => !rawWbnIds.has(String(n.id)));
+      writeCollection('world_buddhist_news', wbn);
+    }
+
+    try {
+      const isDbOk = await testConnection();
+      if (isDbOk) {
+        const placeholders = ids.map(() => '?').join(',');
+        await pool.query(`DELETE FROM articles WHERE id IN (${placeholders})`, ids);
+      }
+    } catch (e) {}
+
+    await logActivity(1, req.user?.username || 'Admin', 'BULK_DELETE_ARTICLES', 'ARTICLE', 'MULTIPLE', `Menghapus simultan ${ids.length} berita`);
+    res.json({ success: true, message: `Berhasil menghapus ${ids.length} berita secara simultan.`, deletedCount: initialLen - articles.length });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

@@ -1,5 +1,35 @@
 [
   {
+    "id": 1794201057972,
+    "user_id": 1,
+    "username": "admin",
+    "action": "BULK_DELETE_ARTICLES",
+    "entity_type": "ARTICLE",
+    "entity_id": "MULTIPLE",
+    "details": "Menghapus simultan 1 berita",
+    "created_at": "2026-11-09T05:10:57.972Z"
+  },
+  {
+    "id": 1794200921036,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_ARTICLE",
+    "entity_type": "ARTICLE",
+    "entity_id": "wbn-live-1794094284187-ga9fv",
+    "details": "Menghapus berita ID: wbn-live-1794094284187-ga9fv",
+    "created_at": "2026-11-09T05:08:41.036Z"
+  },
+  {
+    "id": 1794200882067,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator berhasil via JWT",
+    "created_at": "2026-11-09T05:08:02.067Z"
+  },
+  {
     "id": 1794193040373,
     "user_id": 1,
     "username": "Admin",

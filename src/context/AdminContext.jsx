@@ -27,6 +27,7 @@ import {
   createApiArticle,
   updateApiArticle,
   deleteApiArticle,
+  deleteApiArticlesBulk,
   updateSiteModulesApi,
   updateMenuTitlesApi,
   updateAspirationStatusApi,
@@ -776,8 +777,17 @@ function loadSafeArticles() {
     console.warn("Could not load saved articles from localStorage, using ARTICLES_DATA", e);
   }
 
+  // Muat daftar ID artikel yang telah dihapus permanen oleh admin
+  let deletedIds = [];
+  try {
+    deletedIds = JSON.parse(localStorage.getItem('walubi_deleted_article_ids') || '[]');
+  } catch {}
+  const deletedSet = new Set((deletedIds || []).map(String));
+
+  const filteredLoaded = (loaded || []).filter(a => !deletedSet.has(String(a.id)));
+
   // Sanitasi quote agar selalu mengambil intisari sejati dari berita, bukan boilerplate
-  const sanitized = (loaded || []).map(a => {
+  const sanitized = filteredLoaded.map(a => {
     if (isBoilerplateQuote(a.quote) || a.quote === a.title) {
       return {
         ...a,
@@ -787,7 +797,8 @@ function loadSafeArticles() {
     return a;
   });
 
-  return injectWorldNewsArticles(sanitized);
+  const injected = injectWorldNewsArticles(sanitized);
+  return injected.filter(a => !deletedSet.has(String(a.id)));
 }
 
 export const DEFAULT_FRONTPAGE_SETTINGS = {
@@ -2256,12 +2267,69 @@ export function AdminProvider({ children }) {
     updateApiArticle(id, updatedFields).catch(() => {});
   };
 
+  const recordDeletedArticleIds = (ids) => {
+    try {
+      const existing = JSON.parse(localStorage.getItem('walubi_deleted_article_ids') || '[]');
+      const idSet = new Set(existing.map(String));
+      ids.forEach(id => {
+        const s = String(id);
+        idSet.add(s);
+        if (s.startsWith('wbn-')) {
+          idSet.add(s.replace(/^wbn-/, ''));
+        }
+      });
+      localStorage.setItem('walubi_deleted_article_ids', JSON.stringify([...idSet]));
+    } catch (e) {
+      console.warn('Could not record deleted article IDs', e);
+    }
+  };
+
   const deleteArticle = (id) => {
-    setArticles(prev => prev.filter(art => art.id !== id));
-    if (featuredArticleId === String(id)) {
+    const sId = String(id);
+    setArticles(prev => {
+      const next = prev.filter(art => String(art.id) !== sId);
+      try {
+        localStorage.setItem('walubi_custom_articles', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    if (featuredArticleId === sId) {
       setFeaturedArticleId(null);
     }
+    recordDeletedArticleIds([id]);
     deleteApiArticle(id).catch(() => {});
+  };
+
+  const deleteArticlesBulk = (ids) => {
+    if (!Array.isArray(ids) || ids.length === 0) return;
+    const idSet = new Set();
+    ids.forEach(id => {
+      const s = String(id);
+      idSet.add(s);
+      if (s.startsWith('wbn-')) {
+        idSet.add(s.replace(/^wbn-/, ''));
+      } else {
+        idSet.add(`wbn-${s}`);
+      }
+    });
+
+    setArticles(prev => {
+      const next = prev.filter(art => !idSet.has(String(art.id)));
+      try {
+        localStorage.setItem('walubi_custom_articles', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+
+    if (featuredArticleId && idSet.has(String(featuredArticleId))) {
+      setFeaturedArticleId(null);
+    }
+
+    recordDeletedArticleIds(ids);
+
+    deleteApiArticlesBulk(ids).catch(() => {
+      ids.forEach(id => deleteApiArticle(id).catch(() => {}));
+    });
   };
 
   const setHeroSpotlight = (id) => {
@@ -3422,6 +3490,7 @@ export function AdminProvider({ children }) {
         addArticle,
         updateArticle,
         deleteArticle,
+        deleteArticlesBulk,
         validateArticle,
         agendas,
         addAgenda,
