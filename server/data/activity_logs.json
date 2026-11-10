@@ -1,5 +1,45 @@
 [
   {
+    "id": 1794284021909,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794284006638-w5poa",
+    "details": "Artikel diterbitkan: Dhammanīti, Dhamma Kebijaksanaan Published",
+    "created_at": "2026-11-10T04:13:41.909Z"
+  },
+  {
+    "id": 1794284010893,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "10 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-10T04:13:30.893Z"
+  },
+  {
+    "id": 1794283875159,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator berhasil via JWT",
+    "created_at": "2026-11-10T04:11:15.160Z"
+  },
+  {
+    "id": 1794283853572,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "10 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-10T04:10:53.572Z"
+  },
+  {
     "id": 1794282042664,
     "user_id": 1,
     "username": "admin",

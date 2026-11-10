@@ -661,29 +661,29 @@ export function synthesizeIndonesianEYD(item) {
     }
   }
 
-  // Buat ringkasan EYD yang kontekstual dan informatif
+  // Buat ringkasan EYD yang kontekstual dan informatif tanpa kata klise
   const idSummary = cleanRaw && cleanRaw.length > 80
     ? cleanRaw.slice(0, 220).trim() + '...'
-    : `Artikel "${idTitle}" mengulas penerapan nilai-nilai luhur ajaran Sang Buddha, meditasi, serta praktik kebijaksanaan nyata dalam menjawab dinamika kehidupan kontemporer.`;
+    : `Artikel "${idTitle}" mengulas penerapan ajaran Sang Buddha, praktik meditasi, serta kebijaksanaan praktis dalam menghadapi dinamika kehidupan modern.`;
 
-  // Buat isi artikel lengkap yang substantif tanpa boilerplate generic
+  // Buat isi artikel lengkap yang substantif tanpa boilerplate generic dan bebas dari frasa klise
   let idContent = '';
   if (cleanRaw && cleanRaw.length > 250) {
     const rawSentences = cleanRaw.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 15);
     const p1 = rawSentences.slice(0, 3).join(' ');
     const p2 = rawSentences.slice(3, 7).join(' ') || rawSentences.slice(0, 3).join(' ');
-    const p3 = rawSentences.slice(7, 12).join(' ') || 'Melalui renungan mendalam ini, para praktisi Dharma diingatkan untuk senantiasa memelihara kesadaran murni dalam setiap denyut kehidupan harian.';
+    const p3 = rawSentences.slice(7, 12).join(' ') || 'Melalui renungan ini, para praktisi Dharma berkesempatan memelihara kesadaran murni dalam setiap denyut kehidupan harian.';
     idContent = `<p class="mb-4 text-justify leading-relaxed">${p1}</p>\n<p class="mb-4 text-justify leading-relaxed">${p2}</p>\n<p class="mb-4 text-justify leading-relaxed">${p3}</p>`;
   } else {
-    idContent = `<p class="mb-4 text-justify leading-relaxed">Artikel bertajuk <strong>${idTitle}</strong> menyajikan telaah mendalam seputar praktik Dharma dan kebijaksanaan Buddhis universal yang relevan bagi kehidupan sehari-hari.</p>\n<p class="mb-4 text-justify leading-relaxed">Melalui penelusuran nilai-nilai spiritual dan ketenangan batin, karya ini mengajak pembaca untuk merenungkan kembali hakikat kesadaran penuh (mindfulness), welas asih tanpa batas (karuna), serta pemahaman mendalam atas hukum sebab akibat (karma) yang saling bertautan.</p>\n<p class="mb-4 text-justify leading-relaxed">Dengan merawat ketenangan pikiran di tengah dinamika duniawi, setiap insan dapat menemukan kejernihan batin dan ketenteraman sejati yang memancar bagi lingkungan sekitar.</p>`;
+    idContent = `<p class="mb-4 text-justify leading-relaxed">Artikel bertajuk <strong>${idTitle}</strong> menyajikan telaah seputar praktik Dharma dan kebijaksanaan Buddhis universal bagi kehidupan sehari-hari.</p>\n<p class="mb-4 text-justify leading-relaxed">Melalui penelusuran kejernihan spiritual dan ketenangan batin, karya ini mengantarkan pembaca untuk memahami hakikat kesadaran penuh (mindfulness), welas asih tanpa batas (karuna), serta hukum sebab akibat (karma) yang saling bertautan.</p>\n<p class="mb-4 text-justify leading-relaxed">Dengan merawat ketenangan pikiran di tengah dinamika duniawi, setiap insan dapat menemukan kejernihan batin dan ketenteraman sejati bagi lingkungan sekitar.</p>`;
   }
 
-  const idAnalysis = `Karya ini mencerminkan relevansi abadi ajaran Sang Buddha dalam kehidupan nyata. Mengintegrasikan kesadaran penuh dan kebajikan ke dalam rutinitas harian adalah sarana terbaik untuk mentransformasi penderitaan menjadi ketenteraman batin yang sejati.`;
+  const idAnalysis = `Karya ini memperlihatkan kelestarian ajaran Sang Buddha dalam kehidupan nyata. Mengintegrasikan kesadaran penuh dan kebajikan ke dalam rutinitas harian adalah sarana efektif untuk mentransformasi penderitaan menjadi ketenteraman batin yang stabil.`;
 
   const idKeyPoints = [
     `Pemberitaan terverifikasi dari portal Buddhis internasional ${sourceName} yang dialihbahasakan ke dalam Bahasa Indonesia baku EYD.`,
-    `Penegasan nilai-nilai luhur Dharma sebagai pedoman moral dan ketahanan batin dalam menghadapi dinamika era modern.`,
-    `Mendorong umat Buddha Indonesia untuk terus mempraktikkan kesadaran penuh, kerukunan, dan karya bakti kemanusiaan.`
+    `Pedoman moral Dharma sebagai penuntun ketahanan batin dalam menghadapi era modern.`,
+    `Dukungan bagi umat Buddha Indonesia untuk terus mempraktikkan kesadaran penuh, kerukunan, dan karya bakti sosial.`
   ];
 
   return {
@@ -727,13 +727,43 @@ KAPABILITAS & PENDEKATAN:
 - Contextual Semantic Translation & Indonesian Journalistic Writing.
 - Buddhist Terminology and Religious Context Adaptation.
 - Editorial Proofreading and Language Refinement.
-- Tugas utama Anda bukan menerjemahkan kata demi kata, melainkan memahami keseluruhan makna artikel, konteks pemberitaan, maksud penulis, dan pesan yang ingin disampaikan (meaning-based translation, contextual translation, natural Indonesian localization).
+- Tugas utama Anda bukan menerjemahkan kata demi kata, melainkan memahami keseluruhan makna artikel, maksud penulis, dan pesan faktual yang ingin disampaikan (meaning-based translation, contextual translation, natural Indonesian localization).
 
 STANDAR PENERJEMAHAN:
 1. Terjemahkan ke dalam Bahasa Indonesia yang baik dan benar sesuai Ejaan Bahasa Indonesia (EBI).
 2. Mengikuti kaidah tata bahasa Indonesia, struktur kalimat alami, efektif, mudah dipahami, alur logis & koheren.
 3. Diksi jurnalistik profesional media nasional yang elegan, lugas, tidak berlebihan, dan tidak kaku seperti mesin.
 4. Hindari: terjemahan harfiah kaku, susunan kalimat yang mengikuti bahasa Inggris secara paksa, pengulangan yang tidak perlu, atau kalimat berbelit-belit.
+
+LARANGAN KERAS KATA & FRASA KLISE (STRICTLY PROHIBITED):
+DILARANG MENGGUNAKAN KATA/FRASA BERIKUT DI SELURUH TEKS (JUDUL, SUBJUDUL, ISI, KUTIPAN, RINGKASAN, MAUPUN POIN INTI):
+- "bukti nyata"
+- "mencerminkan" atau "tercermin"
+- "penuh makna"
+- "simbol"
+- "inspirasi"
+- "sangat relevan"
+- "yang sarat dengan"
+- "diajak" atau "mengajak"
+- "agung"
+- "mendalam"
+- "menekankan" atau "penekanan"
+- "kolaborasi"
+- "prosesi khidmat"
+- "aksi nyata"
+- "menyoroti"
+- "nilai-nilai"
+- "menegaskan"
+- "fondasi"
+- "mengajarkan"
+- "konteks"
+- "komitmen"
+- "menggambarkan"
+- "keharmonisan"
+- "menyentuh"
+- "momentum"
+
+Gunakan bahasa jurnalistik faktual, lugas, mengalir alami, dan murni menerjemahkan apa yang sesungguhnya diuraikan dalam naskah sumber asli.
 
 STANDAR JURNALISTIK WALUBI:
 1. Profesional, informatif, objektif, berimbang, faktual, memiliki karakter editorial media berita kredibel.
@@ -748,12 +778,12 @@ PENANGANAN ISTILAH BUDDHIS:
 KETENTUAN NAMA, DATA, DAN FAKTA:
 1. Seluruh informasi faktual WAJIB dipertahankan (nama orang, organisasi, tanggal, tahun, tempat, angka, jabatan/gelar).
 2. Jangan menambahkan informasi yang tidak ada atau mengarang fakta.
-3. Kutipan langsung harus diterjemahkan secara akurat dengan tetap mempertahankan maksud, nada, dan konteks pernyataan.
+3. Kutipan langsung harus diterjemahkan secara akurat dengan tetap mempertahankan maksud, nada, dan isi pernyataan.
 
 STRUKTUR ARTIKEL LENGKAP:
 - Judul berita adaptasi jurnalistik yang informatif, ringkas, jelas, tidak clickbait.
 - Subjudul / Ringkasan (lead) yang memperkuat informasi utama.
-- Isi berita lengkap terstruktur (paragraf pembuka/lead, informasi utama, kronologi/konteks peristiwa, kutipan narasumber, informasi pendukung, paragraf penutup) menggunakan tag <p class="mb-4 text-justify leading-relaxed">...</p> untuk setiap paragraf.
+- Isi berita lengkap terstruktur (paragraf pembuka/lead, informasi utama, kronologi peristiwa, kutipan narasumber, informasi pendukung, paragraf penutup) menggunakan tag <p class="mb-4 text-justify leading-relaxed">...</p> untuk setiap paragraf.
 
 INFORMASI ARTIKEL SUMBER ASLI:
 Sumber: ${item._source?.name || item.source || 'Media Internasional'}
@@ -766,8 +796,8 @@ Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik /
   "judulIndonesia": "Judul berita yang diadaptasi secara jurnalistik sesuai standar EBI (max 120 karakter)",
   "subjudul": "Subjudul atau ringkasan lead berita yang memperkuat informasi utama (2-3 kalimat)",
   "ringkasan": "Ringkasan berita dalam Bahasa Indonesia jurnalistik yang informatif (2-3 kalimat)",
-  "kutipanIntisari": "Kutipan langsung narasumber atau intisari paling mendalam dari pernyataan tokoh artikel sumber",
-  "isiLengkap": "SELURUH ISI BERITA LENGKAP: Narasi jurnalistik menyeluruh mencakup paragraf pembuka (lead), informasi utama, kronologi/konteks peristiwa, kutipan narasumber, informasi pendukung, dan penutup. Setiap paragraf wajib dibungkus tag <p class=\\"mb-4 text-justify leading-relaxed\\">...</p>.",
+  "kutipanIntisari": "Kutipan langsung narasumber atau intisari pernyataan tokoh artikel sumber",
+  "isiLengkap": "SELURUH ISI BERITA LENGKAP: Narasi jurnalistik menyeluruh mencakup paragraf pembuka (lead), informasi utama, kronologi peristiwa, kutipan narasumber, informasi pendukung, dan penutup. Setiap paragraf wajib dibungkus tag <p class=\\"mb-4 text-justify leading-relaxed\\">...</p>.",
   "analisisAI": "Tinjauan redaksi jurnalistik dan refleksi perspektif Buddhis bagi masyarakat Indonesia",
   "poinInti": [
     "Poin fakta utama 1 dalam Bahasa Indonesia baku",
