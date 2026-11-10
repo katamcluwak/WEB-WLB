@@ -564,3 +564,45 @@
   will-change: transform;
 }
 
+/* ============================================================== */
+/* PRINT STYLES: CETAK HANYA HIERARKI BAGAN STRUKTUR ORGANISASI  */
+/* ============================================================== */
+@media print {
+  /* Sembunyikan elemen navigasi, header, footer, controls, breadcrumbs & no-print */
+  nav,
+  footer,
+  header,
+  #bagan-controls-bar,
+  .no-print,
+  button,
+  [aria-label="Breadcrumb"] {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Pastikan hanya Hierarki Bagan yang dicetak secara utuh dan terpusat */
+  #hierarki-bagan-print-area {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 10px 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  @page {
+    size: landscape;
+    margin: 8mm;
+  }
+}
+

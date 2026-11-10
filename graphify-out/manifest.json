@@ -54,15 +54,15 @@
     "semantic_hash": ""
   },
   "server/buddhistNewsFetcher.js": {
-    "mtime": 1794216524.6711717,
-    "seen": 1794237684.880574,
-    "ast_hash": "c9079f853baae328c3218010f0b89d1a",
+    "mtime": 1794284407.1867797,
+    "seen": 1794284507.62121,
+    "ast_hash": "c63c39983913ca449ca08ac748c33be7",
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1794238179.289874,
-    "seen": 1794243386.2295418,
-    "ast_hash": "ddadb8244c465a6945312991e766bf02",
+    "mtime": 1794284661.2549112,
+    "seen": 1794290657.089026,
+    "ast_hash": "6a3ece4e4c5a79d75da9dc0c244c044c",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -132,15 +132,15 @@
     "semantic_hash": ""
   },
   "server/data/world_buddhist_news.json": {
-    "mtime": 1794242817.0432727,
-    "seen": 1794243386.229751,
-    "ast_hash": "2012264c4a3409fc7f1093e20d3ac654",
+    "mtime": 1794284649.8869717,
+    "seen": 1794290657.0890398,
+    "ast_hash": "34df36749772392b1f07c2d5e2c66d60",
     "semantic_hash": ""
   },
   "server/data/world_buddhist_news_pending.json": {
-    "mtime": 1794242817.0566285,
-    "seen": 1794243386.229752,
-    "ast_hash": "d751713988987e9331980363e24189ce",
+    "mtime": 1794284649.8854883,
+    "seen": 1794290657.0890398,
+    "ast_hash": "21e18cb2149aa317dde07f0c7c877808",
     "semantic_hash": ""
   },
   "server/db.js": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794243217.580729,
-    "seen": 1794243386.229808,
-    "ast_hash": "530227f7a677eb329af42edfb85fa62b",
+    "mtime": 1794244163.7004797,
+    "seen": 1794245213.116887,
+    "ast_hash": "35e2a49dfebbe0cfa8c6697065f3f5bb",
     "semantic_hash": ""
   },
   "server/package.json": {
@@ -546,9 +546,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/tabs/WartaDuniaTab.jsx": {
-    "mtime": 1794214831.4815829,
-    "seen": 1794215112.271321,
-    "ast_hash": "c232e8fe865fa4af00853157f11be6b1",
+    "mtime": 1794245085.3633919,
+    "seen": 1794245213.1182258,
+    "ast_hash": "81ed13b78a31a01951d63856f78ac741",
     "semantic_hash": ""
   },
   "src/components/common/ArticlePhotoCollage.jsx": {
@@ -672,9 +672,9 @@
     "semantic_hash": ""
   },
   "src/data/worldBuddhistNewsData.js": {
-    "mtime": 1794242854.5100656,
-    "seen": 1794243386.23135,
-    "ast_hash": "9ea081f359734c134ba2df50701731a6",
+    "mtime": 1794284460.0637321,
+    "seen": 1794284507.623103,
+    "ast_hash": "d53b0d838e198db858c5252683ab57e3",
     "semantic_hash": ""
   },
   "src/data/youtubeVideosData.js": {
@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "src/pages/ArticlePage.jsx": {
-    "mtime": 1794243074.7180154,
-    "seen": 1794243386.231394,
-    "ast_hash": "2f1614eb8cd7eccb31ebcf9dba3af834",
+    "mtime": 1794281884.7547724,
+    "seen": 1794282489.2400079,
+    "ast_hash": "4f863199da668def226783f5eb422595",
     "semantic_hash": ""
   },
   "src/pages/BaksosPage.jsx": {
@@ -738,9 +738,9 @@
     "semantic_hash": ""
   },
   "src/pages/OrganizationPage.jsx": {
-    "mtime": 1793967526.6059577,
-    "seen": 1793967563.509047,
-    "ast_hash": "63f1d896f003eb54afe0501d651380e6",
+    "mtime": 1794290860.6959355,
+    "seen": 1794290878.033438,
+    "ast_hash": "152af963b5a7fb67bfe8bafa873a948f",
     "semantic_hash": ""
   },
   "src/pages/SearchPage.jsx": {
@@ -762,9 +762,9 @@
     "semantic_hash": ""
   },
   "src/services/api.js": {
-    "mtime": 1794200747.2639017,
-    "seen": 1794201072.420157,
-    "ast_hash": "04c11e7735b18fe262333166ae94ffb0",
+    "mtime": 1794244175.4621828,
+    "seen": 1794245213.118911,
+    "ast_hash": "ca1f613a949389065217fb30a61a71b6",
     "semantic_hash": ""
   },
   "src/utils/imageCompressor.js": {
@@ -966,9 +966,9 @@
     "semantic_hash": ""
   },
   "server/data/articles.json": {
-    "mtime": 1794202526.8931239,
-    "seen": 1794202802.4238532,
-    "ast_hash": "",
+    "mtime": 1794284649.9188635,
+    "seen": 1794290657.0890281,
+    "ast_hash": "83aab788adfdc988eea8b909945cb890",
     "semantic_hash": ""
   },
   "src/components/common/InitialSplashLoader.jsx": {
@@ -1116,8 +1116,8 @@
     "semantic_hash": ""
   },
   "server/data/vihara_directory.json": {
-    "mtime": 1794202216.035025,
-    "seen": 1794202802.423863,
+    "mtime": 1794282425.7060857,
+    "seen": 1794282489.238206,
     "ast_hash": "586b10efe16cbc28530058246ccda5f8",
     "semantic_hash": ""
   },
@@ -1143,6 +1143,48 @@
     "mtime": 1794070167.1207523,
     "seen": 1794071818.926889,
     "ast_hash": "86ffc283bba7a03d8f207e696fade65d",
+    "semantic_hash": ""
+  },
+  "scripts/update_authentic_buddhist_articles.py": {
+    "mtime": 1794245133.3333073,
+    "seen": 1794245213.1166139,
+    "ast_hash": "8c589d8c6cd88c5b65fa2a639ec12b5b",
+    "semantic_hash": ""
+  },
+  "server/data/rss_sources_overrides.json": {
+    "mtime": 1794281300.9744246,
+    "seen": 1794282489.238143,
+    "ast_hash": "7ef8d3ca55031f2596b5be54ef4bb7bf",
+    "semantic_hash": ""
+  },
+  "scripts/enrich_authentic_buddhist_articles.js": {
+    "mtime": 1794282351.230396,
+    "seen": 1794282489.237977,
+    "ast_hash": "3bff31d2fee62de60c4fa456ff398839",
+    "semantic_hash": ""
+  },
+  "scripts/enrich_remaining_articles.js": {
+    "mtime": 1794282428.662588,
+    "seen": 1794282489.2379782,
+    "ast_hash": "3e00d5320c181b9e7cc327adea2d7526",
+    "semantic_hash": ""
+  },
+  "scripts/test_fetch_all.js": {
+    "mtime": 1794282188.2618868,
+    "seen": 1794282489.237995,
+    "ast_hash": "b874c0831c73fdd8b2bf94e35bed8172",
+    "semantic_hash": ""
+  },
+  "scripts/sanitize_articles_ban_cliches.js": {
+    "mtime": 1794284453.6489482,
+    "seen": 1794284507.6211798,
+    "ast_hash": "e57fa1c40b66750091e5a5daa0e4ce76",
+    "semantic_hash": ""
+  },
+  "scripts/update_org_bagan.js": {
+    "mtime": 1794284297.1277478,
+    "seen": 1794284507.6212091,
+    "ast_hash": "22c1f37dec2f3471155dea8bd29c2218",
     "semantic_hash": ""
   },
   "package-lock.json": {

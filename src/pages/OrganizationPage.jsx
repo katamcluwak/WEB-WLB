@@ -281,6 +281,40 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
   // Bagan expanded branches state (which bidang branches are open)
   const [expandedBranches, setExpandedBranches] = useState({});
 
+  // PDF Exporting State
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+
+  // Deskripsi ringkas resmi untuk pimpinan inti
+  const SHORT_LEADER_DESCRIPTIONS = {
+    'ketum': 'Memimpin kebijakan organisasi, kemitraan pemerintah, dan hubungan internasional.',
+    'waketum': 'Mengkoordinasikan program strategis dan transformasi keumatan.',
+    'pelaksana-harian': 'Operasional harian kepengurusan dan pembinaan keagamaan.',
+    'wakil-pelaksana-harian': 'Koordinasi operasional harian dan kerja lintas bidang.',
+    'sekjen': 'Tata kelola kesekretariatan dan administrasi organisasi.',
+    'bendum': 'Pengelolaan anggaran dan perbendaharaan organisasi.',
+    'wabendum-1': 'Pencatatan dan tata kelola perbendaharaan.',
+    'wabendum-2': 'Administrasi perbendaharaan program keumatan.'
+  };
+
+  const getLeaderDescription = (leader, defaultKey) => {
+    const raw = (leader?.description || '').trim();
+    const fallback = SHORT_LEADER_DESCRIPTIONS[defaultKey] || '';
+    if (!raw) return fallback;
+    const oldKeywords = [
+      'Memimpin dan mengkoordinasikan',
+      'transformasi digital keumatan',
+      'roda operasional harian',
+      'Mendampingi Pelaksana Harian',
+      'kesekretariatan jenderal',
+      'perbendaharaan, anggaran keuangan',
+      'tata kelola perbendaharaan'
+    ];
+    if (oldKeywords.some((k) => raw.includes(k))) {
+      return fallback;
+    }
+    return raw;
+  };
+
   // Import Modal State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importJsonText, setImportJsonText] = useState('');
@@ -449,13 +483,13 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     id: 'wabendum-1',
     role: 'Wakil Bendahara Umum',
     name: 'Basli Khoo, S.E. (PALPUNG)',
-    description: 'Membantu tata kelola perbendaharaan dan pencatatan keuangan organisasi.'
+    description: 'Pencatatan dan tata kelola perbendaharaan.'
   };
   const defaultWabendumMellyana = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders.find(l => (l.name || '').toLowerCase().includes('mellyana')) || {
     id: 'wabendum-2',
     role: 'Wakil Bendahara Umum',
     name: 'Mellyana Handoko (PALPUNG)',
-    description: 'Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan.'
+    description: 'Administrasi perbendaharaan program keumatan.'
   };
 
   const wabendum1 = leaders.find(l => (l.name || '').toLowerCase().includes('basli')) || defaultWabendumBasli;
@@ -684,11 +718,150 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     }
   };
 
+  // Cetak khusus bidang Hierarki Bagan Struktur Organisasi DPP WALUBI
+  const handlePrintBagan = () => {
+    const element = document.getElementById('hierarki-bagan-print-area');
+    if (!element) {
+      window.print();
+      return;
+    }
+
+    const printFrame = document.createElement('iframe');
+    printFrame.name = 'printFrame';
+    printFrame.style.position = 'fixed';
+    printFrame.style.top = '-9999px';
+    printFrame.style.left = '-9999px';
+    printFrame.style.width = '1200px';
+    printFrame.style.height = '900px';
+    document.body.appendChild(printFrame);
+
+    const frameDoc = printFrame.contentWindow.document;
+    frameDoc.open();
+    frameDoc.write('<!DOCTYPE html><html><head><title>Hierarki Bagan Struktur Organisasi DPP WALUBI 2025-2030</title>');
+
+    document.querySelectorAll('link[rel="stylesheet"], style').forEach((node) => {
+      frameDoc.write(node.outerHTML);
+    });
+
+    frameDoc.write(`
+      <style>
+        @page {
+          size: landscape;
+          margin: 8mm;
+        }
+        * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        body {
+          background: #ffffff !important;
+          margin: 0 !important;
+          padding: 10px !important;
+          font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        #hierarki-bagan-print-area {
+          border: none !important;
+          box-shadow: none !important;
+          background: transparent !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          margin: 0 auto !important;
+          overflow: visible !important;
+          padding: 0 !important;
+        }
+      </style>
+    `);
+    frameDoc.write('</head><body>');
+    frameDoc.write(element.outerHTML);
+    frameDoc.write('</body></html>');
+    frameDoc.close();
+
+    setTimeout(() => {
+      try {
+        printFrame.contentWindow.focus();
+        printFrame.contentWindow.print();
+      } catch (err) {
+        console.warn('Iframe print error, falling back to window.print():', err);
+        window.print();
+      } finally {
+        setTimeout(() => {
+          if (document.body.contains(printFrame)) {
+            document.body.removeChild(printFrame);
+          }
+        }, 3000);
+      }
+    }, 400);
+  };
+
+  // Unduh Hierarki Bagan Struktur Organisasi DPP WALUBI dalam bentuk PDF
+  const handleDownloadPdf = async () => {
+    const element = document.getElementById('hierarki-bagan-print-area');
+    if (!element) {
+      alert('Elemen bagan tidak ditemukan.');
+      return;
+    }
+
+    setIsExportingPdf(true);
+    showToast('Sedang memproses dokumen PDF Hierarki Bagan...');
+    try {
+      const { default: html2canvas } = await import('html2canvas');
+      const { default: jsPDF } = await import('jspdf');
+
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        windowWidth: Math.max(element.scrollWidth, 1280),
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+
+      const pdf = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4',
+      });
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 8;
+      const targetWidth = pageWidth - (margin * 2);
+      const targetHeight = pageHeight - (margin * 2);
+
+      const imgWidth = canvas.width;
+      const imgHeight = canvas.height;
+      const imgRatio = imgWidth / imgHeight;
+      const targetRatio = targetWidth / targetHeight;
+
+      let finalWidth, finalHeight;
+      if (imgRatio > targetRatio) {
+        finalWidth = targetWidth;
+        finalHeight = targetWidth / imgRatio;
+      } else {
+        finalHeight = targetHeight;
+        finalWidth = targetHeight * imgRatio;
+      }
+
+      const posX = margin + (targetWidth - finalWidth) / 2;
+      const posY = margin + (targetHeight - finalHeight) / 2;
+
+      pdf.addImage(imgData, 'PNG', posX, posY, finalWidth, finalHeight, undefined, 'FAST');
+      pdf.save('Hierarki_Bagan_Struktur_Organisasi_DPP_WALUBI_2025-2030.pdf');
+      showToast('Berkas PDF Hierarki Bagan berhasil diunduh!');
+    } catch (err) {
+      console.error('Error generating PDF:', err);
+      alert('Gagal mengunduh PDF secara otomatis. Silakan gunakan tombol "Cetak Bagan" dan pilih tujuan "Simpan sebagai PDF".');
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-200">
       
       {/* 1. Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-gray-500 font-medium no-print">
         <button
           onClick={() => onNavigate('home')}
           className="hover:text-red-600 flex items-center gap-1 cursor-pointer transition-colors"
@@ -1033,7 +1206,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
         {activeTab === 'struktur' && (
           <div className="space-y-8">
             {/* Header, Subtitle & View Switcher */}
-            <div className="border-b border-gray-200 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="border-b border-gray-200 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
@@ -1084,37 +1257,56 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
             {viewMode === 'bagan' && (
               <div className="space-y-8 animate-in fade-in duration-300">
                 {/* Bagan Controls Bar */}
-                <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div id="bagan-controls-bar" className="p-4 bg-gray-50 rounded-2xl border border-gray-200 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
                   <div className="flex items-center gap-2 text-gray-700 font-bold">
                     <Network className="w-4 h-4 text-red-600" />
                     <span>Hierarki Bagan Struktur Organisasi DPP WALUBI</span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <button
                       onClick={() => toggleAllBranches(true)}
-                      className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 cursor-pointer shadow-2xs"
+                      className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 cursor-pointer shadow-2xs transition-all active:scale-95"
                     >
                       + Buka Semua 12 Bidang
                     </button>
                     <button
                       onClick={() => toggleAllBranches(false)}
-                      className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 cursor-pointer shadow-2xs"
+                      className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 cursor-pointer shadow-2xs transition-all active:scale-95"
                     >
                       - Tutup Semua Bidang
                     </button>
                     <button
-                      onClick={() => window.print()}
-                      className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 flex items-center gap-1 cursor-pointer shadow-2xs"
+                      onClick={handlePrintBagan}
+                      className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95"
+                      title="Cetak khusus bidang Hierarki Bagan Struktur Organisasi DPP WALUBI"
                     >
-                      <Printer className="w-3.5 h-3.5 text-gray-500" />
+                      <Printer className="w-3.5 h-3.5 text-gray-600" />
                       <span>Cetak Bagan</span>
+                    </button>
+                    <button
+                      onClick={handleDownloadPdf}
+                      disabled={isExportingPdf}
+                      className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95 disabled:opacity-60 disabled:cursor-wait"
+                      title="Unduh Hierarki Bagan Struktur Organisasi DPP WALUBI dalam bentuk PDF"
+                    >
+                      {isExportingPdf ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Menyiapkan PDF...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Unduh PDF</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>
 
                 {/* Tree Diagram Container */}
-                <div className="overflow-x-auto p-4 sm:p-8 bg-gradient-to-b from-slate-50/70 via-white to-slate-50/40 rounded-3xl border border-gray-200 shadow-xs">
+                <div id="hierarki-bagan-print-area" className="overflow-x-auto p-4 sm:p-8 bg-gradient-to-b from-slate-50/70 via-white to-slate-50/40 rounded-3xl border border-gray-200 shadow-xs print:overflow-visible print:border-none print:shadow-none print:p-0 print:bg-white">
                   <div className="min-w-[880px] xl:min-w-[1040px] max-w-7xl mx-auto flex flex-col items-center space-y-6">
 
                     {/* Official Diagram Header Banner */}
@@ -1136,7 +1328,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           PERANGKAT ORGANISASI WALUBI
                         </h4>
                         <p className="text-[11px] text-gray-500 font-medium">
-                          Unsur pembinaan, pertimbangan, kehormatan, dan pengawasan — bukan garis komando pelaksana
+                          Unsur pembinaan, pertimbangan, dan pengawasan
                         </p>
                       </div>
 
@@ -1183,7 +1375,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           DEWAN PENGURUS PUSAT (DPP) WALUBI
                         </h4>
                         <p className="text-[11px] text-gray-500 font-medium">
-                          Unsur pimpinan dan pelaksana organisasi
+                          Pimpinan dan pelaksana organisasi
                         </p>
                       </div>
 
@@ -1246,7 +1438,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                                 {wakilPelaksanaHarian.name || 'Jeanne Widjaja'}
                               </h5>
                               <p className="text-[10px] text-gray-500 font-medium">
-                                Koordinasi kerja lintas bidang
+                                Koordinasi lintas bidang
                               </p>
                             </div>
                           </div>
@@ -1355,7 +1547,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           KOORDINATOR BIDANG DPP WALUBI
                         </h4>
                         <p className="text-[11px] text-gray-500 font-medium">
-                          12 bidang sebagai unsur pelaksana program kerja DPP — tidak berada di bawah Bendahara Umum
+                          12 bidang pelaksana program kerja DPP WALUBI
                         </p>
                       </div>
 
@@ -1507,7 +1699,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           {ketum.name || 'Dr. (H.C.) Dra. S. Hartati Murdaya'}
                         </h4>
                         <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                          {ketum.description || 'Memimpin dan mengkoordinasikan seluruh garis kebijakan organisasi, hubungan kemitraan dengan Pemerintah Republik Indonesia, serta lembaga keagamaan internasional.'}
+                          {getLeaderDescription(ketum, 'ketum')}
                         </p>
                       </div>
                     </div>
@@ -1534,7 +1726,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           {waketum.name || 'Karuna Murdaya, B.Sc., M.C.P.'}
                         </h4>
                         <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                          {waketum.description || 'Membantu Ketua Umum dalam koordinasi program strategis, transformasi digital keumatan, dan hubungan antargenerasi.'}
+                          {getLeaderDescription(waketum, 'waketum')}
                         </p>
                       </div>
                     </div>
@@ -1559,7 +1751,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                             </span>
                           </div>
                           <p className="text-xs text-gray-600 font-medium mt-0.5">
-                            Pengendali dan penanggung jawab jalannya operasional harian kepengurusan organisasi, pembinaan keagamaan, serta koordinasi antar majelis anggota WALUBI
+                            Penanggung jawab operasional harian dan koordinasi antar majelis
                           </p>
                         </div>
                       </div>
@@ -1593,7 +1785,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                             {pelaksanaHarian.name || 'Bhikkhu Srivisarn Mitgnam Mahathera'}
                           </h4>
                           <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                            {pelaksanaHarian.description || 'Menjalankan roda operasional harian kepengurusan organisasi, pembinaan keagamaan, dan koordinasi antar majelis anggota.'}
+                            {getLeaderDescription(pelaksanaHarian, 'pelaksana-harian')}
                           </p>
                         </div>
                       </div>
@@ -1625,7 +1817,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                             {wakilPelaksanaHarian.name || 'Jeanne Widjaja'}
                           </h4>
                           <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                            {wakilPelaksanaHarian.description || 'Mendampingi Pelaksana Harian dalam penyelenggaraan operasional harian dan koordinasi kerja bidang-bidang DPP WALUBI.'}
+                            {getLeaderDescription(wakilPelaksanaHarian, 'wakil-pelaksana-harian')}
                           </p>
                         </div>
                       </div>
@@ -1665,7 +1857,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           {sekjen.name || 'YM. Bhikkhu Kamsai Sumano Mahathera'}
                         </h4>
                         <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                          {sekjen.description || 'Memimpin kesekretariatan jenderal, tata kelola persuratan, dan fasilitasi persidangan pimpinan.'}
+                          {getLeaderDescription(sekjen, 'sekjen')}
                         </p>
                       </div>
                     </div>
@@ -1692,7 +1884,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           {bendum.name || 'Kenneth Suhadi Purnama, S.E., M.M.'}
                         </h4>
                         <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                          {bendum.description || 'Mengelola perbendaharaan, anggaran keuangan, dan pendanaan program nasional WALUBI (MAJUBUTHI).'}
+                          {getLeaderDescription(bendum, 'bendum')}
                         </p>
                       </div>
                     </div>
@@ -1719,7 +1911,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           {wabendum1.name || 'Basli Khoo, S.E.'}
                         </h4>
                         <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                          {wabendum1.description || 'Membantu tata kelola perbendaharaan dan pencatatan keuangan organisasi (PALPUNG).'}
+                          {getLeaderDescription(wabendum1, 'wabendum-1')}
                         </p>
                       </div>
                     </div>
@@ -1746,7 +1938,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                           {wabendum2.name || 'Mellyana Handoko'}
                         </h4>
                         <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                          {wabendum2.description || 'Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan (PALPUNG).'}
+                          {getLeaderDescription(wabendum2, 'wabendum-2')}
                         </p>
                       </div>
                     </div>
@@ -1764,7 +1956,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         </h3>
                       </div>
                       <p className="text-xs text-gray-500 font-medium mt-0.5">
-                        Masing-masing mewakili 14 Majelis Agama Buddha Anggota WALUBI se-Indonesia
+                        Perwakilan 14 Majelis Agama Buddha WALUBI
                       </p>
                     </div>
 
@@ -1876,7 +2068,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         </h3>
                       </div>
                       <p className="text-xs text-gray-500 font-medium mt-0.5">
-                        Total {allBidangMembers.length} pengurus bidang aktif yang merepresentasikan seluruh majelis anggota WALUBI
+                        {allBidangMembers.length} pengurus dari seluruh majelis anggota
                       </p>
                     </div>
 

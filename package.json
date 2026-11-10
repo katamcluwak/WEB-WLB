@@ -12,6 +12,8 @@
     "db:dump": "node scripts/generate_sql_dump.js"
   },
   "dependencies": {
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.16.0",
     "page-flip": "^2.0.7",
     "pdfjs-dist": "^6.4.299",

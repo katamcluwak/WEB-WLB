@@ -180,21 +180,21 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
     period: "2025 - 2030",
     pelaksanaHarian: {
       title: "Pelaksana Harian DPP WALUBI",
-      subtitle: "Penanggung Jawab dan Pengarah Operasional Harian Organisasi",
+      subtitle: "Penanggung jawab operasional harian dan koordinasi antar majelis",
       members: [
         {
           id: "ph-1",
           role: "Pelaksana Harian",
           name: "Bhikkhu Srivisarn Mitgnam Mahathera",
           photo: "",
-          description: "Menjalankan roda operasional harian kepengurusan organisasi, pembinaan keagamaan, dan koordinasi antar majelis anggota."
+          description: "Operasional harian kepengurusan dan pembinaan keagamaan."
         },
         {
           id: "ph-2",
           role: "Wakil Pelaksana Harian",
           name: "Jeanne Widjaja",
           photo: "",
-          description: "Mendampingi Pelaksana Harian dalam penyelenggaraan operasional harian dan koordinasi kerja bidang-bidang DPP WALUBI."
+          description: "Koordinasi operasional harian dan kerja lintas bidang."
         }
       ]
     },
@@ -204,56 +204,56 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
         role: "Ketua Umum",
         name: "Dr. (H.C.) Dra. S. Hartati Murdaya",
         photo: "/images/leaders/hartati-murdaya.png",
-        description: "Memimpin dan mengkoordinasikan seluruh garis kebijakan organisasi, hubungan kemitraan dengan Pemerintah Republik Indonesia, serta lembaga keagamaan internasional."
+        description: "Memimpin kebijakan organisasi, kemitraan pemerintah, dan hubungan internasional."
       },
       {
         id: "waketum",
         role: "Wakil Ketua Umum",
         name: "Karuna Murdaya, B.Sc., M.C.P.",
         photo: "/images/leaders/karuna-murdaya.jpg",
-        description: "Membantu Ketua Umum dalam koordinasi program strategis, transformasi digital keumatan, dan hubungan antargenerasi."
+        description: "Mengkoordinasikan program strategis dan transformasi keumatan."
       },
       {
         id: "pelaksana-harian",
         role: "Pelaksana Harian",
         name: "Bhikkhu Srivisarn Mitgnam Mahathera",
         photo: "",
-        description: "Menjalankan roda operasional harian kepengurusan organisasi, pembinaan keagamaan, dan koordinasi antar majelis anggota."
+        description: "Operasional harian kepengurusan dan pembinaan keagamaan."
       },
       {
         id: "wakil-pelaksana-harian",
         role: "Wakil Pelaksana Harian",
         name: "Jeanne Widjaja",
         photo: "",
-        description: "Mendampingi Pelaksana Harian dalam penyelenggaraan operasional harian dan koordinasi kerja bidang-bidang DPP WALUBI."
+        description: "Koordinasi operasional harian dan kerja lintas bidang."
       },
       {
         id: "sekjen",
         role: "Sekretaris Jenderal",
         name: "YM. Bhikkhu Kamsai Sumano Mahathera",
         photo: "",
-        description: "Memimpin kesekretariatan jenderal, koordinasi operasional harian, tata kelola persuratan, dan fasilitasi persidangan pimpinan."
+        description: "Tata kelola kesekretariatan dan administrasi organisasi."
       },
       {
         id: "bendum",
         role: "Bendahara Umum",
         name: "Kenneth Suhadi Purnama, S.E., M.M. (MAJUBUTHI)",
         photo: "",
-        description: "Mengelola perbendaharaan, anggaran keuangan organisasi, akuntabilitas, dan pendanaan program nasional."
+        description: "Pengelolaan anggaran dan perbendaharaan organisasi."
       },
       {
         id: "wabendum-1",
         role: "Wakil Bendahara Umum",
         name: "Basli Khoo, S.E. (PALPUNG)",
         photo: "",
-        description: "Membantu tata kelola perbendaharaan dan pencatatan keuangan organisasi."
+        description: "Pencatatan dan tata kelola perbendaharaan."
       },
       {
         id: "wabendum-2",
         role: "Wakil Bendahara Umum",
         name: "Mellyana Handoko (PALPUNG)",
         photo: "",
-        description: "Membantu tata kelola perbendaharaan dan administrasi keuangan program keumatan."
+        description: "Administrasi perbendaharaan program keumatan."
       }
     ],
     wasekjen: [
@@ -276,62 +276,62 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
       {
         id: "bid-1",
         name: "I. Bidang Pendidikan Agama Buddha & Pelatihan Guru",
-        description: "Pelatihan tenaga guru-guru sekolah Buddhis dan guru sekolah umum yang beragama Buddha (13 Personil)."
+        description: "Pelatihan guru sekolah Buddhis dan umum."
       },
       {
         id: "bid-2",
         name: "II. Bidang Pengamalan Agama Buddha",
-        description: "Peningkatan mutu pengamalan ajaran Buddha, puja bakti, meditasi, dan spiritualitas umat (13 Personil)."
+        description: "Pengamalan ajaran Buddha, meditasi, dan spiritualitas."
       },
       {
         id: "bid-3",
         name: "III. Bidang Publikasi Agama Buddha",
-        description: "Penerbitan warta, media digital, majalah, siaran keagamaan, dan dokumentasi sejarah (14 Personil)."
+        description: "Publikasi warta, media digital, dan dokumentasi."
       },
       {
         id: "bid-4",
         name: "IV. Sosial Budaya dan Hukum",
-        description: "Pelestarian budaya Buddhis, advokasi hukum keumatan, mediasi, dan pengabdian masyarakat (12 Personil)."
+        description: "Pelestarian budaya Buddhis dan advokasi hukum."
       },
       {
         id: "bid-5",
         name: "V. Organisasi Pusat dan Daerah",
-        description: "Konsolidasi organisasi DPP, DPD provinsi, DPC kota/kabupaten se-Indonesia (13 Personil)."
+        description: "Konsolidasi organisasi kepengurusan pusat dan daerah."
       },
       {
         id: "bid-6",
         name: "VI. Penelitian dan Pengembangan (LITBANG)",
-        description: "Kajian strategis, sensus umat, perumusan kebijakan ormas, dan riset data keagamaan (13 Personil)."
+        description: "Penelitian, data umat, dan kajian strategis."
       },
       {
         id: "bid-7",
         name: "VII. Kepedulian Sosial, Keterampilan Kerja Nyata & Kesehatan",
-        description: "Bakti sosial kesehatan massal, operasi katarak, bibir sumbing, pengobatan gratis dan tanggap darurat (14 Personil)."
+        description: "Bakti sosial kesehatan dan tanggap darurat."
       },
       {
         id: "bid-8",
         name: "VIII. Moral dan Kebajikan Generasi Muda",
-        description: "Pembinaan pemuda Buddhis, moralitas, kepemimpinan, dan kaderisasi penerus bangsa (13 Personil)."
+        description: "Pembinaan moral dan kaderisasi generasi muda."
       },
       {
         id: "bid-9",
         name: "IX. Keterampilan dan Kebajikan Wanita Buddhis WALUBI",
-        description: "Pemberdayaan wanita Buddhis, ketahanan keluarga, parenting dharma, dan kebajikan sosial (13 Personil)."
+        description: "Pemberdayaan wanita Buddhis dan ketahanan keluarga."
       },
       {
         id: "bid-10",
         name: "X. Bidang Urusan Luar Negeri",
-        description: "Hubungan diplomasi internasional, kerjasama komunitas Buddhis sedunia, pertukaran budaya, dan forum global (12 Personil)."
+        description: "Hubungan luar negeri dan forum internasional."
       },
       {
         id: "bid-11",
         name: "XI. Bidang Seni Budaya",
-        description: "Pelestarian dan pengembangan seni tari, musik, kaligrafi, arsitektur, dan warisan budaya Buddhis nusantara (12 Personil)."
+        description: "Pelestarian seni dan budaya nusantara."
       },
       {
         id: "bid-12",
         name: "XII. Bidang Upacara Keagamaan Buddha",
-        description: "Standardisasi, tata cara, dan fasilitasi upacara keagamaan, perayaan hari suci, pembacaan sutra, dan ritual kebuddhaan (13 Personil)."
+        description: "Standardisasi upacara dan ritual kebuddhaan."
       }
     ],
     bidang: [

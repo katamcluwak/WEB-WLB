@@ -259,7 +259,7 @@ export default function OrganizationModal({ isOpen, onClose, initialSection = 'p
                       Dr. (H.C.) Dra. S. Hartati Murdaya
                     </h5>
                     <p className="text-xs text-gray-600">
-                      Memimpin dan mengkoordinasikan seluruh garis kebijakan organisasi dan kemitraan pemerintah & internasional.
+                      Memimpin kebijakan organisasi, kemitraan pemerintah, dan hubungan internasional.
                     </p>
                   </div>
 
@@ -272,7 +272,7 @@ export default function OrganizationModal({ isOpen, onClose, initialSection = 'p
                       Karuna Murdaya, B.Sc., M.C.P.
                     </h5>
                     <p className="text-xs text-gray-600">
-                      Membantu Ketua Umum dalam koordinasi program strategis, transformasi digital keumatan, dan hubungan antargenerasi.
+                      Mengkoordinasikan program strategis dan transformasi keumatan.
                     </p>
                   </div>
                 </div>
@@ -301,7 +301,7 @@ export default function OrganizationModal({ isOpen, onClose, initialSection = 'p
                       Bhikkhu Srivisarn Mitgnam Mahathera
                     </h5>
                     <p className="text-[11px] text-gray-500">
-                      Menjalankan operasional harian organisasi, pembinaan keagamaan & koordinasi antar majelis.
+                      Operasional harian kepengurusan dan pembinaan keagamaan.
                     </p>
                   </div>
 
@@ -313,7 +313,7 @@ export default function OrganizationModal({ isOpen, onClose, initialSection = 'p
                       Jeanne Widjaja
                     </h5>
                     <p className="text-[11px] text-gray-500">
-                      Mendampingi Pelaksana Harian dalam penyelenggaraan operasional & koordinasi kerja bidang-bidang.
+                      Koordinasi operasional harian dan kerja lintas bidang.
                     </p>
                   </div>
                 </div>

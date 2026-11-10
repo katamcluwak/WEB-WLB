@@ -1,5 +1,25 @@
 [
   {
+    "id": 1794284661250,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator berhasil via JWT",
+    "created_at": "2026-11-10T04:24:21.250Z"
+  },
+  {
+    "id": 1794284649919,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794137825956-h63el",
+    "details": "Artikel diterbitkan: Kata-Kata Orang Suci: Menyelami Kerendahan Hati dan Ajaran Shinran Shonin Bersama Penyair Hiromi Ito",
+    "created_at": "2026-11-10T04:24:09.919Z"
+  },
+  {
     "id": 1794284021909,
     "user_id": 1,
     "username": "admin",

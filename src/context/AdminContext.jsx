@@ -1190,6 +1190,15 @@ export function AdminProvider({ children }) {
                 const savedLeaders = Array.isArray(parsed.struktur?.leaders) ? parsed.struktur.leaders : [];
                 if (savedLeaders.length === 0) return defaultLeaders;
                 
+                const oldKeywords = [
+                  'Memimpin dan mengkoordinasikan',
+                  'transformasi digital keumatan',
+                  'roda operasional harian',
+                  'Mendampingi Pelaksana Harian',
+                  'kesekretariatan jenderal',
+                  'perbendaharaan, anggaran keuangan',
+                  'tata kelola perbendaharaan'
+                ];
                 const merged = defaultLeaders.map(dl => {
                   const dlName = (dl.name || '').toLowerCase();
                   const found = savedLeaders.find(sl => {
@@ -1201,7 +1210,17 @@ export function AdminProvider({ children }) {
                     if (sl.name && sl.name.toLowerCase().trim() === dl.name.toLowerCase().trim()) return true;
                     return false;
                   });
-                  return found ? { ...dl, ...found, id: dl.id, photo: found.photo !== undefined ? found.photo : (dl.photo || '') } : dl;
+                  if (found) {
+                    const isOldDesc = oldKeywords.some(k => (found.description || '').includes(k));
+                    return {
+                      ...dl,
+                      ...found,
+                      id: dl.id,
+                      description: isOldDesc ? dl.description : (found.description || dl.description),
+                      photo: found.photo !== undefined ? found.photo : (dl.photo || '')
+                    };
+                  }
+                  return dl;
                 });
                 const extra = savedLeaders.filter(sl => {
                   const slName = (sl.name || '').toLowerCase();
