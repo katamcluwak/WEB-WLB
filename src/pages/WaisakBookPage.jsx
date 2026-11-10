@@ -101,7 +101,8 @@ export default function WaisakBookPage({ onNavigate }) {
   }, [activeBooks, selectedYear, searchQuery]);
 
   const handleCopyLink = (book) => {
-    navigator.clipboard.writeText(book.pdfUrl);
+    const shareUrl = `${window.location.origin}/buku-acara-waisak`;
+    navigator.clipboard.writeText(shareUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

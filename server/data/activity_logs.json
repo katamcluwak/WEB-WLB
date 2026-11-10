@@ -1,5 +1,25 @@
 [
   {
+    "id": 1794299280760,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "created_at": "2026-11-10T08:28:00.760Z"
+  },
+  {
+    "id": 1794297544447,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-11-10T07:59:04.447Z"
+  },
+  {
     "id": 1794297210581,
     "user_id": 1,
     "username": "admin",

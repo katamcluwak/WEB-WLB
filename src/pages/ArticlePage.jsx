@@ -107,15 +107,18 @@ export default function ArticlePage({
     .filter(a => a.id !== article.id && (a.category === article.category || Math.random() > 0.4))
     .slice(0, 3);
 
+  // Clean canonical URL for rich Open Graph preview cards on WhatsApp, Facebook, etc.
+  const canonicalUrl = `${window.location.origin}/berita/${article.id}`;
+
   const handleCopyLink = () => {
-    navigator.clipboard?.writeText(window.location.href);
+    navigator.clipboard?.writeText(canonicalUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleShare = (platform) => {
     const text = encodeURIComponent(`${article.title} - WALUBI`);
-    const url = encodeURIComponent(window.location.href);
+    const url = encodeURIComponent(canonicalUrl);
     if (platform === 'wa') window.open(`https://api.whatsapp.com/send?text=${text}%20${url}`, '_blank');
     if (platform === 'fb') window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank');
     if (platform === 'tw') window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank');

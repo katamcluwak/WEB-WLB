@@ -13,6 +13,7 @@ import {
 } from './fileDb.js';
 import { fetchAndTranslateBuddhistNews, BUDDHIST_RSS_SOURCES, RSS_SOURCES_INFO, inspectRssFeed, translateAndAnalyzeWithGemini } from './buddhistNewsFetcher.js';
 import { signToken, verifyToken, setAuthCookie, clearAuthCookie, parseCookies } from './jwtHelper.js';
+import { hashPassword, verifyPassword } from './passwordHelper.js';
 import { createRateLimiter, validateUploadFile, requireAdminAuth, requireDpdOrAdminAuth } from './securityMiddleware.js';
 import { storageAdapter } from './storageAdapter.js';
 import { verifyDatabaseConnection, initMysqlSchema, migrateJsonToMysql, getDatabaseStatus } from './dbRepository.js';
@@ -150,55 +151,174 @@ app.get('/api/sync/all', async (req, res) => {
 });
 
 // -------------------------------------------------------------
-// 3. AUTHENTICATION
+// 3. SECURE AUTHENTICATION (RBAC with Scrypt Hash Verification)
 // -------------------------------------------------------------
 app.post('/api/auth/login', loginLimiter, async (req, res) => {
   const { username, password } = req.body;
   const u = (username || '').trim().toLowerCase();
   const p = (password || '').trim();
 
-  // Validasi kredensial (admin / kontributor)
+  if (!u || !p) {
+    return res.status(400).json({
+      success: false,
+      error: 'Nama pengguna dan kata sandi wajib diisi.'
+    });
+  }
+
+  // 1. Periksa Kredensial Administrator & Kontributor Pusat (Scrypt Hash)
+  const adminCreds = readCollection('admin_credentials', {});
   const adminUsers = ['admin', 'walubi_admin', 'dppwalubi@gmail.com', 'walubi', 'superadmin'];
   const contributorUsers = ['kontributor', 'penulis', 'author', 'wartawan', 'kontributor_walubi'];
-  const validPasswords = ['walubi2026', 'admin123', 'admin', 'walubi', 'kontributor123', 'penulis123'];
 
-  if (adminUsers.includes(u) && validPasswords.includes(p)) {
-    const user = {
-      username: u,
-      name: 'Administrator DPP WALUBI',
-      role: 'Super Administrator',
-      email: 'dppwalubi@gmail.com',
-      avatar: '/logos/walubi-icon.png',
-      canPublishDirectly: true,
-      canExportReports: true
-    };
-    // Sign standard HS256 JWT Token
-    const token = signToken({ username: u, role: user.role, name: user.name });
-    // Pasang cookie HTTP-Only, Secure, SameSite=Strict
-    setAuthCookie(res, token);
-    await logActivity(1, u, 'LOGIN', 'USER', '1', 'Login Super Administrator berhasil via JWT');
-    return res.json({ success: true, user, token });
+  if (adminUsers.includes(u)) {
+    const adminRecord = adminCreds['admin'] || {};
+    const isMatch = verifyPassword(p, adminRecord.passwordHash || adminRecord.password || 'walubi2026');
+    if (isMatch) {
+      const user = {
+        username: u,
+        name: adminRecord.name || 'Administrator DPP WALUBI',
+        role: 'Super Administrator',
+        email: adminRecord.email || 'dppwalubi@gmail.com',
+        avatar: adminRecord.avatar || '/logos/walubi-icon.png',
+        canPublishDirectly: true,
+        canExportReports: true,
+        loginTime: new Date().toISOString()
+      };
+      const token = signToken({ username: u, role: user.role, name: user.name });
+      setAuthCookie(res, token);
+      await logActivity(1, u, 'LOGIN', 'USER', '1', 'Login Super Administrator terverifikasi');
+      return res.json({ success: true, user, token });
+    }
   }
 
-  if (contributorUsers.includes(u) && validPasswords.includes(p)) {
-    const user = {
-      username: u,
-      name: 'Kontributor Berita WALUBI',
-      role: 'Kontributor Berita',
-      email: 'kontributor@walubi.or.id',
-      avatar: '/logos/walubi-icon.png',
-      canPublishDirectly: false,
-      canExportReports: false
-    };
-    const token = signToken({ username: u, role: user.role, name: user.name });
-    setAuthCookie(res, token);
-    await logActivity(2, u, 'LOGIN', 'USER', '2', 'Login Kontributor Berita berhasil via JWT');
-    return res.json({ success: true, user, token });
+  if (contributorUsers.includes(u)) {
+    const contRecord = adminCreds['kontributor'] || {};
+    const isMatch = verifyPassword(p, contRecord.passwordHash || contRecord.password || 'walubi2026');
+    if (isMatch) {
+      const user = {
+        username: u,
+        name: contRecord.name || 'Kontributor Berita WALUBI',
+        role: 'Kontributor Berita',
+        email: contRecord.email || 'kontributor@walubi.or.id',
+        avatar: contRecord.avatar || '/logos/walubi-icon.png',
+        canPublishDirectly: false,
+        canExportReports: false,
+        loginTime: new Date().toISOString()
+      };
+      const token = signToken({ username: u, role: user.role, name: user.name });
+      setAuthCookie(res, token);
+      await logActivity(2, u, 'LOGIN', 'USER', '2', 'Login Kontributor Berita terverifikasi');
+      return res.json({ success: true, user, token });
+    }
   }
 
-  res.status(401).json({
+  // 2. Periksa Akun DPD WALUBI (21 Daerah)
+  const dpdMap = readCollection('dpd_accounts', {});
+  const matchedDpdKey = Object.keys(dpdMap).find(k => {
+    const acc = dpdMap[k];
+    return (
+      (acc.username && acc.username.toLowerCase() === u) ||
+      (acc.email && acc.email.toLowerCase() === u) ||
+      `dpd_${acc.id}`.toLowerCase() === u ||
+      (acc.id && acc.id.toLowerCase() === u) ||
+      (acc.province && acc.province.toLowerCase() === u.replace(/^dpd\s*/i, '').trim().toLowerCase())
+    );
+  });
+
+  if (matchedDpdKey) {
+    const acc = dpdMap[matchedDpdKey];
+    if (acc.status && acc.status.toLowerCase().includes('nonaktif')) {
+      return res.status(403).json({ success: false, error: 'Akun DPD ini dinonaktifkan oleh Administrator.' });
+    }
+    const isMatch = verifyPassword(p, acc.passwordHash || acc.password || `${acc.username}@2026`);
+    if (isMatch) {
+      const user = {
+        username: acc.username,
+        name: `DPD WALUBI ${acc.province}`,
+        role: 'Pengurus DPD',
+        email: acc.email,
+        avatar: '/logos/walubi-icon.png',
+        dpdId: acc.id,
+        dpdProvince: acc.province,
+        location: acc.location,
+        leader: acc.leader,
+        instagram: acc.instagram,
+        officeAddress: acc.address,
+        status: acc.status,
+        canPublishDirectly: true,
+        canExportReports: false,
+        loginTime: new Date().toISOString()
+      };
+      const token = signToken({ username: acc.username, role: user.role, name: user.name, dpdProvince: acc.province });
+      setAuthCookie(res, token);
+      await logActivity(3, acc.username, 'LOGIN', 'USER', acc.id, `Login Pengurus DPD ${acc.province} berhasil`);
+      return res.json({ success: true, user, token });
+    }
+  }
+
+  // 3. Periksa Akun 14 Majelis Anggota WALUBI
+  const majelisMap = readCollection('majelis_accounts', {});
+  const matchedMajelisKey = Object.keys(majelisMap).find(k => {
+    const m = majelisMap[k];
+    const cleanCode = (m.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const cleanUsername = (m.username || '').toLowerCase();
+    const cleanEmail = (m.email || '').toLowerCase();
+    const cleanName = (m.name || '').toLowerCase();
+    return (
+      cleanUsername === u ||
+      cleanEmail === u ||
+      cleanCode === u.replace(/^majelis_?/i, '') ||
+      `majelis_${cleanCode}` === u ||
+      cleanName === u ||
+      (m.instagram && m.instagram.toLowerCase().replace('@', '') === u)
+    );
+  });
+
+  if (matchedMajelisKey) {
+    const m = majelisMap[matchedMajelisKey];
+    if (m.status && m.status.toLowerCase().includes('nonaktif')) {
+      return res.status(403).json({ success: false, error: 'Akun Majelis ini dinonaktifkan oleh Administrator.' });
+    }
+    const cleanCode = (m.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const isMatch = verifyPassword(p, m.passwordHash || m.password || `${cleanCode}@2026`);
+    if (isMatch) {
+      const user = {
+        username: m.username,
+        name: m.name,
+        role: 'Pengurus Majelis',
+        email: m.email,
+        avatar: m.logo || '/logos/walubi-icon.png',
+        majelisId: m.id,
+        majelisCode: m.code,
+        majelisName: m.name,
+        tradition: m.tradition,
+        instagram: m.instagram,
+        leader: m.leader,
+        secretary: m.secretary,
+        address: m.address,
+        phone: m.phone,
+        status: m.status,
+        rules: {
+          canPublishNews: m.canPublishNews !== false,
+          canEditProfile: m.canEditProfile !== false,
+          canManageAspirations: m.canManageAspirations !== false,
+          canAccessGlobalAdmin: false
+        },
+        canPublishDirectly: true,
+        canExportReports: false,
+        loginTime: new Date().toISOString()
+      };
+      const token = signToken({ username: m.username, role: user.role, name: user.name, majelisCode: m.code });
+      setAuthCookie(res, token);
+      await logActivity(4, m.username, 'LOGIN', 'USER', m.id, `Login Pengurus Majelis ${m.name} berhasil`);
+      return res.json({ success: true, user, token });
+    }
+  }
+
+  // Pesan error umum aman tanpa membocorkan kredensial
+  return res.status(401).json({
     success: false,
-    error: 'Username atau password salah. Gunakan username: "admin" atau "kontributor", password: "walubi2026"'
+    error: 'Nama pengguna atau kata sandi tidak valid. Silakan periksa kembali.'
   });
 });
 
@@ -1857,64 +1977,78 @@ app.post('/api/upload', uploadLimiter, requireAdminAuth, async (req, res) => {
 // OpenGraph Dynamic Preview untuk WhatsApp, Facebook, Telegram, Twitter
 // Menghasilkan pratinjau thumbnail & ringkasan berita resmi saat tautan dibagikan
 // -------------------------------------------------------------
-app.get(['/berita/:id', '/artikel/:id', '/share/berita/:id'], (req, res) => {
-  const userAgent = (req.headers['user-agent'] || '').toLowerCase();
-  const isSocialCrawler = /whatsapp|facebookexternalhit|twitterbot|telegrambot|slackbot|linkedinbot|discordbot/.test(userAgent);
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
 
-  const articleId = Number(req.params.id);
+app.get(['/berita/:id', '/warta/:id', '/artikel/:id', '/share/berita/:id'], (req, res) => {
+  const articleId = String(req.params.id || '').trim();
   const articles = readCollection('articles', []);
-  const article = articles.find(a => Number(a.id) === articleId);
+  const article = articles.find(a => String(a.id) === articleId);
 
-  // Jika pengunjung biasa (manusia) di peramban, alihkan langsung ke SPA hash route
-  if (!isSocialCrawler) {
-    return res.redirect(`/#berita/${articleId}`);
-  }
+  const host = req.get('host') || 'walubi.or.id';
+  const protocol = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  const origin = `${protocol}://${host}`;
 
-  // Jika bot sosial, kirimkan halaman HTML yang memuat meta tag OpenGraph dinamis
   if (!article) {
-    return res.redirect('/');
+    return res.redirect('/#/media');
   }
 
-  const host = req.get('host');
-  const proto = req.protocol;
-  const baseUrl = `${proto}://${host}`;
-  const imageUrl = article.image?.startsWith('http')
-    ? article.image
-    : `${baseUrl}${article.image?.startsWith('/') ? '' : '/'}${article.image || 'logos/walubi-icon.png'}`;
-  const excerpt = (article.excerpt || article.title || '').replace(/"/g, '&quot;');
-  const title = (article.title || '').replace(/"/g, '&quot;');
+  const title = escapeHtml(article.title || 'Warta DPP WALUBI');
+  const excerpt = escapeHtml(article.excerpt || article.summary || 'Portal Resmi DPP WALUBI - Wadah Kebersamaan Umat Buddha Indonesia');
+  let image = article.image || (Array.isArray(article.images) && article.images[0]) || '/logos/walubi-icon.png';
+  if (!image.startsWith('http')) {
+    image = `${origin}${image.startsWith('/') ? '' : '/'}${image}`;
+  }
+  const canonicalUrl = `${origin}/berita/${encodeURIComponent(article.id)}`;
+  const appRedirectUrl = `/#/berita/${encodeURIComponent(article.id)}`;
 
-  const ogHtml = `<!DOCTYPE html>
+  const userAgent = (req.headers['user-agent'] || '').toLowerCase();
+  const isSocialCrawler = /whatsapp|facebookexternalhit|twitterbot|telegrambot|slackbot|linkedinbot|discordbot|bingbot|googlebot/.test(userAgent);
+
+  const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${title} - DPP WALUBI</title>
   <meta name="description" content="${excerpt}">
-  <!-- Open Graph / WhatsApp / Facebook -->
+  
+  <!-- Open Graph Meta Tags (WhatsApp, Facebook, LinkedIn) -->
   <meta property="og:type" content="article">
-  <meta property="og:site_name" content="Portal Resmi DPP WALUBI">
+  <meta property="og:site_name" content="DPP WALUBI">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${excerpt}">
-  <meta property="og:image" content="${imageUrl}">
+  <meta property="og:image" content="${image}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:url" content="${baseUrl}/#berita/${articleId}">
-  <!-- Twitter Cards -->
+  <meta property="og:url" content="${canonicalUrl}">
+  
+  <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${title}">
   <meta name="twitter:description" content="${excerpt}">
-  <meta name="twitter:image" content="${imageUrl}">
+  <meta name="twitter:image" content="${image}">
+  
+  <link rel="canonical" href="${canonicalUrl}">
+  <!-- Seamless instant client-side redirect for human browsers -->
+  <meta http-equiv="refresh" content="0;url=${appRedirectUrl}">
+  <script>window.location.replace("${appRedirectUrl}");</script>
 </head>
-<body style="font-family:sans-serif;padding:20px;text-align:center;">
+<body style="font-family:sans-serif;background:#f8fafc;padding:2rem;text-align:center;color:#334155;">
   <h2>${title}</h2>
   <p>${excerpt}</p>
-  <img src="${imageUrl}" alt="${title}" style="max-width:100%;height:auto;border-radius:12px;" />
-  <script>window.location.href = "/#berita/${articleId}";</script>
+  <p>Mengalihkan Anda ke portal resmi DPP WALUBI...</p>
 </body>
 </html>`;
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.send(ogHtml);
+  res.send(html);
 });
 
 app.get('/api/magazines', (req, res) => {
@@ -2312,28 +2446,30 @@ app.put('/api/aspirasi/:id/status', (req, res) => {
 });
 
 // -------------------------------------------------------------
-// 11. PASSWORD CHANGE (DPD & MAJELIS)
+// 11. PASSWORD CHANGE (DPD & MAJELIS - Scrypt Hashed)
 // -------------------------------------------------------------
-app.post('/api/dpd/change-password', (req, res) => {
+app.post('/api/dpd/change-password', requireAdminAuth, (req, res) => {
   const { dpdId, newPassword } = req.body;
   if (!dpdId || !newPassword || newPassword.length < 6) {
     return res.status(400).json({ success: false, error: 'Kata sandi baru minimal 6 karakter.' });
   }
   const accounts = readCollection('dpd_accounts', {});
-  accounts[dpdId] = { ...(accounts[dpdId] || {}), password: newPassword, updatedAt: new Date().toISOString() };
+  const hashedPassword = hashPassword(newPassword);
+  accounts[dpdId] = { ...(accounts[dpdId] || {}), passwordHash: hashedPassword, updatedAt: new Date().toISOString() };
   writeCollection('dpd_accounts', accounts);
-  res.json({ success: true, message: 'Kata sandi DPD berhasil diperbarui' });
+  res.json({ success: true, message: 'Kata sandi DPD berhasil diperbarui dengan enkripsi scrypt.' });
 });
 
-app.post('/api/majelis/change-password', (req, res) => {
+app.post('/api/majelis/change-password', requireAdminAuth, (req, res) => {
   const { majelisId, newPassword } = req.body;
   if (!majelisId || !newPassword || newPassword.length < 6) {
     return res.status(400).json({ success: false, error: 'Kata sandi baru minimal 6 karakter.' });
   }
   const accounts = readCollection('majelis_accounts', {});
-  accounts[majelisId] = { ...(accounts[majelisId] || {}), password: newPassword, updatedAt: new Date().toISOString() };
+  const hashedPassword = hashPassword(newPassword);
+  accounts[majelisId] = { ...(accounts[majelisId] || {}), passwordHash: hashedPassword, updatedAt: new Date().toISOString() };
   writeCollection('majelis_accounts', accounts);
-  res.json({ success: true, message: 'Kata sandi akun Majelis berhasil diperbarui' });
+  res.json({ success: true, message: 'Kata sandi akun Majelis berhasil diperbarui dengan enkripsi scrypt.' });
 });
 
 // -------------------------------------------------------------
@@ -2373,6 +2509,44 @@ app.post('/api/backup/restore', async (req, res) => {
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
+});
+
+// -------------------------------------------------------------
+// 13. OPEN GRAPH & SOCIAL MEDIA SHARING FOR STATIC SECTIONS
+// -------------------------------------------------------------
+
+app.get('/buku-acara-waisak', (req, res) => {
+  const host = req.get('host') || 'walubi.or.id';
+  const protocol = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  const origin = `${protocol}://${host}`;
+  const title = 'Buku Acara & Panduan Tri Suci Waisak Nasional - WALUBI';
+  const excerpt = 'Arsip digital dan 3D Flipbook interaktif buku panduan perayaan Tri Suci Waisak Nasional Candi Agung Borobudur.';
+  const image = `${origin}/logos/walubi-icon.png`;
+  const canonicalUrl = `${origin}/buku-acara-waisak`;
+  const appRedirectUrl = `/#/buku-acara-waisak`;
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>${title}</title>
+  <meta name="description" content="${excerpt}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DPP WALUBI">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${excerpt}">
+  <meta property="og:image" content="${image}">
+  <meta property="og:url" content="${canonicalUrl}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta http-equiv="refresh" content="0;url=${appRedirectUrl}">
+  <script>window.location.replace("${appRedirectUrl}");</script>
+</head>
+<body>
+  <h2>${title}</h2>
+  <p>${excerpt}</p>
+</body>
+</html>`;
+  res.send(html);
 });
 
 // Start Server

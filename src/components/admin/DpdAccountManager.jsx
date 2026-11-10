@@ -486,9 +486,9 @@ _Harap simpan kredensial ini dengan aman dan tidak disebarluaskan._`;
 
                         {/* Test Login As DPD */}
                         <button
-                          onClick={() => {
+                          onClick={async () => {
                             if (window.confirm(`Masuk ke panel sebagai Pengurus DPD ${acc.province}?`)) {
-                              login(acc.username, acc.password);
+                              await login(acc.username, acc.password || `${acc.username}@2026`);
                             }
                           }}
                           className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-black text-white text-[10px] font-bold transition-colors cursor-pointer flex items-center gap-1"

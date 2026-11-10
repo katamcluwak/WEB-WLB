@@ -120,7 +120,7 @@ export function requireAdminAuth(req, res, next) {
     const decoded = verifyToken(token);
     if (decoded && decoded.username) {
       const role = decoded.role || '';
-      if (role === 'Super Administrator' || role === 'Administrator' || role === 'Kontributor Berita') {
+      if (role === 'Super Administrator' || role === 'Administrator' || role === 'Kontributor Berita' || role === 'Pengurus DPD' || role === 'Pengurus Majelis') {
         req.user = decoded;
         return next();
       }
@@ -131,15 +131,9 @@ export function requireAdminAuth(req, res, next) {
     }
   }
 
-  // Fallback transisi sesi jika pengguna sudah aktif di peramban
-  if (req.headers['x-walubi-admin'] === 'true' || req.body?.isAdmin === true) {
-    req.user = { username: 'admin', role: 'Super Administrator' };
-    return next();
-  }
-
   return res.status(401).json({
     success: false,
-    error: 'Akses ditolak. Sesi administrator tidak ditemukan atau telah berakhir. Silakan masuk (login) kembali sebagai Administrator.'
+    error: 'Akses ditolak. Sesi administrator tidak ditemukan atau telah berakhir. Silakan masuk (login) kembali.'
   });
 }
 

@@ -1267,18 +1267,21 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
                       onClick={() => toggleAllBranches(true)}
+                      aria-label="Buka semua 12 bidang kepengurusan"
                       className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 cursor-pointer shadow-2xs transition-all active:scale-95"
                     >
                       + Buka Semua 12 Bidang
                     </button>
                     <button
                       onClick={() => toggleAllBranches(false)}
+                      aria-label="Tutup semua bidang kepengurusan"
                       className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 cursor-pointer shadow-2xs transition-all active:scale-95"
                     >
                       - Tutup Semua Bidang
                     </button>
                     <button
                       onClick={handlePrintBagan}
+                      aria-label="Cetak khusus bidang Hierarki Bagan Struktur Organisasi DPP WALUBI"
                       className="px-3 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl font-bold text-gray-700 flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95"
                       title="Cetak khusus bidang Hierarki Bagan Struktur Organisasi DPP WALUBI"
                     >
@@ -1288,6 +1291,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                     <button
                       onClick={handleDownloadPdf}
                       disabled={isExportingPdf}
+                      aria-label="Unduh Hierarki Bagan Struktur Organisasi DPP WALUBI dalam bentuk PDF"
                       className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all active:scale-95 disabled:opacity-60 disabled:cursor-wait"
                       title="Unduh Hierarki Bagan Struktur Organisasi DPP WALUBI dalam bentuk PDF"
                     >
@@ -1304,6 +1308,11 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                       )}
                     </button>
                   </div>
+                </div>
+
+                {/* Mobile UX Indicator */}
+                <div className="block sm:hidden text-[11px] text-amber-900 bg-amber-50 px-3.5 py-2 rounded-2xl border border-amber-200/80 font-medium no-print">
+                  💡 <strong>Tips Ponsel:</strong> Geser ke kanan untuk melihat bagan horizontal, atau pilih <em>Tampilan Kartu</em> di atas untuk tampilan vertikal ramah layar kecil.
                 </div>
 
                 {/* Tree Diagram Container */}

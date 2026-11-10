@@ -2059,199 +2059,43 @@ export function AdminProvider({ children }) {
     }
   }, [featuredArticleId]);
 
-  // Auth functions - supports both Super Administrator and Kontributor Berita
-  const login = (username, password) => {
-    const u = username.trim().toLowerCase();
-    const p = password.trim();
+  // Auth functions - 100% Secure Server-Side JWT Authentication
+  const login = async (username, password) => {
+    const u = (username || '').trim().toLowerCase();
+    const p = (password || '').trim();
 
-    // Administrator
-    const adminUsers = ['admin', 'walubi_admin', 'dppwalubi@gmail.com', 'walubi', 'superadmin'];
-    const adminPasswords = ['walubi2026', 'admin123', 'admin', 'walubi'];
+    if (!u || !p) {
+      return { success: false, error: 'Nama pengguna dan kata sandi wajib diisi.' };
+    }
 
-    // Kontributor
-    const contributorUsers = ['kontributor', 'penulis', 'author', 'wartawan', 'kontributor_walubi'];
-    const contributorPasswords = ['walubi2026', 'kontributor123', 'penulis123', 'kontributor'];
-
-    if (adminUsers.includes(u) && (adminPasswords.includes(p) || contributorPasswords.includes(p))) {
-      const user = {
-        username: u,
-        name: 'Administrator DPP WALUBI',
-        role: 'Super Administrator',
-        email: 'dppwalubi@gmail.com',
-        avatar: '/logos/walubi-icon.png',
-        canPublishDirectly: true,
-        canExportReports: true,
-        loginTime: new Date().toISOString()
-      };
-      setIsAuthenticated(true);
-      setCurrentUser(user);
-      localStorage.setItem('walubi_auth', 'true');
-      localStorage.setItem('walubi_user', JSON.stringify(user));
-      // Sinkronisasi Sesi JWT Backend & Pasang Cookie HttpOnly
-      fetch('/api/auth/login', {
+    try {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: u, password: p }),
         credentials: 'include'
-      })
-        .then(res => res.json())
-        .then(resData => {
-          if (resData.token) localStorage.setItem('walubi_auth_token', resData.token);
-        })
-        .catch(() => {});
-      return { success: true, user };
-    } else if (contributorUsers.includes(u) && (adminPasswords.includes(p) || contributorPasswords.includes(p))) {
-      const user = {
-        username: u,
-        name: 'Kontributor Berita WALUBI',
-        role: 'Kontributor Berita',
-        email: 'kontributor@walubi.or.id',
-        avatar: '/logos/walubi-icon.png',
-        canPublishDirectly: true,
-        canExportReports: false,
-        loginTime: new Date().toISOString()
-      };
-      setIsAuthenticated(true);
-      setCurrentUser(user);
-      localStorage.setItem('walubi_auth', 'true');
-      localStorage.setItem('walubi_user', JSON.stringify(user));
-      fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: u, password: p }),
-        credentials: 'include'
-      })
-        .then(res => res.json())
-        .then(resData => {
-          if (resData.token) localStorage.setItem('walubi_auth_token', resData.token);
-        })
-        .catch(() => {});
-      return { success: true, user };
-    } else {
-      // 3. Check DPD Accounts (Managed dynamically by Admin & Super Admin)
-      const accountsPool = Array.isArray(dpdAccounts) && dpdAccounts.length > 0 ? dpdAccounts : DPD_ACCOUNTS;
-      const matchedDpd = accountsPool.find(d => 
-        d.username.toLowerCase() === u || 
-        d.email.toLowerCase() === u ||
-        `dpd_${d.id}`.toLowerCase() === u ||
-        d.id.toLowerCase() === u ||
-        d.province.toLowerCase() === u.replace(/^dpd\s*/i, '').trim().toLowerCase()
-      );
-
-      if (matchedDpd) {
-        if (matchedDpd.status && matchedDpd.status.toLowerCase().includes('nonaktif')) {
-          return {
-            success: false,
-            error: 'Akun DPD ini dinonaktifkan oleh Administrator.'
-          };
-        }
-
-        const isMatchPassword = 
-          p === matchedDpd.password || 
-          p === DPD_DEFAULT_PASSWORD || 
-          p === 'walubi2026' ||
-          p === 'admin123' ||
-          p === `${matchedDpd.username}@2026`;
-
-        if (isMatchPassword) {
-          const user = {
-            username: matchedDpd.username,
-            name: `DPD WALUBI ${matchedDpd.province}`,
-            role: 'Pengurus DPD',
-            email: matchedDpd.email,
-            avatar: '/logos/walubi-icon.png',
-            dpdId: matchedDpd.id,
-            dpdProvince: matchedDpd.province,
-            location: matchedDpd.location,
-            leader: matchedDpd.leader,
-            instagram: matchedDpd.instagram,
-            officeAddress: matchedDpd.address,
-            status: matchedDpd.status,
-            canPublishDirectly: true,
-            canExportReports: false,
-            loginTime: new Date().toISOString()
-          };
-          setIsAuthenticated(true);
-          setCurrentUser(user);
-          localStorage.setItem('walubi_auth', 'true');
-          localStorage.setItem('walubi_user', JSON.stringify(user));
-          return { success: true, user };
-        }
-      }
-
-      // 4. Check 14 Majelis Accounts (Majelis Anggota WALUBI)
-      const accountsMajelisPool = Array.isArray(majelisAccounts) && majelisAccounts.length > 0 ? majelisAccounts : MAJELIS_ACCOUNTS;
-      const matchedMajelis = accountsMajelisPool.find(m => {
-        const cleanCode = (m.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const cleanUsername = (m.username || '').toLowerCase();
-        const cleanEmail = (m.email || '').toLowerCase();
-        const cleanName = (m.name || '').toLowerCase();
-        return (
-          cleanUsername === u ||
-          cleanEmail === u ||
-          cleanCode === u.replace(/^majelis_?/i, '') ||
-          `majelis_${cleanCode}` === u ||
-          cleanName === u ||
-          (m.instagram && m.instagram.toLowerCase().replace('@', '') === u)
-        );
       });
 
-      if (matchedMajelis) {
-        if (matchedMajelis.status && matchedMajelis.status.toLowerCase().includes('nonaktif')) {
-          return {
-            success: false,
-            error: 'Akun Majelis ini dinonaktifkan oleh Administrator.'
-          };
+      const resData = await res.json();
+      if (res.ok && resData.success && resData.user) {
+        setIsAuthenticated(true);
+        setCurrentUser(resData.user);
+        localStorage.setItem('walubi_auth', 'true');
+        localStorage.setItem('walubi_user', JSON.stringify(resData.user));
+        if (resData.token) {
+          localStorage.setItem('walubi_auth_token', resData.token);
         }
-
-        const cleanCode = (matchedMajelis.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const isMatchPassword =
-          p === matchedMajelis.password ||
-          p === MAJELIS_DEFAULT_PASSWORD ||
-          p === 'majelis2026' ||
-          p === 'walubi2026' ||
-          p === 'admin123' ||
-          p === `${cleanCode}@2026` ||
-          p === `${matchedMajelis.username}@2026`;
-
-        if (isMatchPassword) {
-          const user = {
-            username: matchedMajelis.username,
-            name: matchedMajelis.name,
-            role: 'Pengurus Majelis',
-            email: matchedMajelis.email,
-            avatar: matchedMajelis.logo || '/logos/walubi-icon.png',
-            majelisId: matchedMajelis.id,
-            majelisCode: matchedMajelis.code,
-            majelisName: matchedMajelis.name,
-            tradition: matchedMajelis.tradition,
-            instagram: matchedMajelis.instagram,
-            leader: matchedMajelis.leader,
-            secretary: matchedMajelis.secretary,
-            address: matchedMajelis.address,
-            phone: matchedMajelis.phone,
-            status: matchedMajelis.status,
-            rules: {
-              canPublishNews: matchedMajelis.canPublishNews !== false,
-              canEditProfile: matchedMajelis.canEditProfile !== false,
-              canManageAspirations: matchedMajelis.canManageAspirations !== false,
-              canAccessGlobalAdmin: false
-            },
-            canPublishDirectly: true,
-            canExportReports: false,
-            loginTime: new Date().toISOString()
-          };
-          setIsAuthenticated(true);
-          setCurrentUser(user);
-          localStorage.setItem('walubi_auth', 'true');
-          localStorage.setItem('walubi_user', JSON.stringify(user));
-          return { success: true, user };
-        }
+        return { success: true, user: resData.user };
+      } else {
+        return {
+          success: false,
+          error: resData.error || 'Nama pengguna atau kata sandi tidak valid. Silakan periksa kembali.'
+        };
       }
-
+    } catch (err) {
       return {
         success: false,
-        error: 'Kredensial tidak valid. Silakan gunakan Admin (admin / walubi2026), Kontributor (kontributor / walubi2026), Akun DPD (cth: dpd_sumut / dpdwalubi2026), atau Akun Majelis (cth: majubuthi / majelis2026).'
+        error: 'Gagal terhubung ke server autentikasi. Pastikan backend server aktif.'
       };
     }
   };

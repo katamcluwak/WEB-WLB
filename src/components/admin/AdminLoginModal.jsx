@@ -86,7 +86,7 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setCaptchaError('');
@@ -104,10 +104,10 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
 
     setIsLoading(true);
 
-    setTimeout(() => {
-      const res = login(username, password);
+    try {
+      const res = await login(username, password);
       setIsLoading(false);
-      if (res.success) {
+      if (res && res.success) {
         setSuccess(true);
         setTimeout(() => {
           setSuccess(false);
@@ -117,9 +117,12 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
           if (onLoginSuccess) onLoginSuccess();
         }, 600);
       } else {
-        setError(res.error || 'Login gagal.');
+        setError(res?.error || 'Login gagal. Silakan periksa kembali kredensial Anda.');
       }
-    }, 400);
+    } catch (err) {
+      setIsLoading(false);
+      setError('Terjadi kendala saat menghubungi server login.');
+    }
   };
 
   return (

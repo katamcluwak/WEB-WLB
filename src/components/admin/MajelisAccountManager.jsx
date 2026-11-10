@@ -250,9 +250,10 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
   };
 
   // Login as this Majelis (Simulation)
-  const handleSimulateLogin = (acc) => {
+  const handleSimulateLogin = async (acc) => {
     if (confirm(`Masuk sebagai "${acc.name}" (${acc.code})? Anda akan beralih ke sesi Pengurus Majelis dengan pembatasan hak akses sesuai aturan.`)) {
-      login(acc.username, acc.password);
+      const cleanCode = (acc.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      await login(acc.username, acc.password || `${cleanCode}@2026`);
     }
   };
 
