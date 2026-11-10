@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Calendar, User, Clock, Share2, Bookmark, Check, ArrowRight, Edit3 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
+import { sanitizeArticleHtml } from '../utils/sanitizeHtml';
 
 export default function ArticleModal({ article, onClose, onSelectArticle, allArticles = [], onOpenAdminEdit = null }) {
   const { isAuthenticated } = useAdmin();
@@ -153,7 +154,7 @@ export default function ArticleModal({ article, onClose, onSelectArticle, allArt
           {/* Full Article Content */}
           <div
             className="prose prose-lg max-w-none text-gray-800 leading-relaxed space-y-4 font-normal"
-            dangerouslySetInnerHTML={{ __html: article.content || `<p>${article.excerpt}</p>` }}
+            dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.content || `<p>${article.excerpt}</p>`) }}
           />
 
           {/* Related Articles Section */}

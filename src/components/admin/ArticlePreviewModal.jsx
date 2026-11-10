@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import ArticlePhotoCollage from '../common/ArticlePhotoCollage';
 import { isBoilerplateText } from '../../context/AdminContext';
+import { sanitizeArticleHtml } from '../../utils/sanitizeHtml';
 
 /**
  * ArticlePreviewModal
@@ -326,9 +327,11 @@ export default function ArticlePreviewModal({
             <div
               className="prose prose-sm sm:prose-base max-w-none text-gray-800 leading-relaxed font-normal space-y-4"
               dangerouslySetInnerHTML={{
-                __html: isBoilerplateText(article.content)
-                  ? article.content.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '')
-                  : (article.content || `<p>${article.excerpt || 'Tidak ada teks isi berita.'}</p>`)
+                __html: sanitizeArticleHtml(
+                  isBoilerplateText(article.content)
+                    ? article.content.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '')
+                    : (article.content || `<p>${article.excerpt || 'Tidak ada teks isi berita.'}</p>`)
+                )
               }}
             />
           </div>

@@ -18,13 +18,17 @@ import {
   Images,
   Bot,
   Globe,
-  ExternalLink
+  ExternalLink,
+  Type,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { useAdmin, calculateReadTime, extractSmartQuote, parseHashtags, isBoilerplateText } from '../context/AdminContext';
 import ArticlePhotoCollage from '../components/common/ArticlePhotoCollage';
 import ShareBar from '../components/common/ShareBar';
 import ScrollReveal from '../components/common/ScrollReveal';
 import { updatePageSEO } from '../utils/seo';
+import { sanitizeArticleHtml } from '../utils/sanitizeHtml';
 
 export default function ArticlePage({
   article,
@@ -69,7 +73,34 @@ export default function ArticlePage({
     return article.excerpt.trim();
   }, [article?.excerpt]);
 
-  // Clean content HTML (buang sisa-sisa paragraf boilerplate jika tersimpan di cache lama)
+  // Reading mode customization: font size & theme (persisted in localStorage)
+  const [fontSize, setFontSize] = useState(() => {
+    try {
+      return localStorage.getItem('walubi_article_font_size') || 'normal';
+    } catch {
+      return 'normal';
+    }
+  });
+
+  const [readerTheme, setReaderTheme] = useState(() => {
+    try {
+      return localStorage.getItem('walubi_article_theme') || 'default';
+    } catch {
+      return 'default';
+    }
+  });
+
+  const handleFontSizeChange = (size) => {
+    setFontSize(size);
+    try { localStorage.setItem('walubi_article_font_size', size); } catch {}
+  };
+
+  const handleReaderThemeChange = (theme) => {
+    setReaderTheme(theme);
+    try { localStorage.setItem('walubi_article_theme', theme); } catch {}
+  };
+
+  // Clean content HTML (sanitasi XSS ketat dengan DOMPurify)
   const cleanContentHtml = useMemo(() => {
     if (!article) return '';
     let html = article.content || (cleanExcerpt ? `<p>${cleanExcerpt}</p>` : '');
@@ -78,7 +109,7 @@ export default function ArticlePage({
       html = html.replace(/<p[^>]*>.*?warta keagamaan buddha internasional.*?<\/p>/gis, '');
       html = html.replace(/<div[^>]*>.*?diterjemahkan mesin otomatis.*?<\/div>/gis, '');
     }
-    return html;
+    return sanitizeArticleHtml(html);
   }, [article?.content, cleanExcerpt]);
 
   // Extract hashtags
@@ -335,20 +366,98 @@ export default function ArticlePage({
         </ScrollReveal>
       )}
 
+      {/* 5b. Reading Mode Toolbar (Font Resizer & Eye Comfort Theme) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-gray-50/90 rounded-2xl border border-gray-200/80 text-xs shadow-2xs">
+        <div className="flex items-center gap-2">
+          <span className="font-bold text-gray-700 flex items-center gap-1.5">
+            <Type className="w-3.5 h-3.5 text-red-600" />
+            <span>Ukuran Teks:</span>
+          </span>
+          <div className="inline-flex rounded-xl bg-white p-1 border border-gray-200 shadow-2xs">
+            <button
+              onClick={() => handleFontSizeChange('normal')}
+              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors cursor-pointer ${fontSize === 'normal' ? 'bg-red-600 text-white shadow-2xs' : 'text-gray-700 hover:bg-gray-100'}`}
+              title="Ukuran teks standar"
+            >
+              A
+            </button>
+            <button
+              onClick={() => handleFontSizeChange('large')}
+              className={`px-2.5 py-1 rounded-lg font-bold text-sm transition-colors cursor-pointer ${fontSize === 'large' ? 'bg-red-600 text-white shadow-2xs' : 'text-gray-700 hover:bg-gray-100'}`}
+              title="Ukuran teks lebih besar"
+            >
+              A+
+            </button>
+            <button
+              onClick={() => handleFontSizeChange('xlarge')}
+              className={`px-2.5 py-1 rounded-lg font-bold text-base transition-colors cursor-pointer ${fontSize === 'xlarge' ? 'bg-red-600 text-white shadow-2xs' : 'text-gray-700 hover:bg-gray-100'}`}
+              title="Ukuran teks ekstra besar"
+            >
+              A++
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="font-bold text-gray-700">Mode Baca:</span>
+          <div className="inline-flex rounded-xl bg-white p-1 border border-gray-200 shadow-2xs">
+            <button
+              onClick={() => handleReaderThemeChange('default')}
+              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors cursor-pointer flex items-center gap-1 ${readerTheme === 'default' ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-100'}`}
+              title="Latar putih standar"
+            >
+              <Sun className="w-3 h-3 text-amber-500" />
+              <span>Terang</span>
+            </button>
+            <button
+              onClick={() => handleReaderThemeChange('sepia')}
+              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors cursor-pointer flex items-center gap-1 ${readerTheme === 'sepia' ? 'bg-[#78350f] text-white' : 'text-[#78350f] hover:bg-amber-100/60'}`}
+              title="Latar hangat sepia nyaman di mata"
+            >
+              <span>Sepia</span>
+            </button>
+            <button
+              onClick={() => handleReaderThemeChange('dark')}
+              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors cursor-pointer flex items-center gap-1 ${readerTheme === 'dark' ? 'bg-indigo-950 text-white' : 'text-gray-700 hover:bg-gray-100'}`}
+              title="Latar gelap kontras"
+            >
+              <Moon className="w-3 h-3 text-indigo-400" />
+              <span>Malam</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* 6. Main Body Text (Requirement: Buat seluruh artikel justify & Gambar Proporsional) */}
       <ScrollReveal direction="up" delay={70}>
         <div
-          className="prose prose-lg max-w-none text-gray-800 leading-relaxed font-normal space-y-4 pt-2 text-justify"
-          onClick={(e) => {
-            const img = e.target.closest('img');
-            if (img && img.src) {
-              window.dispatchEvent(
-                new CustomEvent('open-article-photo-lightbox', { detail: { src: img.src } })
-              );
-            }
-          }}
-          dangerouslySetInnerHTML={{ __html: cleanContentHtml }}
-        />
+          className={`p-6 sm:p-8 rounded-3xl transition-colors duration-300 ${
+            readerTheme === 'sepia'
+              ? 'bg-[#fbf7ee] text-[#3d2e1e] border border-[#e8dbc5] shadow-xs'
+              : readerTheme === 'dark'
+              ? 'bg-slate-900 text-slate-100 border border-slate-800 shadow-md'
+              : 'bg-white text-gray-800'
+          }`}
+        >
+          <div
+            className={`max-w-none font-normal space-y-4 text-justify ${
+              fontSize === 'xlarge'
+                ? 'text-xl sm:text-2xl leading-loose'
+                : fontSize === 'large'
+                ? 'text-lg sm:text-xl leading-relaxed'
+                : 'text-base sm:text-lg leading-relaxed'
+            }`}
+            onClick={(e) => {
+              const img = e.target.closest('img');
+              if (img && img.src) {
+                window.dispatchEvent(
+                  new CustomEvent('open-article-photo-lightbox', { detail: { src: img.src } })
+                );
+              }
+            }}
+            dangerouslySetInnerHTML={{ __html: cleanContentHtml }}
+          />
+        </div>
       </ScrollReveal>
 
       {/* 6b. Kotak Naskah Asli Ter-embed (Dwibahasa / Referensi Sumber Internasional) */}

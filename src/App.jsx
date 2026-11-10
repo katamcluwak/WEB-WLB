@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
-import { Sparkles, Lock } from 'lucide-react';
+import { Sparkles, Lock, FileText, Search, Home } from 'lucide-react';
 import { AdminProvider, useAdmin } from './context/AdminContext';
 
 // Common & Utility Components (Eagerly loaded for fast initial layout)
@@ -645,6 +645,37 @@ function MainApp() {
               onNavigate={navigate}
               onSelectArticle={(art) => navigate('article', { id: art.id })}
             />
+          )}
+
+          {/* DEDICATED ARTICLE NOT FOUND NOTICE */}
+          {route.page === 'article' && !currentArticle && (
+            <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-6 animate-in fade-in duration-300">
+              <div className="w-20 h-20 mx-auto rounded-3xl bg-amber-100/80 border border-amber-200 text-amber-700 flex items-center justify-center shadow-sm">
+                <FileText className="w-9 h-9" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-2xl font-black text-gray-900 tracking-tight">Warta Tidak Ditemukan</h2>
+                <p className="text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
+                  Artikel warta yang Anda cari mungkin telah diperbarui, dipindahkan, atau telah diarsipkan oleh redaksi WALUBI.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  onClick={() => navigate('news')}
+                  className="px-5 py-2.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-2"
+                >
+                  <Search className="w-4 h-4" />
+                  <span>Jelajahi Warta & Berita</span>
+                </button>
+                <button
+                  onClick={() => navigate('home')}
+                  className="px-5 py-2.5 rounded-2xl bg-white hover:bg-gray-100 text-gray-700 font-bold text-xs border border-gray-200 shadow-2xs transition-all cursor-pointer flex items-center gap-2"
+                >
+                  <Home className="w-4 h-4" />
+                  <span>Kembali ke Beranda</span>
+                </button>
+              </div>
+            </div>
           )}
 
           {/* DEDICATED NEWS ARCHIVE PAGE (140+ Articles) */}

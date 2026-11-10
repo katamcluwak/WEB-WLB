@@ -1,5 +1,5 @@
 {
-  "0": "useAdmin",
+  "0": "ViharaDirectoryModal.jsx",
   "1": "AdminContext.jsx",
   "2": "index.js",
   "3": "MagazineFlipbookModal.jsx",
@@ -7,7 +7,7 @@
   "5": "package.json",
   "6": "buddhistNewsFetcher.js",
   "7": "2. Struktur Tabel & Skema Relasi",
-  "8": "SocialMediaSidebarWidget.jsx",
+  "8": "buddhistNewsFetcher.js",
   "9": "fetch_all_data.py",
   "10": "DpdPage.jsx",
   "11": "react",
@@ -17,12 +17,14 @@
   "15": "sanitize_articles_ban_cliches.js",
   "16": "App.jsx",
   "17": "TopTicker.jsx",
-  "18": "StatsBar.jsx",
+  "18": "OrganizationPage.jsx",
   "19": "index.js",
   "20": "enrich_authentic_buddhist_articles.js",
   "21": "update_org_bagan.js",
   "22": "enrich_remaining_articles.js",
   "23": "seoHelper.js",
-  "24": "db.js",
-  "26": "ref_fs"
+  "24": "ArticlePage.jsx",
+  "25": "SocialMediaEditorModal.jsx",
+  "26": "ErrorBoundary",
+  "27": "ecosystem.config.cjs"
 }

@@ -52,15 +52,30 @@ await initMysqlSchema();
 
 // Middleware
 app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+
+// HTTP Security Headers (Anti-Clickjacking, Anti-MIME sniffing, Safe Referrer)
+app.use((req, res, next) => {
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
 app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 
-// Static uploads serving
+// Static uploads serving dengan Cache-Control 7 hari untuk efisiensi bandwidth seluler
 const uploadsDir = path.join(__dirname, '../public/uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
-app.use('/uploads', express.static(uploadsDir));
+app.use('/uploads', express.static(uploadsDir, {
+  maxAge: '7d',
+  etag: true,
+  lastModified: true
+}));
 
 // Helper: Logging aktivitas (Dual-engine: MySQL + fileDb)
 async function logActivity(userId, username, action, entityType, entityId, details) {
@@ -2549,12 +2564,146 @@ app.get('/buku-acara-waisak', (req, res) => {
   res.send(html);
 });
 
+// -------------------------------------------------------------
+// 14. SEO: ROBOTS.TXT & DYNAMIC XML SITEMAP (Google / Bing Indexing)
+// -------------------------------------------------------------
+app.get('/robots.txt', (req, res) => {
+  const host = req.get('host') || 'walubi.or.id';
+  const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  res.type('text/plain');
+  res.send(`User-agent: *
+Allow: /
+Allow: /berita/
+Allow: /warta/
+Allow: /buku-acara-waisak
+Allow: /majalah
+Allow: /uploads/
+Disallow: /api/
+Disallow: /admin
+Disallow: /#/admin
+
+Sitemap: ${proto}://${host}/sitemap.xml
+`);
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const host = req.get('host') || 'walubi.or.id';
+  const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  const origin = `${proto}://${host}`;
+
+  const articles = readCollection('articles', []);
+  const today = new Date().toISOString().split('T')[0];
+
+  const staticUrls = [
+    { loc: `${origin}/`, priority: '1.0', changefreq: 'daily' },
+    { loc: `${origin}/#/media`, priority: '0.9', changefreq: 'daily' },
+    { loc: `${origin}/#/waisak`, priority: '0.9', changefreq: 'weekly' },
+    { loc: `${origin}/buku-acara-waisak`, priority: '0.85', changefreq: 'weekly' },
+    { loc: `${origin}/#/majalah`, priority: '0.85', changefreq: 'weekly' },
+    { loc: `${origin}/#/tentang/profil`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${origin}/#/tentang/struktur`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${origin}/#/tentang/ad-art`, priority: '0.7', changefreq: 'monthly' },
+    { loc: `${origin}/#/bakti-sosial`, priority: '0.8', changefreq: 'weekly' },
+    { loc: `${origin}/#/majelis`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${origin}/#/dpd`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${origin}/#/agenda`, priority: '0.75', changefreq: 'weekly' },
+    { loc: `${origin}/#/video`, priority: '0.7', changefreq: 'weekly' }
+  ];
+
+  let xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+`;
+
+  for (const s of staticUrls) {
+    xml += `  <url>
+    <loc>${s.loc}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${s.changefreq}</changefreq>
+    <priority>${s.priority}</priority>
+  </url>
+`;
+  }
+
+  // Tambahkan seluruh artikel warta resmi WALUBI (hingga 300 artikel terbaru)
+  for (const art of articles.slice(0, 300)) {
+    let artDate = today;
+    if (art.date) {
+      try {
+        const parsed = new Date(art.date);
+        if (!isNaN(parsed.getTime())) artDate = parsed.toISOString().split('T')[0];
+      } catch {}
+    }
+    xml += `  <url>
+    <loc>${origin}/berita/${encodeURIComponent(art.id)}</loc>
+    <lastmod>${artDate}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+`;
+  }
+
+  xml += `</urlset>`;
+
+  res.header('Content-Type', 'application/xml; charset=utf-8');
+  res.send(xml);
+});
+
+// -------------------------------------------------------------
+// 15. AUTOMATED ROTATING DAILY BACKUP (Data Loss Prevention)
+// -------------------------------------------------------------
+const backupsDir = path.join(__dirname, 'backups');
+if (!fs.existsSync(backupsDir)) {
+  fs.mkdirSync(backupsDir, { recursive: true });
+}
+
+function runDailyBackupSnapshot() {
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    const backupFile = path.join(backupsDir, `walubi-backup-${today}.json`);
+
+    // Cadangkan hanya jika hari ini belum pernah dicadangkan
+    if (!fs.existsSync(backupFile)) {
+      const snapshot = getAllSnapshot();
+      const backupPayload = {
+        metadata: {
+          createdAt: new Date().toISOString(),
+          version: '1.0.0',
+          autoBackup: true,
+          system: 'DPP WALUBI Automated Rotating Daily Snapshot'
+        },
+        data: snapshot
+      };
+      fs.writeFileSync(backupFile, JSON.stringify(backupPayload, null, 2), 'utf8');
+      console.log(`💾 [Auto-Backup] Berhasil mencadangkan snapshot harian: walubi-backup-${today}.json`);
+    }
+
+    // Rotasi: Simpan maksimal 30 hari terakhir, hapus yang lebih tua
+    const files = fs.readdirSync(backupsDir)
+      .filter(f => f.startsWith('walubi-backup-') && f.endsWith('.json'))
+      .sort();
+
+    if (files.length > 30) {
+      const toDelete = files.slice(0, files.length - 30);
+      for (const f of toDelete) {
+        fs.unlinkSync(path.join(backupsDir, f));
+        console.log(`🧹 [Auto-Backup Rotasi] Menghapus backup lama: ${f}`);
+      }
+    }
+  } catch (err) {
+    console.warn('[Auto-Backup Error] Gagal menjalankan backup harian:', err.message);
+  }
+}
+
 // Start Server
 app.listen(PORT, async () => {
   console.log(`🚀 REST API Server DPP WALUBI berjalan di http://localhost:${PORT}`);
   console.log(`📡 Endpoint Health Check: http://localhost:${PORT}/api/health`);
   console.log(`⚡ Dual-Engine Persistence: Embedded JSON File Database Ready`);
   await testConnection();
+
+  // Jalankan pencadangan harian otomatis saat server boot & setiap 6 jam
+  runDailyBackupSnapshot();
+  setInterval(runDailyBackupSnapshot, 6 * 3600 * 1000);
 
   // Sinkronisasi otomatis YouTube @dppwalubi pada saat server boot
   setTimeout(async () => {

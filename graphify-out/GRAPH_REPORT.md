@@ -1,22 +1,22 @@
 # Graph Report - WEB-WLB  (2026-11-10)
 
 ## Corpus Check
-- 177 files · ~940,667 words
+- 181 files · ~942,963 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 7, .example 1, .css 1)
 
 ## Summary
-- 698 nodes · 1883 edges · 26 communities (23 shown, 3 thin omitted)
+- 703 nodes · 1887 edges · 28 communities (23 shown, 5 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 6 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bd4ecb79`
+- Built from commit: `3bc81801`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- useAdmin
+- ViharaDirectoryModal.jsx
 - AdminContext.jsx
 - index.js
 - MagazineFlipbookModal.jsx
@@ -24,7 +24,7 @@
 - package.json
 - buddhistNewsFetcher.js
 - 2. Struktur Tabel & Skema Relasi
-- SocialMediaSidebarWidget.jsx
+- buddhistNewsFetcher.js
 - fetch_all_data.py
 - DpdPage.jsx
 - react
@@ -34,90 +34,91 @@
 - sanitize_articles_ban_cliches.js
 - App.jsx
 - TopTicker.jsx
-- StatsBar.jsx
+- OrganizationPage.jsx
 - index.js
 - enrich_authentic_buddhist_articles.js
 - update_org_bagan.js
 - enrich_remaining_articles.js
-- db.js
-- ref_fs
+- ArticlePage.jsx
+- SocialMediaEditorModal.jsx
+- ErrorBoundary
 
 ## God Nodes (most connected - your core abstractions)
 1. `useAdmin()` - 115 edges
 2. `react` - 106 edges
 3. `lucide-react` - 98 edges
-4. `MainApp()` - 41 edges
-5. `AdminDashboard()` - 41 edges
+4. `AdminDashboard()` - 41 edges
+5. `MainApp()` - 41 edges
 6. `AdminProvider()` - 26 edges
-7. `CaptchaBox()` - 26 edges
-8. `WartaDuniaTab()` - 25 edges
+7. `WartaDuniaTab()` - 25 edges
+8. `CaptchaBox()` - 24 edges
 9. `uploadFile()` - 18 edges
 10. `parseGoogleDriveUrl()` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `run()` --calls--> `fetchFullArticleText()`  [EXTRACTED]
   scripts/test_fetch_all.js → server/buddhistNewsFetcher.js
+- `LiveFrontpageCustomizer()` --calls--> `useAdmin()`  [EXTRACTED]
+  src/components/admin/LiveFrontpageCustomizer.jsx → src/context/AdminContext.jsx
 - `MainApp()` --calls--> `MajelisLogos()`  [EXTRACTED]
   src/App.jsx → src/components/MajelisLogos.jsx
 - `logActivity()` --calls--> `testConnection()`  [EXTRACTED]
   server/index.js → server/db.js
 - `runNewsSync()` --calls--> `fetchAndTranslateBuddhistNews()`  [EXTRACTED]
   server/index.js → server/buddhistNewsFetcher.js
-- `MainApp()` --calls--> `ActionBanners()`  [EXTRACTED]
-  src/App.jsx → src/components/ActionBanners.jsx
 
 ## Import Cycles
 - None detected.
 
-## Communities (26 total, 3 thin omitted)
+## Communities (28 total, 5 thin omitted)
 
-### Community 0 - "useAdmin"
-Cohesion: 0.12
-Nodes (23): react-dom, ActionBanners(), GlobalMaintenanceControlCard(), MaintenancePage, LiveFrontpageCustomizer(), MenuTitlesEditorModal(), SiteModulesModal(), ModulesControlTab() (+15 more)
+### Community 0 - "ViharaDirectoryModal.jsx"
+Cohesion: 0.42
+Nodes (7): ViharasTab(), ViharaDirectoryModal(), calculateDistanceKm(), getGoogleMapsNavigationUrl(), matchesMajelis(), OFFICIAL_14_MAJELIS, VIHARA_DIRECTORY_DATA
 
 ### Community 1 - "AdminContext.jsx"
 Cohesion: 0.07
-Nodes (60): ArticleCard(), formatDateTime(), timeAgo(), Toast(), WartaDuniaTab(), HeroGrid(), LatestNewsSlider(), WorldBuddhistNewsCard() (+52 more)
+Nodes (56): ArticleCard(), formatDateTime(), timeAgo(), Toast(), WartaDuniaTab(), WorldBuddhistNewsModal(), AdminContext, AdminProvider() (+48 more)
 
 ### Community 2 - "index.js"
 Cohesion: 0.15
 Nodes (21): getArticles(), getDatabaseStatus(), initMysqlSchema(), migrateJsonToMysql(), saveArticles(), verifyDatabaseConnection(), cache, DATA_DIR (+13 more)
 
 ### Community 3 - "MagazineFlipbookModal.jsx"
-Cohesion: 0.18
-Nodes (18): MagazineEditorModal(), WaisakBookEditorModal(), FlipPage, getPdfFetchUrl(), MagazineFlipbookModal(), playPageFlipSound(), MagazineModal(), DocCard() (+10 more)
+Cohesion: 0.20
+Nodes (16): MagazineEditorModal(), WaisakBookEditorModal(), FlipPage, getPdfFetchUrl(), MagazineFlipbookModal(), playPageFlipSound(), DocCard(), PdfViewer() (+8 more)
 
 ### Community 4 - "walubiData.js"
-Cohesion: 0.12
-Nodes (19): agendaValues, articleValues, dpdValues, escapeSql(), magValues, outPath, statValues, FacebookRoundIcon() (+11 more)
+Cohesion: 0.10
+Nodes (25): agendaValues, articleValues, dpdValues, escapeSql(), magValues, outPath, statValues, FacebookIcon() (+17 more)
 
 ### Community 5 - "package.json"
 Cohesion: 0.07
-Nodes (36): dependencies, html2canvas@^1.4.1, jspdf@^4.2.1, lucide-react@^1.16.0, page-flip@^2.0.7, pdfjs-dist@^6.4.299, react@^18.3.1, react-dom@^18.3.1 (+28 more)
+Nodes (37): dependencies, html2canvas@^1.4.1, jspdf@^4.2.1, lucide-react@^1.16.0, page-flip@^2.0.7, pdfjs-dist@^6.4.299, react@^18.3.1, react-dom@^18.3.1 (+29 more)
 
 ### Community 6 - "buddhistNewsFetcher.js"
-Cohesion: 0.06
-Nodes (50): cors, express, @google/generative-ai, mysql2, node-fetch, nodemon, xml2js, __dirname (+42 more)
+Cohesion: 0.09
+Nodes (26): cors, express, @google/generative-ai, mysql2, node-fetch, nodemon, xml2js, dependencies (+18 more)
 
 ### Community 7 - "2. Struktur Tabel & Skema Relasi"
 Cohesion: 0.10
 Nodes (19): 10. `stats` (Statistik Capaian Organisasi), 11. `activity_logs` (Audit Trail & Laporan Website), 1. Ringkasan File Database, 1. `users` (Pengguna Administrator & Kontributor), 2. `categories` (Kategori Berita), 2. Struktur Tabel & Skema Relasi, 3. `articles` (Berita & Warta - 140 Artikel Lengkap), 3. Cara Import Database ke MySQL (+11 more)
 
-### Community 8 - "SocialMediaSidebarWidget.jsx"
-Cohesion: 0.52
-Nodes (6): FacebookIcon(), GlobeIcon(), InstagramIcon(), SocialMediaSidebarWidget(), TwitterXIcon(), YoutubeIcon()
+### Community 8 - "buddhistNewsFetcher.js"
+Cohesion: 0.25
+Nodes (16): AUTHENTIC_SOURCE_IMAGES, CATEGORY_KEYWORDS, detectCategory(), extractImageUrl(), extractLink(), fetchAndTranslateBuddhistNews(), fetchFullArticleText(), fetchRealOgImage() (+8 more)
 
 ### Community 9 - "fetch_all_data.py"
 Cohesion: 0.18
 Nodes (8): fetch_json(), download_file(), fetch_json(), fetch_url(), clean_html(), strip_tags(), main(), resolve_authentic_image()
 
 ### Community 10 - "DpdPage.jsx"
-Cohesion: 0.10
-Nodes (28): DpdEditorModal(), DpdSettingsModal(), InstagramIcon(), OrganizationEditorModal(), DpdTab(), WaisakEditorModal(), LowerSection(), OrganizationModal() (+20 more)
+Cohesion: 0.11
+Nodes (28): DpdEditorModal(), DpdSettingsModal(), InstagramIcon(), DpdTab(), WaisakEditorModal(), AnimatedCounter(), parseStatValue(), IndonesiaMap() (+20 more)
 
 ### Community 11 - "react"
 Cohesion: 0.05
-Nodes (53): lucide-react, react, AdminBar(), AdminDashboard(), AdminLoginModal(), AgendaEditorModal(), ArticleEditorModal(), ArticlePreviewModal() (+45 more)
+Nodes (65): lucide-react, react, ActionBanners(), AdminBar(), AdminDashboard(), AdminLoginModal(), AgendaEditorModal(), ArticleEditorModal() (+57 more)
 
 ### Community 12 - "manifest.json"
 Cohesion: 0.18
@@ -135,53 +136,53 @@ Nodes (46): RFC-5545, AdminDashboard, AdminLoginModal, AgendaPage, App(), Articl
 Cohesion: 0.24
 Nodes (9): INDO_DAYS, INDO_MONTHS, LUNAR_HOKKIEN_MONTHS, LUNAR_HOKKIEN_SHORT, TopTickerCalendar(), getWeatherInfo(), TopTickerWeather(), TopTicker() (+1 more)
 
-### Community 18 - "StatsBar.jsx"
-Cohesion: 0.13
-Nodes (21): BaksosEditorModal(), BaksosChartsSection(), AnimatedCounter(), parseStatValue(), IndonesiaMap(), InstagramIcon(), DpdModal(), InstagramIcon() (+13 more)
+### Community 18 - "OrganizationPage.jsx"
+Cohesion: 0.12
+Nodes (19): BaksosChartsSection(), LowerSection(), OrganizationModal(), BAKSOS_CATEGORIES_DATA, BAKSOS_HIGHLIGHT_MISSIONS, BAKSOS_MAP_REGIONS, BAKSOS_RADAR_DATA, BAKSOS_SUMMARY_METRICS (+11 more)
 
 ### Community 19 - "index.js"
-Cohesion: 0.11
-Nodes (24): app, BOILERPLATE_QUOTE_PATTERNS, captchaStore, __dirname, extractSmartQuote(), __filename, getBuiltinSourceId(), isBoilerplateQuote() (+16 more)
+Cohesion: 0.08
+Nodes (31): dotenv, BUDDHIST_RSS_SOURCES, RSS_SOURCES_INFO, pool, testConnection(), app, BOILERPLATE_QUOTE_PATTERNS, captchaStore (+23 more)
 
 ### Community 20 - "enrich_authentic_buddhist_articles.js"
 Cohesion: 0.17
 Nodes (11): allArticles, articlesFile, __dirname, ENRICHED_DATA, __filename, jsDataFile, news, newsFile (+3 more)
 
 ### Community 21 - "update_org_bagan.js"
-Cohesion: 0.12
-Nodes (11): content, __dirname, endIndex, __filename, orgPagePath, rootDir, startIndex, __dirname (+3 more)
+Cohesion: 0.08
+Nodes (20): __dirname, __filename, newsPath, rawData, rootDir, run(), content, __dirname (+12 more)
 
 ### Community 22 - "enrich_remaining_articles.js"
 Cohesion: 0.17
 Nodes (11): allArticles, articlesFile, __dirname, __filename, jsDataFile, news, newsFile, newsMap (+3 more)
 
-### Community 24 - "db.js"
-Cohesion: 0.50
-Nodes (3): dotenv, pool, testConnection()
+### Community 24 - "ArticlePage.jsx"
+Cohesion: 0.43
+Nodes (5): FacebookIcon(), ShareBar(), TwitterXIcon(), ArticlePage(), updatePageSEO()
 
-### Community 26 - "ref_fs"
-Cohesion: 0.40
-Nodes (3): fs, viharas, viharasRaw
+### Community 25 - "SocialMediaEditorModal.jsx"
+Cohesion: 0.71
+Nodes (5): FacebookRoundIcon(), InstagramRoundIcon(), SocialMediaEditorModal(), YoutubeRoundIcon(), SettingsTab()
 
 ## Knowledge Gaps
 - **1 isolated node(s):** `RFC-5545`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 168 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 169 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `react` to `useAdmin`, `AdminContext.jsx`, `MagazineFlipbookModal.jsx`, `walubiData.js`, `package.json`, `SocialMediaSidebarWidget.jsx`, `DpdPage.jsx`, `App.jsx`, `TopTicker.jsx`, `StatsBar.jsx`?**
-  _High betweenness centrality (0.145) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `ViharaDirectoryModal.jsx`, `AdminContext.jsx`, `MagazineFlipbookModal.jsx`, `walubiData.js`, `package.json`, `DpdPage.jsx`, `App.jsx`, `TopTicker.jsx`, `OrganizationPage.jsx`, `ArticlePage.jsx`, `SocialMediaEditorModal.jsx`?**
+  _High betweenness centrality (0.144) - this node is a cross-community bridge._
 - **What connects `RFC-5545` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `useAdmin` be split into smaller, more focused modules?**
-  _Cohesion score 0.12100840336134454 - nodes in this community are weakly interconnected._
-- **Why does `useAdmin()` connect `useAdmin` to `AdminContext.jsx`, `MagazineFlipbookModal.jsx`, `walubiData.js`, `SocialMediaSidebarWidget.jsx`, `DpdPage.jsx`, `react`, `App.jsx`, `TopTicker.jsx`, `StatsBar.jsx`?**
-  _High betweenness centrality (0.105) - this node is a cross-community bridge._
 - **Should `AdminContext.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.06886338393187708 - nodes in this community are weakly interconnected._
-- **Why does `lucide-react` connect `react` to `useAdmin`, `AdminContext.jsx`, `MagazineFlipbookModal.jsx`, `walubiData.js`, `package.json`, `SocialMediaSidebarWidget.jsx`, `DpdPage.jsx`, `App.jsx`, `TopTicker.jsx`, `StatsBar.jsx`?**
-  _High betweenness centrality (0.076) - this node is a cross-community bridge._
+  _Cohesion score 0.07418788410886742 - nodes in this community are weakly interconnected._
+- **Why does `useAdmin()` connect `react` to `ViharaDirectoryModal.jsx`, `AdminContext.jsx`, `MagazineFlipbookModal.jsx`, `walubiData.js`, `DpdPage.jsx`, `App.jsx`, `TopTicker.jsx`, `OrganizationPage.jsx`, `ArticlePage.jsx`, `SocialMediaEditorModal.jsx`?**
+  _High betweenness centrality (0.104) - this node is a cross-community bridge._
 - **Should `walubiData.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.12258064516129032 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09672830725462304 - nodes in this community are weakly interconnected._
+- **Why does `lucide-react` connect `react` to `ViharaDirectoryModal.jsx`, `AdminContext.jsx`, `MagazineFlipbookModal.jsx`, `walubiData.js`, `package.json`, `DpdPage.jsx`, `App.jsx`, `TopTicker.jsx`, `OrganizationPage.jsx`, `ArticlePage.jsx`, `SocialMediaEditorModal.jsx`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+- **Should `package.json` be split into smaller, more focused modules?**
+  _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._

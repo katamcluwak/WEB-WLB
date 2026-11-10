@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1794297210.599401,
-    "seen": 1794297317.929908,
-    "ast_hash": "9779e7fb67c43bb0021e6c41ae7dc02a",
+    "mtime": 1794299280.764855,
+    "seen": 1794299452.5000598,
+    "ast_hash": "9f2293e956286a31e287626c9ebc2f2d",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -108,8 +108,8 @@
     "semantic_hash": ""
   },
   "server/data/menu_titles.json": {
-    "mtime": 1794296283.6335435,
-    "seen": 1794297317.929916,
+    "mtime": 1794297544.4475045,
+    "seen": 1794299452.5000699,
     "ast_hash": "803cbe499a7617590fb1c8b94eca6424",
     "semantic_hash": ""
   },
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794296267.5461366,
-    "seen": 1794297317.929929,
-    "ast_hash": "f9d1dd889c10bace68a621773aa78c3d",
+    "mtime": 1794299388.0716836,
+    "seen": 1794299452.5000808,
+    "ast_hash": "63c35cf526396c09bf65ff690b7cb2a1",
     "semantic_hash": ""
   },
   "server/package.json": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/AdminLoginModal.jsx": {
-    "mtime": 1792855264.9773102,
-    "seen": 1793164483.767946,
-    "ast_hash": "cda5430e4b978cc824e05bd86ea60b7d",
+    "mtime": 1794299433.5592117,
+    "seen": 1794299452.500106,
+    "ast_hash": "83ea10362f35e5c3dc4f84b9bb772166",
     "semantic_hash": ""
   },
   "src/components/admin/AgendaEditorModal.jsx": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/DpdAccountManager.jsx": {
-    "mtime": 1792856117.4469543,
-    "seen": 1793164483.76795,
-    "ast_hash": "a41e5fb4cef28df2ffc36870832a1c70",
+    "mtime": 1794299165.0569165,
+    "seen": 1794299452.500111,
+    "ast_hash": "992e79e4226e43257a5b9d218b8ec27f",
     "semantic_hash": ""
   },
   "src/components/admin/DpdEditorModal.jsx": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/MajelisAccountManager.jsx": {
-    "mtime": 1792768818.1922295,
-    "seen": 1793164483.7679548,
-    "ast_hash": "6e54ecb528f6e4106d3eda9f3fcf2544",
+    "mtime": 1794299175.269788,
+    "seen": 1794299452.500117,
+    "ast_hash": "f2969798e5d184a698c5e7ccd0d12bee",
     "semantic_hash": ""
   },
   "src/components/admin/MajelisEditorModal.jsx": {
@@ -630,9 +630,9 @@
     "semantic_hash": ""
   },
   "src/context/AdminContext.jsx": {
-    "mtime": 1794296651.233,
-    "seen": 1794297317.930004,
-    "ast_hash": "071f1e7a83d7e60a67493267229b4bb3",
+    "mtime": 1794299112.5288024,
+    "seen": 1794299452.500155,
+    "ast_hash": "f44e6bf038c71c1e784c456188d79382",
     "semantic_hash": ""
   },
   "src/data/defaultSiteContent.js": {
@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "src/pages/ArticlePage.jsx": {
-    "mtime": 1794281884.7547724,
-    "seen": 1794282489.2400079,
-    "ast_hash": "4f863199da668def226783f5eb422595",
+    "mtime": 1794299032.5174203,
+    "seen": 1794299452.500167,
+    "ast_hash": "9baa5c141a409dab7bd3a4e290336f36",
     "semantic_hash": ""
   },
   "src/pages/BaksosPage.jsx": {
@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "src/pages/MagazinePage.jsx": {
-    "mtime": 1793948469.058965,
-    "seen": 1793966764.4079518,
-    "ast_hash": "0ae6d602c02f93dcab08370bc6271972",
+    "mtime": 1794299061.7129626,
+    "seen": 1794299452.500169,
+    "ast_hash": "9d6a8a6b6a3575b5b67ffba6c9649814",
     "semantic_hash": ""
   },
   "src/pages/MaintenancePage.jsx": {
@@ -738,9 +738,9 @@
     "semantic_hash": ""
   },
   "src/pages/OrganizationPage.jsx": {
-    "mtime": 1794291801.4424355,
-    "seen": 1794291837.23874,
-    "ast_hash": "b34ca1b4d5cd57c05b4d6eaf9e319d18",
+    "mtime": 1794299211.718797,
+    "seen": 1794299452.5001721,
+    "ast_hash": "09bbba037cd65791910374d05a0ce753",
     "semantic_hash": ""
   },
   "src/pages/SearchPage.jsx": {
@@ -780,9 +780,9 @@
     "semantic_hash": ""
   },
   "vite.config.js": {
-    "mtime": 1794067198.9775434,
-    "seen": 1794068432.868665,
-    "ast_hash": "48f66054c732dab00130d9bcdc011145",
+    "mtime": 1794299017.6408234,
+    "seen": 1794299452.500181,
+    "ast_hash": "a009a87c2785629a926f7ac68c2323ba",
     "semantic_hash": ""
   },
   "database/README.md": {
@@ -1068,9 +1068,9 @@
     "semantic_hash": ""
   },
   "server/securityMiddleware.js": {
-    "mtime": 1794067651.7192802,
-    "seen": 1794068432.8671832,
-    "ast_hash": "130e46f9f13012e8e76ad9eb0cf53f89",
+    "mtime": 1794298774.1846187,
+    "seen": 1794299452.5000849,
+    "ast_hash": "e9928d8828893c7f3fc29bb364bc3d49",
     "semantic_hash": ""
   },
   "server/storageAdapter.js": {
@@ -1212,9 +1212,33 @@
     "semantic_hash": ""
   },
   "src/pages/WaisakBookPage.jsx": {
-    "mtime": 1794296488.3178873,
-    "seen": 1794297317.930023,
-    "ast_hash": "4c26f08a27f414df7dd24d56d24fde8f",
+    "mtime": 1794299047.9466684,
+    "seen": 1794299452.500174,
+    "ast_hash": "01b67b07ce855448ac2d9684773c7b39",
+    "semantic_hash": ""
+  },
+  "ecosystem.config.cjs": {
+    "mtime": 1794299218.8883913,
+    "seen": 1794299452.5000472,
+    "ast_hash": "fa0cba27773bf21be8afca74984715e7",
+    "semantic_hash": ""
+  },
+  "server/data/dpd_accounts.json": {
+    "mtime": 1794298900.7458742,
+    "seen": 1794299452.500065,
+    "ast_hash": "abe6b540270747e9cd673a49e707317e",
+    "semantic_hash": ""
+  },
+  "server/data/majelis_accounts.json": {
+    "mtime": 1794298901.040996,
+    "seen": 1794299452.5000691,
+    "ast_hash": "2bb1a0ab31a731409d2bef669188ff26",
+    "semantic_hash": ""
+  },
+  "server/passwordHelper.js": {
+    "mtime": 1794298755.4083655,
+    "seen": 1794299452.500084,
+    "ast_hash": "fe5cda7f948ea54a597eabddf970973f",
     "semantic_hash": ""
   },
   "package-lock.json": {
