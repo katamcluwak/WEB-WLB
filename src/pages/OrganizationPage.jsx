@@ -733,15 +733,17 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
 
             {/* Action Toolbar */}
             <div className="shrink-0 flex flex-wrap items-center gap-2">
-              {/* Export JSON Button */}
-              <button
-                onClick={handleExportJson}
-                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-                title="Ekspor seluruh struktur organisasi ke berkas JSON"
-              >
-                <Download className="w-3.5 h-3.5 text-amber-300" />
-                <span>Ekspor JSON</span>
-              </button>
+              {/* Export JSON Button (Hanya tampil saat Admin login) */}
+              {isAdmin && (
+                <button
+                  onClick={handleExportJson}
+                  className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  title="Ekspor seluruh struktur organisasi ke berkas JSON"
+                >
+                  <Download className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Ekspor JSON</span>
+                </button>
+              )}
 
               {/* Import JSON Button */}
               {isAdmin && (
@@ -1474,24 +1476,26 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={handleExportJson}
-                      className="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-xs font-bold text-gray-700 flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                    >
-                      <Download className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Unduh JSON</span>
-                    </button>
-                    {isAdmin && (
+                  {isAdmin && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={handleExportJson}
+                        className="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-xs font-bold text-gray-700 flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                        title="Unduh seluruh struktur organisasi ke berkas JSON"
+                      >
+                        <Download className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Unduh JSON</span>
+                      </button>
                       <button
                         onClick={() => setIsImportModalOpen(true)}
                         className="px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-xs font-bold text-emerald-700 flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                        title="Impor struktur organisasi dari berkas JSON"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span>Impor JSON</span>
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* 1. Pimpinan Pusat DPP WALUBI */}
