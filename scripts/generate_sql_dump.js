@@ -454,8 +454,218 @@ CREATE TABLE \`activity_logs\` (
 
 INSERT INTO \`activity_logs\` (\`user_id\`, \`username\`, \`action\`, \`entity_type\`, \`entity_id\`, \`details\`) VALUES
 (1, 'admin', 'INITIAL_IMPORT', 'DATABASE', 'ALL', 'Inisialisasi database MySQL dengan 140 artikel dan seluruh data walubi.or.id');
+\n`;
 
-SET FOREIGN_KEY_CHECKS = 1;
+// ---------------------------------------------------------------------
+// 13. TABEL: waisak_books (Buku Acara Waisak Nasional)
+// ---------------------------------------------------------------------
+const waisakBooksPath = path.resolve('server/data/waisak_books.json');
+if (fs.existsSync(waisakBooksPath)) {
+  const waisakBooks = JSON.parse(fs.readFileSync(waisakBooksPath, 'utf8'));
+  sql += `-- ---------------------------------------------------------------------
+-- 13. TABEL: waisak_books (Buku Acara & Panduan Waisak Nasional Borobudur)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS \`waisak_books\`;
+CREATE TABLE \`waisak_books\` (
+  \`id\` VARCHAR(50) PRIMARY KEY,
+  \`title\` VARCHAR(255) NOT NULL,
+  \`month\` VARCHAR(50),
+  \`year\` VARCHAR(10),
+  \`edition\` VARCHAR(100),
+  \`cover\` VARCHAR(500),
+  \`local_cover\` VARCHAR(500),
+  \`button_text\` VARCHAR(100),
+  \`pdf_url\` VARCHAR(500),
+  \`platform\` VARCHAR(50),
+  \`pages\` INT DEFAULT 0,
+  \`badge\` VARCHAR(50),
+  \`location\` VARCHAR(255),
+  \`theme\` TEXT,
+  \`description\` TEXT,
+  \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO \`waisak_books\` (\`id\`, \`title\`, \`month\`, \`year\`, \`edition\`, \`cover\`, \`local_cover\`, \`button_text\`, \`pdf_url\`, \`platform\`, \`pages\`, \`badge\`, \`location\`, \`theme\`, \`description\`) VALUES
+`;
+
+  const waisakValues = waisakBooks.map(wb => {
+    return '(' + [
+      escapeSql(wb.id),
+      escapeSql(wb.title),
+      escapeSql(wb.month),
+      escapeSql(wb.year),
+      escapeSql(wb.edition),
+      escapeSql(wb.cover),
+      escapeSql(wb.localCover),
+      escapeSql(wb.buttonText),
+      escapeSql(wb.pdfUrl),
+      escapeSql(wb.platform),
+      wb.pages || 0,
+      escapeSql(wb.badge),
+      escapeSql(wb.location),
+      escapeSql(wb.theme),
+      escapeSql(wb.description)
+    ].join(', ') + ')';
+  });
+
+  sql += waisakValues.join(',\n') + ';\n\n';
+}
+
+// ---------------------------------------------------------------------
+// 14. TABEL: aspirations (Layanan Aspirasi Umat)
+// ---------------------------------------------------------------------
+const aspirationsPath = path.resolve('server/data/aspirations.json');
+if (fs.existsSync(aspirationsPath)) {
+  const aspirations = JSON.parse(fs.readFileSync(aspirationsPath, 'utf8'));
+  sql += `-- ---------------------------------------------------------------------
+-- 14. TABEL: aspirations (Aspirasi & Pesan Umat)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS \`aspirations\`;
+CREATE TABLE \`aspirations\` (
+  \`id\` VARCHAR(50) PRIMARY KEY,
+  \`name\` VARCHAR(100) NOT NULL,
+  \`phone\` VARCHAR(50),
+  \`email\` VARCHAR(100),
+  \`target\` VARCHAR(100),
+  \`category\` VARCHAR(100),
+  \`message\` TEXT NOT NULL,
+  \`status\` VARCHAR(20) DEFAULT 'unread',
+  \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO \`aspirations\` (\`id\`, \`name\`, \`phone\`, \`email\`, \`target\`, \`category\`, \`message\`, \`status\`, \`created_at\`) VALUES
+`;
+
+  const aspValues = aspirations.map(asp => {
+    return '(' + [
+      escapeSql(asp.id),
+      escapeSql(asp.name),
+      escapeSql(asp.phone),
+      escapeSql(asp.email),
+      escapeSql(asp.target),
+      escapeSql(asp.category),
+      escapeSql(asp.message),
+      escapeSql(asp.status || 'unread'),
+      asp.createdAt ? escapeSql(asp.createdAt.slice(0, 19).replace('T', ' ')) : 'CURRENT_TIMESTAMP'
+    ].join(', ') + ')';
+  });
+
+  sql += aspValues.join(',\n') + ';\n\n';
+}
+
+// ---------------------------------------------------------------------
+// 15. TABEL: vihara_directory (Direktori Vihara & Cetiya)
+// ---------------------------------------------------------------------
+const viharaPath = path.resolve('server/data/vihara_directory.json');
+if (fs.existsSync(viharaPath)) {
+  const viharas = JSON.parse(fs.readFileSync(viharaPath, 'utf8'));
+  sql += `-- ---------------------------------------------------------------------
+-- 15. TABEL: vihara_directory (Direktori Vihara & Cetiya Seluruh Indonesia)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS \`vihara_directory\`;
+CREATE TABLE \`vihara_directory\` (
+  \`id\` VARCHAR(50) PRIMARY KEY,
+  \`no\` INT,
+  \`mandarin_name\` VARCHAR(100),
+  \`name\` VARCHAR(255) NOT NULL,
+  \`tier\` VARCHAR(100),
+  \`type\` VARCHAR(50),
+  \`majelis\` VARCHAR(100),
+  \`area_type\` VARCHAR(50),
+  \`area_label\` VARCHAR(50),
+  \`leader\` VARCHAR(150),
+  \`address\` TEXT,
+  \`city\` VARCHAR(100),
+  \`province\` VARCHAR(100),
+  \`phone\` VARCHAR(50),
+  \`whatsapp\` VARCHAR(50),
+  \`fax\` VARCHAR(50),
+  \`email\` VARCHAR(100),
+  \`note\` TEXT,
+  \`schedule\` TEXT,
+  \`lat\` DECIMAL(10, 7) NULL,
+  \`lng\` DECIMAL(10, 7) NULL,
+  \`image\` VARCHAR(500),
+  \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX \`idx_province\` (\`province\`),
+  INDEX \`idx_city\` (\`city\`),
+  INDEX \`idx_majelis\` (\`majelis\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO \`vihara_directory\` (\`id\`, \`no\`, \`mandarin_name\`, \`name\`, \`tier\`, \`type\`, \`majelis\`, \`area_type\`, \`area_label\`, \`leader\`, \`address\`, \`city\`, \`province\`, \`phone\`, \`whatsapp\`, \`fax\`, \`email\`, \`note\`, \`schedule\`, \`lat\`, \`lng\`, \`image\`) VALUES
+`;
+
+  const viharaValues = viharas.map(v => {
+    const lat = v.coordinates && v.coordinates.lat != null ? v.coordinates.lat : 'NULL';
+    const lng = v.coordinates && v.coordinates.lng != null ? v.coordinates.lng : 'NULL';
+    return '(' + [
+      escapeSql(v.id),
+      v.no || 'NULL',
+      escapeSql(v.mandarinName),
+      escapeSql(v.name),
+      escapeSql(v.tier),
+      escapeSql(v.type),
+      escapeSql(v.majelis),
+      escapeSql(v.areaType),
+      escapeSql(v.areaLabel),
+      escapeSql(v.leader),
+      escapeSql(v.address),
+      escapeSql(v.city),
+      escapeSql(v.province),
+      escapeSql(v.phone),
+      escapeSql(v.whatsapp),
+      escapeSql(v.fax),
+      escapeSql(v.email),
+      escapeSql(v.note),
+      escapeSql(v.schedule),
+      lat,
+      lng,
+      escapeSql(v.image || '')
+    ].join(', ') + ')';
+  });
+
+  sql += viharaValues.join(',\n') + ';\n\n';
+}
+
+// ---------------------------------------------------------------------
+// 16. TABEL: site_modules (Modul & Fitur Portal)
+// ---------------------------------------------------------------------
+const modulesPath = path.resolve('server/data/site_modules.json');
+if (fs.existsSync(modulesPath)) {
+  const modulesObj = JSON.parse(fs.readFileSync(modulesPath, 'utf8'));
+  const modules = Object.values(modulesObj);
+  sql += `-- ---------------------------------------------------------------------
+-- 16. TABEL: site_modules (Manajemen Modul & Fitur Portal)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS \`site_modules\`;
+CREATE TABLE \`site_modules\` (
+  \`id\` VARCHAR(50) PRIMARY KEY,
+  \`name\` VARCHAR(100) NOT NULL,
+  \`category\` VARCHAR(50),
+  \`enabled\` TINYINT(1) DEFAULT 1,
+  \`description\` TEXT,
+  \`updated_at\` TIMESTAMP NULL,
+  \`updated_by\` VARCHAR(100)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO \`site_modules\` (\`id\`, \`name\`, \`category\`, \`enabled\`, \`description\`, \`updated_by\`) VALUES
+`;
+
+  const modValues = modules.map(m => {
+    return '(' + [
+      escapeSql(m.id),
+      escapeSql(m.name),
+      escapeSql(m.category),
+      m.enabled ? 1 : 0,
+      escapeSql(m.description),
+      escapeSql(m.updatedBy)
+    ].join(', ') + ')';
+  });
+
+  sql += modValues.join(',\n') + ';\n\n';
+}
+
+sql += `SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;
 `;
 

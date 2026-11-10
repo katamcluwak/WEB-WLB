@@ -2694,6 +2694,37 @@ function runDailyBackupSnapshot() {
   }
 }
 
+// -------------------------------------------------------------
+// 16. STATIC FRONTEND SPA SERVING (Production Standalone Mode)
+// -------------------------------------------------------------
+const distPath = path.join(__dirname, '../dist');
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath, { maxAge: '1d' }));
+
+  // SPA Catch-all: Layani index.html untuk semua rute navigasi halaman publik
+  app.get('*', (req, res, next) => {
+    // Jangan cegat rute API, uploads, robots, sitemap, atau OpenGraph sharing
+    if (
+      req.path.startsWith('/api/') ||
+      req.path.startsWith('/uploads/') ||
+      req.path.startsWith('/berita/') ||
+      req.path.startsWith('/warta/') ||
+      req.path.startsWith('/artikel/') ||
+      req.path === '/sitemap.xml' ||
+      req.path === '/robots.txt' ||
+      req.path === '/buku-acara-waisak'
+    ) {
+      return next();
+    }
+    const indexPath = path.join(distPath, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      res.sendFile(indexPath);
+    } else {
+      next();
+    }
+  });
+}
+
 // Start Server
 app.listen(PORT, async () => {
   console.log(`🚀 REST API Server DPP WALUBI berjalan di http://localhost:${PORT}`);

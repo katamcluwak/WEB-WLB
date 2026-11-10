@@ -28,8 +28,7 @@ CREATE TABLE `users` (
   `password_hash` VARCHAR(255) NOT NULL,
   `full_name` VARCHAR(100) NOT NULL,
   `email` VARCHAR(100) NOT NULL UNIQUE,
-  `role` ENUM('Super Administrator', 'Kontributor Berita', 'Pengurus DPD') NOT NULL DEFAULT 'Pengurus DPD',
-  `dpd_province` VARCHAR(100) DEFAULT NULL,
+  `role` ENUM('Super Administrator', 'Kontributor Berita') NOT NULL DEFAULT 'Kontributor Berita',
   `avatar` VARCHAR(255) DEFAULT '/logos/walubi-icon.png',
   `can_publish_directly` TINYINT(1) DEFAULT 1,
   `can_export_reports` TINYINT(1) DEFAULT 0,
@@ -37,29 +36,9 @@ CREATE TABLE `users` (
   `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `users` (`id`, `username`, `password_hash`, `full_name`, `email`, `role`, `dpd_province`, `can_publish_directly`, `can_export_reports`) VALUES
-(1, 'admin', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'Administrator DPP WALUBI', 'dppwalubi@gmail.com', 'Super Administrator', NULL, 1, 1),
-(2, 'kontributor', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'Kontributor Berita WALUBI', 'kontributor@walubi.or.id', 'Kontributor Berita', NULL, 1, 0),
-(3, 'dpd_sumut', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Sumatera Utara', 'dpd.sumut@walubi.or.id', 'Pengurus DPD', 'Sumatera Utara', 1, 0),
-(4, 'dpd_dkijakarta', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI DKI Jakarta', 'dpd.dki@walubi.or.id', 'Pengurus DPD', 'DKI Jakarta', 1, 0),
-(5, 'dpd_jabar', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Jawa Barat', 'dpd.jabar@walubi.or.id', 'Pengurus DPD', 'Jawa Barat', 1, 0),
-(6, 'dpd_jateng', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Jawa Tengah', 'dpd.jateng@walubi.or.id', 'Pengurus DPD', 'Jawa Tengah', 1, 0),
-(7, 'dpd_diy', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI D.I. Yogyakarta', 'dpd.diy@walubi.or.id', 'Pengurus DPD', 'D.I. Yogyakarta', 1, 0),
-(8, 'dpd_jatim', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Jawa Timur', 'dpd.jatim@walubi.or.id', 'Pengurus DPD', 'Jawa Timur', 1, 0),
-(9, 'dpd_banten', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Banten', 'dpd.banten@walubi.or.id', 'Pengurus DPD', 'Banten', 1, 0),
-(10, 'dpd_sumsel', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Sumatera Selatan', 'dpd.sumsel@walubi.or.id', 'Pengurus DPD', 'Sumatera Selatan', 1, 0),
-(11, 'dpd_riau', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Riau', 'dpd.riau@walubi.or.id', 'Pengurus DPD', 'Riau', 1, 0),
-(12, 'dpd_kepri', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Kepulauan Riau', 'dpd.kepri@walubi.or.id', 'Pengurus DPD', 'Kepulauan Riau', 1, 0),
-(13, 'dpd_lampung', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Lampung', 'dpd.lampung@walubi.or.id', 'Pengurus DPD', 'Lampung', 1, 0),
-(14, 'dpd_bali', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Bali', 'dpd.bali@walubi.or.id', 'Pengurus DPD', 'Bali', 1, 0),
-(15, 'dpd_kalbar', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Kalimantan Barat', 'dpd.kalbar@walubi.or.id', 'Pengurus DPD', 'Kalimantan Barat', 1, 0),
-(16, 'dpd_kaltim', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Kalimantan Timur', 'dpd.kaltim@walubi.or.id', 'Pengurus DPD', 'Kalimantan Timur', 1, 0),
-(17, 'dpd_sumbar', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Sumatera Barat', 'dpd.sumbar@walubi.or.id', 'Pengurus DPD', 'Sumatera Barat', 1, 0),
-(18, 'dpd_jambi', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Jambi', 'dpd.jambi@walubi.or.id', 'Pengurus DPD', 'Jambi', 1, 0),
-(19, 'dpd_babel', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Bangka Belitung', 'dpd.babel@walubi.or.id', 'Pengurus DPD', 'Bangka Belitung', 1, 0),
-(20, 'dpd_kalsel', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Kalimantan Selatan', 'dpd.kalsel@walubi.or.id', 'Pengurus DPD', 'Kalimantan Selatan', 1, 0),
-(21, 'dpd_sulut', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Sulawesi Utara', 'dpd.sulut@walubi.or.id', 'Pengurus DPD', 'Sulawesi Utara', 1, 0),
-(22, 'dpd_sulsel', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'DPD WALUBI Sulawesi Selatan', 'dpd.sulsel@walubi.or.id', 'Pengurus DPD', 'Sulawesi Selatan', 1, 0);
+INSERT INTO `users` (`id`, `username`, `password_hash`, `full_name`, `email`, `role`, `avatar`, `can_publish_directly`, `can_export_reports`) VALUES
+(1, 'admin', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'Administrator DPP WALUBI', 'dppwalubi@gmail.com', 'Super Administrator', '/logos/walubi-icon.png', 1, 1),
+(2, 'kontributor', '$2b$10$e7QJ6X3eFfQzRzY7eT5yxeHj1H7G0C4F6xI2kL4nM6oP8qR0sT2uW', 'Kontributor Berita WALUBI', 'kontributor@walubi.or.id', 'Kontributor Berita', '/logos/walubi-icon.png', 1, 0);
 
 -- ---------------------------------------------------------------------
 -- 3. TABEL: categories (Kategori Berita)
@@ -285,26 +264,27 @@ CREATE TABLE `dpd` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `dpd` (`province`, `code`, `location`, `leader`, `office_address`, `instagram`, `status`) VALUES
-('Sumatera Utara', 'sumut', 'Medan', 'Brilian Moktar, S.E., M.M.', 'Jl. Bambu II No. 88, Medan, Sumatera Utara', '@walubi.sumut', 'active'),
-('DKI Jakarta', 'dkijakarta', 'Jakarta Pusat', 'Jono Rusli', 'Gedung BERCA Lt. 2, Jl. Abdul Muis No. 62, Jakarta Pusat 10160', '@walubi.dkijakarta', 'active'),
-('Jawa Barat', 'jabar', 'Bandung', 'Drs. Hendri Thamrin', 'Jl. Kelenteng No. 41, Bandung, Jawa Barat', '@walubi.jabar', 'active'),
-('Jawa Tengah', 'jateng', 'Semarang', 'Tanto Soegito Harsono', 'Jl. Jagalan No. 56, Semarang, Jawa Tengah', '@walubi.jateng', 'active'),
-('D.I. Yogyakarta', 'diy', 'Yogyakarta', 'Ir. Totok Tejamano', 'Jl. Gandekan Lor No. 34, D.I. Yogyakarta', '@walubi.diy', 'active'),
-('Jawa Timur', 'jatim', 'Surabaya', 'Gatot Seger Santoso', 'Jl. Kertajaya Indah Timur No. 12, Surabaya, Jawa Timur', '@walubi.jatim', 'active'),
-('Banten', 'banten', 'Tangerang', 'Sujanto', 'Jl. Kisamaun No. 78, Kota Tangerang, Banten', '@walubi.banten', 'active'),
-('Sumatera Selatan', 'sumsel', 'Palembang', 'Kemas Suryadi', 'Jl. Mayor Ruslan No. 18, Palembang, Sumatera Selatan', '@walubi.sumsel', 'active'),
-('Riau', 'riau', 'Pekanbaru', 'Kenedy', 'Jl. Kuantan Regency No. 15, Pekanbaru, Riau', '@walubi.riau', 'active'),
-('Kepulauan Riau', 'kepri', 'Batam', 'Hengky Suryawan', 'Komp. Nagoya Hill Blok G No. 10, Lubuk Baja, Batam, Kepri', '@walubi.kepri', 'active'),
-('Lampung', 'lampung', 'Bandar Lampung', 'Suwito', 'Jl. Ikan Kakap No. 22, Teluk Betung, Bandar Lampung', '@walubi.lampung', 'active'),
-('Bali', 'bali', 'Denpasar', 'Made Suryawan', 'Jl. Gunung Agung No. 102, Denpasar, Bali', '@walubi.bali', 'active'),
-('Kalimantan Barat', 'kalbar', 'Pontianak', 'Susanto Muliawan', 'Jl. Gajah Mada No. 145, Pontianak, Kalimantan Barat', '@walubi.kalbar', 'active'),
-('Kalimantan Timur', 'kaltim', 'Samarinda & IKN', 'Pandita Pandu Wijaya', 'Jl. Mulawarman No. 55, Samarinda, Kalimantan Timur', '@walubi.kaltim', 'active'),
-('Sumatera Barat', 'sumbar', 'Padang', 'Drs. Iwan Setiawan', 'Jl. Niaga No. 42, Pondok, Padang Selatan, Sumatera Barat', '@walubi.sumbar', 'active'),
-('Jambi', 'jambi', 'Jambi', 'Robin Hartanto', 'Jl. Gatot Subroto No. 36, Pasar Jambi, Kota Jambi', '@walubi.jambi', 'active'),
-('Bangka Belitung', 'babel', 'Pangkalpinang', 'Kwan Siang Lie', 'Jl. Sudirman No. 80, Gabek, Pangkalpinang, Bangka Belitung', '@walubi.babel', 'active'),
-('Kalimantan Selatan', 'kalsel', 'Banjarmasin', 'Dr. Gunawan Santoso', 'Jl. Veteran No. 112, Sungai Bilu, Banjarmasin Timur, Kalsel', '@walubi.kalsel', 'active'),
-('Sulawesi Utara', 'sulut', 'Manado', 'Hendra Kusuma', 'Jl. Sam Ratulangi No. 168, Wenang, Kota Manado, Sulawesi Utara', '@walubi.sulut', 'active'),
-('Sulawesi Selatan', 'sulsel', 'Makassar', 'Henry Sumitro', 'Jl. Sulawesi No. 89, Makassar, Sulawesi Selatan', '@walubi.sulsel', 'active');
+('Sumatera Utara', '', 'Medan', 'Brilian Moktar, S.E., M.M.', 'Jl. Bambu II No. 88, Medan, Sumatera Utara', '@walubi.sumut', 'active'),
+('DKI Jakarta', '', 'Jakarta Pusat', 'Jono Rusli', 'Gedung BERCA Lt. 2, Jl. Abdul Muis No. 62, Jakarta Pusat 10160', '@walubi.dkijakarta', 'active'),
+('Jawa Barat', '', 'Bandung', 'Drs. Hendri Thamrin', 'Jl. Kelenteng No. 41, Bandung, Jawa Barat', '@walubi.jabar', 'active'),
+('Jawa Tengah', '', 'Semarang', 'Tanto Soegito Harsono', 'Jl. Jagalan No. 56, Semarang, Jawa Tengah', '@walubi.jateng', 'active'),
+('D.I. Yogyakarta', '', 'Yogyakarta', 'Ir. Totok Tejamano', 'Jl. Gandekan Lor No. 34, D.I. Yogyakarta', '@walubi.diy', 'active'),
+('Jawa Timur', '', 'Surabaya', 'Gatot Seger Santoso', 'Jl. Kertajaya Indah Timur No. 12, Surabaya, Jawa Timur', '@walubi.jatim', 'active'),
+('Banten', '', 'Tangerang', 'Sujanto', 'Jl. Kisamaun No. 78, Kota Tangerang, Banten', '@walubi.banten', 'active'),
+('Sumatera Selatan', '', 'Palembang', 'Kemas Suryadi', 'Jl. Mayor Ruslan No. 18, Palembang, Sumatera Selatan', '@walubi.sumsel', 'active'),
+('Riau', '', 'Pekanbaru', 'Kenedy', 'Jl. Kuantan Regency No. 15, Pekanbaru, Riau', '@walubi.riau', 'active'),
+('Kepulauan Riau', '', 'Batam', 'Hengky Suryawan', 'Komp. Nagoya Hill Blok G No. 10, Lubuk Baja, Batam, Kepri', '@walubi.kepri', 'active'),
+('Lampung', '', 'Bandar Lampung', 'Suwito', 'Jl. Ikan Kakap No. 22, Teluk Betung, Bandar Lampung', '@walubi.lampung', 'active'),
+('Bali', '', 'Denpasar', 'Made Suryawan', 'Jl. Gunung Agung No. 102, Denpasar, Bali', '@walubi.bali', 'active'),
+('Kalimantan Barat', '', 'Pontianak', 'Susanto Muliawan', 'Jl. Gajah Mada No. 145, Pontianak, Kalimantan Barat', '@walubi.kalbar', 'active'),
+('Kalimantan Timur', '', 'Samarinda & IKN', 'Pandita Pandu Wijaya', 'Jl. Mulawarman No. 55, Samarinda, Kalimantan Timur', '@walubi.kaltim', 'active'),
+('Sumatera Barat', '', 'Padang', 'Drs. Iwan Setiawan', 'Jl. Niaga No. 42, Pondok, Padang Selatan, Sumatera Barat', '@walubi.sumbar', 'active'),
+('Jambi', '', 'Jambi', 'Robin Hartanto', 'Jl. Gatot Subroto No. 36, Pasar Jambi, Kota Jambi', '@walubi.jambi', 'active'),
+('Bangka Belitung', '', 'Pangkalpinang', 'Kwan Siang Lie', 'Jl. Sudirman No. 80, Gabek, Pangkalpinang, Bangka Belitung', '@walubi.babel', 'active'),
+('Kalimantan Selatan', '', 'Banjarmasin', 'Dr. Gunawan Santoso', 'Jl. Veteran No. 112, Sungai Bilu, Banjarmasin Timur, Kalsel', '@walubi.kalsel', 'active'),
+('Sulawesi Utara', '', 'Manado', 'Hendra Kusuma', 'Jl. Sam Ratulangi No. 168, Wenang, Kota Manado, Sulawesi Utara', '@walubi.sulut', 'active'),
+('Sulawesi Selatan', '', 'Makassar', 'Henry Sumitro', 'Jl. Sulawesi No. 89, Makassar, Sulawesi Selatan', '@walubi.sulsel', 'active'),
+('Papua Barat Daya', '', 'Kota Sorong', 'Suriyanto Wijaya, S.E.', 'Jl. Jenderal Sudirman No. 88, Kota Sorong, Papua Barat Daya 98411', '@walubi.papuabaratdaya', 'active');
 
 -- ---------------------------------------------------------------------
 -- 6. TABEL: majelis, majelis_officials, majelis_vihara, majelis_programs
@@ -457,9 +437,25 @@ CREATE TABLE `magazines` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `magazines` (`title`, `edition`, `cover`, `pdf_url`, `published_date`) VALUES
-('WARTA WALUBI Edisi XXIV', '', '/images/warta-xxiv.png', 'https://walubi.or.id/majalah-warta-walubi-2/', '2026'),
-('WARTA WALUBI Edisi XXV', '', '/images/warta-xxv.png', 'https://walubi.or.id/majalah-warta-walubi-2/', '2026'),
-('Tabloid Mingguan WALUBI', '', '/images/tabloid-cover.png', 'https://walubi.or.id/tabloid-mingguan-walubi/', '2026');
+('WARTA WALUBI Edisi XXV', 'Edisi XXV • September 2026', 'https://walubi.or.id/wp-content/uploads/2026/10/COVER-WARTA-WALUBI-EDISI-XXV-SEPTEMBER-2026-scaled.png', 'https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=sharing', '2026'),
+('WARTA WALUBI Edisi XXIV', 'Edisi XXIV • Agustus 2026', 'https://walubi.or.id/wp-content/uploads/2026/08/COVERWARTA-WALUBI-XXIV-AGUSTUS-2026.png', 'https://drive.google.com/file/d/1ukWJMEC90taM8n9Y50fKzw7TTna6eUNE/view?usp=sharing', '2026'),
+('WARTA WALUBI Edisi XXIII', 'Edisi XXIII • Juli 2026', 'https://walubi.or.id/wp-content/uploads/2026/08/COVER-WARTA-WALUBI-XXIII-JULI-2026.png', 'https://drive.google.com/file/d/17_Sf-GUqIL7v9TUI0HzayFGd78EUUVVl/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi XXII', 'Edisi XXII • Juni 2026', 'https://walubi.or.id/wp-content/uploads/2026/08/COVER-WARTA-WALUBI-XXII-JUNI-2026.png', 'https://drive.google.com/file/d/19gqTTVDeG8TDw2KrlYf-hLnMQsMQiddg/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi XXI (Spesial Waisak)', 'Edisi XXI • Mei 2026', 'https://walubi.or.id/wp-content/uploads/2026/08/COVER-WARTA-WALUBI-XXI-MEI-2026.png', 'https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi XX', 'Edisi XX • April 2026', 'https://walubi.or.id/wp-content/uploads/2026/05/Cover-WARTA-WALUBI-XX-APRIL-2026-scaled.png', 'https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=sharing', '2026'),
+('WARTA WALUBI Edisi XIX', 'Edisi XIX • Maret 2026', 'https://walubi.or.id/wp-content/uploads/2026/05/Cover-WARTA-WALUBI-XIX-MARET-2026-scaled.png', 'https://drive.google.com/file/d/1ukWJMEC90taM8n9Y50fKzw7TTna6eUNE/view?usp=sharing', '2026'),
+('WARTA WALUBI Edisi XVIII', 'Edisi XVIII • Februari 2026', 'https://walubi.or.id/wp-content/uploads/2026/03/Cover-WARTA-WALUBI-XVIII-FEBRUARI-2026-scaled.jpg', 'https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi XVII', 'Edisi XVII • Januari 2026', 'https://walubi.or.id/wp-content/uploads/2026/02/Cover-WARTA-WALUBI-XVII-JANUARI-2026-scaled.jpg', 'https://drive.google.com/file/d/1ukWJMEC90taM8n9Y50fKzw7TTna6eUNE/view?usp=sharing', '2026'),
+('WARTA WALUBI Edisi XII 2025', 'Edisi XII • 2025', 'https://walubi.or.id/wp-content/uploads/2025/12/Cover-Warta-Walubi-Edisi-XII-2025-scaled.jpg', 'https://drive.google.com/file/d/1I_Z9WilpJYO6m0d6SJI1VqS9Lm6Jglpz/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi XI Januari 2025', 'Edisi XI • 2025', 'https://walubi.or.id/wp-content/uploads/2025/01/Cover-Warta-Walubi-Edisi-XI-Januari-2025-scaled.jpg', 'https://drive.google.com/file/d/1ITgcP7wP05yMYA67hGx4LyYZTJKbJ2RH/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi X 2024', 'Edisi X • 2024', 'https://walubi.or.id/wp-content/uploads/2024/11/Cover-Warta-Walubi-Edisi-X-November-2024-scaled.jpg', 'https://drive.google.com/file/d/1IUPjjq_8iY-ZpxkJzfNgBy7hHFWot_ot/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi IX 2024', 'Edisi IX • 2024', 'https://walubi.or.id/wp-content/uploads/2024/10/Cover-Warta-Walubi-Edisi-IX-Oktober-2024-scaled.jpg', 'https://drive.google.com/file/d/1IcGWthMOZxWKtImsepKrrqFjGEdFs9wq/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi VIII 2024', 'Edisi VIII • 2024', 'https://walubi.or.id/wp-content/uploads/2024/10/Cov-VIII.png', 'https://drive.google.com/file/d/17_Sf-GUqIL7v9TUI0HzayFGd78EUUVVl/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi November 2023', 'Edisi November • 2023', 'https://walubi.or.id/wp-content/uploads/2023/12/COVER-WW-NOVEMBER-2023.jpg', 'https://drive.google.com/file/d/1ISB_DsuGNo9BuEN10_3w7dD_vFGL1AKk/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi Oktober 2023', 'Edisi Oktober • 2023', 'https://walubi.or.id/wp-content/uploads/2023/11/WW-OKTOBER-2023.png', 'https://drive.google.com/file/d/1ITWB7PXgp0BcGdk2_YofUBrdS8vJcd6w/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi September 2023', 'Edisi September • 2023', 'https://walubi.or.id/wp-content/uploads/2023/10/Cover-WW-SEPTEMBER-2023.jpg', 'https://drive.google.com/file/d/1I94UhCfAA5cpPlrq0EHb9IXmv71LaEwB/view?usp=drive_link', '2026'),
+('WARTA WALUBI Edisi Agustus 2023', 'Edisi Agustus • 2023', 'https://walubi.or.id/wp-content/uploads/2023/09/Agustus-2023.png', 'https://drive.google.com/file/d/1IVJVPDcYQhavOADGdpPE7ANP9z6l23uW/view?usp=drive_link', '2026'),
+('Tabloid Mingguan WALUBI', 'Tabloid Mingguan Aktual 2026', '/images/tabloid-cover.png', 'https://drive.google.com/file/d/19gqTTVDeG8TDw2KrlYf-hLnMQsMQiddg/view?usp=drive_link', '2026');
 
 -- ---------------------------------------------------------------------
 -- 9. TABEL: videos (Video Dokumentasi)
@@ -544,6 +540,184 @@ CREATE TABLE `activity_logs` (
 
 INSERT INTO `activity_logs` (`user_id`, `username`, `action`, `entity_type`, `entity_id`, `details`) VALUES
 (1, 'admin', 'INITIAL_IMPORT', 'DATABASE', 'ALL', 'Inisialisasi database MySQL dengan 140 artikel dan seluruh data walubi.or.id');
+
+-- ---------------------------------------------------------------------
+-- 13. TABEL: waisak_books (Buku Acara & Panduan Waisak Nasional Borobudur)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `waisak_books`;
+CREATE TABLE `waisak_books` (
+  `id` VARCHAR(50) PRIMARY KEY,
+  `title` VARCHAR(255) NOT NULL,
+  `month` VARCHAR(50),
+  `year` VARCHAR(10),
+  `edition` VARCHAR(100),
+  `cover` VARCHAR(500),
+  `local_cover` VARCHAR(500),
+  `button_text` VARCHAR(100),
+  `pdf_url` VARCHAR(500),
+  `platform` VARCHAR(50),
+  `pages` INT DEFAULT 0,
+  `badge` VARCHAR(50),
+  `location` VARCHAR(255),
+  `theme` TEXT,
+  `description` TEXT,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `waisak_books` (`id`, `title`, `month`, `year`, `edition`, `cover`, `local_cover`, `button_text`, `pdf_url`, `platform`, `pages`, `badge`, `location`, `theme`, `description`) VALUES
+('waisak-2026-2570be', 'Buku Acara & Panduan Tri Suci Waisak Nasional 2570 BE / 2026', 'Mei 2026', '2026', 'Waisak 2570 BE • Candi Agung Borobudur', 'https://walubi.or.id/wp-content/uploads/2026/10/COVER-WARTA-WALUBI-EDISI-XXV-SEPTEMBER-2026-scaled.png', '/images/warta-xxv.png', 'Buku Acara 2570 BE (2026)', 'https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=sharing', 'Google Drive', 68, 'Edisi Terbaru', 'Candi Mendut & Candi Agung Borobudur, Magelang', 'Untuk Hidup Bahagia Sebagai Makhluk dan Manusia, Marilah Kita Meningkatkan Kesadaran yang Diajarkan oleh Sang Buddha', 'Buku panduan resmi seluruh rangkaian Tri Suci Waisak Nasional 2570 BE: Karya Bakti Taman Makam Pahlawan, Bakti Sosial Pengobatan Gratis Zona II, Pengambilan Api Abadi Mrapen, Pengambilan Air Berkah Umbul Jumprit, Pawai Prosesi Candi Mendut ke Borobudur, Meditasi Detik-Detik Waisak, Pradaksina, Dharmasanti, serta Pelepasan Lampion Perdamaian Dunia.'),
+('waisak-2025-2569be', 'Buku Acara & Panduan Tri Suci Waisak Nasional 2569 BE / 2025', 'Mei 2025', '2025', 'Waisak 2569 BE • Candi Agung Borobudur', 'https://walubi.or.id/wp-content/uploads/2026/08/COVERWARTA-WALUBI-XXIV-AGUSTUS-2026.png', '/images/warta-xxiv.png', 'Buku Acara 2569 BE (2025)', 'https://drive.google.com/file/d/1ukWJMEC90taM8n9Y50fKzw7TTna6eUNE/view?usp=sharing', 'Google Drive', 64, 'Resmi', 'Candi Mendut & Candi Agung Borobudur, Magelang', 'Tingkatkan Kesadaran Kebijaksanaan dan Cinta Kasih demi Kerukunan Bangsa', 'Buku panduan perayaan Tri Suci Waisak Nasional 2569 BE, tata cara pradaksina melingkari stupa Candi Borobudur, panduan tata busana putih umat, jalur lalu lintas dan kantong parkir, serta doa kebangsaan lintas majelis WALUBI.'),
+('waisak-2024-2568be', 'Buku Acara & Panduan Tri Suci Waisak Nasional 2568 BE / 2024', 'Mei 2024', '2024', 'Waisak 2568 BE • Candi Agung Borobudur', 'https://walubi.or.id/wp-content/uploads/2024/05/COVER-BUKU-PANDUAN-WAISAK-2024.jpg', '/images/tabloid-cover.png', 'Buku Acara 2568 BE (2024)', '/uploads/pdf/1794070167119_rundown_baksos_waisak_2024.pdf', 'Google Drive', 60, 'Arsip Resmi', 'Candi Mendut, Candi Pawon & Candi Borobudur', 'Untuk Hidup Bahagia Sebagai Makhluk dan Manusia, Marilah Kita Meningkatkan Kesadaran yang Diajarkan oleh Sang Buddha', 'Dokumentasi dan buku panduan resmi Waisak Nasional 2568 BE di pelataran Candi Borobudur. Berisi susunan lengkap doa majelis Theravada, Mahayana, Tantrayana, Kasogatan, Matresia, dan NSI, serta rundown bakti sosial pengobatan massal 10.000 pasien.'),
+('waisak-2023-2567be', 'Buku Acara & Panduan Tri Suci Waisak Nasional 2567 BE / 2023', 'Juni 2023', '2023', 'Waisak 2567 BE • Candi Borobudur', 'https://walubi.or.id/wp-content/uploads/2026/10/COVER-WARTA-WALUBI-EDISI-XXV-SEPTEMBER-2026-scaled.png', '/images/warta-xxv.png', 'Buku Acara 2567 BE (2023)', 'https://drive.google.com/file/d/12dXQUjGOHY3Lqo3VpZ_YTopVAzgL1kIV/view', 'Google Drive', 56, 'Arsip Resmi', 'Candi Agung Borobudur', 'Aktualisasikan Ajaran Buddha Dharma di Dalam Kehidupan Sehari-hari Menuju Kesejahteraan Seluruh Makhluk', 'Buku panduan upacara sakral Waisak 2567 BE pasca-pandemi dengan kembalinya tradisi pelepasan lampion ramah lingkungan di Taman Lumbini Borobudur serta pawai budaya dari Candi Mendut.'),
+('pedoman-tata-ibadah-waisak', 'Buku Pedoman Tata Cara Upacara & Doa Waisak Nasional', 'Edisi Khusus', 'Khusus', 'Buku Pegangan Umat & Rohaniwan WALUBI', 'https://walubi.or.id/wp-content/uploads/2026/08/COVERWARTA-WALUBI-XXIV-AGUSTUS-2026.png', '/images/warta-xxiv.png', 'Pedoman Tata Ibadah', 'https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=sharing', 'Google Drive', 80, 'Pedoman Resmi', 'Borobudur & Nasional', 'Standardisasi Upacara, Paritta, Mantra, dan Gatha Buddhis Nusantara', 'Buku pedoman resmi Vidyaka Sabha DPP WALUBI yang menghimpun bacaan doa, tata urutan meditasi, pelafalan gatha sutra, dan pedoman penghormatan bagi seluruh umat Buddha saat mengikuti perayaan Waisak Nasional.');
+
+-- ---------------------------------------------------------------------
+-- 14. TABEL: aspirations (Aspirasi & Pesan Umat)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `aspirations`;
+CREATE TABLE `aspirations` (
+  `id` VARCHAR(50) PRIMARY KEY,
+  `name` VARCHAR(100) NOT NULL,
+  `phone` VARCHAR(50),
+  `email` VARCHAR(100),
+  `target` VARCHAR(100),
+  `category` VARCHAR(100),
+  `message` TEXT NOT NULL,
+  `status` VARCHAR(20) DEFAULT 'unread',
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `aspirations` (`id`, `name`, `phone`, `email`, `target`, `category`, `message`, `status`, `created_at`) VALUES
+('asp-1', 'Upasika Ratna Devi', '0812-9876-5432', 'ratna.devi@gmail.com', 'DPP WALUBI Pusat', 'Pelayanan Umat & Keagamaan', 'Namo Buddhaya. Mohon informasi mengenai panduan pelaksanaan Puja Bakti Waisak bersama dan tata cara pendaftaran relawan medis untuk Bakti Sosial di Candi Borobudur tahun ini. Terima kasih.', 'unread', '2026-10-23 09:15:00'),
+('asp-2', 'Bpk. Surya Dharma', '0813-2234-8899', 'surya.dharma@yahoo.com', 'DPD WALUBI Jawa Tengah', 'Bakti Sosial & Bencana', 'Selamat pagi pengurus DPD WALUBI Jateng. Kami dari komunitas umat Magelang ingin mengusulkan lokasi baksos pemeriksaan mata dan pembagian sembako untuk warga lansia di wilayah lereng Merapi. Apakah kami bisa berkonsultasi langsung?', 'in-progress', '2026-10-22 14:30:00'),
+('asp-3', 'Ibu Linda Wijaya', '0852-7788-1122', 'linda.wijaya@outlook.com', 'DPD WALUBI Sumatera Utara', 'Informasi Vihara & Majelis', 'Namo Buddhaya, mohon izin konfirmasi alamat sekretariat dan jadwal pertemuan bulanan pengurus majelis daerah WALUBI Sumut di Medan. Terima kasih atas pelayanannya.', 'resolved', '2026-10-21 11:00:00');
+
+-- ---------------------------------------------------------------------
+-- 15. TABEL: vihara_directory (Direktori Vihara & Cetiya Seluruh Indonesia)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `vihara_directory`;
+CREATE TABLE `vihara_directory` (
+  `id` VARCHAR(50) PRIMARY KEY,
+  `no` INT,
+  `mandarin_name` VARCHAR(100),
+  `name` VARCHAR(255) NOT NULL,
+  `tier` VARCHAR(100),
+  `type` VARCHAR(50),
+  `majelis` VARCHAR(100),
+  `area_type` VARCHAR(50),
+  `area_label` VARCHAR(50),
+  `leader` VARCHAR(150),
+  `address` TEXT,
+  `city` VARCHAR(100),
+  `province` VARCHAR(100),
+  `phone` VARCHAR(50),
+  `whatsapp` VARCHAR(50),
+  `fax` VARCHAR(50),
+  `email` VARCHAR(100),
+  `note` TEXT,
+  `schedule` TEXT,
+  `lat` DECIMAL(10, 7) NULL,
+  `lng` DECIMAL(10, 7) NULL,
+  `image` VARCHAR(500),
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_province` (`province`),
+  INDEX `idx_city` (`city`),
+  INDEX `idx_majelis` (`majelis`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `vihara_directory` (`id`, `no`, `mandarin_name`, `name`, `tier`, `type`, `majelis`, `area_type`, `area_label`, `leader`, `address`, `city`, `province`, `phone`, `whatsapp`, `fax`, `email`, `note`, `schedule`, `lat`, `lng`, `image`) VALUES
+('zfz-65', 65, '(Belum ada nama Mandarin)', 'Cetya Vajra Bumi Sanurian', 'Tongxiuhui (同修會)', 'Cetiya', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Hau Kong', 'Desa Sanurian, Kec. Senakin, Kab. Landak', 'Kab. Landak', 'Kalimantan Barat', '085753062158', '085753062158', '', '', 'Vihara Desa ZFZ Kasogatan (Suku Dayak)', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 0.3955, 109.6912, '/images/baksos/baksos-2.jpg'),
+('zfz-64', 64, '如意同修會', 'Vihara Bhumi Bengkulu', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Yanto Arifin / Lily', 'Jl. Panjaitan No. 157, Malabero, Kec. Teluk Segara, Bengkulu 38115', 'Kota Bengkulu', 'Bengkulu', '0813-3880-0028', '081338800028', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -3.7885, 102.2623, '/images/baksos/baksos-1.jpg'),
+('zfz-63', 63, '法護同修會', 'Vihara Vajra Bumi Sesungai', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Mujani', 'Dusun Senunuk, Desa Agak, Kec. Sebangki, Kab. Landak 78356', 'Kab. Landak', 'Kalimantan Barat', '081253406687', '081253406687', '', '', 'Vihara Desa ZFZ Kasogatan (Suku Dayak)', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 0.2885, 109.5123, '/images/baksos/baksos-2.jpg'),
+('zfz-62', 62, '慧炬同修會', 'Vihara Vajra Bumi Buddhaloka', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Santi', 'Desa Sumber Pang, Kel. Sumbersuko, Kec. Wagir, Kab. Malang', 'Kab. Malang', 'Jawa Timur', '081229153576', '081229153576', '', '', 'Vihara Desa ZFZ Kasogatan (Lereng Gunung Kawi)', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -8.0185, 112.5623, '/images/baksos/baksos-2.jpg'),
+('zfz-61', 61, '精進同修會', 'Vihara Vajra Bumi Dayak Senakin', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Beni', 'Dusun Ayugundale, Desa Senakin, Kab. Landak', 'Kab. Landak', 'Kalimantan Barat', '085246534397', '085246534397', '', '', 'Vihara Desa ZFZ Kasogatan (Suku Dayak)', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 0.3925, 109.6865, '/images/baksos/baksos-2.jpg'),
+('zfz-60', 60, '普光同修會', 'Vihara Vajra Bumi Sekuap', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Alim PJ', 'Dusun Raba Sekuap, Desa Senakin, Kab. Landak', 'Kab. Landak', 'Kalimantan Barat', '085245073143', '085245073143', '', '', 'Vihara Desa ZFZ Kasogatan (Suku Dayak)', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 0.3885, 109.6823, '/images/baksos/baksos-2.jpg'),
+('zfz-59', 59, '寶藏同修會', 'Vihara Vajra Bhumi Buddha Carya', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Sumarno', 'Kampung Rama Gunawan, Kec. Seputih Raman, Kab. Lampung Tengah 34155', 'Kab. Lampung Tengah', 'Lampung', '081369138183', '081369138183', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -4.8885, 105.3812, '/images/baksos/baksos-2.jpg'),
+('zfz-58', 58, '寶施同修會', 'Vihara Vajra Bhumi Buddha Ratana', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Ragimin', 'Kampung Rukti Endah, Kec. Seputih Raman, Kab. Lampung Tengah 34155', 'Kab. Lampung Tengah', 'Lampung', '081369138183', '081369138183', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -4.8925, 105.3765, '/images/baksos/baksos-2.jpg'),
+('zfz-57', 57, '寶積同修會', 'Vihara Vajra Bhumi Balaputra', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Parwoto / Suprayitno', 'Kampung Rukti Harjo, Dusun IX/220, Kec. Seputih Raman, Kab. Lampung Tengah 34155', 'Kab. Lampung Tengah', 'Lampung', '081369138183', '081369138183', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -4.8985, 105.3723, '/images/baksos/baksos-2.jpg'),
+('zfz-56', 56, '寶王同修會', 'Vihara Vajra Bumi Dharma Vidya', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Jupri / Jumali', 'Desa Dlikosari, Kec. Blotongan, Kota Salatiga', 'Kota Salatiga', 'Jawa Tengah', '085641605589', '085641605589', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.3185, 110.4923, '/images/baksos/baksos-2.jpg'),
+('zfz-55', 55, '寶天同修會', 'Vihara Vajra Bumi Padma Kumara', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Priyo', 'Dusun Semanding, Desa Candigaron, Kec. Sumowono, Kab. Semarang', 'Kab. Semarang', 'Jawa Tengah', '085327755219', '085327755219', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.2185, 110.3123, '/images/baksos/baksos-2.jpg'),
+('zfz-54', 54, '諦幢同修會', 'Vihara Vajra Bumi Honocoroko', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Dono Priyoto', 'RT 02 RW 03 Dusun Wawar Kidul, Desa Bedono, Kec. Jambu, Kab. Semarang', 'Kab. Semarang', 'Jawa Tengah', '08122829220', '08122829220', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.3185, 110.3323, '/images/baksos/baksos-2.jpg'),
+('zfz-53', 53, '慧藏同修會', 'Vihara Vajra Bumi Podhojoyonyo', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Joni Suwandi', 'Dusun Rejosari, Kec. Jambu, Kab. Semarang', 'Kab. Semarang', 'Jawa Tengah', '085775737315', '085775737315', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.3025, 110.3465, '/images/baksos/baksos-2.jpg'),
+('zfz-52', 52, '慧濟同修會', 'Vihara Vajra Bumi Dhoto Sowolo', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Tri Adi Susanto', 'Dusun Tapak, Desa Klurahan, Kec. Jambu, Kab. Semarang', 'Kab. Semarang', 'Jawa Tengah', '087832428801', '087832428801', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.2985, 110.3423, '/images/baksos/baksos-2.jpg'),
+('zfz-51', 51, '慧聚同修會', 'Vihara Vajra Bumi Dharma Sugata', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Haryoko', 'Dusun Senggrong, Desa Bringin, Kec. Bringin, Kab. Semarang 50772', 'Kab. Semarang', 'Jawa Tengah', '081914330920', '081914330920', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.2285, 110.5123, '/images/baksos/baksos-2.jpg'),
+('zfz-50', 50, '慧華同修會', 'Vihara Vajra Bumi Karuna Admaja', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Sarman', 'Dusun Jagang, Desa Kalimanggis, Kec. Kaloran, Kab. Temanggung 56282', 'Kab. Temanggung', 'Jawa Tengah', '081228367964', '081228367964', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.2525, 110.2245, '/images/baksos/baksos-2.jpg'),
+('zfz-49', 49, '慶音同修會', 'Vihara Vajra Bumi Mandala Putra', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Sutikno', 'Desa Buntu RT 03/2, Kec. Kejajar, Kab. Wonosobo', 'Kab. Wonosobo', 'Jawa Tengah', '085227704215', '085227704215', '', '', 'Vihara Desa ZFZ Kasogatan (Kawasan Dataran Tinggi Dieng)', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.2685, 109.9123, '/images/baksos/baksos-2.jpg'),
+('zfz-48', 48, '德法同修會', 'Vihara Vajra Bumi Pura Mandala', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Sugiyati / Subaryati', 'Dusun Jlegong, Desa Sukoharjo RT 02/2, Kec. Sukoharjo, Kab. Wonosobo', 'Kab. Wonosobo', 'Jawa Tengah', '085328629526', '085328629526', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.4185, 109.8423, '/images/baksos/baksos-2.jpg'),
+('zfz-47', 47, '德寶同修會', 'Vihara Vajra Bumi Merta Budhi', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Partimah', 'Dusun Bulu, Desa Pagentan, Kec. Pagentan, Kab. Banjarnegara', 'Kab. Banjarnegara', 'Jawa Tengah', '087837768640', '087837768640', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.3185, 109.7723, '/images/baksos/baksos-2.jpg'),
+('zfz-46', 46, '蓮華同修會', 'Vihara Vajra Bumi Karuna Dharma', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Sugeng Pranowo', 'Desa Kedawung RT 03/7, Kec. Kroya, Kab. Cilacap', 'Kab. Cilacap', 'Jawa Tengah', '081903478670', '081903478670', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.6185, 109.2423, '/images/baksos/baksos-2.jpg'),
+('zfz-45', 45, '廣德同修會', 'Vihara Vajra Bumi Rahula', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Sakiwen', 'Desa Bangkal RT 04/1, Kec. Binangun, Kab. Cilacap', 'Kab. Cilacap', 'Jawa Tengah', '08156527459', '08156527459', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.6285, 109.2912, '/images/baksos/baksos-2.jpg'),
+('zfz-44', 44, '廣照同修會', 'Vihara Vajra Bumi Prajna Dvipa', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Edi Sunaryo', 'Desa Binangun RT 08/3, Kec. Binangun, Kab. Cilacap', 'Kab. Cilacap', 'Jawa Tengah', '085385458839', '085385458839', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.6325, 109.2845, '/images/baksos/baksos-2.jpg'),
+('zfz-43', 43, '福藏同修會', 'Vihara Vajra Bumi Dharma Loka', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Sudi Karsono', 'Desa Kepudang RT 12/3, Kec. Binangun, Kab. Cilacap', 'Kab. Cilacap', 'Jawa Tengah', '081391013182', '081391013182', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.6385, 109.2823, '/images/baksos/baksos-2.jpg'),
+('zfz-42', 42, '福德同修會', 'Vihara Vajra Bumi Dharma Pala', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Prapto', 'Desa Glempang Pasir RT 06/6, Kec. Adipala, Kab. Cilacap', 'Kab. Cilacap', 'Jawa Tengah', '087719802368', '087719802368', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.6585, 109.1623, '/images/baksos/baksos-2.jpg'),
+('zfz-41', 41, '滿願同修會', 'Vihara Vajra Bumi Buddha Sasana', 'Tongxiuhui (同修會)', 'Pusdiklat', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Sapan', 'Desa Bunton RT 06/1, Kec. Adipala, Kab. Cilacap', 'Kab. Cilacap', 'Jawa Tengah', '081903423826', '081903423826', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.6485, 109.1523, '/images/baksos/baksos-2.jpg'),
+('zfz-40', 40, '雷音同修會', 'Vihara Vajra Bumi Arya Kertawijaya', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Sardi', 'Desa Sumingkir RT 02/2, Kec. Jeruklegi, Kab. Cilacap', 'Kab. Cilacap', 'Jawa Tengah', '085641170796', '085641170796', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.5685, 109.0223, '/images/baksos/baksos-2.jpg'),
+('zfz-39', 39, '覺慧同修會', 'Vihara Buddha Amitabha', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'O Hua Bie', 'Jl. Irian, Gg. Beringin, Tanjung Morawa, Deli Serdang', 'Kab. Deli Serdang', 'Sumatera Utara', '', '', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 3.5185, 98.7823, '/images/baksos/baksos-1.jpg'),
+('zfz-38', 38, '寶嚴同修會', 'Cetya Vajra Bumi Karawang', 'Tongxiuhui (同修會)', 'Cetiya', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Tan Su Kiat', 'Jl. Kelapa Gading Blok C No. 6, Perumahan Johor Permai, Karawang', 'Kab. Karawang', 'Jawa Barat', '085813618978', '085813618978', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.3085, 107.3023, '/images/baksos/baksos-1.jpg'),
+('zfz-37', 37, '覺王同修會', 'Cetiya Vajra Bumi Riau Buddhist Centre', 'Tongxiuhui (同修會)', 'Cetiya', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Andy', 'Jl. Belimbing No. 1, Pekanbaru', 'Kota Pekanbaru', 'Riau', '081365453358', '081365453358', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 0.5285, 101.4423, '/images/baksos/baksos-1.jpg'),
+('zfz-36', 36, '智山同修會', 'Vihara Vajra Bumi Manado', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Fenny Togelang / Andi Sumanto', 'Jl. Yos Sudarso No. 12, Komp Ruko Pasar Segar Paal Dua Blok RB6, Tikala, Manado', 'Kota Manado', 'Sulawesi Utara', '085729145356', '085729145356', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 1.4875, 124.8545, '/images/baksos/baksos-1.jpg'),
+('zfz-35', 35, '普曜同修會', 'Vihara Vajra Bumi Parahyangan', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Indahwati', 'Jl. Dakota Dalam No. 2-3 RT 01 RW 06, Sukaraja, Bandung', 'Kota Bandung', 'Jawa Barat', '087821088087', '087821088087', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.8985, 107.5723, '/images/baksos/baksos-1.jpg'),
+('zfz-34', 34, '俱戒同修會', 'Vihara Vajra Bumi Majapahit', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Singgih Ongkowijoyo', 'Jl. Letkol Sumarjo No. 78A, Mojokerto', 'Kota Mojokerto', 'Jawa Timur', '6231-324066', '6231324066', '', 'singowojo@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.4685, 112.4323, '/images/baksos/baksos-1.jpg'),
+('zfz-33', 33, '彩虹同修會', 'Cetya Pelangi Ksitigarbha', 'Tongxiuhui (同修會)', 'Cetiya', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'William Layar', 'Muara Karang Blok L5 Barat No. 1, Jakarta Utara 14450', 'Jakarta Utara', 'DKI Jakarta', '6221-6697792', '62216697792', '6221-6627704', 'cetiya-pelangi@yahoo.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.1195, 106.7845, '/images/baksos/baksos-1.jpg'),
+('zfz-32', 32, '定智同修會', 'Vihara Vajra Bumi Satya Dharma Virya', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Suyamto / Setiyawan (吉旺助教)', 'Dusun Lamuk, Desa Kalimanggis, Kec. Kaloran, Kab. Temanggung 56282', 'Kab. Temanggung', 'Jawa Tengah', '+6285740875356', '6285740875356', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.2485, 110.2223, '/images/baksos/baksos-2.jpg'),
+('zfz-31', 31, '須彌同修會', 'Vihara Vajra Viriya Dharma', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Franky Tongkalo', 'Jl. Martadinata IV, Paal Dua, Manado', 'Kota Manado', 'Sulawesi Utara', '08114343600', '08114343600', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 1.4885, 124.8523, '/images/baksos/baksos-1.jpg'),
+('zfz-30', 30, '梵音同修會', 'Vihara Vajra Svara Dharma', 'Tongxiuhui (同修會)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Woen Tjun Fen', 'Kelapa Gading Square, Komplek Ruko Italian Walk Blok I No. 7B, Jl. Raya Boulevard Barat, Kelapa Gading', 'Jakarta Utara', 'DKI Jakarta', '6221-45869853', '622145869853', '', 'vvsdjkt@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.1585, 106.8923, '/images/baksos/baksos-1.jpg'),
+('zfz-29', 29, '大音堂', 'Vihara Maha Pelita Buddha', 'Tang (堂)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Magdalena Yohana Heryadi', 'Mangga Besar VIII No. 30, Jakarta Barat', 'Jakarta Barat', 'DKI Jakarta', '081275338813', '081275338813', '', 'tennymegawati68@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.1485, 106.8223, '/images/baksos/baksos-1.jpg'),
+('zfz-28', 28, '金仙堂', 'Cetya Vajra Bumi Simalungun', 'Tang (堂)', 'Cetiya', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Tan Ai Lien', 'Jl. Sutomo No. 325, Pematang Siantar 21132', 'Kota Pematang Siantar', 'Sumatera Utara', '62622-22102', '6262222102', '0622-29442', 'djuangga_subur@yahoo.co.id', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 2.9585, 99.0623, '/images/baksos/baksos-1.jpg'),
+('zfz-27', 27, '圓達堂', 'Cetya Vajra Bumi Mulawarman', 'Tang (堂)', 'Cetiya', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Tan Sun An', 'Jl. Dermaga No. 20, Samarinda', 'Kota Samarinda', 'Kalimantan Timur', '62541-736055', '62541736055', '62541-206666', 'sanitawaty@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -0.5085, 117.1423, '/images/baksos/baksos-1.jpg'),
+('zfz-26', 26, '蓮齊堂', 'Vihara Vidya Surya Padma', 'Tang (堂)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', '莲花碧英', 'Jl. Lebak Jaya 2 Tengah Utara No. 2-6, Kenjeran, Surabaya', 'Kota Surabaya', 'Jawa Timur', '0819-38250068', '081938250068', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.2485, 112.7823, '/images/baksos/baksos-1.jpg'),
+('zfz-25', 25, '增明堂', 'Sasana Budhi Indonesia', 'Tang (堂)', 'Pusdiklat', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Henri', 'Jl. Pasar Besar No. 127, Malang', 'Kota Malang', 'Jawa Timur', '62341-326181', '62341326181', '', 'veny.megawati@yahoo.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.9895, 112.6345, '/images/baksos/baksos-1.jpg'),
+('zfz-24', 24, '觀音堂', 'Cetya Vajra Avalokitesvara', 'Tang (堂)', 'Cetiya', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Tonny Widianto', 'Jl. Pasar Besar Gg. Semarang No. 1B, Malang 65118', 'Kota Malang', 'Jawa Timur', '62341-362971', '62341362971', '62341-363006', 'hartonoanna@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.9885, 112.6323, '/images/baksos/baksos-1.jpg'),
+('zfz-23', 23, '圓玉堂', 'Vihara Bumi Kumala', 'Tang (堂)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Bambang', 'Jl. Gatot Subroto No. 71, Solo 57151', 'Kota Surakarta (Solo)', 'Jawa Tengah', '081322854818', '081322854818', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.5785, 110.8223, '/images/baksos/baksos-1.jpg'),
+('zfz-22', 22, '佛印堂', 'Vihara Satya Dharma Bakti', 'Tang (堂)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Tina Marlina', 'Jl. Surya Kencana, Gg. Roda VII No. 11, Bogor', 'Kota Bogor', 'Jawa Barat', '081385543181', '081385543181', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.6021, 106.7995, '/images/baksos/baksos-1.jpg'),
+('zfz-21', 21, '禮善堂', 'Vihara Vajra Bumi Pekalongan', 'Tang (堂)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Hua Ying', 'Jl. Belimbing No. 96, Pekalongan', 'Kota Pekalongan', 'Jawa Tengah', '62285-433988', '62285433988', '62285-433688', 'viharavajrabumi.pekalongan@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.8885, 109.6723, '/images/baksos/baksos-1.jpg'),
+('zfz-20', 20, '佛光堂', 'Vihara Vajra Bumi Jayakarta', 'Tang (堂)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Lis Lim Jo', 'Muara Karang Blok D7 No. 65-66, Jakarta Utara', 'Jakarta Utara', 'DKI Jakarta', '021-6628830', '0216628830', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.1185, 106.7823, '/images/baksos/baksos-1.jpg'),
+('zfz-19', 19, '本願雷藏寺', 'Vihara Dharma Agung', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Pengurus Makassar', 'Makassar, Sulawesi Selatan', 'Kota Makassar', 'Sulawesi Selatan', '', '', '', '', 'Gabung tgl 12 Juni 2025', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -5.1485, 119.4323, '/images/baksos/baksos-1.jpg'),
+('zfz-18', 18, '大覺雷藏寺', 'Vihara Vajra Padma Suci', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', '蓮樣上師 / 蓮妗上師', 'Ruko Garden Boulevard Blok C2 No. 1-2, Taman Palem, Cengkareng Timur, Jakarta Barat 11730', 'Jakarta Barat', 'DKI Jakarta', '021-29024237', '02129024237', '021-29024256', 'dajuetemple@yahoo.com', 'Seberang Apt City Park Gerbang Timur', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.1485, 106.7223, '/images/baksos/baksos-1.jpg'),
+('zfz-17', 17, '圓月雷藏寺', 'Vihara Satya Buddha Purnama', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Hendrik', 'Jl. Lombok No. 1, Medan', 'Kota Medan', 'Sumatera Utara', '6261-4574739', '62614574739', '6261-4570224', 'tbsyyt@gmail.com', 'Diresmikan jadi Leizangsi Mei 2025', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 3.5885, 98.6823, '/images/baksos/baksos-1.jpg'),
+('zfz-16', 16, '佛理雷藏寺', 'Vihara Vajra Bumi Dwipa', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Eddie Leslie', 'Jl. Slamet Riyadi RT 10 No. 188, Tarakan', 'Kota Tarakan', 'Kalimantan Utara', '62551-21736, 62551-23630', '62551217366255123630', '62551-23540', 'filbertlie@hotmail.com', 'Diresmikan jadi Leizangsi April 2025', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 3.3285, 117.5823, '/images/baksos/baksos-1.jpg'),
+('zfz-15', 15, '慈藏雷藏寺', 'Vihara Vajra Bumi Giri Putra', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Pedesaan', 'Vihara Desa', 'Suryaman', 'Desa Segaralangu RT 04/4, Kec. Cipari, Kab. Cilacap', 'Kab. Cilacap', 'Jawa Tengah', '085647719579', '085647719579', '', '', 'Vihara Desa ZFZ Kasogatan', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.4285, 108.7623, '/images/baksos/baksos-2.jpg'),
+('zfz-14', 14, '棉蘭雷藏寺', 'Vihara Satya Buddha Visudhi Marga', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Freddy Lioe', 'Jl. Pabrik Tenun No. 106, Medan', 'Kota Medan', 'Sumatera Utara', '061-4524752 / 4522787', '06145247524522787', '', 'leicangshi.mdn@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 3.5985, 98.6623, '/images/baksos/baksos-1.jpg'),
+('zfz-13', 13, '圓弘雷藏寺', 'Vihara Vajra Bumi Prabhu', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Sidhi Purnama', 'Jl. Jend. Sudirman Gang Perintis No. 108, Kel. Gunung Ibul Barat, Kec. Prabumulih Timur', 'Kota Prabumulih', 'Sumatera Selatan', '08127137171', '08127137171', '', 'viharavajrabhumiprabu108@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -3.4385, 104.2323, '/images/baksos/baksos-1.jpg'),
+('zfz-12', 12, '楠榜雷藏寺', 'Vihara Vajra Bumi Lampung', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Christian Chandra', 'Jl. Yos Sudarso, Gang Royal No. 108A, Bumi Waras, Teluk Betung', 'Kota Bandar Lampung', 'Lampung', '0811720042', '0811720042', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -5.4485, 105.2723, '/images/baksos/baksos-1.jpg'),
+('zfz-11', 11, '德戒雷藏寺', 'Vihara Vajra Bumi Oka Diputhera', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Chandra Dewi Wiryawan', 'Jl. Sedap Malam 1, Desa Baler-Bale Agung, Kec. Negara, Jembrana', 'Kab. Jembrana', 'Bali', '085969034383', '085969034383', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -8.3585, 114.6223, '/images/baksos/baksos-1.jpg'),
+('zfz-10', 10, '圓務雷藏寺', 'Vihara Vajra Bumi Silampari', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Ani ZJ / Sarkowi Kohar (蓮花一偉)', 'Jl. Riau, RT 03 No. 518, Taba Koji, Lubuk Linggau', 'Kota Lubuk Linggau', 'Sumatera Selatan', '08117337335', '08117337335', '', '', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -3.2985, 102.8623, '/images/baksos/baksos-1.jpg'),
+('zfz-09', 9, '寶慧雷藏寺', 'Vihara Vajra Sasana Dharma', 'Leizangsi (雷藏寺)', 'Pusdiklat', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Mei Hong', 'Jl. Kusuma Bangsa No. 17X, Denpasar', 'Kota Denpasar', 'Bali', '62361-426859', '62361426859', '62361-436144', 'v_vajrasasanadharma@yahoo.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -8.6585, 115.2163, '/images/baksos/baksos-1.jpg'),
+('zfz-08', 8, '聖輪雷藏寺', 'Vihara Vajra Bumi Sriwijaya', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Fan Pao Foeng', 'Jl. Sayangan, Lrg RK Lama No. 619, RT 09, Palembang', 'Kota Palembang', 'Sumatera Selatan', '62711-350798', '62711350798', '62711-320124', 'shen_lun_tang_622@yahoo.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -2.9885, 104.7578, '/images/baksos/baksos-1.jpg'),
+('zfz-07', 7, '真德雷藏寺', 'Vihara Vajra Bumi Kertayuga', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Jo Sai Heng', 'Jl. Ahmad Yani 2 No. 12, Pontianak', 'Kota Pontianak', 'Kalimantan Barat', '62561-722195', '62561722195', '', 'vajarabumikertayuga@yahoo.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -0.0485, 109.3423, '/images/baksos/baksos-1.jpg'),
+('zfz-06', 6, '圓果雷藏寺', 'Vihara Vajra Bumi Jambi', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Susanty Anggraini', 'Jl. Untung Suropati No. 66-68, Kel. Jelutung, Jambi', 'Kota Jambi', 'Jambi', '62741-444421', '62741444421', '62741-444471', 'yudiantotanri@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -1.6185, 103.6123, '/images/baksos/baksos-1.jpg'),
+('zfz-05', 5, '明觀雷藏寺', 'Vihara Vajra Bumi Kertanegara', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Sunarko', 'Jl. Lembah Dieng, Malang', 'Kota Malang', 'Jawa Timur', '62341-7722338', '623417722338', '62341-326191 / 62341-361402', 'yuhan_tjio@yahoo.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.9785, 112.6123, '/images/baksos/baksos-1.jpg'),
+('zfz-04', 4, '三尊雷藏寺', 'Vihara Tri Ratna', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Funglie Huang', 'Jl. P. Antasari No. 77A, Singkawang', 'Kota Singkawang', 'Kalimantan Barat', '085287899778', '085287899778', '', 'viharatriratnaskw@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', 0.9085, 108.9863, '/images/baksos/baksos-1.jpg'),
+('zfz-03', 3, '光明雷藏寺', 'Vihara Vajra Bumi Arama', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Suryani Wandasari', 'Jl. Manyar Jaya III/18-20, Surabaya', 'Kota Surabaya', 'Jawa Timur', '6231-5920715', '62315920715', '6231-3719462', 'sam88888@sby.centrin.net.id', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -7.2885, 112.7663, '/images/baksos/baksos-1.jpg'),
+('zfz-02', 2, '三寶壟雷藏寺', 'Vihara Maha Welas Asih', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Lekas Pangestu', 'Jl. Taman Hassannudin No. A 19, Semarang', 'Kota Semarang', 'Jawa Tengah', '6224-3547602', '62243547602', '6224-3561967', 'khemaputta@telkom.net', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.9785, 110.4123, '/images/baksos/baksos-1.jpg'),
+('zfz-01', 1, '印尼雷藏寺', 'Vihara Vajra Bumi Nusantara', 'Leizangsi (雷藏寺)', 'Vihara', 'ZFZ Kasogatan', 'Perkotaan', 'Vihara Perkotaan', 'Winarni Harsono', 'Jl. Vila Permata, Kel. Desa Binong, Kec. Curug, Tangerang', 'Kab. Tangerang', 'Banten', '6221-5919080', '62215919080', '6221-5919681', 'vvnbzhenfozong@gmail.com', '', 'Puja Bakti Tantrayana Zhenfozong: Setiap Sabtu / Minggu & Ce It / Cap Go', -6.2485, 106.5872, '/images/baksos/baksos-1.jpg');
+
+-- ---------------------------------------------------------------------
+-- 16. TABEL: site_modules (Manajemen Modul & Fitur Portal)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS `site_modules`;
+CREATE TABLE `site_modules` (
+  `id` VARCHAR(50) PRIMARY KEY,
+  `name` VARCHAR(100) NOT NULL,
+  `category` VARCHAR(50),
+  `enabled` TINYINT(1) DEFAULT 1,
+  `description` TEXT,
+  `updated_at` TIMESTAMP NULL,
+  `updated_by` VARCHAR(100)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `site_modules` (`id`, `name`, `category`, `enabled`, `description`, `updated_by`) VALUES
+('berita', 'Berita & Warta WALUBI', 'Publikasi', 1, 'Modul publikasi warta nasional, DPD, dan majelis agama Buddha se-Indonesia.', 'Administrator DPP WALUBI'),
+('majalah', 'Majalah & Tabloid Digital', 'Media Digital', 1, 'Pusat bacaan digital dan unduhan edisi Majalah WALUBI berkala.', 'Administrator DPP WALUBI'),
+('bukuWaisak', 'Buku Acara Waisak', 'Media Digital', 1, 'Publikasi digital buku panduan, rundown prosesi, dan tata ibadah Waisak Nasional Borobudur.', 'Administrator DPP WALUBI'),
+('dpd', 'Direktori DPD WALUBI se-Indonesia', 'Organisasi Daerah', 1, 'Peta kepengurusan 34 DPD se-Indonesia beserta informasi sekretariat daerah.', 'Administrator DPP WALUBI'),
+('majelis', 'Direktori Majelis Anggota WALUBI', 'Kelembagaan', 1, 'Profil, kontak, dan vihara binaan 14 Majelis Agama Buddha anggota WALUBI.', 'Administrator DPP WALUBI'),
+('aspirasi', 'Layanan Aspirasi & Pertanyaan Umat', 'Layanan Umat', 1, 'Kanal komunikasi resmi pengaduan dan aspirasi umat ke pengurus pusat.', 'Administrator DPP WALUBI'),
+('organisasi', 'Struktur Organisasi & AD/ART', 'Profil Organisasi', 1, 'Bagan organisasi, jajaran pimpinan, Vidyaka Sabha, dan ketetapan AD/ART.', 'Administrator DPP WALUBI'),
+('waisak', 'Waisak Nasional Candi Borobudur', 'Hari Suci & Tradisi', 1, 'Portal agenda resmi, ritual prosesi, dan panduan peringatan Tri Suci Waisak.', 'Administrator DPP WALUBI'),
+('baksos', 'Bakti Sosial Kemanusiaan', 'Kemanusiaan', 1, 'Laporan pengobatan gratis massal, operasi katarak, dan kepedulian sosial.', 'Administrator DPP WALUBI'),
+('agenda', 'Agenda & Kalender Kegiatan', 'Kalender', 1, 'Jadwal upacara, perayaan, musyawarah, dan agenda kegiatan keagamaan.', 'Administrator DPP WALUBI'),
+('video', 'Galeri Video & Siaran Multimedia', 'Multimedia', 1, 'Arsip video ceramah dharma, liputan warta, dan dokumentasi sejarah.', 'Administrator DPP WALUBI');
 
 SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;
