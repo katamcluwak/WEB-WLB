@@ -1142,54 +1142,30 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                         {/* 1. Vidyaka Sabha (Gold/Amber) */}
-                        <div className="p-4 bg-white rounded-2xl border-2 border-amber-400 text-center shadow-2xs hover:border-amber-500 transition-all">
-                          <span className="text-[11px] font-black uppercase tracking-wider text-amber-600 block">
+                        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border-2 border-amber-400 text-center shadow-2xs hover:border-amber-500 transition-all flex items-center justify-center">
+                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-600 block py-1">
                             VIDYAKA SABHA
-                          </span>
-                          <div className="font-extrabold text-gray-900 text-sm sm:text-base mt-1">
-                            {vidyakaSabhaList.length || 20} tokoh rohaniwan
-                          </div>
-                          <span className="text-[10px] text-gray-500 block mt-0.5">
-                            Dewan Sangha dan Rohaniwan
                           </span>
                         </div>
 
                         {/* 2. Dewan Kehormatan (Purple) */}
-                        <div className="p-4 bg-white rounded-2xl border-2 border-purple-400 text-center shadow-2xs hover:border-purple-500 transition-all">
-                          <span className="text-[11px] font-black uppercase tracking-wider text-purple-600 block">
+                        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border-2 border-purple-400 text-center shadow-2xs hover:border-purple-500 transition-all flex items-center justify-center">
+                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-purple-600 block py-1">
                             DEWAN KEHORMATAN
-                          </span>
-                          <div className="font-extrabold text-gray-900 text-sm sm:text-base mt-1">
-                            {kehormatanList.length || 8} tokoh luhur
-                          </div>
-                          <span className="text-[10px] text-gray-500 block mt-0.5">
-                            Pandangan dan nasihat Dharma Negara
                           </span>
                         </div>
 
                         {/* 3. Dewan Pengawas (Sky Blue) */}
-                        <div className="p-4 bg-white rounded-2xl border-2 border-sky-400 text-center shadow-2xs hover:border-sky-500 transition-all">
-                          <span className="text-[11px] font-black uppercase tracking-wider text-sky-600 block">
+                        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border-2 border-sky-400 text-center shadow-2xs hover:border-sky-500 transition-all flex items-center justify-center">
+                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-sky-600 block py-1">
                             DEWAN PENGAWAS
-                          </span>
-                          <div className="font-extrabold text-gray-900 text-sm sm:text-base mt-1">
-                            {pengawasList.length || 5} tokoh pengawas
-                          </div>
-                          <span className="text-[10px] text-gray-500 block mt-0.5">
-                            Pengawasan dan nasihat kepada pengurus
                           </span>
                         </div>
 
                         {/* 4. Dewan Penyantun (Rose/Pink) */}
-                        <div className="p-4 bg-white rounded-2xl border-2 border-rose-400 text-center shadow-2xs hover:border-rose-500 transition-all">
-                          <span className="text-[11px] font-black uppercase tracking-wider text-rose-600 block">
+                        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border-2 border-rose-400 text-center shadow-2xs hover:border-rose-500 transition-all flex items-center justify-center">
+                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-rose-600 block py-1">
                             DEWAN PENYANTUN
-                          </span>
-                          <div className="font-extrabold text-gray-900 text-sm sm:text-base mt-1">
-                            {penyantunList.length || 14} Ketua Umum DPP
-                          </div>
-                          <span className="text-[10px] text-gray-500 block mt-0.5">
-                            Dukungan dan pertimbangan strategis
                           </span>
                         </div>
                       </div>
