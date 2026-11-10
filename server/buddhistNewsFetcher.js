@@ -190,7 +190,7 @@ export async function fetchFullArticleText(pageUrl) {
   if (!pageUrl || typeof pageUrl !== 'string' || !pageUrl.startsWith('http')) return null;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
+    const timer = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(pageUrl, {
       signal: controller.signal,
       headers: {
@@ -202,12 +202,30 @@ export async function fetchFullArticleText(pageUrl) {
     if (!res.ok) return null;
     const html = await res.text();
 
-    const bodyMatch = html.match(/<(?:article|div[^>]*class=["'][^"']*(?:entry-content|post-content|article__body|article-body|c-article__body)[^"']*)[^>]*>([\s\S]*?)<\/(?:article|div)>/i);
-    const targetHtml = bodyMatch ? bodyMatch[1] : html;
-    const paras = targetHtml.match(/<p[^>]*>([\s\S]*?)<\/p>/gi) || [];
+    // Hapus elemen non-konten (script, style, header, footer, nav, aside) agar teks artikel bersih
+    const sanitizedHtml = html
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<header[\s\S]*?<\/header>/gi, '')
+      .replace(/<footer[\s\S]*?<\/footer>/gi, '')
+      .replace(/<nav[\s\S]*?<\/nav>/gi, '')
+      .replace(/<aside[\s\S]*?<\/aside>/gi, '');
+
+    const paras = sanitizedHtml.match(/<p[^>]*>([\s\S]*?)<\/p>/gi) || [];
     const cleanParas = paras
       .map(p => stripHtml(p).replace(/\s+/g, ' ').trim())
-      .filter(t => t.length > 50 && !/subscribe|cookie|sign up|newsletter|all rights reserved|log in|my account/i.test(t));
+      .map(t => t
+        .replace(/^(?:Share\s+)+/i, '')
+        .replace(/^Copy Link\s+/i, '')
+        .replace(/^Home\s*[›>»&rsaquo;][\s\S]*$/i, '')
+        .replace(/^Categories:[\s\S]*$/i, '')
+        .replace(/^Tags:[\s\S]*$/i, '')
+        .trim()
+      )
+      .filter(t => 
+        t.length > 40 && 
+        !/subscribe|cookie|sign up|newsletter|all rights reserved|log in|my account|share it around|privacy policy|terms of use/i.test(t)
+      );
 
     if (cleanParas.length > 0) {
       return cleanParas.join('\n\n');
@@ -801,6 +819,7 @@ Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik /
       id: item.id || `wbn-live-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       title: finalTitle,
       originalTitle: item._rawTitle || item.originalTitle || item.title,
+      originalContent: item._rawFullText || item._rawSummary || item.content || item.summary || '',
       country: item._source?.country || item.country || 'Global',
       countryCode: item._source?.countryCode || item.countryCode || 'UN',
       flag: item._source?.flag || item.flag || '🌍',

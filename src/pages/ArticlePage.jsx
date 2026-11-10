@@ -35,6 +35,7 @@ export default function ArticlePage({
   const { isAuthenticated } = useAdmin();
   const [copied, setCopied] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
+  const [showOriginalText, setShowOriginalText] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -346,6 +347,80 @@ export default function ArticlePage({
           dangerouslySetInnerHTML={{ __html: cleanContentHtml }}
         />
       </ScrollReveal>
+
+      {/* 6b. Kotak Naskah Asli Ter-embed (Dwibahasa / Referensi Sumber Internasional) */}
+      {(article.isWorldNews || article.originalContent || article.originalTitle) && (
+        <ScrollReveal direction="up" delay={75}>
+          <div className="my-8 rounded-3xl border border-blue-200 bg-gradient-to-br from-blue-50/60 via-indigo-50/30 to-white overflow-hidden shadow-xs">
+            <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-blue-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-blue-700 text-white flex items-center justify-center font-black shrink-0 shadow-sm">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-black uppercase tracking-wider text-blue-900">
+                      Naskah Asli Ter-embed (Original Source Material)
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-blue-100 text-blue-800 border border-blue-200">
+                      Tersimpan di Proyek
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-0.5">
+                    Materi asal: <strong>{article.source || 'Media Internasional'}</strong> • {article.country ? `${article.country} • ` : ''}"{article.originalTitle || article.title}"
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 self-start sm:self-center">
+                <button
+                  type="button"
+                  onClick={() => setShowOriginalText(v => !v)}
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-700 font-bold text-xs border border-blue-200 shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Bot className="w-3.5 h-3.5 text-blue-600" />
+                  <span>{showOriginalText ? 'Tutup Teks Asli' : 'Buka Naskah Asli Bahasa Inggris'}</span>
+                </button>
+                {article.sourceUrl && (
+                  <a
+                    href={article.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-2 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 transition-colors shadow-2xs inline-flex items-center gap-1 text-xs font-bold"
+                    title="Buka URL asli di tab baru"
+                  >
+                    <span>Situs Asli</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {showOriginalText && (
+              <div className="p-6 bg-white/90 space-y-3 animate-in fade-in duration-200 border-t border-blue-100">
+                <div className="flex items-center justify-between text-xs text-gray-500 font-medium">
+                  <span>Bahasa Sumber: Bahasa Inggris (English)</span>
+                  <span>Penerbit: {article.source}</span>
+                </div>
+                <h4 className="font-bold text-gray-900 text-base leading-snug">
+                  {article.originalTitle || article.title}
+                </h4>
+                <div className="text-sm text-gray-700 leading-relaxed space-y-3 font-serif bg-gray-50 p-4 rounded-2xl border border-gray-200/80">
+                  {article.originalContent ? (
+                    article.originalContent.split('\n\n').map((para, pIdx) => (
+                      <p key={pIdx} className="text-justify leading-relaxed">{para}</p>
+                    ))
+                  ) : (
+                    <p className="italic text-gray-600 leading-relaxed">
+                      Naskah asli warta dari <strong>{article.source}</strong> ({article.originalTitle || article.title}) telah di-embed dan disintesis secara utuh ke dalam Bahasa Indonesia baku EYD pada narasi berita di atas. Tautan rujukan resmi tersedia pada tombol "Situs Asli".
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </ScrollReveal>
+      )}
 
       {/* 7. Hashtags Bar */}
       {hashtagsList.length > 0 && (
