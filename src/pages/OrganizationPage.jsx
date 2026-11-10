@@ -292,8 +292,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     'wakil-pelaksana-harian': 'Koordinasi operasional harian dan kerja lintas bidang.',
     'sekjen': 'Tata kelola kesekretariatan dan administrasi organisasi.',
     'bendum': 'Pengelolaan anggaran dan perbendaharaan organisasi.',
-    'wabendum-1': 'Pencatatan dan tata kelola perbendaharaan.',
-    'wabendum-2': 'Administrasi perbendaharaan program keumatan.'
+    'wabendum-1': 'Pencatatan dan tata kelola dan Administrasi perbendaharaan.',
+    'wabendum-2': 'Pencatatan dan tata kelola dan Administrasi perbendaharaan.'
   };
 
   const getLeaderDescription = (leader, defaultKey) => {
@@ -307,9 +307,10 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
       'Mendampingi Pelaksana Harian',
       'kesekretariatan jenderal',
       'perbendaharaan, anggaran keuangan',
-      'tata kelola perbendaharaan'
+      'tata kelola perbendaharaan',
+      'program keumatan'
     ];
-    if (oldKeywords.some((k) => raw.includes(k))) {
+    if (defaultKey.startsWith('wabendum') || oldKeywords.some((k) => raw.includes(k))) {
       return fallback;
     }
     return raw;
@@ -483,13 +484,13 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     id: 'wabendum-1',
     role: 'Wakil Bendahara Umum',
     name: 'Basli Khoo, S.E. (PALPUNG)',
-    description: 'Pencatatan dan tata kelola perbendaharaan.'
+    description: 'Pencatatan dan tata kelola dan Administrasi perbendaharaan.'
   };
   const defaultWabendumMellyana = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders.find(l => (l.name || '').toLowerCase().includes('mellyana')) || {
     id: 'wabendum-2',
     role: 'Wakil Bendahara Umum',
     name: 'Mellyana Handoko (PALPUNG)',
-    description: 'Administrasi perbendaharaan program keumatan.'
+    description: 'Pencatatan dan tata kelola dan Administrasi perbendaharaan.'
   };
 
   const wabendum1 = leaders.find(l => (l.name || '').toLowerCase().includes('basli')) || defaultWabendumBasli;

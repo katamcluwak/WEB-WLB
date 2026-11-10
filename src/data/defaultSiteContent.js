@@ -246,14 +246,14 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
         role: "Wakil Bendahara Umum",
         name: "Basli Khoo, S.E. (PALPUNG)",
         photo: "",
-        description: "Pencatatan dan tata kelola perbendaharaan."
+        description: "Pencatatan dan tata kelola dan Administrasi perbendaharaan."
       },
       {
         id: "wabendum-2",
         role: "Wakil Bendahara Umum",
         name: "Mellyana Handoko (PALPUNG)",
         photo: "",
-        description: "Administrasi perbendaharaan program keumatan."
+        description: "Pencatatan dan tata kelola dan Administrasi perbendaharaan."
       }
     ],
     wasekjen: [

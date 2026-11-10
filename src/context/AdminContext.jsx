@@ -1197,7 +1197,8 @@ export function AdminProvider({ children }) {
                   'Mendampingi Pelaksana Harian',
                   'kesekretariatan jenderal',
                   'perbendaharaan, anggaran keuangan',
-                  'tata kelola perbendaharaan'
+                  'tata kelola perbendaharaan',
+                  'program keumatan'
                 ];
                 const merged = defaultLeaders.map(dl => {
                   const dlName = (dl.name || '').toLowerCase();
