@@ -204,8 +204,17 @@ export default function WaisakPage({ onNavigate }) {
               </p>
             </div>
 
-            {/* Admin edit button */}
-            <div className="shrink-0 flex items-center gap-2">
+            {/* Quick Actions */}
+            <div className="shrink-0 flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => onNavigate && onNavigate('buku-acara-waisak')}
+                className="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
+                title="Buka Buku Acara Waisak (Flipbook 3D & Arsip PDF)"
+              >
+                <BookOpen className="w-4 h-4 text-amber-300" />
+                <span>Buku Acara Waisak</span>
+              </button>
+
               {isAdmin && (
                 <button
                   onClick={() => setIsEditorOpen(true)}

@@ -15,6 +15,7 @@ import {
   HeartHandshake,
   MessageCircle,
   BookOpen,
+  BookMarked,
   Building2,
   ToggleLeft,
   Edit3,
@@ -37,6 +38,7 @@ import OverviewTab from './tabs/OverviewTab';
 import ArticlesTab from './tabs/ArticlesTab';
 import AgendasTab from './tabs/AgendasTab';
 import MagazinesTab from './tabs/MagazinesTab';
+import WaisakBooksTab from './tabs/WaisakBooksTab';
 import OrganizationTab from './tabs/OrganizationTab';
 import MajelisTab from './tabs/MajelisTab';
 import WaisakTab from './tabs/WaisakTab';
@@ -64,6 +66,7 @@ import DpdEditorModal from './DpdEditorModal';
 import DpdImportModal from './DpdImportModal';
 import DpdSettingsModal from './DpdSettingsModal';
 import MagazineEditorModal from './MagazineEditorModal';
+import WaisakBookEditorModal from './WaisakBookEditorModal';
 import OrganizationEditorModal from './OrganizationEditorModal';
 import WaisakEditorModal from './WaisakEditorModal';
 import BaksosEditorModal from './BaksosEditorModal';
@@ -104,6 +107,9 @@ export default function AdminDashboard({ onExitToWebsite }) {
     magazinesList,
     duplicateMagazine,
     deleteMagazine,
+    waisakBooksList,
+    duplicateWaisakBook,
+    deleteWaisakBook,
     organizationContent,
     siteModules,
     toggleSiteModule,
@@ -157,6 +163,10 @@ export default function AdminDashboard({ onExitToWebsite }) {
   // Modal States
   const [isMagModalOpen, setIsMagModalOpen] = useState(false);
   const [editingMag, setEditingMag] = useState(null);
+  const [magazineSearch, setMagazineSearch] = useState('');
+  const [isWaisakBookModalOpen, setIsWaisakBookModalOpen] = useState(false);
+  const [editingWaisakBook, setEditingWaisakBook] = useState(null);
+  const [waisakBookSearch, setWaisakBookSearch] = useState('');
   const [isOrgModalOpen, setIsOrgModalOpen] = useState(false);
   const [editingOrgSection, setEditingOrgSection] = useState('profil');
   const [isWaisakModalOpen, setIsWaisakModalOpen] = useState(false);
@@ -165,7 +175,6 @@ export default function AdminDashboard({ onExitToWebsite }) {
   const [editingVideoItem, setEditingVideoItem] = useState(null);
   const [isMajelisModalOpen, setIsMajelisModalOpen] = useState(false);
   const [editingMajelisItem, setEditingMajelisItem] = useState(null);
-  const [magazineSearch, setMagazineSearch] = useState('');
   const [adminVideoSearch, setAdminVideoSearch] = useState('');
   const [adminVideoCategory, setAdminVideoCategory] = useState('Semua');
   const [adminVideoVisibleCount, setAdminVideoVisibleCount] = useState(18);
@@ -837,6 +846,23 @@ export default function AdminDashboard({ onExitToWebsite }) {
                   </button>
 
                   <button
+                    onClick={() => setActiveTab('waisak-books')}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                      activeTab === 'waisak-books'
+                        ? 'bg-red-600 text-white shadow-xs'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <BookMarked className="w-4 h-4 text-amber-500" />
+                      <span>Buku Acara Waisak</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'waisak-books' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'}`}>
+                      {waisakBooksList?.length || 5}
+                    </span>
+                  </button>
+
+                  <button
                     onClick={() => setActiveTab('video')}
                     className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
                       activeTab === 'video'
@@ -1260,6 +1286,19 @@ export default function AdminDashboard({ onExitToWebsite }) {
               />
             )}
 
+            {activeTab === 'waisak-books' && (
+              <WaisakBooksTab
+                waisakBooksList={waisakBooksList}
+                waisakBookSearch={waisakBookSearch}
+                setWaisakBookSearch={setWaisakBookSearch}
+                setEditingBook={setEditingWaisakBook}
+                setIsBookModalOpen={setIsWaisakBookModalOpen}
+                duplicateWaisakBook={duplicateWaisakBook}
+                deleteWaisakBook={deleteWaisakBook}
+                showToast={showToast}
+              />
+            )}
+
             {activeTab === 'organization' && (
               <OrganizationTab
                 organizationContent={organizationContent}
@@ -1479,6 +1518,16 @@ export default function AdminDashboard({ onExitToWebsite }) {
         isOpen={isMagModalOpen}
         onClose={() => setIsMagModalOpen(false)}
         initialData={editingMag}
+        onSuccess={(msg) => showToast(msg)}
+      />
+
+      <WaisakBookEditorModal
+        isOpen={isWaisakBookModalOpen}
+        onClose={() => {
+          setIsWaisakBookModalOpen(false);
+          setEditingWaisakBook(null);
+        }}
+        initialData={editingWaisakBook}
         onSuccess={(msg) => showToast(msg)}
       />
 

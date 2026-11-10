@@ -40,6 +40,7 @@ const WaisakPage = lazy(() => import('./pages/WaisakPage'));
 const AgendaPage = lazy(() => import('./pages/AgendaPage'));
 const BaksosPage = lazy(() => import('./pages/BaksosPage'));
 const MagazinePage = lazy(() => import('./pages/MagazinePage'));
+const WaisakBookPage = lazy(() => import('./pages/WaisakBookPage'));
 const VideoPage = lazy(() => import('./pages/VideoPage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
 const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
@@ -145,6 +146,11 @@ function parseHash(hash) {
   // #majalah or #tabloid
   if (segments[0] === 'majalah' || segments[0] === 'tabloid') {
     return { page: 'magazine', params: {} };
+  }
+
+  // #buku-acara-waisak or #buku-waisak
+  if (segments[0] === 'buku-acara-waisak' || segments[0] === 'buku-waisak') {
+    return { page: 'buku-acara-waisak', params: {} };
   }
 
   // #video
@@ -260,6 +266,10 @@ function MainApp() {
       case 'magazine':
         hash = '#/majalah';
         break;
+      case 'buku-acara-waisak':
+      case 'waisak-book':
+        hash = '#/buku-acara-waisak';
+        break;
       case 'video':
         hash = '#/video';
         break;
@@ -347,6 +357,10 @@ function MainApp() {
         break;
       case 'magazine':
         document.title = 'Majalah & Tabloid Digital - WALUBI';
+        break;
+      case 'buku-acara-waisak':
+      case 'waisak-book':
+        document.title = 'Buku Acara Waisak Nasional - WALUBI';
         break;
       case 'video':
         document.title = 'Video Dokumentasi - WALUBI';
@@ -715,6 +729,15 @@ function MainApp() {
               <MagazinePage onNavigate={navigate} />
             ) : (
               <ModuleDisabledNotice moduleName="Majalah & Tabloid" onBack={() => navigate('home')} />
+            )
+          )}
+
+          {/* DEDICATED BUKU ACARA WAISAK PAGE */}
+          {(route.page === 'buku-acara-waisak' || route.page === 'waisak-book') && (
+            (!isModuleEnabled || isModuleEnabled('bukuWaisak')) ? (
+              <WaisakBookPage onNavigate={navigate} />
+            ) : (
+              <ModuleDisabledNotice moduleName="Buku Acara Waisak" onBack={() => navigate('home')} />
             )
           )}
 

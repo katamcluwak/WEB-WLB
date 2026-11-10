@@ -630,15 +630,15 @@
     "semantic_hash": ""
   },
   "src/context/AdminContext.jsx": {
-    "mtime": 1794291536.5615604,
-    "seen": 1794291680.888457,
-    "ast_hash": "9830ccc15da40581d84171d4307e2e28",
+    "mtime": 1794291816.1896963,
+    "seen": 1794291837.238724,
+    "ast_hash": "f0d0327614aab91f16427232f73c5f11",
     "semantic_hash": ""
   },
   "src/data/defaultSiteContent.js": {
-    "mtime": 1794291348.4227152,
-    "seen": 1794291680.888489,
-    "ast_hash": "90745e0bab76b4304907b387d5d59500",
+    "mtime": 1794291764.8611727,
+    "seen": 1794291837.238726,
+    "ast_hash": "779cbfcea20660ae463d0e23082d0130",
     "semantic_hash": ""
   },
   "src/data/dpdAccounts.js": {
@@ -738,9 +738,9 @@
     "semantic_hash": ""
   },
   "src/pages/OrganizationPage.jsx": {
-    "mtime": 1794291627.5273745,
-    "seen": 1794291680.888725,
-    "ast_hash": "fa7d37d2429ef711f13e413011480503",
+    "mtime": 1794291801.4424355,
+    "seen": 1794291837.23874,
+    "ast_hash": "b34ca1b4d5cd57c05b4d6eaf9e319d18",
     "semantic_hash": ""
   },
   "src/pages/SearchPage.jsx": {
@@ -966,9 +966,9 @@
     "semantic_hash": ""
   },
   "server/data/articles.json": {
-    "mtime": 1794284649.9188635,
-    "seen": 1794290657.0890281,
-    "ast_hash": "",
+    "mtime": 1794290940.0136778,
+    "seen": 1794291837.238637,
+    "ast_hash": "83aab788adfdc988eea8b909945cb890",
     "semantic_hash": ""
   },
   "src/components/common/InitialSplashLoader.jsx": {

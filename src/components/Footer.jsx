@@ -44,6 +44,10 @@ export default function Footer({
     else if (onOpenMagazineModal) onOpenMagazineModal();
   };
 
+  const handleWaisakBook = () => {
+    if (onNavigate) onNavigate('buku-acara-waisak');
+  };
+
   const handleVideo = () => {
     if (onNavigate) onNavigate('video');
     else if (onOpenVideoModal) onOpenVideoModal();
@@ -286,6 +290,17 @@ export default function Footer({
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
                     <span>{menuTitles?.majalah || 'TABLOID WALUBI'}</span>
+                  </button>
+                </li>
+              )}
+              {(!isModuleEnabled || isModuleEnabled('bukuWaisak')) && (
+                <li>
+                  <button
+                    onClick={handleWaisakBook}
+                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                    <span>{menuTitles?.bukuWaisak || 'Buku Acara Waisak'}</span>
                   </button>
                 </li>
               )}

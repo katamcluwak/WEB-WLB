@@ -9,6 +9,7 @@ import {
   WALUBI_INFO,
   MAGAZINES_DATA
 } from '../data/walubiData';
+import { WAISAK_BOOKS_DATA } from '../data/waisakBooksData';
 import {
   DEFAULT_ORGANIZATION_CONTENT,
   DEFAULT_WAISAK_CONTENT,
@@ -1156,6 +1157,22 @@ export function AdminProvider({ children }) {
     return MAGAZINES_DATA;
   });
 
+  // Buku Acara Waisak Digital state
+  const [waisakBooksList, setWaisakBooksList] = useState(() => {
+    try {
+      const saved = localStorage.getItem('walubi_custom_waisak_books');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return WAISAK_BOOKS_DATA;
+  });
+
   // Tentang Kami / Organisasi content state
   const [organizationContent, setOrganizationContent] = useState(() => {
     try {
@@ -1826,6 +1843,28 @@ export function AdminProvider({ children }) {
       console.warn("Could not save magazinesList to localStorage", e);
     }
   }, [magazinesList]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('walubi_custom_waisak_books', JSON.stringify(waisakBooksList));
+    } catch (e) {
+      console.warn("Could not save waisakBooksList to localStorage", e);
+    }
+  }, [waisakBooksList]);
+
+  useEffect(() => {
+    fetch('/api/waisak-books')
+      .then(res => res.json())
+      .then(res => {
+        if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+          setWaisakBooksList(res.data);
+          try {
+            localStorage.setItem('walubi_custom_waisak_books', JSON.stringify(res.data));
+          } catch (e) {}
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {
@@ -2921,6 +2960,73 @@ export function AdminProvider({ children }) {
     localStorage.removeItem('walubi_custom_magazines');
   };
 
+  // Buku Acara Waisak Operations
+  const addWaisakBook = (book) => {
+    const id = book.id || `waisak-${Date.now()}`;
+    const newBook = {
+      ...book,
+      id,
+      title: book.title || 'Buku Acara & Panduan Waisak',
+      year: book.year || '2026',
+      edition: book.edition || 'Waisak Nasional • Candi Borobudur',
+      buttonText: book.buttonText || 'Buka Buku Acara',
+      platform: book.platform || 'Google Drive',
+      pages: Number(book.pages) || 64,
+      badge: book.badge || 'Resmi'
+    };
+    setWaisakBooksList(prev => [newBook, ...prev]);
+    fetch('/api/waisak-books', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newBook)
+    }).catch(() => {});
+    return newBook;
+  };
+
+  const updateWaisakBook = (id, fields) => {
+    setWaisakBooksList(prev => {
+      const updated = prev.map(b => b.id === id ? { ...b, ...fields } : b);
+      const target = updated.find(b => b.id === id);
+      if (target) {
+        fetch('/api/waisak-books', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(target)
+        }).catch(() => {});
+      }
+      return updated;
+    });
+  };
+
+  const deleteWaisakBook = (id) => {
+    setWaisakBooksList(prev => prev.filter(b => b.id !== id));
+    fetch(`/api/waisak-books/${id}`, { method: 'DELETE' }).catch(() => {});
+  };
+
+  const duplicateWaisakBook = (id) => {
+    const source = waisakBooksList.find(b => b.id === id);
+    if (!source) return null;
+    const duplicated = {
+      ...source,
+      id: `waisak-${Date.now()}`,
+      title: `${source.title} (Duplikat)`,
+      edition: `${source.edition || source.title} (Salinan)`,
+      badge: source.badge ? `${source.badge}` : 'Salinan'
+    };
+    setWaisakBooksList(prev => [duplicated, ...prev]);
+    fetch('/api/waisak-books', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(duplicated)
+    }).catch(() => {});
+    return duplicated;
+  };
+
+  const resetWaisakBooks = () => {
+    setWaisakBooksList(WAISAK_BOOKS_DATA);
+    localStorage.removeItem('walubi_custom_waisak_books');
+  };
+
   // Tentang Kami / Organisasi Content Management
   const updateOrganizationSection = (sectionKey, data) => {
     setOrganizationContent(prev => ({
@@ -3241,6 +3347,7 @@ export function AdminProvider({ children }) {
       articles,
       featuredArticleId,
       magazinesList,
+      waisakBooksList,
       majelisList,
       majelisAccounts,
       dpdList,
@@ -3279,6 +3386,7 @@ export function AdminProvider({ children }) {
         counts: {
           articles: Array.isArray(articles) ? articles.length : 0,
           magazines: Array.isArray(magazinesList) ? magazinesList.length : 0,
+          waisakBooks: Array.isArray(waisakBooksList) ? waisakBooksList.length : 0,
           majelis: Array.isArray(majelisList) ? majelisList.length : 0,
           majelisAccounts: Array.isArray(majelisAccounts) ? majelisAccounts.length : 0,
           dpd: Array.isArray(dpdList) ? dpdList.length : 0,
@@ -3363,6 +3471,22 @@ export function AdminProvider({ children }) {
         setMagazinesList(merged);
         localStorage.setItem('walubi_custom_magazines', JSON.stringify(merged));
         restoredSummary.magazines = merged.length;
+      }
+    }
+
+    // 2b. Waisak Books
+    if (Array.isArray(payload.waisakBooksList)) {
+      if (mode === 'overwrite') {
+        setWaisakBooksList(payload.waisakBooksList);
+        localStorage.setItem('walubi_custom_waisak_books', JSON.stringify(payload.waisakBooksList));
+        restoredSummary.waisakBooks = payload.waisakBooksList.length;
+      } else {
+        const existingIds = new Set(waisakBooksList.map(b => String(b.id)));
+        const newItems = payload.waisakBooksList.filter(b => !existingIds.has(String(b.id)));
+        const merged = [...waisakBooksList, ...newItems];
+        setWaisakBooksList(merged);
+        localStorage.setItem('walubi_custom_waisak_books', JSON.stringify(merged));
+        restoredSummary.waisakBooks = merged.length;
       }
     }
 
@@ -3619,6 +3743,12 @@ export function AdminProvider({ children }) {
         deleteMagazine,
         duplicateMagazine,
         resetMagazines,
+        waisakBooksList,
+        addWaisakBook,
+        updateWaisakBook,
+        deleteWaisakBook,
+        duplicateWaisakBook,
+        resetWaisakBooks,
         organizationContent,
         updateOrganizationSection,
         resetOrganizationContent,

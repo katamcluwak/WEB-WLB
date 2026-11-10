@@ -1,7 +1,7 @@
 # Graph Report - WEB-WLB  (2026-11-10)
 
 ## Corpus Check
-- 172 files · ~934,545 words
+- 172 files · ~934,566 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 7, .example 1, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b2173db1`
+- Built from commit: `9d9f9940`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -63,10 +63,10 @@
   src/pages/MaintenancePage.jsx → src/context/AdminContext.jsx
 - `MainApp()` --calls--> `MajelisLogos()`  [EXTRACTED]
   src/App.jsx → src/components/MajelisLogos.jsx
-- `OrganizationModal()` --calls--> `useAdmin()`  [EXTRACTED]
-  src/components/OrganizationModal.jsx → src/context/AdminContext.jsx
 - `ArticlePreviewModal()` --calls--> `isBoilerplateText()`  [EXTRACTED]
   src/components/admin/ArticlePreviewModal.jsx → src/context/AdminContext.jsx
+- `ArticlePage()` --calls--> `isBoilerplateText()`  [EXTRACTED]
+  src/pages/ArticlePage.jsx → src/context/AdminContext.jsx
 
 ## Import Cycles
 - None detected.

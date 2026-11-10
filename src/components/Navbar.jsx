@@ -297,7 +297,7 @@ export default function Navbar({
               >
                 <button
                   className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight transition-all duration-200 ease-out flex items-center gap-1 cursor-pointer whitespace-nowrap active:scale-95 ${
-                    currentView === 'news' || currentView === 'article' || currentView === 'magazine' || currentView === 'video' || mediaDropdown
+                    currentView === 'news' || currentView === 'article' || currentView === 'magazine' || currentView === 'buku-acara-waisak' || currentView === 'waisak-book' || currentView === 'video' || mediaDropdown
                       ? 'text-red-600 font-black bg-red-50/40'
                       : 'text-gray-700 hover:text-red-600 hover:bg-red-50/60'
                   }`}
@@ -316,7 +316,7 @@ export default function Navbar({
                   />
                   <span
                     className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-red-600 transition-all duration-300 ease-out origin-center ${
-                      currentView === 'news' || currentView === 'article' || currentView === 'magazine' || currentView === 'video'
+                      currentView === 'news' || currentView === 'article' || currentView === 'magazine' || currentView === 'buku-acara-waisak' || currentView === 'waisak-book' || currentView === 'video'
                         ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(220,38,38,0.5)]'
                         : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
                     }`}
@@ -391,6 +391,19 @@ export default function Navbar({
                       >
                         <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-indigo-600 transition-all duration-200 shrink-0"></span>
                         <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.majalah || 'Majalah & Tabloid Digital'}</span>
+                      </button>
+                    )}
+                    {isModuleEnabled('bukuWaisak') && (
+                      <button
+                        style={{ animationDelay: '110ms' }}
+                        onClick={() => {
+                          setMediaDropdown(false);
+                          if (onNavigate) onNavigate('buku-acara-waisak');
+                        }}
+                        className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-red-50/80 hover:text-red-600 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-amber-600 transition-all duration-200 shrink-0"></span>
+                        <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.bukuWaisak || 'Buku Acara Waisak'}</span>
                       </button>
                     )}
                     {isModuleEnabled('video') && (
@@ -807,6 +820,14 @@ export default function Navbar({
                 className="w-full text-left px-3 py-2 text-sm font-medium text-gray-700 hover:text-red-600 hover:bg-gray-50 rounded"
               >
                 {menuTitles?.majalah || 'Majalah & Tabloid Digital'}
+              </button>
+            )}
+            {isModuleEnabled('bukuWaisak') && (
+              <button
+                onClick={() => navTo('buku-acara-waisak')}
+                className="w-full text-left px-3 py-2 text-sm font-medium text-gray-700 hover:text-red-600 hover:bg-gray-50 rounded"
+              >
+                {menuTitles?.bukuWaisak || 'Buku Acara Waisak'}
               </button>
             )}
             {isModuleEnabled('video') && (

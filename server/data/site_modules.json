@@ -17,6 +17,15 @@
     "updatedAt": "2026-11-07T17:01:45.818Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
+  "bukuWaisak": {
+    "id": "bukuWaisak",
+    "name": "Buku Acara Waisak",
+    "category": "Media Digital",
+    "enabled": true,
+    "description": "Publikasi digital buku panduan, rundown prosesi, dan tata ibadah Waisak Nasional Borobudur.",
+    "updatedAt": "2026-11-10T14:30:00.000Z",
+    "updatedBy": "Administrator DPP WALUBI"
+  },
   "dpd": {
     "id": "dpd",
     "name": "Direktori DPD WALUBI se-Indonesia",

@@ -1932,6 +1932,44 @@ app.delete('/api/magazines/:id', (req, res) => {
   res.json({ success: true, message: 'Majalah berhasil dihapus' });
 });
 
+// -------------------------------------------------------------
+// BUKU ACARA WAISAK NASIONAL WALUBI ENDPOINTS
+// -------------------------------------------------------------
+app.get('/api/waisak-books', (req, res) => {
+  const data = readCollection('waisak_books', []);
+  res.json({ success: true, data });
+});
+
+app.post('/api/waisak-books', (req, res) => {
+  const book = req.body;
+  if (!book || !book.title) {
+    return res.status(400).json({ success: false, message: 'Judul buku acara wajib diisi' });
+  }
+  let list = readCollection('waisak_books', []);
+  const bookId = book.id || `waisak-${Date.now()}`;
+  const existingIdx = list.findIndex(b => String(b.id) === String(bookId));
+  const newBook = { ...book, id: bookId };
+
+  if (existingIdx !== -1) {
+    list[existingIdx] = newBook;
+    logActivity(1, 'Admin', 'UPDATE_WAISAK_BOOK', 'WAISAK_BOOK', String(bookId), `Memperbarui buku acara Waisak: ${book.title}`);
+  } else {
+    list.unshift(newBook);
+    logActivity(1, 'Admin', 'CREATE_WAISAK_BOOK', 'WAISAK_BOOK', String(bookId), `Menambah buku acara Waisak baru: ${book.title}`);
+  }
+  writeCollection('waisak_books', list);
+  res.json({ success: true, data: newBook });
+});
+
+app.delete('/api/waisak-books/:id', (req, res) => {
+  const { id } = req.params;
+  let list = readCollection('waisak_books', []);
+  list = list.filter(b => String(b.id) !== String(id));
+  writeCollection('waisak_books', list);
+  logActivity(1, 'Admin', 'DELETE_WAISAK_BOOK', 'WAISAK_BOOK', String(id), `Menghapus buku acara Waisak ID: ${id}`);
+  res.json({ success: true, message: 'Buku acara Waisak berhasil dihapus' });
+});
+
 // Endpoint Proxy PDF untuk Flipbook Majalah Real
 // Mengalirkan berkas PDF asli dari Google Drive / Cloud URL agar bisa dirender langsung via PDF.js di Flipbook tanpa kendala CORS
 app.get('/api/pdf-proxy', async (req, res) => {
