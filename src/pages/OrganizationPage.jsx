@@ -292,8 +292,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     'wakil-pelaksana-harian': 'Koordinasi operasional harian dan kerja lintas bidang.',
     'sekjen': 'Tata kelola kesekretariatan dan administrasi organisasi.',
     'bendum': 'Pengelolaan anggaran dan perbendaharaan organisasi.',
-    'wabendum-1': 'Pencatatan dan tata kelola dan Administrasi perbendaharaan.',
-    'wabendum-2': 'Pencatatan dan tata kelola dan Administrasi perbendaharaan.'
+    'wabendum-1': 'Pencatatan dan tata kelola perbendaharaan.',
+    'wabendum-2': 'Administrasi perbendaharaan program keumatan.'
   };
 
   const getLeaderDescription = (leader, defaultKey) => {
@@ -306,9 +306,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
       'roda operasional harian',
       'Mendampingi Pelaksana Harian',
       'kesekretariatan jenderal',
-      'perbendaharaan, anggaran keuangan',
-      'tata kelola perbendaharaan',
-      'program keumatan'
+      'perbendaharaan, anggaran keuangan'
     ];
     if (defaultKey.startsWith('wabendum') || oldKeywords.some((k) => raw.includes(k))) {
       return fallback;
@@ -484,13 +482,13 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     id: 'wabendum-1',
     role: 'Wakil Bendahara Umum',
     name: 'Basli Khoo, S.E. (PALPUNG)',
-    description: 'Pencatatan dan tata kelola dan Administrasi perbendaharaan.'
+    description: 'Pencatatan dan tata kelola perbendaharaan.'
   };
   const defaultWabendumMellyana = DEFAULT_ORGANIZATION_CONTENT.struktur.leaders.find(l => (l.name || '').toLowerCase().includes('mellyana')) || {
     id: 'wabendum-2',
     role: 'Wakil Bendahara Umum',
     name: 'Mellyana Handoko (PALPUNG)',
-    description: 'Pencatatan dan tata kelola dan Administrasi perbendaharaan.'
+    description: 'Administrasi perbendaharaan program keumatan.'
   };
 
   const wabendum1 = leaders.find(l => (l.name || '').toLowerCase().includes('basli')) || defaultWabendumBasli;
