@@ -4,6 +4,7 @@ import { AGENDAS_DATA, MAGAZINES_DATA, ARTICLES_DATA } from '../data/walubiData'
 import { useAdmin } from '../context/AdminContext';
 import LatestNewsSlider from './LatestNewsSlider';
 import SocialMediaSidebarWidget from './common/SocialMediaSidebarWidget';
+import SidebarBannerWidget from './common/SidebarBannerWidget';
 import WorldBuddhistNewsCard from './WorldBuddhistNewsCard';
 import WorldBuddhistNewsModal from './WorldBuddhistNewsModal';
 import ScrollReveal from './common/ScrollReveal';
@@ -319,7 +320,12 @@ export default function HeroGrid({
         {/* ================= RIGHT COLUMN (~35% width) ================= */}
         <div className="lg:col-span-4 flex flex-col gap-5">
           
-          {/* 1. Red Waisak Callout Card */}
+          {/* 1. Dynamic Top Sidebar Banner (Dapat diubah materinya sewaktu-waktu) */}
+          <ScrollReveal direction="up" delay={40}>
+            <SidebarBannerWidget />
+          </ScrollReveal>
+
+          {/* 2. Red Waisak Callout Card */}
           {isWaisakEnabled && (
             <div
               onClick={onOpenWaisakModal}

@@ -590,3 +590,29 @@ export async function purgeAllRssSourcesAndArticlesApi() {
     return { success: false, error: err.message };
   }
 }
+
+// -------------------------------------------------------------
+// FRONTPAGE SETTINGS & SIDEBAR BANNER API
+// -------------------------------------------------------------
+export async function fetchFrontpageSettingsApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/frontpage`);
+    const json = await res.json();
+    return json.success ? json.data : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+export async function updateFrontpageSettingsApi(updates) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/frontpage`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}

@@ -1,6 +1,8 @@
-import React from 'react';
-import { AlertTriangle, RotateCcw, ExternalLink, Share2, Sparkles, CheckCircle2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertTriangle, RotateCcw, ExternalLink, Share2, Sparkles, CheckCircle2, Image as ImageIcon, Edit3 } from 'lucide-react';
 import { FacebookRoundIcon, YoutubeRoundIcon, InstagramRoundIcon } from '../SocialMediaEditorModal';
+import { useAdmin, DEFAULT_FRONTPAGE_SETTINGS } from '../../../context/AdminContext';
+import SidebarBannerEditorModal from '../../common/SidebarBannerEditorModal';
 
 export default function SettingsTab({
   settingsForm,
@@ -9,6 +11,9 @@ export default function SettingsTab({
   resetToDefaults,
   showToast
 }) {
+  const { frontpageSettings } = useAdmin();
+  const [isBannerEditorOpen, setIsBannerEditorOpen] = useState(false);
+  const sidebarBanner = frontpageSettings?.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner;
   const socials = settingsForm.socials || {};
 
   const updateSocialField = (field, value) => {
@@ -300,6 +305,55 @@ export default function SettingsTab({
           </div>
         </div>
 
+        {/* Bagian 3: Banner Sidebar Beranda (Paling Atas) */}
+        <div className="p-5 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-red-600" />
+                <span>Banner Sidebar Beranda (Paling Atas)</span>
+              </h4>
+              <p className="text-[11px] text-gray-500 mt-0.5">
+                Materi poster / flyer yang tampil di posisi paling atas sidebar beranda website (rasio 4:5)
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsBannerEditorOpen(true)}
+              className="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Kelola Materi Banner Sidebar</span>
+            </button>
+          </div>
+
+          {/* Mini preview bar */}
+          <div className="p-3 bg-white rounded-xl border border-gray-200 flex items-center gap-3">
+            <div className="w-12 h-15 rounded-lg overflow-hidden bg-gray-100 shrink-0 border border-gray-200 shadow-2xs">
+              <img
+                src={sidebarBanner.image || '/images/sidebar-banner-pahlawan-2026.jpg'}
+                alt="Banner Sidebar"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                  sidebarBanner.enabled !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'
+                }`}>
+                  {sidebarBanner.enabled !== false ? 'Aktif' : 'Nonaktif'}
+                </span>
+                <p className="text-xs font-bold text-gray-900 truncate">
+                  {sidebarBanner.title || 'Selamat Hari Pahlawan 10 November 2026'}
+                </p>
+              </div>
+              <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                {sidebarBanner.subtitle || 'DPP WALUBI'}
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* Tombol Simpan Form Utama */}
         <div className="pt-2 flex items-center justify-between border-t border-gray-200">
           <button
@@ -336,6 +390,12 @@ export default function SettingsTab({
           </button>
         </div>
       </div>
+
+      {/* Modal Editor Banner Sidebar */}
+      <SidebarBannerEditorModal
+        isOpen={isBannerEditorOpen}
+        onClose={() => setIsBannerEditorOpen(false)}
+      />
     </div>
   );
 }

@@ -35,7 +35,9 @@ import {
   updateAspirationStatusApi,
   fetchMaintenanceApi,
   updateMaintenanceApi,
-  fetchWorldBuddhistNewsApi
+  fetchWorldBuddhistNewsApi,
+  fetchFrontpageSettingsApi,
+  updateFrontpageSettingsApi
 } from '../services/api';
 import { WORLD_BUDDHIST_ARTICLES } from '../data/worldBuddhistNewsData';
 import { BUDDHIST_HOLY_DAYS } from '../data/buddhistLiturgyData';
@@ -858,7 +860,15 @@ export const DEFAULT_FRONTPAGE_SETTINGS = {
   waisakTitle: "Waisak Nasional 2568 BE / 2026",
   waisakSubtitle: "Candi Agung Borobudur • Jadwal & Siaran Langsung",
   dpdTitle: "Direktori DPD WALUBI se-Indonesia",
-  dpdSubtitle: "Informasi alamat kantor sekretariat, pimpinan majelis daerah, dan layanan umat di seluruh provinsi."
+  dpdSubtitle: "Informasi alamat kantor sekretariat, pimpinan majelis daerah, dan layanan umat di seluruh provinsi.",
+  sidebarBanner: {
+    enabled: true,
+    image: "/images/sidebar-banner-pahlawan-2026.jpg",
+    title: "Selamat Hari Pahlawan 10 November 2026",
+    subtitle: "DPP WALUBI • Dr. (H.C.) Dra. S. Hartati Murdaya",
+    linkUrl: "",
+    openInNewTab: false
+  }
 };
 
 const AdminContext = createContext(null);
@@ -885,11 +895,21 @@ export function AdminProvider({ children }) {
   // Live Frontpage Customizer Editing Mode State
   const [isLiveEditingFrontpage, setIsLiveEditingFrontpage] = useState(false);
 
-  // Frontpage Settings State (Live Editable)
+  // Frontpage Settings State (Live Editable with safe deep merge)
   const [frontpageSettings, setFrontpageSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('walubi_custom_frontpage');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...DEFAULT_FRONTPAGE_SETTINGS,
+          ...parsed,
+          sidebarBanner: {
+            ...DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner,
+            ...(parsed.sidebarBanner || {})
+          }
+        };
+      }
     } catch (e) {
       console.error(e);
     }
@@ -1691,6 +1711,18 @@ export function AdminProvider({ children }) {
                 ...syncData.site_maintenance
               }));
             }
+            if (syncData.frontpage && typeof syncData.frontpage === 'object') {
+              setFrontpageSettings(prev => ({
+                ...DEFAULT_FRONTPAGE_SETTINGS,
+                ...prev,
+                ...syncData.frontpage,
+                sidebarBanner: {
+                  ...DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner,
+                  ...(prev?.sidebarBanner || {}),
+                  ...(syncData.frontpage?.sidebarBanner || {})
+                }
+              }));
+            }
             if (Array.isArray(syncData.aspirations) && syncData.aspirations.length > 0) {
               setAspirations(prev => {
                 const existingIds = new Set(prev.map(a => String(a.id)));
@@ -2120,7 +2152,18 @@ export function AdminProvider({ children }) {
 
   // Frontpage Settings Live Update
   const updateFrontpageSettings = (newSettings) => {
-    setFrontpageSettings(prev => ({ ...prev, ...newSettings }));
+    setFrontpageSettings(prev => {
+      const merged = {
+        ...prev,
+        ...newSettings,
+        sidebarBanner: {
+          ...(prev?.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
+          ...(newSettings?.sidebarBanner || {})
+        }
+      };
+      updateFrontpageSettingsApi(merged).catch(() => {});
+      return merged;
+    });
   };
 
   // Article CRUD with Automatic Reading Time, Smart Quote & Hashtags

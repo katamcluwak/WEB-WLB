@@ -1,5 +1,13 @@
 {
   "heroHeadline": "Merawat Kebersamaan, Mengabdi untuk Kemanusiaan",
   "heroSubline": "Wadah tunggal pemersatu majelis dan umat Buddha Indonesia dalam pengabdian kepada bangsa dan negara.",
-  "announcementBanner": "Peringatan Hari Suci Tri Suci Waisak 2568 BE / 2026 di Candi Borobudur"
+  "announcementBanner": "Peringatan Hari Suci Tri Suci Waisak 2568 BE / 2026 di Candi Borobudur",
+  "sidebarBanner": {
+    "enabled": true,
+    "image": "/images/sidebar-banner-pahlawan-2026.jpg",
+    "title": "Selamat Hari Pahlawan 10 November 2026",
+    "subtitle": "DPP WALUBI • Dr. (H.C.) Dra. S. Hartati Murdaya",
+    "linkUrl": "",
+    "openInNewTab": false
+  }
 }

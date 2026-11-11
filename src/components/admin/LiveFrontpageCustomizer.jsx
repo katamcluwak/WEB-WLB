@@ -12,8 +12,11 @@ import {
   BarChart3,
   CheckCircle2,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Image as ImageIcon,
+  Link as LinkIcon
 } from 'lucide-react';
+import ImageUploadInput from '../common/ImageUploadInput';
 import { useAdmin, DEFAULT_FRONTPAGE_SETTINGS } from '../../context/AdminContext';
 
 export default function LiveFrontpageCustomizer() {
@@ -130,6 +133,15 @@ export default function LiveFrontpageCustomizer() {
           {/* Section Navigation Tabs */}
           <div className="flex border-b border-gray-100 bg-gray-50 text-[11px] font-bold text-gray-600 overflow-x-auto">
             <button
+              onClick={() => setActiveSection('sidebar-banner')}
+              className={`px-3 py-2.5 flex items-center gap-1 shrink-0 border-b-2 transition-colors cursor-pointer ${
+                activeSection === 'sidebar-banner' ? 'border-red-600 text-red-600 bg-white' : 'border-transparent hover:text-gray-900'
+              }`}
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>Sidebar Banner</span>
+            </button>
+            <button
               onClick={() => setActiveSection('banners')}
               className={`px-3 py-2.5 flex items-center gap-1 shrink-0 border-b-2 transition-colors cursor-pointer ${
                 activeSection === 'banners' ? 'border-red-600 text-red-600 bg-white' : 'border-transparent hover:text-gray-900'
@@ -169,6 +181,107 @@ export default function LiveFrontpageCustomizer() {
 
           {/* Form Content */}
           <div className="overflow-y-auto p-4 space-y-4 text-xs">
+            {/* TAB 0: SIDEBAR BANNER */}
+            {activeSection === 'sidebar-banner' && (
+              <div className="space-y-4">
+                <div className="p-3.5 rounded-2xl bg-red-50/60 border border-red-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-bold text-gray-900">Status Banner Sidebar</p>
+                      <p className="text-[10px] text-gray-500">Tampil di posisi paling atas sidebar beranda</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => updateFrontpageSettings({
+                        sidebarBanner: {
+                          ...(frontpageSettings.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
+                          enabled: !frontpageSettings.sidebarBanner?.enabled
+                        }
+                      })}
+                      className={`px-2.5 py-1 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer ${
+                        frontpageSettings.sidebarBanner?.enabled !== false
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-gray-200 text-gray-600'
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${frontpageSettings.sidebarBanner?.enabled !== false ? 'bg-white' : 'bg-gray-400'}`} />
+                      {frontpageSettings.sidebarBanner?.enabled !== false ? 'Aktif' : 'Nonaktif'}
+                    </button>
+                  </div>
+
+                  <ImageUploadInput
+                    value={frontpageSettings.sidebarBanner?.image || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner.image}
+                    onChange={(imgUrl) => updateFrontpageSettings({
+                      sidebarBanner: {
+                        ...(frontpageSettings.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
+                        image: imgUrl
+                      }
+                    })}
+                    label="Materi Gambar Poster (Rasio 4:5)"
+                    helpText="Unggah gambar poster portrait (rasio 4:5) atau masukkan URL gambar."
+                    placeholder="/images/sidebar-banner-pahlawan-2026.jpg"
+                  />
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-gray-600 uppercase">Judul / Keterangan Poster</label>
+                    <input
+                      type="text"
+                      value={frontpageSettings.sidebarBanner?.title || ''}
+                      onChange={(e) => updateFrontpageSettings({
+                        sidebarBanner: {
+                          ...(frontpageSettings.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
+                          title: e.target.value
+                        }
+                      })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg font-bold"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-gray-600 uppercase">Subjudul / Penulis (Opsional)</label>
+                    <input
+                      type="text"
+                      value={frontpageSettings.sidebarBanner?.subtitle || ''}
+                      onChange={(e) => updateFrontpageSettings({
+                        sidebarBanner: {
+                          ...(frontpageSettings.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
+                          subtitle: e.target.value
+                        }
+                      })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-gray-600"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-gray-600 uppercase">Tautan Aksi Klik (Opsional)</label>
+                    <input
+                      type="text"
+                      value={frontpageSettings.sidebarBanner?.linkUrl || ''}
+                      onChange={(e) => updateFrontpageSettings({
+                        sidebarBanner: {
+                          ...(frontpageSettings.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
+                          linkUrl: e.target.value
+                        }
+                      })}
+                      placeholder="https://... atau kosongkan untuk Lightbox Zoom"
+                      className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg font-mono text-[11px]"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => updateFrontpageSettings({
+                      sidebarBanner: DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner
+                    })}
+                    className="w-full py-1.5 rounded-lg border border-gray-200 hover:bg-gray-100 text-gray-600 font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset ke Poster Hari Pahlawan 2026</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* TAB 1: ACTION BANNERS */}
             {activeSection === 'banners' && (
               <div className="space-y-4">
