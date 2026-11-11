@@ -39,7 +39,9 @@ export function verifyToken(token) {
     .update(`${encodedHeader}.${encodedPayload}`)
     .digest('base64url');
 
-  if (signature !== expectedSignature) {
+  const sigBuf = Buffer.from(signature, 'utf8');
+  const expBuf = Buffer.from(expectedSignature, 'utf8');
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
     return null;
   }
 

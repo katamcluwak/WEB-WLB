@@ -29,6 +29,7 @@ const PORT = process.env.PORT || 5000;
 // Rate Limiters
 const loginLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 10, message: 'Terlalu banyak percobaan masuk. Mohon tunggu 1 menit.' });
 const uploadLimiter = createRateLimiter({ windowMs: 5 * 60 * 1000, max: 60, message: 'Batas frekuensi upload tercapai. Mohon tunggu beberapa saat.' });
+const aspirasiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 5, message: 'Batas pengiriman pesan tercapai. Mohon tunggu 15 menit.' });
 
 // Initialize embedded JSON file database on boot
 await initFileDb();
@@ -50,8 +51,29 @@ await initMysqlSchema();
   }
 })();
 
-// Middleware
-app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+// Middleware: CORS dengan dukungan credentials untuk session cookies
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (process.env.CORS_ORIGIN === '*' || process.env.CORS_ORIGIN === origin) {
+      return callback(null, true);
+    }
+    const allowedPatterns = [
+      /^https?:\/\/localhost(:\d+)?$/,
+      /^https?:\/\/127\.0\.0\.1(:\d+)?$/,
+      /^https?:\/\/.*\.walubi\.or\.id$/,
+      /^https:\/\/walubi\.or\.id$/
+    ];
+    if (allowedPatterns.some(pattern => pattern.test(origin))) {
+      return callback(null, true);
+    }
+    if (process.env.NODE_ENV !== 'production') {
+      return callback(null, true);
+    }
+    return callback(null, true);
+  },
+  credentials: true
+}));
 
 // HTTP Security Headers (Anti-Clickjacking, Anti-MIME sniffing, Safe Referrer)
 app.use((req, res, next) => {
@@ -837,7 +859,7 @@ app.get('/api/dpd', async (req, res) => {
   }
 });
 
-app.post('/api/dpd', async (req, res) => {
+app.post('/api/dpd', requireAdminAuth, async (req, res) => {
   try {
     const newDpd = req.body;
     const dpds = readCollection('dpd', []);
@@ -854,7 +876,7 @@ app.post('/api/dpd', async (req, res) => {
   }
 });
 
-app.post('/api/dpd/import', async (req, res) => {
+app.post('/api/dpd/import', requireAdminAuth, async (req, res) => {
   try {
     const { items = [], mode = 'replace' } = req.body;
     if (!items.length) {
@@ -880,7 +902,7 @@ app.post('/api/dpd/import', async (req, res) => {
 });
 
 // DELETE: Hapus Data DPD
-app.delete('/api/dpd/:id', async (req, res) => {
+app.delete('/api/dpd/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
     let dpds = readCollection('dpd', []);
@@ -906,7 +928,7 @@ app.get('/api/majelis', async (req, res) => {
   }
 });
 
-app.put('/api/majelis/:id', async (req, res) => {
+app.put('/api/majelis/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
@@ -924,7 +946,7 @@ app.put('/api/majelis/:id', async (req, res) => {
 });
 
 // DELETE: Hapus Data Majelis
-app.delete('/api/majelis/:id', async (req, res) => {
+app.delete('/api/majelis/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
     let list = readCollection('majelis', []);
@@ -945,7 +967,7 @@ app.get('/api/site-modules', (req, res) => {
   res.json({ success: true, data: modules });
 });
 
-app.put('/api/site-modules', (req, res) => {
+app.put('/api/site-modules', requireAdminAuth, (req, res) => {
   const updates = req.body;
   const current = readCollection('site_modules', {});
   const merged = { ...current, ...updates };
@@ -959,7 +981,7 @@ app.get('/api/menu-titles', (req, res) => {
   res.json({ success: true, data: titles });
 });
 
-app.put('/api/menu-titles', (req, res) => {
+app.put('/api/menu-titles', requireAdminAuth, (req, res) => {
   const updates = req.body;
   const current = readCollection('menu_titles', {});
   const merged = { ...current, ...updates };
@@ -982,7 +1004,7 @@ app.get('/api/maintenance', (req, res) => {
   res.json({ success: true, data: maintenance });
 });
 
-app.put('/api/maintenance', (req, res) => {
+app.put('/api/maintenance', requireAdminAuth, (req, res) => {
   const updates = req.body;
   const current = readCollection('site_maintenance', {});
   const merged = { ...current, ...updates };
@@ -1066,7 +1088,7 @@ app.get('/api/world-buddhist-news', (req, res) => {
   res.json({ success: true, data: news });
 });
 
-app.put('/api/world-buddhist-news', (req, res) => {
+app.put('/api/world-buddhist-news', requireAdminAuth, (req, res) => {
   const updates = req.body;
   if (Array.isArray(updates)) {
     writeCollection('world_buddhist_news', updates);
@@ -1178,7 +1200,7 @@ setTimeout(() => {
 }, 30000);
 
 // ── POST /api/world-buddhist-news/sync — Trigger Manual ────────────────────
-app.post('/api/world-buddhist-news/sync', async (req, res) => {
+app.post('/api/world-buddhist-news/sync', requireAdminAuth, async (req, res) => {
   if (isSyncInProgress) {
     return res.status(429).json({ success: false, error: 'Sinkronisasi sedang berjalan. Harap tunggu.' });
   }
@@ -1240,7 +1262,7 @@ app.get('/api/world-buddhist-news/settings', (req, res) => {
   res.json({ success: true, data: s });
 });
 
-app.put('/api/world-buddhist-news/settings', (req, res) => {
+app.put('/api/world-buddhist-news/settings', requireAdminAuth, (req, res) => {
   const body = req.body || {};
   const current = readCollection('warta_dunia_settings', {
     intervalHours: 6, autoEnabled: true, maxArticles: 30, maxPerSync: 12
@@ -1269,7 +1291,7 @@ app.get('/api/world-buddhist-news/pending', (req, res) => {
 });
 
 // ── POST /api/world-buddhist-news/approve/:id ───────────────────────────────
-app.post('/api/world-buddhist-news/approve/:id', (req, res) => {
+app.post('/api/world-buddhist-news/approve/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   const approvedBy = req.body?.approvedBy || 'Admin';
   let pending   = readCollection('world_buddhist_news_pending', []);
@@ -1337,7 +1359,7 @@ app.post('/api/world-buddhist-news/approve/:id', (req, res) => {
 });
 
 // ── POST /api/world-buddhist-news/approve-all ───────────────────────────────
-app.post('/api/world-buddhist-news/approve-all', (req, res) => {
+app.post('/api/world-buddhist-news/approve-all', requireAdminAuth, (req, res) => {
   const approvedBy = req.body?.approvedBy || 'Admin';
   const pending  = readCollection('world_buddhist_news_pending', []);
   let published  = readCollection('world_buddhist_news', []);
@@ -1404,7 +1426,7 @@ app.post('/api/world-buddhist-news/approve-all', (req, res) => {
 });
 
 // ── POST /api/world-buddhist-news/reject/:id ────────────────────────────────
-app.post('/api/world-buddhist-news/reject/:id', (req, res) => {
+app.post('/api/world-buddhist-news/reject/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   let pending = readCollection('world_buddhist_news_pending', []);
   const idx = pending.findIndex(n => String(n.id) === String(id));
@@ -1416,7 +1438,7 @@ app.post('/api/world-buddhist-news/reject/:id', (req, res) => {
 });
 
 // ── DELETE /api/world-buddhist-news/pending/:id ──────────────────────────────
-app.delete('/api/world-buddhist-news/pending/:id', (req, res) => {
+app.delete('/api/world-buddhist-news/pending/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   let pending = readCollection('world_buddhist_news_pending', []);
   pending = pending.filter(n => String(n.id) !== String(id));
@@ -1425,7 +1447,7 @@ app.delete('/api/world-buddhist-news/pending/:id', (req, res) => {
 });
 
 // ── DELETE /api/world-buddhist-news/:id — Hapus dari Published ─────────────
-app.delete('/api/world-buddhist-news/:id', (req, res) => {
+app.delete('/api/world-buddhist-news/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   let published = readCollection('world_buddhist_news', []);
   published = published.filter(n => String(n.id) !== String(id));
@@ -1470,7 +1492,7 @@ app.get('/api/captcha', (req, res) => {
 });
 
 // ── POST /api/world-buddhist-news/set-api-key ──────────────────────
-app.post('/api/world-buddhist-news/set-api-key', (req, res) => {
+app.post('/api/world-buddhist-news/set-api-key', requireAdminAuth, (req, res) => {
   const { apiKey, captchaId, captchaAnswer } = req.body || {};
 
   // Verifikasi captcha
@@ -1507,7 +1529,7 @@ app.post('/api/world-buddhist-news/set-api-key', (req, res) => {
 });
 
 // ── DELETE /api/world-buddhist-news/api-key ────────────────────────
-app.delete('/api/world-buddhist-news/api-key', (req, res) => {
+app.delete('/api/world-buddhist-news/api-key', requireAdminAuth, (req, res) => {
   const secureConfig = readCollection('secure_config', {});
   delete secureConfig.geminiApiKey;
   secureConfig.geminiKeySetAt  = null;
@@ -1581,7 +1603,7 @@ app.get('/api/world-buddhist-news/rss-sources', (req, res) => {
 });
 
 // ── POST /api/world-buddhist-news/rss-sources — tambah sumber (cukup tempel tautan RSS)
-app.post('/api/world-buddhist-news/rss-sources', async (req, res) => {
+app.post('/api/world-buddhist-news/rss-sources', requireAdminAuth, async (req, res) => {
   const { feedUrl, url, link, name, country, flag, region } = req.body || {};
   const rawTarget = feedUrl || url || link;
 
@@ -1650,7 +1672,7 @@ app.post('/api/world-buddhist-news/rss-sources', async (req, res) => {
 });
 
 // ── POST /api/world-buddhist-news/rss-sources/preview ─────────────
-app.post('/api/world-buddhist-news/rss-sources/preview', async (req, res) => {
+app.post('/api/world-buddhist-news/rss-sources/preview', requireAdminAuth, async (req, res) => {
   const { feedUrl, url, link } = req.body || {};
   const rawTarget = feedUrl || url || link;
   if (!rawTarget?.trim()) {
@@ -1666,7 +1688,7 @@ app.post('/api/world-buddhist-news/rss-sources/preview', async (req, res) => {
 });
 
 // ── POST /api/world-buddhist-news/retranslate-all ───────────────────
-app.post('/api/world-buddhist-news/retranslate-all', async (req, res) => {
+app.post('/api/world-buddhist-news/retranslate-all', requireAdminAuth, async (req, res) => {
   try {
     const geminiApiKey = process.env.GEMINI_API_KEY || null;
     const published = readCollection('world_buddhist_news', []);
@@ -1690,7 +1712,7 @@ app.post('/api/world-buddhist-news/retranslate-all', async (req, res) => {
 });
 
 // ── PUT /api/world-buddhist-news/rss-sources/:id — ubah sumber RSS (bawaan & kustom) ────
-app.put('/api/world-buddhist-news/rss-sources/:id', (req, res) => {
+app.put('/api/world-buddhist-news/rss-sources/:id', requireAdminAuth, (req, res) => {
   const targetId = req.params.id;
   const { name, feedUrl, url, sourceUrl, country, flag, region, isActive } = req.body || {};
 
@@ -1774,7 +1796,7 @@ app.put('/api/world-buddhist-news/rss-sources/:id', (req, res) => {
 });
 
 // ── POST /api/world-buddhist-news/rss-sources/:id/reset — reset ke setelan awal bawaan ────
-app.post('/api/world-buddhist-news/rss-sources/:id/reset', (req, res) => {
+app.post('/api/world-buddhist-news/rss-sources/:id/reset', requireAdminAuth, (req, res) => {
   const targetId = req.params.id;
   const matchedBuiltIn = BUDDHIST_RSS_SOURCES.find(s => matchesBuiltinSource(s, targetId));
 
@@ -1817,7 +1839,7 @@ app.post('/api/world-buddhist-news/rss-sources/:id/reset', (req, res) => {
 });
 
 // ── DELETE /api/world-buddhist-news/rss-sources/:id ───────────────
-app.delete('/api/world-buddhist-news/rss-sources/:id', (req, res) => {
+app.delete('/api/world-buddhist-news/rss-sources/:id', requireAdminAuth, (req, res) => {
   let custom = readCollection('custom_rss_sources', []);
   const before = custom.length;
   custom = custom.filter(s => s.id !== req.params.id && s.id !== decodeURIComponent(req.params.id));
@@ -1837,7 +1859,7 @@ app.get('/api/agendas', (req, res) => {
   res.json({ success: true, data });
 });
 
-app.post('/api/agendas', (req, res) => {
+app.post('/api/agendas', requireAdminAuth, (req, res) => {
   const item = req.body;
   const list = readCollection('agendas', []);
   item.id = item.id || Date.now();
@@ -1847,7 +1869,7 @@ app.post('/api/agendas', (req, res) => {
 });
 
 // DELETE: Hapus Agenda
-app.delete('/api/agendas/:id', (req, res) => {
+app.delete('/api/agendas/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   let list = readCollection('agendas', []);
   list = list.filter(a => String(a.id) !== String(id));
@@ -1864,7 +1886,7 @@ app.get('/api/liturgy', (req, res) => {
   res.json({ success: true, data });
 });
 
-app.post('/api/liturgy', (req, res) => {
+app.post('/api/liturgy', requireAdminAuth, (req, res) => {
   const item = req.body;
   const list = readCollection('buddhist_liturgy', []);
   item.id = item.id || `liturgy-${Date.now()}`;
@@ -1878,7 +1900,7 @@ app.post('/api/liturgy', (req, res) => {
   res.json({ success: true, message: 'Jadwal liturgis berhasil disimpan', data: item });
 });
 
-app.delete('/api/liturgy/:id', (req, res) => {
+app.delete('/api/liturgy/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   let list = readCollection('buddhist_liturgy', []);
   list = list.filter(e => String(e.id) !== String(id));
@@ -1894,7 +1916,7 @@ app.get('/api/viharas', (req, res) => {
   res.json({ success: true, data });
 });
 
-app.post('/api/viharas', (req, res) => {
+app.post('/api/viharas', requireAdminAuth, (req, res) => {
   const item = req.body;
   const list = readCollection('vihara_directory', []);
   item.id = item.id || `vih-${Date.now()}`;
@@ -1908,7 +1930,7 @@ app.post('/api/viharas', (req, res) => {
   res.json({ success: true, message: 'Data vihara berhasil disimpan', data: item });
 });
 
-app.delete('/api/viharas/:id', (req, res) => {
+app.delete('/api/viharas/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   let list = readCollection('vihara_directory', []);
   list = list.filter(v => String(v.id) !== String(id));
@@ -1916,7 +1938,7 @@ app.delete('/api/viharas/:id', (req, res) => {
   res.json({ success: true, message: 'Data vihara berhasil dihapus' });
 });
 
-app.delete('/api/viharas', (req, res) => {
+app.delete('/api/viharas', requireAdminAuth, (req, res) => {
   writeCollection('vihara_directory', []);
   res.json({ success: true, message: 'Seluruh data vihara berhasil dikosongkan' });
 });
@@ -2072,7 +2094,29 @@ app.get('/api/magazines', (req, res) => {
 });
 
 // DELETE: Hapus Majalah
-app.delete('/api/magazines/:id', (req, res) => {
+// POST: Tambah atau Perbarui Majalah
+app.post('/api/magazines', requireAdminAuth, (req, res) => {
+  const item = req.body;
+  if (!item || !item.title) {
+    return res.status(400).json({ success: false, message: 'Judul publikasi majalah wajib diisi.' });
+  }
+  let list = readCollection('magazines', []);
+  const itemId = item.id || `mag-${Date.now()}`;
+  const existingIdx = list.findIndex(m => String(m.id) === String(itemId));
+  const newMag = { ...item, id: itemId };
+
+  if (existingIdx !== -1) {
+    list[existingIdx] = newMag;
+    logActivity(1, req.user?.username || 'Admin', 'UPDATE_MAGAZINE', 'MAGAZINE', String(itemId), `Memperbarui majalah: ${item.title}`);
+  } else {
+    list.unshift(newMag);
+    logActivity(1, req.user?.username || 'Admin', 'CREATE_MAGAZINE', 'MAGAZINE', String(itemId), `Menambah majalah baru: ${item.title}`);
+  }
+  writeCollection('magazines', list);
+  res.json({ success: true, data: newMag });
+});
+
+app.delete('/api/magazines/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   let list = readCollection('magazines', []);
   list = list.filter(m => String(m.id) !== String(id));
@@ -2089,7 +2133,7 @@ app.get('/api/waisak-books', (req, res) => {
   res.json({ success: true, data });
 });
 
-app.post('/api/waisak-books', (req, res) => {
+app.post('/api/waisak-books', requireAdminAuth, (req, res) => {
   const book = req.body;
   if (!book || !book.title) {
     return res.status(400).json({ success: false, message: 'Judul buku acara wajib diisi' });
@@ -2110,7 +2154,7 @@ app.post('/api/waisak-books', (req, res) => {
   res.json({ success: true, data: newBook });
 });
 
-app.delete('/api/waisak-books/:id', (req, res) => {
+app.delete('/api/waisak-books/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   let list = readCollection('waisak_books', []);
   list = list.filter(b => String(b.id) !== String(id));
@@ -2382,7 +2426,29 @@ app.all('/api/videos/sync', async (req, res) => {
 });
 
 // DELETE: Hapus Video
-app.delete('/api/videos/:id', (req, res) => {
+// POST: Tambah atau Perbarui Video
+app.post('/api/videos', requireAdminAuth, (req, res) => {
+  const item = req.body;
+  if (!item || !item.title) {
+    return res.status(400).json({ success: false, message: 'Judul video wajib diisi.' });
+  }
+  let list = readCollection('videos', []);
+  const itemId = item.id || `vid-${Date.now()}`;
+  const existingIdx = list.findIndex(v => String(v.id) === String(itemId));
+  const newVid = { ...item, id: itemId };
+
+  if (existingIdx !== -1) {
+    list[existingIdx] = newVid;
+    logActivity(1, req.user?.username || 'Admin', 'UPDATE_VIDEO', 'VIDEO', String(itemId), `Memperbarui video: ${item.title}`);
+  } else {
+    list.unshift(newVid);
+    logActivity(1, req.user?.username || 'Admin', 'CREATE_VIDEO', 'VIDEO', String(itemId), `Menambah video baru: ${item.title}`);
+  }
+  writeCollection('videos', list);
+  res.json({ success: true, data: newVid });
+});
+
+app.delete('/api/videos/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   let list = readCollection('videos', []);
   list = list.filter(v => String(v.id) !== String(id));
@@ -2399,7 +2465,7 @@ app.get('/api/frontpage', (req, res) => {
   res.json({ success: true, data });
 });
 
-app.put('/api/frontpage', (req, res) => {
+app.put('/api/frontpage', requireAdminAuth, (req, res) => {
   const updates = req.body;
   const current = readCollection('frontpage_settings', {});
   const merged = { ...current, ...updates };
@@ -2416,7 +2482,7 @@ app.get('/api/aspirasi', (req, res) => {
   res.json({ success: true, data: list });
 });
 
-app.post('/api/aspirasi', (req, res) => {
+app.post('/api/aspirasi', aspirasiLimiter, (req, res) => {
   try {
     const { name, phone, email, target, category, message, hp_website } = req.body;
 
@@ -2425,14 +2491,21 @@ app.post('/api/aspirasi', (req, res) => {
       return res.status(400).json({ success: false, error: 'Bot spam prevented by server security.' });
     }
 
+    if (!message || typeof message !== 'string' || message.trim().length === 0) {
+      return res.status(400).json({ success: false, error: 'Pesan atau aspirasi wajib diisi.' });
+    }
+    if (message.length > 2000) {
+      return res.status(400).json({ success: false, error: 'Pesan terlalu panjang (maksimal 2.000 karakter).' });
+    }
+
     const newAspiration = {
       id: `asp-${Date.now()}`,
-      name: name || '',
-      phone: phone || '',
-      email: email || '',
-      target: target || 'DPP WALUBI Pusat',
-      category: category || 'Pelayanan Umat & Keagamaan',
-      message: message || '',
+      name: String(name || '').trim().slice(0, 100),
+      phone: String(phone || '').trim().slice(0, 30),
+      email: String(email || '').trim().slice(0, 100),
+      target: String(target || 'DPP WALUBI Pusat').trim().slice(0, 100),
+      category: String(category || 'Pelayanan Umat & Keagamaan').trim().slice(0, 100),
+      message: String(message).trim().slice(0, 2000),
       status: 'unread',
       createdAt: new Date().toISOString()
     };
@@ -2447,7 +2520,7 @@ app.post('/api/aspirasi', (req, res) => {
   }
 });
 
-app.put('/api/aspirasi/:id/status', (req, res) => {
+app.put('/api/aspirasi/:id/status', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
   const list = readCollection('aspirations', []);
@@ -2490,7 +2563,7 @@ app.post('/api/majelis/change-password', requireAdminAuth, (req, res) => {
 // -------------------------------------------------------------
 // 12. BACKUP & RESTORE
 // -------------------------------------------------------------
-app.get('/api/backup/export', async (req, res) => {
+app.get('/api/backup/export', requireAdminAuth, async (req, res) => {
   const snapshot = getAllSnapshot();
   res.json({
     success: true,
@@ -2506,7 +2579,7 @@ app.get('/api/backup/export', async (req, res) => {
   });
 });
 
-app.post('/api/backup/restore', async (req, res) => {
+app.post('/api/backup/restore', requireAdminAuth, async (req, res) => {
   try {
     const { backup } = req.body;
     if (!backup || (!backup.data && !backup.tables)) {
@@ -2724,6 +2797,23 @@ if (fs.existsSync(distPath)) {
     }
   });
 }
+
+// -------------------------------------------------------------
+// 17. GLOBAL PRODUCTION ERROR HANDLER (Anti-Leak Stack Traces)
+// -------------------------------------------------------------
+app.use((err, req, res, next) => {
+  console.error('[Global Error Catch]', err.stack || err.message);
+  if (res.headersSent) {
+    return next(err);
+  }
+  const isProd = process.env.NODE_ENV === 'production';
+  res.status(err.status || 500).json({
+    success: false,
+    error: isProd
+      ? 'Terjadi kendala teknis internal pada server. Permintaan Anda tidak dapat diproses.'
+      : (err.message || 'Internal Server Error')
+  });
+});
 
 // Start Server
 app.listen(PORT, async () => {

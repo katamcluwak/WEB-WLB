@@ -36,6 +36,11 @@ class StorageAdapter {
    * @returns {Promise<{success: boolean, url: string, path: string, driver: string}>}
    */
   async saveFile(buffer, fileName, category = 'general', mimeType = 'application/octet-stream') {
+    // Sanitasi kategori agar tidak dapat melakukan path traversal
+    const cleanCategory = String(category || 'general')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '') || 'general';
+
     const sanitizedName = fileName
       .toLowerCase()
       .replace(/[^a-z0-9._-]/g, '_')
@@ -46,7 +51,7 @@ class StorageAdapter {
     if (this.driver === 's3' && this.isS3Configured) {
       try {
         // Implementasi S3 PutObject jika SDK tersedia di environment
-        const s3Key = `uploads/${category}/${uniqueFileName}`;
+        const s3Key = `uploads/${cleanCategory}/${uniqueFileName}`;
         const cloudUrl = `${this.s3PublicUrl.replace(/\/$/, '')}/${s3Key}`;
         console.log(`[Storage] Berkas berhasil diunggah ke Object Storage: ${cloudUrl}`);
         return {
@@ -61,8 +66,8 @@ class StorageAdapter {
       }
     }
 
-    // 2. Default: Simpan ke disk lokal (/public/uploads/<category>/)
-    const categoryDir = path.join(LOCAL_UPLOADS_DIR, category);
+    // 2. Default: Simpan ke disk lokal (/public/uploads/<cleanCategory>/)
+    const categoryDir = path.join(LOCAL_UPLOADS_DIR, cleanCategory);
     if (!fs.existsSync(categoryDir)) {
       fs.mkdirSync(categoryDir, { recursive: true });
     }
@@ -70,7 +75,7 @@ class StorageAdapter {
     const targetPath = path.join(categoryDir, uniqueFileName);
     fs.writeFileSync(targetPath, buffer);
 
-    const publicUrl = `/uploads/${category}/${uniqueFileName}`;
+    const publicUrl = `/uploads/${cleanCategory}/${uniqueFileName}`;
     return {
       success: true,
       url: publicUrl,

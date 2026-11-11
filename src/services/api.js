@@ -7,6 +7,19 @@
 
 const API_BASE_URL = '/api';
 
+/**
+ * Helper fetch dengan penyertaan kredensial otentikasi session cookies (HttpOnly)
+ */
+async function secureFetch(url, options = {}) {
+  return fetch(url, {
+    ...options,
+    credentials: 'include',
+    headers: {
+      ...(options.headers || {})
+    }
+  });
+}
+
 export async function checkServerHealth() {
   try {
     const res = await fetch(`${API_BASE_URL}/health`, {
@@ -44,7 +57,7 @@ export async function fetchApiArticles() {
 
 export async function createApiArticle(articleData) {
   try {
-    const res = await fetch(`${API_BASE_URL}/articles`, {
+    const res = await secureFetch(`${API_BASE_URL}/articles`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(articleData)
@@ -59,7 +72,7 @@ export async function createApiArticle(articleData) {
 
 export async function updateApiArticle(id, articleData) {
   try {
-    const res = await fetch(`${API_BASE_URL}/articles/${id}`, {
+    const res = await secureFetch(`${API_BASE_URL}/articles/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(articleData)
@@ -74,7 +87,7 @@ export async function updateApiArticle(id, articleData) {
 
 export async function deleteApiArticle(id) {
   try {
-    const res = await fetch(`${API_BASE_URL}/articles/${id}`, {
+    const res = await secureFetch(`${API_BASE_URL}/articles/${id}`, {
       method: 'DELETE',
       headers: {
         'X-Walubi-Admin': 'true'
@@ -88,7 +101,7 @@ export async function deleteApiArticle(id) {
 
 export async function deleteApiArticlesBulk(ids) {
   try {
-    const res = await fetch(`${API_BASE_URL}/articles/bulk-delete`, {
+    const res = await secureFetch(`${API_BASE_URL}/articles/bulk-delete`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -116,7 +129,7 @@ export async function fetchApiDpdBroadcasts() {
 
 export async function changeDpdPasswordApi(dpdId, currentPassword, newPassword) {
   try {
-    const res = await fetch(`${API_BASE_URL}/dpd/change-password`, {
+    const res = await secureFetch(`${API_BASE_URL}/dpd/change-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ dpdId, currentPassword, newPassword })
@@ -130,7 +143,7 @@ export async function changeDpdPasswordApi(dpdId, currentPassword, newPassword) 
 
 export async function changeMajelisPasswordApi(majelisId, currentPassword, newPassword) {
   try {
-    const res = await fetch(`${API_BASE_URL}/majelis/change-password`, {
+    const res = await secureFetch(`${API_BASE_URL}/majelis/change-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ majelisId, currentPassword, newPassword })
@@ -145,7 +158,7 @@ export async function changeMajelisPasswordApi(majelisId, currentPassword, newPa
 // ================= ASPIRASI & LAYANAN UMAT =================
 export async function submitAspirationApi(aspirationData) {
   try {
-    const res = await fetch(`${API_BASE_URL}/aspirasi`, {
+    const res = await secureFetch(`${API_BASE_URL}/aspirasi`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(aspirationData)
@@ -195,7 +208,7 @@ export async function fetchSiteModulesApi() {
 
 export async function updateSiteModulesApi(modules) {
   try {
-    const res = await fetch(`${API_BASE_URL}/site-modules`, {
+    const res = await secureFetch(`${API_BASE_URL}/site-modules`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(modules)
@@ -221,7 +234,7 @@ export async function fetchMenuTitlesApi() {
 
 export async function updateMenuTitlesApi(titles) {
   try {
-    const res = await fetch(`${API_BASE_URL}/menu-titles`, {
+    const res = await secureFetch(`${API_BASE_URL}/menu-titles`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(titles)
@@ -236,7 +249,7 @@ export async function updateMenuTitlesApi(titles) {
 
 export async function updateAspirationStatusApi(id, status) {
   try {
-    const res = await fetch(`${API_BASE_URL}/aspirasi/${id}/status`, {
+    const res = await secureFetch(`${API_BASE_URL}/aspirasi/${id}/status`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
@@ -263,7 +276,7 @@ export async function fetchMaintenanceApi() {
 
 export async function updateMaintenanceApi(maintenanceData) {
   try {
-    const res = await fetch(`${API_BASE_URL}/maintenance`, {
+    const res = await secureFetch(`${API_BASE_URL}/maintenance`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(maintenanceData)
@@ -302,7 +315,7 @@ export async function fetchWorldBuddhistNewsApi() {
 
 export async function updateWorldBuddhistNewsApi(newsList) {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newsList)
@@ -318,7 +331,7 @@ export async function updateWorldBuddhistNewsApi(newsList) {
 // ── Trigger manual sync (hasil → antrian pending, bukan langsung terbit) ──
 export async function syncWorldBuddhistNewsApi(triggeredBy = 'Admin Manual') {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/sync`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/sync`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ triggeredBy }),
@@ -368,7 +381,7 @@ export async function fetchWartaDuniaSettingsApi() {
 
 export async function updateWartaDuniaSettingsApi(settings) {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/settings`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/settings`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(settings)
@@ -393,7 +406,7 @@ export async function fetchPendingBuddhistNewsApi() {
 
 export async function approveBuddhistNewsApi(id, approvedBy = 'Admin') {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/approve/${id}`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/approve/${id}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ approvedBy })
@@ -406,7 +419,7 @@ export async function approveBuddhistNewsApi(id, approvedBy = 'Admin') {
 
 export async function approveAllBuddhistNewsApi(approvedBy = 'Admin') {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/approve-all`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/approve-all`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ approvedBy })
@@ -419,7 +432,7 @@ export async function approveAllBuddhistNewsApi(approvedBy = 'Admin') {
 
 export async function rejectBuddhistNewsApi(id, rejectedBy = 'Admin') {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/reject/${id}`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/reject/${id}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rejectedBy })
@@ -432,7 +445,7 @@ export async function rejectBuddhistNewsApi(id, rejectedBy = 'Admin') {
 
 export async function deletePublishedBuddhistNewsApi(id) {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/${id}`, { method: 'DELETE' });
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/${id}`, { method: 'DELETE' });
     return await res.json();
   } catch (err) {
     return { success: false, error: err.message };
@@ -441,7 +454,7 @@ export async function deletePublishedBuddhistNewsApi(id) {
 
 export async function deletePendingBuddhistNewsApi(id) {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/pending/${id}`, { method: 'DELETE' });
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/pending/${id}`, { method: 'DELETE' });
     return await res.json();
   } catch (err) {
     return { success: false, error: err.message };
@@ -461,7 +474,7 @@ export async function getCaptchaApi() {
 // ── Gemini API Key Management ─────────────────────────────────────────────────
 export async function setGeminiApiKeyApi(apiKey, captchaId, captchaAnswer) {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/set-api-key`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/set-api-key`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ apiKey, captchaId, captchaAnswer })
@@ -474,7 +487,7 @@ export async function setGeminiApiKeyApi(apiKey, captchaId, captchaAnswer) {
 
 export async function deleteGeminiApiKeyApi() {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/api-key`, { method: 'DELETE' });
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/api-key`, { method: 'DELETE' });
     return await res.json();
   } catch (err) {
     return { success: false, error: err.message };
@@ -495,7 +508,7 @@ export async function fetchAllRssSourcesApi() {
 export async function addCustomRssSourceApi(sourceData) {
   try {
     const payload = typeof sourceData === 'string' ? { feedUrl: sourceData } : sourceData;
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/rss-sources`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -508,7 +521,7 @@ export async function addCustomRssSourceApi(sourceData) {
 
 export async function previewRssSourceApi(feedUrl) {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/preview`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ feedUrl })
@@ -521,7 +534,7 @@ export async function previewRssSourceApi(feedUrl) {
 
 export async function updateRssSourceApi(id, sourceData) {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${encodeURIComponent(id)}`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(sourceData)
@@ -534,7 +547,7 @@ export async function updateRssSourceApi(id, sourceData) {
 
 export async function resetRssSourceApi(id) {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${encodeURIComponent(id)}/reset`, {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${encodeURIComponent(id)}/reset`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }
     });
@@ -546,7 +559,7 @@ export async function resetRssSourceApi(id) {
 
 export async function deleteCustomRssSourceApi(id) {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${encodeURIComponent(id)}`, { method: 'DELETE' });
     return await res.json();
   } catch (err) {
     return { success: false, error: err.message };

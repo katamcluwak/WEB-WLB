@@ -25,7 +25,7 @@ services:
       - DB_NAME=walubi_db
       - JWT_SECRET=WALUBI_PRODUCTION_SECURE_TOKEN_KEY_2026_CHANGEME
     volumes:
-      - ./server/uploads:/app/server/uploads
+      - ./public/uploads:/app/public/uploads
       - ./server/data:/app/server/data
       - ./server/backups:/app/server/backups
     depends_on:

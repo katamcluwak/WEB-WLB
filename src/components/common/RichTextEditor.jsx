@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { sanitizeArticleHtml } from '../../utils/sanitizeHtml';
 import {
   Bold,
   Italic,
@@ -296,7 +297,7 @@ export default function RichTextEditor({
             {value ? (
               <div
                 className="text-sm text-gray-700 leading-relaxed space-y-3 prose max-w-none text-justify"
-                dangerouslySetInnerHTML={{ __html: value }}
+                dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(value) }}
               />
             ) : (
               <p className="text-xs text-gray-400 italic">Belum ada konten untuk ditampilkan.</p>

@@ -36,7 +36,7 @@ COPY --from=builder /app/database ./database
 COPY --from=builder /app/scripts ./scripts
 
 # Pastikan direktori data, uploads, dan backups tersedia
-RUN mkdir -p /app/server/uploads /app/server/data /app/server/backups
+RUN mkdir -p /app/public/uploads /app/server/data /app/server/backups
 
 # Expose port HTTP REST API & Standalone SPA
 EXPOSE 5000

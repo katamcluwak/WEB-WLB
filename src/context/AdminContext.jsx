@@ -2307,15 +2307,33 @@ export function AdminProvider({ children }) {
     const id = Date.now();
     const newAgenda = { id, ...item };
     setAgendas(prev => [...prev, newAgenda]);
+    fetch('/api/agendas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(newAgenda)
+    }).catch(() => {});
   };
 
   const updateAgenda = (id, item) => {
-    setAgendas(prev => prev.map(ag => ag.id === id ? { ...ag, ...item } : ag));
+    setAgendas(prev => {
+      const updated = prev.map(ag => ag.id === id ? { ...ag, ...item } : ag);
+      const target = updated.find(ag => ag.id === id);
+      if (target) {
+        fetch('/api/agendas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(target)
+        }).catch(() => {});
+      }
+      return updated;
+    });
   };
 
   const deleteAgenda = (id) => {
     setAgendas(prev => prev.filter(ag => ag.id !== id));
-    fetch(`/api/agendas/${id}`, { method: 'DELETE' }).catch(() => {});
+    fetch(`/api/agendas/${id}`, { method: 'DELETE', credentials: 'include' }).catch(() => {});
   };
 
   // Kalender Liturgis CRUD
@@ -2773,16 +2791,34 @@ export function AdminProvider({ children }) {
       description: mag.description || 'Edisi digital publikasi warta majelis dan kegiatan kemanusiaan WALUBI se-Indonesia.'
     };
     setMagazinesList(prev => [newMag, ...prev]);
+    fetch('/api/magazines', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(newMag)
+    }).catch(() => {});
     return newMag;
   };
 
   const updateMagazine = (id, fields) => {
-    setMagazinesList(prev => prev.map(m => m.id === id ? { ...m, ...fields } : m));
+    setMagazinesList(prev => {
+      const updated = prev.map(m => m.id === id ? { ...m, ...fields } : m);
+      const target = updated.find(m => m.id === id);
+      if (target) {
+        fetch('/api/magazines', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(target)
+        }).catch(() => {});
+      }
+      return updated;
+    });
   };
 
   const deleteMagazine = (id) => {
     setMagazinesList(prev => prev.filter(m => m.id !== id));
-    fetch(`/api/magazines/${id}`, { method: 'DELETE' }).catch(() => {});
+    fetch(`/api/magazines/${id}`, { method: 'DELETE', credentials: 'include' }).catch(() => {});
   };
 
   const duplicateMagazine = (id) => {
@@ -2796,6 +2832,12 @@ export function AdminProvider({ children }) {
       badge: source.badge ? `${source.badge}` : 'Salinan'
     };
     setMagazinesList(prev => [duplicated, ...prev]);
+    fetch('/api/magazines', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(duplicated)
+    }).catch(() => {});
     return duplicated;
   };
 
@@ -3094,13 +3136,19 @@ export function AdminProvider({ children }) {
     if (newVid.isFeatured) {
       updateVideo(newVid);
     }
+    fetch('/api/videos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(newVid)
+    }).catch(() => {});
     return newVid;
   };
 
   const updateVideoItem = (id, fields) => {
     setVideosList(prev => {
       const list = Array.isArray(prev) ? prev : [];
-      return list.map(v => {
+      const updated = list.map(v => {
         if (v.id === id) {
           return { ...v, ...fields };
         }
@@ -3109,6 +3157,16 @@ export function AdminProvider({ children }) {
         }
         return v;
       });
+      const target = updated.find(v => v.id === id);
+      if (target) {
+        fetch('/api/videos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(target)
+        }).catch(() => {});
+      }
+      return updated;
     });
     if (fields.isFeatured) {
       updateVideo({ id, ...fields });
@@ -3117,7 +3175,7 @@ export function AdminProvider({ children }) {
 
   const deleteVideoItem = (id) => {
     setVideosList(prev => prev.filter(v => v.id !== id));
-    fetch(`/api/videos/${id}`, { method: 'DELETE' }).catch(() => {});
+    fetch(`/api/videos/${id}`, { method: 'DELETE', credentials: 'include' }).catch(() => {});
   };
 
   const setFeaturedVideoId = (id) => {
