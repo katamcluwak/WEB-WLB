@@ -2114,6 +2114,7 @@ export function AdminProvider({ children }) {
     localStorage.removeItem('walubi_auth');
     localStorage.removeItem('walubi_user');
     localStorage.removeItem('walubi_auth_token');
+    localStorage.removeItem('walubi_admin_active_tab');
     fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
   };
 

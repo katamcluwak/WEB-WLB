@@ -80,7 +80,7 @@ function Toast({ msg, type, onClose }) {
       {type === 'warning' && <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />}
       {type === 'info'    && <Info          className="w-5 h-5 shrink-0 mt-0.5" />}
       <span className="leading-snug">{msg}</span>
-      <button onClick={onClose} className="ml-1 opacity-70 hover:opacity-100 cursor-pointer shrink-0">
+      <button type="button" onClick={onClose} className="ml-1 opacity-70 hover:opacity-100 cursor-pointer shrink-0">
         <XIcon className="w-4 h-4" />
       </button>
     </div>
@@ -725,6 +725,7 @@ export default function WartaDuniaTab({ currentUser }) {
           </div>
 
           <button
+            type="button"
             onClick={handleSync}
             disabled={isSyncing || !serverOnline}
             className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-sm flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50 shadow-lg shrink-0"
@@ -1431,6 +1432,7 @@ export default function WartaDuniaTab({ currentUser }) {
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={handleCloseEditSource}
                     className="p-1.5 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition-colors cursor-pointer"
                   >

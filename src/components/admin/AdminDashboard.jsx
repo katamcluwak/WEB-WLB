@@ -140,10 +140,33 @@ export default function AdminDashboard({ onExitToWebsite }) {
   const isPengurusDpd = currentUser?.role === 'Pengurus DPD';
 
   const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const savedTab = localStorage.getItem('walubi_admin_active_tab');
+      if (savedTab) {
+        if (currentUser?.role === 'Pengurus Majelis') {
+          const allowedMajelisTabs = ['overview', 'articles', 'majelis', 'viharas'];
+          if (allowedMajelisTabs.includes(savedTab)) return savedTab;
+        } else if (currentUser?.role === 'Pengurus DPD') {
+          const allowedDpdTabs = ['overview', 'articles', 'dpd'];
+          if (allowedDpdTabs.includes(savedTab)) return savedTab;
+        } else {
+          return savedTab;
+        }
+      }
+    } catch {}
     if (currentUser?.role === 'Pengurus Majelis') return 'overview';
     if (currentUser?.role === 'Pengurus DPD') return 'overview';
     return 'articles';
   });
+
+  // Persist activeTab di localStorage agar tidak ter-reset saat refresh atau remount
+  useEffect(() => {
+    if (activeTab) {
+      try {
+        localStorage.setItem('walubi_admin_active_tab', activeTab);
+      } catch {}
+    }
+  }, [activeTab]);
 
   // Strict RBAC Tab Enforcement
   useEffect(() => {

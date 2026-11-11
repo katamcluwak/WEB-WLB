@@ -12,7 +12,7 @@ export default defineConfig({
     port: 3000,
     host: true,
     watch: {
-      ignored: ['**/graphify-out/**', '**/.git/**']
+      ignored: ['**/server/**', '**/graphify-out/**', '**/.git/**']
     },
     proxy: {
       '/api': {
