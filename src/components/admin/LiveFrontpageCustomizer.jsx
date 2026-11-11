@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import ImageUploadInput from '../common/ImageUploadInput';
 import { useAdmin, DEFAULT_FRONTPAGE_SETTINGS } from '../../context/AdminContext';
+import { updateFrontpageSettingsApi } from '../../services/api';
 
 export default function LiveFrontpageCustomizer() {
   const {
@@ -34,18 +35,38 @@ export default function LiveFrontpageCustomizer() {
   const [panelOpen, setPanelOpen] = useState(true);
   const [activeSection, setActiveSection] = useState('banners'); // banners, waisak, video, stats
   const [saveToast, setSaveToast] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   if (!isLiveEditingFrontpage) return null;
 
-  const handleSave = () => {
-    setSaveToast(true);
-    setTimeout(() => setSaveToast(false), 3000);
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      try {
+        localStorage.setItem('walubi_custom_frontpage', JSON.stringify(frontpageSettings));
+      } catch (e) {}
+
+      const res = await updateFrontpageSettingsApi(frontpageSettings);
+      if (res && res.success === false) {
+        console.warn('Backend response:', res.error);
+      }
+    } catch (err) {
+      console.warn('Gagal sync ke server, tersimpan di browser:', err);
+    } finally {
+      setIsSaving(false);
+      setSaveToast(true);
+      setTimeout(() => setSaveToast(false), 3000);
+    }
   };
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (confirm('Kembalikan seluruh teks frontpage ke pengaturan standar WALUBI?')) {
       updateFrontpageSettings(DEFAULT_FRONTPAGE_SETTINGS);
-      handleSave();
+      try {
+        await updateFrontpageSettingsApi(DEFAULT_FRONTPAGE_SETTINGS);
+      } catch (e) {}
+      setSaveToast(true);
+      setTimeout(() => setSaveToast(false), 3000);
     }
   };
 
@@ -192,16 +213,19 @@ export default function LiveFrontpageCustomizer() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => updateFrontpageSettings({
-                        sidebarBanner: {
-                          ...(frontpageSettings.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
-                          enabled: !frontpageSettings.sidebarBanner?.enabled
-                        }
-                      })}
-                      className={`px-2.5 py-1 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer ${
+                      onClick={() => {
+                        const currentEnabled = frontpageSettings.sidebarBanner?.enabled !== false;
+                        updateFrontpageSettings({
+                          sidebarBanner: {
+                            ...(frontpageSettings.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
+                            enabled: !currentEnabled
+                          }
+                        });
+                      }}
+                      className={`px-2.5 py-1 rounded-lg font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
                         frontpageSettings.sidebarBanner?.enabled !== false
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-gray-200 text-gray-600'
+                          ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                          : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
                       }`}
                     >
                       <span className={`w-2 h-2 rounded-full ${frontpageSettings.sidebarBanner?.enabled !== false ? 'bg-white' : 'bg-gray-400'}`} />
@@ -210,7 +234,7 @@ export default function LiveFrontpageCustomizer() {
                   </div>
 
                   <ImageUploadInput
-                    value={frontpageSettings.sidebarBanner?.image || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner.image}
+                    value={frontpageSettings.sidebarBanner?.image !== undefined ? frontpageSettings.sidebarBanner.image : DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner.image}
                     onChange={(imgUrl) => updateFrontpageSettings({
                       sidebarBanner: {
                         ...(frontpageSettings.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
@@ -226,7 +250,7 @@ export default function LiveFrontpageCustomizer() {
                     <label className="text-[10px] font-bold text-gray-600 uppercase">Judul / Keterangan Poster</label>
                     <input
                       type="text"
-                      value={frontpageSettings.sidebarBanner?.title || ''}
+                      value={frontpageSettings.sidebarBanner?.title !== undefined ? frontpageSettings.sidebarBanner.title : DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner.title}
                       onChange={(e) => updateFrontpageSettings({
                         sidebarBanner: {
                           ...(frontpageSettings.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
@@ -241,7 +265,7 @@ export default function LiveFrontpageCustomizer() {
                     <label className="text-[10px] font-bold text-gray-600 uppercase">Subjudul / Penulis (Opsional)</label>
                     <input
                       type="text"
-                      value={frontpageSettings.sidebarBanner?.subtitle || ''}
+                      value={frontpageSettings.sidebarBanner?.subtitle !== undefined ? frontpageSettings.sidebarBanner.subtitle : DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner.subtitle}
                       onChange={(e) => updateFrontpageSettings({
                         sidebarBanner: {
                           ...(frontpageSettings.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),

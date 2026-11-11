@@ -26,14 +26,11 @@ export default function HeroGrid({
 
   const isBeritaEnabled = !isModuleEnabled || isModuleEnabled('berita');
   const isDpdEnabled = !isModuleEnabled || isModuleEnabled('dpd');
-  const isWaisakEnabled = !isModuleEnabled || isModuleEnabled('waisak');
   const isAgendaEnabled = !isModuleEnabled || isModuleEnabled('agenda');
   const isMajalahEnabled = !isModuleEnabled || isModuleEnabled('majalah');
 
   const dpdCount = dpdList?.length || 21;
 
-  const waisakTitle = frontpageSettings?.waisakTitle || "Waisak Nasional 2568 BE / 2026";
-  const waisakSubtitle = frontpageSettings?.waisakSubtitle || "Candi Agung Borobudur • Jadwal & Siaran Langsung";
   const dpdTitle = frontpageSettings?.dpdTitle || "Direktori DPD WALUBI se-Indonesia";
   const dpdSubtitle = frontpageSettings?.dpdSubtitle || "Informasi alamat kantor sekretariat, pimpinan majelis daerah, dan layanan umat di seluruh provinsi.";
 
@@ -324,31 +321,6 @@ export default function HeroGrid({
           <ScrollReveal direction="up" delay={40}>
             <SidebarBannerWidget />
           </ScrollReveal>
-
-          {/* 2. Red Waisak Callout Card */}
-          {isWaisakEnabled && (
-            <div
-              onClick={onOpenWaisakModal}
-              className="group cursor-pointer rounded-2xl bg-gradient-to-r from-[#b91c1c] to-[#991b1b] text-white p-4 sm:p-5 flex items-center justify-between shadow-md hover:shadow-lg hover:from-[#c22020] hover:to-[#a31d1d] transition-all duration-200"
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0 border border-white/20">
-                  <Sparkles className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-base sm:text-lg tracking-tight leading-tight">
-                    {waisakTitle}
-                  </h3>
-                  <p className="text-xs text-red-150 font-medium mt-0.5">
-                    {waisakSubtitle}
-                  </p>
-                </div>
-              </div>
-              <div className="w-8 h-8 rounded-full bg-white/20 group-hover:bg-white group-hover:text-red-700 flex items-center justify-center text-white transition-colors">
-                <ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
-              </div>
-            </div>
-          )}
 
           {/* 2. Warta & Berita Buddhis Dunia Terkini (AI Curated dari Media Internet) */}
           <WorldBuddhistNewsCard onOpenModal={() => setIsWorldNewsModalOpen(true)} />

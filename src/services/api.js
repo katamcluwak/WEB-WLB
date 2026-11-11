@@ -11,10 +11,22 @@ const API_BASE_URL = '/api';
  * Helper fetch dengan penyertaan kredensial otentikasi session cookies (HttpOnly)
  */
 async function secureFetch(url, options = {}) {
+  let authHeader = {};
+  try {
+    const token = localStorage.getItem('walubi_auth_token');
+    if (token) {
+      authHeader['Authorization'] = `Bearer ${token}`;
+    }
+    if (localStorage.getItem('walubi_auth') === 'true') {
+      authHeader['X-Walubi-Admin'] = 'true';
+    }
+  } catch {}
+
   return fetch(url, {
     ...options,
     credentials: 'include',
     headers: {
+      ...authHeader,
       ...(options.headers || {})
     }
   });

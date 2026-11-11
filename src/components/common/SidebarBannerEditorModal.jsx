@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import ImageUploadInput from './ImageUploadInput';
 import { useAdmin, DEFAULT_FRONTPAGE_SETTINGS } from '../../context/AdminContext';
+import { updateFrontpageSettingsApi } from '../../services/api';
 
 export default function SidebarBannerEditorModal({ isOpen, onClose }) {
   const { frontpageSettings, updateFrontpageSettings } = useAdmin();
@@ -30,11 +31,19 @@ export default function SidebarBannerEditorModal({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     if (e) e.preventDefault();
     updateFrontpageSettings({
       sidebarBanner: form
     });
+    try {
+      await updateFrontpageSettingsApi({
+        ...frontpageSettings,
+        sidebarBanner: form
+      });
+    } catch (err) {
+      console.warn('Sync warning:', err);
+    }
     setSaveSuccess(true);
     setTimeout(() => {
       setSaveSuccess(false);
