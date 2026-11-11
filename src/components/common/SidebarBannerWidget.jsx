@@ -78,7 +78,7 @@ export default function SidebarBannerWidget({ onNavigate }) {
 
   return (
     <>
-      <div className="relative group rounded-2xl sm:rounded-3xl border border-gray-200/80 bg-white shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden">
+      <div className="relative group rounded-3xl border border-gray-200/80 bg-white shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden w-full h-[440px] sm:h-[480px] lg:h-[490px] flex flex-col">
         {/* Tombol Pintas Admin: Ubah Banner (Muncul saat hover untuk admin login) */}
         {isAuthorizedAdmin && (
           <button
@@ -88,17 +88,17 @@ export default function SidebarBannerWidget({ onNavigate }) {
               setIsEditorOpen(true);
             }}
             title="Ubah materi banner sidebar ini"
-            className="absolute top-2.5 right-2.5 z-20 px-2.5 py-1 rounded-xl bg-black/75 hover:bg-red-600 text-white text-[11px] font-bold backdrop-blur-md flex items-center gap-1 shadow-md transition-all cursor-pointer opacity-90 group-hover:opacity-100"
+            className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-xl bg-black/75 hover:bg-red-600 text-white text-[11px] font-bold backdrop-blur-md flex items-center gap-1 shadow-md transition-all cursor-pointer opacity-90 group-hover:opacity-100"
           >
             <Edit3 className="w-3 h-3 text-amber-300" />
             <span className="hidden sm:inline">Ubah Banner</span>
           </button>
         )}
 
-        {/* Kontainer Gambar Utama dengan Rasio Portrait 4:5 Sesuai Lampiran */}
+        {/* Kontainer Gambar Utama dengan Tinggi Selaras dengan Slider Berita */}
         <div
           onClick={handleBannerClick}
-          className="w-full aspect-[4/5] bg-gray-100 overflow-hidden relative cursor-pointer select-none"
+          className="w-full h-full flex-1 bg-gray-100 overflow-hidden relative cursor-pointer select-none"
           title={banner?.linkUrl ? `Buka: ${banner.linkUrl}` : 'Klik untuk memperbesar gambar'}
         >
           <img

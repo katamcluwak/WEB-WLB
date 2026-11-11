@@ -48,7 +48,7 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
 
   return (
     <div
-      className="group relative rounded-3xl overflow-hidden bg-gray-950 shadow-md border border-gray-100/50 min-h-[420px] sm:min-h-[480px] flex flex-col justify-end p-5 sm:p-7 select-none transition-all duration-300"
+      className="group relative rounded-3xl overflow-hidden bg-gray-950 shadow-md border border-gray-100/50 h-[440px] sm:h-[480px] lg:h-[490px] flex flex-col justify-between p-5 sm:p-6 lg:p-7 select-none transition-all duration-300"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}

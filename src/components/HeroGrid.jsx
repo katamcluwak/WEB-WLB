@@ -315,12 +315,10 @@ export default function HeroGrid({
         </div>
 
         {/* ================= RIGHT COLUMN (~35% width) ================= */}
-        <div className="lg:col-span-4 flex flex-col gap-5">
+        <div className="lg:col-span-4 flex flex-col gap-6">
           
           {/* 1. Dynamic Top Sidebar Banner (Dapat diubah materinya sewaktu-waktu) */}
-          <ScrollReveal direction="up" delay={40}>
-            <SidebarBannerWidget />
-          </ScrollReveal>
+          <SidebarBannerWidget />
 
           {/* 2. Warta & Berita Buddhis Dunia Terkini (AI Curated dari Media Internet) */}
           <WorldBuddhistNewsCard onOpenModal={() => setIsWorldNewsModalOpen(true)} />
