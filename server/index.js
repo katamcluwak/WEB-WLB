@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'stream';
 import { fileURLToPath } from 'url';
 import pool, { testConnection } from './db.js';
 import {
@@ -17,6 +18,8 @@ import { hashPassword, verifyPassword } from './passwordHelper.js';
 import { createRateLimiter, validateUploadFile, requireAdminAuth, requireDpdOrAdminAuth } from './securityMiddleware.js';
 import { storageAdapter } from './storageAdapter.js';
 import { verifyDatabaseConnection, initMysqlSchema, migrateJsonToMysql, getDatabaseStatus } from './dbRepository.js';
+import { scanOrphanedUploads, cleanupOrphanedUploads } from './mediaCleanupHelper.js';
+import { createFullBackup } from '../scripts/backup_walubi.js';
 
 dotenv.config();
 
@@ -2119,6 +2122,95 @@ app.post('/api/upload', uploadLimiter, requireAdminAuth, express.json({ limit: '
 });
 
 // -------------------------------------------------------------
+// 7B. ADMIN UTILITIES: BACKUP & MEDIA CLEANUP
+// -------------------------------------------------------------
+// Daftar berkas backup yang tersedia
+app.get('/api/admin/backups', requireAdminAuth, (req, res) => {
+  try {
+    const backupDir = path.join(__dirname, 'backups');
+    if (!fs.existsSync(backupDir)) {
+      return res.json({ success: true, backups: [] });
+    }
+    const files = fs.readdirSync(backupDir)
+      .filter(f => f.endsWith('.tar.gz') || f.endsWith('.json'))
+      .map(file => {
+        const filePath = path.join(backupDir, file);
+        const stat = fs.statSync(filePath);
+        return {
+          fileName: file,
+          sizeBytes: stat.size,
+          sizeFormatted: stat.size > 1024 * 1024
+            ? (stat.size / (1024 * 1024)).toFixed(2) + ' MB'
+            : Math.round(stat.size / 1024) + ' KB',
+          createdAt: stat.mtime
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    res.json({ success: true, backups: files });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Pemicu Pembuatan Backup Lengkap Seketika (Database + Uploads)
+app.post('/api/admin/backup/create', requireAdminAuth, async (req, res) => {
+  try {
+    const result = await createFullBackup();
+    await logActivity(
+      req.user?.id || 1,
+      req.user?.username || 'Admin',
+      'CREATE_BACKUP',
+      'SYSTEM',
+      result.fileName,
+      `Membuat arsip backup sistem lengkap (${result.sizeMB})`
+    );
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Unduh berkas backup tertentu
+app.get('/api/admin/backup/download/:fileName', requireAdminAuth, (req, res) => {
+  const safeName = path.basename(req.params.fileName || '');
+  const backupPath = path.join(__dirname, 'backups', safeName);
+  if (!fs.existsSync(backupPath)) {
+    return res.status(404).json({ success: false, error: 'Berkas cadangan tidak ditemukan' });
+  }
+  res.download(backupPath, safeName);
+});
+
+// Pindai berkas di public/uploads yang tidak lagi dirujuk di database
+app.get('/api/admin/media/scan-orphaned', requireAdminAuth, (req, res) => {
+  try {
+    const report = scanOrphanedUploads();
+    res.json({ success: true, ...report });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Bersihkan berkas yatim yang tidak terpakai
+app.post('/api/admin/media/cleanup-orphaned', requireAdminAuth, async (req, res) => {
+  try {
+    const { targetFiles = [] } = req.body || {};
+    const result = cleanupOrphanedUploads(targetFiles);
+    await logActivity(
+      req.user?.id || 1,
+      req.user?.username || 'Admin',
+      'CLEANUP_ORPHANED_MEDIA',
+      'STORAGE',
+      `${result.deletedCount} berkas`,
+      `Membersihkan ${result.deletedCount} berkas media yatim, menghemat ${result.freedSize} ruang disk.`
+    );
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// -------------------------------------------------------------
 // OpenGraph Dynamic Preview untuk WhatsApp, Facebook, Telegram, Twitter
 // Menghasilkan pratinjau thumbnail & ringkasan berita resmi saat tautan dibagikan
 // -------------------------------------------------------------
@@ -2316,7 +2408,7 @@ app.get('/api/pdf-proxy', pdfProxyLimiter, async (req, res) => {
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000); // Batas 15 detik
+    const timeout = setTimeout(() => controller.abort(), 120000); // 120 detik untuk dokumen PDF besar
 
     const upstream = await fetch(targetUrl, {
       signal: controller.signal,
@@ -2331,19 +2423,33 @@ app.get('/api/pdf-proxy', pdfProxyLimiter, async (req, res) => {
       return res.status(upstream.status).send(`Gagal mengambil berkas PDF dari server upstream: ${upstream.statusText}`);
     }
 
-    // Periksa ukuran upstream (maksimal 50MB agar tidak menguras memori server)
+    // Batas aman maksimum ditingkatkan menjadi 250MB untuk buku panduan Waisak & majalah resmi WALUBI
     const len = Number(upstream.headers.get('content-length') || 0);
-    if (len > 50 * 1024 * 1024) {
-      return res.status(413).json({ error: 'Ukuran berkas PDF melebihi batas aman maksimum 50MB.' });
+    if (len > 250 * 1024 * 1024) {
+      return res.status(413).json({ error: 'Ukuran berkas PDF melebihi batas aman maksimum 250MB.' });
     }
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
-    
-    const arrayBuffer = await upstream.arrayBuffer();
-    res.send(Buffer.from(arrayBuffer));
+    if (len > 0) {
+      res.setHeader('Content-Length', len);
+    }
+    res.setHeader('Accept-Ranges', 'bytes');
+
+    // Streaming langsung via Node.js Stream tanpa membebani memori RAM server
+    if (upstream.body && typeof Readable.fromWeb === 'function') {
+      const nodeStream = Readable.fromWeb(upstream.body);
+      nodeStream.on('error', (streamErr) => {
+        console.error('PDF proxy stream error:', streamErr);
+        if (!res.headersSent) res.status(500).end();
+      });
+      nodeStream.pipe(res);
+    } else {
+      const arrayBuffer = await upstream.arrayBuffer();
+      res.send(Buffer.from(arrayBuffer));
+    }
   } catch (err) {
     if (err.name === 'AbortError') {
       return res.status(504).json({ error: 'Permintaan berkas timeout dari server upstream.' });

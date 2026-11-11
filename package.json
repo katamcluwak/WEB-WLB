@@ -12,7 +12,8 @@
     "prod": "npm run build && node server/index.js",
     "graphify": "graphify update .",
     "graphify:watch": "graphify watch .",
-    "db:dump": "node scripts/generate_sql_dump.js"
+    "db:dump": "node scripts/generate_sql_dump.js",
+    "backup": "node scripts/backup_walubi.js"
   },
   "dependencies": {
     "dompurify": "^3.4.17",

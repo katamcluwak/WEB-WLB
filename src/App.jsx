@@ -18,6 +18,7 @@ import MajelisLogos from './components/MajelisLogos';
 import Footer from './components/Footer';
 import AdminBar from './components/admin/AdminBar';
 import ScrollReveal from './components/common/ScrollReveal';
+import OfflineBanner from './components/common/OfflineBanner';
 import { isAdminSubdomain } from './utils/domain';
 
 // Lazy-loaded Admin Dashboards & Modals (Code Splitting)
@@ -586,7 +587,7 @@ function MainApp() {
       />
 
       {/* 3. Main Dedicated Page View (Full Body, Never Popup) */}
-      <main className="flex-1 animate-page-enter">
+      <main id="main-content" tabIndex="-1" className="flex-1 animate-page-enter outline-none">
         {/* BERANDA (HOMEPAGE) */}
         {route.page === 'home' && (
           <>
@@ -808,7 +809,8 @@ function MainApp() {
         onOpenAdminDashboard={() => navigate('admin')}
       />
 
-      {/* PWA Floating Install Prompt */}
+      {/* PWA Floating Install Prompt & Offline Status Banner */}
+      <OfflineBanner />
       <Suspense fallback={null}>
         <PwaInstallPrompt />
       </Suspense>

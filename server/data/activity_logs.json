@@ -1,5 +1,445 @@
 [
   {
+    "id": 1794411005211,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794410817959-6hk9m",
+    "details": "Artikel diterbitkan: MN 15 From… Anumānasutta: Measuring Up",
+    "created_at": "2026-11-11T15:30:05.211Z"
+  },
+  {
+    "id": 1794410997986,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794410819411-zofjf",
+    "details": "Artikel diterbitkan: Daily Words of the Sang Buddha for November 11, 2026",
+    "created_at": "2026-11-11T15:29:57.986Z"
+  },
+  {
+    "id": 1794410856850,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794410818962-034eg",
+    "details": "Artikel diterbitkan: MN 39 From… Mahāassapurasutta: The Longer Discourse at Assapura",
+    "created_at": "2026-11-11T15:27:36.850Z"
+  },
+  {
+    "id": 1794410843295,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794410818451-9gpz3",
+    "details": "Artikel diterbitkan: Dhp 49 From… Puppha Vagga: Flowers",
+    "created_at": "2026-11-11T15:27:23.295Z"
+  },
+  {
+    "id": 1794410833882,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794410817462-cvpk5",
+    "details": "Artikel diterbitkan: DN 13 From… Tevijjasutta: Experts in the Three Vedas",
+    "created_at": "2026-11-11T15:27:13.882Z"
+  },
+  {
+    "id": 1794410819818,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "5 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-11T15:26:59.818Z"
+  },
+  {
+    "id": 1794410810933,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "ADD_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1794410810932",
+    "details": "Sumber RSS ditambahkan: Pariyati",
+    "created_at": "2026-11-11T15:26:50.933Z"
+  },
+  {
+    "id": 1794410772758,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "ADD_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1794410772757",
+    "details": "Sumber RSS ditambahkan: Daily Sutta Reading",
+    "created_at": "2026-11-11T15:26:12.758Z"
+  },
+  {
+    "id": 1794410635145,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1794407403607",
+    "details": "Sumber RSS kustom dihapus: Bulletin of the International Institute for Buddhist Studies",
+    "created_at": "2026-11-11T15:23:55.145Z"
+  },
+  {
+    "id": 1794410398662,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_WAISAK_BOOK",
+    "entity_type": "WAISAK_BOOK",
+    "entity_id": "waisak-2026-2570be",
+    "details": "Memperbarui buku acara Waisak: Buku Acara & Panduan Tri Suci Waisak Nasional 2570 BE / 2026",
+    "created_at": "2026-11-11T15:19:58.662Z"
+  },
+  {
+    "id": 1794410050455,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:14:10.455Z"
+  },
+  {
+    "id": 1794410050450,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:14:10.450Z"
+  },
+  {
+    "id": 1794410050432,
+    "user_id": 1,
+    "username": "admin",
+    "action": "UPLOAD_FILE",
+    "entity_type": "FILE",
+    "entity_id": "1794410050429_sulut01.webp",
+    "details": "Upload berkas general: sulut01.webp (370 KB, driver: local)",
+    "created_at": "2026-11-11T15:14:10.432Z"
+  },
+  {
+    "id": 1794410008621,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "created_at": "2026-11-11T15:13:28.621Z"
+  },
+  {
+    "id": 1794409988006,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:13:08.006Z"
+  },
+  {
+    "id": 1794409979798,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:12:59.798Z"
+  },
+  {
+    "id": 1794409979795,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:12:59.795Z"
+  },
+  {
+    "id": 1794409979779,
+    "user_id": 1,
+    "username": "admin",
+    "action": "UPLOAD_FILE",
+    "entity_type": "FILE",
+    "entity_id": "1794409979778_whatsapp_image_2026-11-02_at_08.28.27.webp",
+    "details": "Upload berkas general: WhatsApp Image 2026-11-02 at 08.28.27.webp (116 KB, driver: local)",
+    "created_at": "2026-11-11T15:12:59.779Z"
+  },
+  {
+    "id": 1794409967057,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:12:47.057Z"
+  },
+  {
+    "id": 1794409967056,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:12:47.056Z"
+  },
+  {
+    "id": 1794409967038,
+    "user_id": 1,
+    "username": "admin",
+    "action": "UPLOAD_FILE",
+    "entity_type": "FILE",
+    "entity_id": "1794409967036_harmoni_kebinekaan_dalam_doa_bersama.webp",
+    "details": "Upload berkas general: Harmoni Kebinekaan dalam Doa Bersama.webp (153 KB, driver: local)",
+    "created_at": "2026-11-11T15:12:47.038Z"
+  },
+  {
+    "id": 1794409953314,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:12:33.314Z"
+  },
+  {
+    "id": 1794409953310,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:12:33.310Z"
+  },
+  {
+    "id": 1794409953295,
+    "user_id": 1,
+    "username": "admin",
+    "action": "UPLOAD_FILE",
+    "entity_type": "FILE",
+    "entity_id": "1794409953294_whatsapp_image_2026-11-02_at_10.47.01.webp",
+    "details": "Upload berkas general: WhatsApp Image 2026-11-02 at 10.47.01.webp (129 KB, driver: local)",
+    "created_at": "2026-11-11T15:12:33.295Z"
+  },
+  {
+    "id": 1794409940965,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:12:20.965Z"
+  },
+  {
+    "id": 1794409940253,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:12:20.253Z"
+  },
+  {
+    "id": 1794409937279,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:12:17.279Z"
+  },
+  {
+    "id": 1794409930217,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:12:10.217Z"
+  },
+  {
+    "id": 1794409918353,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:11:58.353Z"
+  },
+  {
+    "id": 1794409284771,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T15:01:24.771Z"
+  },
+  {
+    "id": 1794409197723,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T14:59:57.723Z"
+  },
+  {
+    "id": 1794409152897,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T14:59:12.897Z"
+  },
+  {
+    "id": 1794409149129,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T14:59:09.129Z"
+  },
+  {
+    "id": 1794409149112,
+    "user_id": 1,
+    "username": "admin",
+    "action": "UPLOAD_FILE",
+    "entity_type": "FILE",
+    "entity_id": "1794409149110_whatsapp_image_2026-11-02_at_10.47.01.webp",
+    "details": "Upload berkas general: WhatsApp Image 2026-11-02 at 10.47.01.webp (129 KB, driver: local)",
+    "created_at": "2026-11-11T14:59:09.112Z"
+  },
+  {
+    "id": 1794409011894,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T14:56:51.894Z"
+  },
+  {
+    "id": 1794408670803,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T14:51:10.803Z"
+  },
+  {
+    "id": 1794408648266,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T14:50:48.266Z"
+  },
+  {
+    "id": 1794408647271,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-11T14:50:47.271Z"
+  },
+  {
+    "id": 1794408495652,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-11-11T14:48:15.652Z"
+  },
+  {
+    "id": 1794408492238,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: NONAKTIF",
+    "created_at": "2026-11-11T14:48:12.238Z"
+  },
+  {
+    "id": 1794408408317,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MAINTENANCE_MODE",
+    "entity_type": "SETTINGS",
+    "entity_id": "MAINTENANCE",
+    "details": "Mengubah status maintenance: AKTIF",
+    "created_at": "2026-11-11T14:46:48.317Z"
+  },
+  {
+    "id": 1794408383085,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-11-11T14:46:23.085Z"
+  },
+  {
+    "id": 1794408300178,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "created_at": "2026-11-11T14:45:00.178Z"
+  },
+  {
+    "id": 1794407403607,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "ADD_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1794407403607",
+    "details": "Sumber RSS ditambahkan: Bulletin of the International Institute for Buddhist Studies",
+    "created_at": "2026-11-11T14:30:03.607Z"
+  },
+  {
     "id": 1794406629006,
     "user_id": 1,
     "username": "admin",
