@@ -32,8 +32,17 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
   useEffect(() => {
     let isMounted = true;
     fetchWorldBuddhistNewsApi().then((data) => {
-      if (isMounted && Array.isArray(data) && data.length > 0) {
-        setAllNews(data);
+      if (isMounted) {
+        if (Array.isArray(data)) {
+          setAllNews(data);
+          try {
+            if (data.length > 0) {
+              localStorage.setItem('walubi_world_buddhist_news', JSON.stringify(data));
+            } else {
+              localStorage.removeItem('walubi_world_buddhist_news');
+            }
+          } catch {}
+        }
       }
     });
     return () => {
@@ -47,11 +56,13 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
       const shuffled = [...allNews].sort(() => 0.5 - Math.random());
       setRandomTwoNews(shuffled.slice(0, 2));
       setNewsIndex(0);
+    } else {
+      setRandomTwoNews([]);
     }
   }, [allNews]);
 
   const topNews = randomTwoNews.length > 0 ? randomTwoNews : allNews.slice(0, 2);
-  const currentItem = topNews[newsIndex] || topNews[0] || DEFAULT_WORLD_BUDDHIST_NEWS[0];
+  const currentItem = topNews[newsIndex] || topNews[0] || (DEFAULT_WORLD_BUDDHIST_NEWS && DEFAULT_WORLD_BUDDHIST_NEWS[0]);
 
   // Auto-rotate featured story every 6 seconds if not hovered
   useEffect(() => {
@@ -61,6 +72,8 @@ export default function WorldBuddhistNewsCard({ onOpenModal }) {
     }, 6000);
     return () => clearInterval(interval);
   }, [isPaused, topNews.length]);
+
+  if (!currentItem) return null;
 
   return (
     <div

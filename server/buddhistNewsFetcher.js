@@ -914,7 +914,8 @@ export async function fetchAndTranslateBuddhistNews(geminiApiKey = null, existin
         flag:        ov.flag || s.flag,
         region:      ov.region || s.region,
         countryCode: s.countryCode || 'XX',
-        isActive:    ov.isActive !== undefined ? Boolean(ov.isActive) : true
+        isActive:    ov.isActive !== undefined ? Boolean(ov.isActive) : true,
+        isDeleted:   Boolean(ov.isDeleted)
       };
     });
 
@@ -928,10 +929,11 @@ export async function fetchAndTranslateBuddhistNews(geminiApiKey = null, existin
       flag:        s.flag       || '🌍',
       region:      s.region     || 'Global',
       countryCode: s.countryCode|| 'XX',
-      isActive:    s.isActive !== undefined ? Boolean(s.isActive) : true
+      isActive:    s.isActive !== undefined ? Boolean(s.isActive) : true,
+      isDeleted:   false
     }));
 
-    allSources = [...builtInProcessed, ...customProcessed].filter(s => s.isActive !== false);
+    allSources = [...builtInProcessed, ...customProcessed].filter(s => s.isActive !== false && !s.isDeleted);
     console.log(`[NewsFetcher] 📡 Memuat ${allSources.length} sumber aktif (${builtInProcessed.filter(s => s.isActive !== false).length} bawaan, ${customProcessed.filter(s => s.isActive !== false).length} kustom).`);
   } catch (e) {
     console.warn('[NewsFetcher] ⚠ Gagal muat konfigurasi sumber RSS:', e.message);

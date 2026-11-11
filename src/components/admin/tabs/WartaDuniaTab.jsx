@@ -34,7 +34,9 @@ import {
   addCustomRssSourceApi,
   updateRssSourceApi,
   resetRssSourceApi,
-  deleteCustomRssSourceApi
+  deleteCustomRssSourceApi,
+  resetAllRssSourcesApi,
+  purgeAllRssSourcesAndArticlesApi
 } from '../../../services/api';
 
 // ── Helper ────────────────────────────────────────────────────────────────────
@@ -277,6 +279,9 @@ export default function WartaDuniaTab({ currentUser }) {
   const [isSavingEditSource, setIsSavingEditSource] = useState(false);
   const [isResettingSource, setIsResettingSource] = useState(false);
   const [loadingSourceId, setLoadingSourceId] = useState(null);
+  const [deletingSourceId, setDeletingSourceId] = useState(null);
+  const [isResettingAll, setIsResettingAll] = useState(false);
+  const [isPurgingAll, setIsPurgingAll] = useState(false);
 
   const adminName = currentUser?.username || currentUser?.name || 'Admin';
 
@@ -615,6 +620,68 @@ export default function WartaDuniaTab({ currentUser }) {
       showToast(err.message, 'error');
     } finally {
       setLoadingSourceId(null);
+    }
+  };
+
+  const handleDeleteSource = async (id, name, isBuiltIn) => {
+    const confirmMsg = isBuiltIn
+      ? `Hapus sumber bawaan "${name}" dari daftar aktif?\n\n(Catatan: Anda dapat memulihkannya kembali kapan saja melalui tombol "Pulihkan Sumber Bawaan").`
+      : `Hapus sumber berita RSS "${name}" secara permanen?`;
+
+    if (!window.confirm(confirmMsg)) return;
+
+    setDeletingSourceId(id);
+    try {
+      const res = await deleteCustomRssSourceApi(id);
+      if (res.success) {
+        showToast(res.message || `Sumber RSS "${name}" berhasil dihapus.`, 'success');
+        await loadSources();
+      } else {
+        showToast(res.error || 'Gagal menghapus sumber RSS.', 'error');
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setDeletingSourceId(null);
+    }
+  };
+
+  const handleResetAllSources = async () => {
+    if (!window.confirm('Pulihkan semua sumber bawaan sistem yang dihapus atau dimodifikasi kembali ke kondisi awal default?')) return;
+    setIsResettingAll(true);
+    try {
+      const res = await resetAllRssSourcesApi();
+      if (res.success) {
+        showToast(res.message || 'Semua sumber bawaan berhasil dipulihkan!', 'success');
+        await loadSources();
+      } else {
+        showToast(res.error || 'Gagal memulihkan sumber bawaan.', 'error');
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setIsResettingAll(false);
+    }
+  };
+
+  const handlePurgeAllSourcesAndArticles = async () => {
+    if (!window.confirm('PERINGATAN:\n\nApakah Anda yakin ingin menghapus SELURUH sumber RSS (bawaan & kustom) sekaligus menghapus SELURUH artikel yang telah diposting oleh sumber RSS tersebut dalam proyek ini?')) return;
+    setIsPurgingAll(true);
+    try {
+      const res = await purgeAllRssSourcesAndArticlesApi();
+      if (res.success) {
+        showToast(res.message || 'Seluruh sumber RSS dan artikel terkait berhasil dihapus.', 'success');
+        try {
+          localStorage.removeItem('walubi_world_buddhist_news');
+        } catch {}
+        await Promise.all([loadSources(), loadAll()]);
+      } else {
+        showToast(res.error || 'Gagal menghapus seluruh sumber dan artikel.', 'error');
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setIsPurgingAll(false);
     }
   };
 
@@ -1159,13 +1226,37 @@ export default function WartaDuniaTab({ currentUser }) {
                 Situs Buddhis internasional yang dimonitor. Tambahkan sumber kustom untuk memperluas cakupan berita.
               </p>
             </div>
-            <button
-              onClick={() => setShowAddForm(v => !v)}
-              className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-black flex items-center gap-2 transition-colors cursor-pointer"
-            >
-              {showAddForm ? <XIcon className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-              {showAddForm ? 'Batal' : 'Tambah Sumber'}
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              {allSources.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handlePurgeAllSourcesAndArticles}
+                  disabled={isPurgingAll}
+                  className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-red-200 disabled:opacity-50"
+                  title="Hapus seluruh sumber RSS dan seluruh artikel terkait dalam proyek ini"
+                >
+                  <Trash2 className={`w-3.5 h-3.5 ${isPurgingAll ? 'animate-spin' : ''}`} />
+                  Hapus Seluruh Sumber & Artikel
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleResetAllSources}
+                disabled={isResettingAll}
+                className="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-gray-200 disabled:opacity-50"
+                title="Pulihkan semua sumber bawaan yang dimodifikasi atau dihapus"
+              >
+                <RotateCcw className={`w-3.5 h-3.5 ${isResettingAll ? 'animate-spin' : ''}`} />
+                Pulihkan Sumber Bawaan
+              </button>
+              <button
+                onClick={() => setShowAddForm(v => !v)}
+                className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-black flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                {showAddForm ? <XIcon className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                {showAddForm ? 'Batal' : 'Tambah Sumber'}
+              </button>
+            </div>
           </div>
 
           {/* Form Tambah Sumber Kustom — Cukup Tempelkan Tautan RSS */}
@@ -1297,16 +1388,19 @@ export default function WartaDuniaTab({ currentUser }) {
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
-                      {src.isCustom && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteSource(src.id, src.name)}
-                          className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors cursor-pointer"
-                          title="Hapus sumber ini"
-                        >
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSource(src.id, src.name, src.isBuiltIn)}
+                        disabled={deletingSourceId === src.id}
+                        className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors cursor-pointer disabled:opacity-50"
+                        title={src.isBuiltIn ? `Hapus sumber bawaan "${src.name}"` : `Hapus sumber kustom "${src.name}"`}
+                      >
+                        {deletingSourceId === src.id ? (
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                        )}
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -1428,8 +1522,8 @@ export default function WartaDuniaTab({ currentUser }) {
                   </div>
                 </div>
 
-                <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-3">
-                  <div>
+                <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2">
                     {editingSource.isBuiltIn && editingSource.hasOverride && (
                       <button
                         type="button"
@@ -1442,6 +1536,21 @@ export default function WartaDuniaTab({ currentUser }) {
                         <span>Reset Default</span>
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const id = editingSource.id;
+                        const name = editingSource.name;
+                        const isBuiltIn = editingSource.isBuiltIn;
+                        handleCloseEditSource();
+                        handleDeleteSource(id, name, isBuiltIn);
+                      }}
+                      className="px-3 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      title="Hapus sumber ini"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Hapus Sumber</span>
+                    </button>
                   </div>
                   <div className="flex items-center gap-2">
                     <button

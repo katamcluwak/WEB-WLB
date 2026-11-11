@@ -557,9 +557,34 @@ export async function resetRssSourceApi(id) {
   }
 }
 
+export async function resetAllRssSourcesApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/reset-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
 export async function deleteCustomRssSourceApi(id) {
   try {
     const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/rss-sources/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+export const deleteRssSourceApi = deleteCustomRssSourceApi;
+
+export async function purgeAllRssSourcesAndArticlesApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/purge-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
     return await res.json();
   } catch (err) {
     return { success: false, error: err.message };

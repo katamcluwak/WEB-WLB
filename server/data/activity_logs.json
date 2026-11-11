@@ -1,5 +1,205 @@
 [
   {
+    "id": 1794406629006,
+    "user_id": 1,
+    "username": "admin",
+    "action": "PURGE_RSS_ALL",
+    "entity_type": "SETTINGS",
+    "entity_id": "GLOBAL",
+    "details": "Menghapus seluruh sumber RSS dan 0 artikel terkait.",
+    "created_at": "2026-11-11T14:17:09.006Z"
+  },
+  {
+    "id": 1794406595517,
+    "user_id": 1,
+    "username": "admin",
+    "action": "BULK_DELETE_ARTICLES",
+    "entity_type": "ARTICLE",
+    "entity_id": "MULTIPLE",
+    "details": "Menghapus simultan 18 berita",
+    "created_at": "2026-11-11T14:16:35.517Z"
+  },
+  {
+    "id": 1794406518502,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1793209656450-jzg5a",
+    "details": "Berita dihapus dari daftar terbit",
+    "created_at": "2026-11-11T14:15:18.502Z"
+  },
+  {
+    "id": 1794406460361,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "builtin-plum-village",
+    "details": "Sumber RSS bawaan dihapus: Plum Village",
+    "created_at": "2026-11-11T14:14:20.361Z"
+  },
+  {
+    "id": 1794406256465,
+    "user_id": 1,
+    "username": "admin",
+    "action": "BULK_DELETE_ARTICLES",
+    "entity_type": "ARTICLE",
+    "entity_id": "MULTIPLE",
+    "details": "Menghapus simultan 20 berita",
+    "created_at": "2026-11-11T14:10:56.465Z"
+  },
+  {
+    "id": 1794406174879,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794373575596-u82ce",
+    "details": "Berita dihapus dari daftar terbit",
+    "created_at": "2026-11-11T14:09:34.879Z"
+  },
+  {
+    "id": 1794406147176,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "builtin-dhamma-wheel",
+    "details": "Sumber RSS bawaan dihapus: Dhamma Wheel",
+    "created_at": "2026-11-11T14:09:07.176Z"
+  },
+  {
+    "id": 1794406136842,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "builtin-tricycle-the-buddhist-review",
+    "details": "Sumber RSS bawaan dihapus: Tricycle: The Buddhist Review",
+    "created_at": "2026-11-11T14:08:56.842Z"
+  },
+  {
+    "id": 1794406127260,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "builtin-lion-s-roar",
+    "details": "Sumber RSS bawaan dihapus: Lion's Roar",
+    "created_at": "2026-11-11T14:08:47.260Z"
+  },
+  {
+    "id": 1794406085625,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "created_at": "2026-11-11T14:08:05.625Z"
+  },
+  {
+    "id": 1794406005274,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1793896223442",
+    "details": "Sumber RSS kustom dihapus: dharma-records.buddhasasana.net",
+    "created_at": "2026-11-11T14:06:45.274Z"
+  },
+  {
+    "id": 1794405974409,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "custom-1793926121544",
+    "details": "Sumber RSS kustom dihapus: Buddhist RSS Feeds: A way to get free of the social media bubble",
+    "created_at": "2026-11-11T14:06:14.409Z"
+  },
+  {
+    "id": 1794405948408,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "builtin-buddhistdoor-global",
+    "details": "Sumber RSS bawaan dihapus: Buddhistdoor Global",
+    "created_at": "2026-11-11T14:05:48.408Z"
+  },
+  {
+    "id": 1794405934175,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_RSS_SOURCE",
+    "entity_type": "SETTINGS",
+    "entity_id": "builtin-buddhism-now",
+    "details": "Sumber RSS bawaan dihapus: Buddhism Now",
+    "created_at": "2026-11-11T14:05:34.175Z"
+  },
+  {
+    "id": 1794405796454,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_ARTICLE",
+    "entity_type": "ARTICLE",
+    "entity_id": "1793163416319",
+    "details": "Memperbarui berita ID: 1793163416319",
+    "created_at": "2026-11-11T14:03:16.454Z"
+  },
+  {
+    "id": 1794405576140,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794373575596-u82ce",
+    "details": "Artikel diterbitkan: Good Begets Good: Buddhis Apologies for Merit in Medieval China, ca. 580",
+    "created_at": "2026-11-11T13:59:36.140Z"
+  },
+  {
+    "id": 1794405384893,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "created_at": "2026-11-11T13:56:24.893Z"
+  },
+  {
+    "id": 1794388176818,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "created_at": "2026-11-11T09:09:36.818Z"
+  },
+  {
+    "id": 1794373577921,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "10 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-11T05:06:17.921Z"
+  },
+  {
+    "id": 1794353607628,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "10 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-10T23:33:27.628Z"
+  },
+  {
     "id": 1794299280760,
     "user_id": 1,
     "username": "admin",

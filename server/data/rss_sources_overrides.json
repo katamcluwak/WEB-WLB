@@ -1,13 +1,32 @@
 {
-  "builtin-tricycle-the-buddhist-review": {
-    "name": "Tricycle: The Buddhist Review (Official)",
-    "feedUrl": "https://tricycle.org/feed/",
-    "url": "https://tricycle.org",
-    "sourceUrl": "https://tricycle.org",
-    "country": "Amerika Serikat",
-    "flag": "🇺🇸",
-    "region": "Amerika Utara",
+  "builtin-buddhistdoor-global": {
+    "isDeleted": true,
     "isActive": false,
-    "updatedAt": "2026-11-10T03:28:20.971Z"
+    "updatedAt": "2026-11-11T14:17:08.995Z"
+  },
+  "builtin-lion-s-roar": {
+    "isDeleted": true,
+    "isActive": false,
+    "updatedAt": "2026-11-11T14:17:08.995Z"
+  },
+  "builtin-tricycle-the-buddhist-review": {
+    "isDeleted": true,
+    "isActive": false,
+    "updatedAt": "2026-11-11T14:17:08.995Z"
+  },
+  "builtin-dhamma-wheel": {
+    "isDeleted": true,
+    "isActive": false,
+    "updatedAt": "2026-11-11T14:17:08.995Z"
+  },
+  "builtin-buddhism-now": {
+    "isDeleted": true,
+    "isActive": false,
+    "updatedAt": "2026-11-11T14:17:08.995Z"
+  },
+  "builtin-plum-village": {
+    "isDeleted": true,
+    "isActive": false,
+    "updatedAt": "2026-11-11T14:17:08.995Z"
   }
 }

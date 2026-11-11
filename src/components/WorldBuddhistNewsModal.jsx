@@ -81,8 +81,15 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
   useEffect(() => {
     let isMounted = true;
     fetchWorldBuddhistNewsApi().then((data) => {
-      if (isMounted && Array.isArray(data) && data.length > 0) {
+      if (isMounted && Array.isArray(data)) {
         setNewsList(data);
+        try {
+          if (data.length > 0) {
+            localStorage.setItem('walubi_world_buddhist_news', JSON.stringify(data));
+          } else {
+            localStorage.removeItem('walubi_world_buddhist_news');
+          }
+        } catch {}
       }
     });
     return () => {

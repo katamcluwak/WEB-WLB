@@ -1104,9 +1104,12 @@ app.get('/api/world-buddhist-news', (req, res) => {
 app.put('/api/world-buddhist-news', requireAdminAuth, (req, res) => {
   const updates = req.body;
   if (Array.isArray(updates)) {
-    writeCollection('world_buddhist_news', updates);
+    const overrides = readCollection('rss_sources_overrides', {});
+    const allDeleted = BUDDHIST_RSS_SOURCES.every(s => overrides[getBuiltinSourceId(s.name)]?.isDeleted);
+    const filtered = allDeleted ? [] : updates;
+    writeCollection('world_buddhist_news', filtered);
     logActivity(1, 'Admin', 'UPDATE_WORLD_BUDDHIST_NEWS', 'NEWS', 'GLOBAL', 'Memperbarui data berita Buddhis dunia AI');
-    res.json({ success: true, message: 'Warta Buddhis dunia berhasil disimpan', data: updates });
+    res.json({ success: true, message: 'Warta Buddhis dunia berhasil disimpan', data: filtered });
   } else {
     res.status(400).json({ success: false, error: 'Data harus berupa array berita.' });
   }
@@ -1575,12 +1578,14 @@ function matchesBuiltinSource(source, targetId) {
 app.get('/api/world-buddhist-news/rss-sources', (req, res) => {
   const overrides = readCollection('rss_sources_overrides', {});
   const custom    = readCollection('custom_rss_sources', []);
+  const includeDeleted = req.query.includeDeleted === 'true';
 
   const builtIn = BUDDHIST_RSS_SOURCES.map(s => {
     const cleanId = getBuiltinSourceId(s.name);
     const legacyId = `builtin-${s.name.toLowerCase().replace(/\s+/g, '-')}`;
     const ov = overrides[cleanId] || overrides[legacyId] || overrides[s.name] || {};
     const hasOverride = Object.keys(ov).length > 0;
+    const isDeleted = Boolean(ov.isDeleted);
 
     return {
       id: cleanId,
@@ -1597,10 +1602,11 @@ app.get('/api/world-buddhist-news/rss-sources', (req, res) => {
       isActive: ov.isActive !== undefined ? Boolean(ov.isActive) : true,
       isBuiltIn: true,
       isCustom:  false,
+      isDeleted,
       hasOverride,
       updatedAt: ov.updatedAt || null
     };
-  });
+  }).filter(s => includeDeleted || !s.isDeleted);
 
   const customMapped = custom.map(s => ({
     ...s,
@@ -1609,7 +1615,8 @@ app.get('/api/world-buddhist-news/rss-sources', (req, res) => {
     feedUrl: s.feedUrl || s.url,
     isActive: s.isActive !== undefined ? Boolean(s.isActive) : true,
     isBuiltIn: false,
-    isCustom:  true
+    isCustom:  true,
+    isDeleted: false
   }));
 
   res.json({ success: true, data: [...builtIn, ...customMapped] });
@@ -1853,15 +1860,103 @@ app.post('/api/world-buddhist-news/rss-sources/:id/reset', requireAdminAuth, (re
 
 // ── DELETE /api/world-buddhist-news/rss-sources/:id ───────────────
 app.delete('/api/world-buddhist-news/rss-sources/:id', requireAdminAuth, (req, res) => {
+  const targetId = req.params.id;
+  const decodedId = decodeURIComponent(targetId);
+
+  // 1. Coba hapus dari sumber kustom (custom_rss_sources)
   let custom = readCollection('custom_rss_sources', []);
-  const before = custom.length;
-  custom = custom.filter(s => s.id !== req.params.id && s.id !== decodeURIComponent(req.params.id));
-  if (custom.length === before) {
-    return res.status(404).json({ success: false, error: 'Sumber tidak ditemukan atau merupakan sumber bawaan.' });
+  const customIdx = custom.findIndex(s => s.id === targetId || s.id === decodedId);
+  if (customIdx !== -1) {
+    const deleted = custom[customIdx];
+    custom.splice(customIdx, 1);
+    writeCollection('custom_rss_sources', custom);
+    logActivity(1, 'Admin', 'DELETE_RSS_SOURCE', 'SETTINGS', targetId, `Sumber RSS kustom dihapus: ${deleted.name || targetId}`);
+    return res.json({ success: true, message: `Sumber RSS kustom "${deleted.name || 'Kustom'}" berhasil dihapus.` });
   }
-  writeCollection('custom_rss_sources', custom);
-  logActivity(1, 'Admin', 'DELETE_RSS_SOURCE', 'SETTINGS', req.params.id, 'Sumber RSS dihapus');
-  res.json({ success: true, message: 'Sumber RSS kustom berhasil dihapus.' });
+
+  // 2. Jika bukan kustom, periksa apakah sumber bawaan sistem
+  const matchedBuiltIn = BUDDHIST_RSS_SOURCES.find(s => matchesBuiltinSource(s, targetId));
+  if (matchedBuiltIn) {
+    const overrides = readCollection('rss_sources_overrides', {});
+    const cleanId = getBuiltinSourceId(matchedBuiltIn.name);
+    const legacyId = `builtin-${matchedBuiltIn.name.toLowerCase().replace(/\s+/g, '-')}`;
+    const prevOv = overrides[cleanId] || overrides[legacyId] || overrides[matchedBuiltIn.name] || {};
+
+    overrides[cleanId] = {
+      ...prevOv,
+      isDeleted: true,
+      isActive: false,
+      updatedAt: new Date().toISOString()
+    };
+    writeCollection('rss_sources_overrides', overrides);
+    logActivity(1, 'Admin', 'DELETE_RSS_SOURCE', 'SETTINGS', cleanId, `Sumber RSS bawaan dihapus: ${matchedBuiltIn.name}`);
+    return res.json({ success: true, message: `Sumber RSS bawaan "${matchedBuiltIn.name}" berhasil dihapus dari daftar aktif.` });
+  }
+
+  return res.status(404).json({ success: false, error: 'Sumber RSS tidak ditemukan.' });
+});
+
+// ── POST /api/world-buddhist-news/rss-sources/reset-all ───────────
+app.post('/api/world-buddhist-news/rss-sources/reset-all', requireAdminAuth, (req, res) => {
+  writeCollection('rss_sources_overrides', {});
+  logActivity(1, 'Admin', 'RESET_ALL_RSS_SOURCES', 'SETTINGS', 'ALL', 'Semua sumber RSS bawaan dikembalikan ke setelan awal default');
+  res.json({ success: true, message: 'Semua sumber RSS bawaan berhasil dikembalikan ke setelan awal default.' });
+});
+
+// ── POST /api/world-buddhist-news/purge-all — hapus seluruh sumber RSS & artikel terkait ────
+app.post('/api/world-buddhist-news/purge-all', requireAdminAuth, async (req, res) => {
+  try {
+    // 1. Kosongkan sumber kustom
+    writeCollection('custom_rss_sources', []);
+
+    // 2. Tandai seluruh sumber bawaan sebagai isDeleted: true
+    const overrides = {};
+    BUDDHIST_RSS_SOURCES.forEach(s => {
+      const cleanId = getBuiltinSourceId(s.name);
+      overrides[cleanId] = {
+        isDeleted: true,
+        isActive: false,
+        updatedAt: new Date().toISOString()
+      };
+    });
+    writeCollection('rss_sources_overrides', overrides);
+
+    // 3. Kosongkan antrean pending dan berita terbit world_buddhist_news
+    writeCollection('world_buddhist_news', []);
+    writeCollection('world_buddhist_news_pending', []);
+
+    // 4. Bersihkan artikel RSS / Warta Dunia dari articles.json
+    let articles = readCollection('articles', []);
+    const initialCount = articles.length;
+    articles = articles.filter(a =>
+      !String(a.id).startsWith('wbn-') &&
+      a.category !== 'Warta Dunia' &&
+      !a.isWorldNews &&
+      a.sourceType !== 'rss' &&
+      !['Buddhistdoor Global', 'Lion\'s Roar', 'Tricycle', 'Dhamma Wheel', 'Buddhism Now', 'Plum Village', 'Buddhist Channel', 'Situs Buddhis Terpercaya', 'dharma-records', 'Open Buddhist University', 'Buddhist RSS'].some(s => (a.source || '').includes(s))
+    );
+    writeCollection('articles', articles);
+
+    const deletedArticleCount = initialCount - articles.length;
+
+    // 5. Jika MySQL aktif, bersihkan juga dari database SQL
+    try {
+      const isDbOk = await testConnection();
+      if (isDbOk) {
+        await pool.query("DELETE FROM articles WHERE id LIKE 'wbn-%' OR source_type = 'rss' OR category_name = 'Warta Dunia' OR is_world_news = 1");
+      }
+    } catch (e) {}
+
+    await logActivity(1, req.user?.username || 'Admin', 'PURGE_RSS_ALL', 'SETTINGS', 'GLOBAL', `Menghapus seluruh sumber RSS dan ${deletedArticleCount} artikel terkait.`);
+
+    res.json({
+      success: true,
+      message: `Seluruh sumber RSS berhasil dihapus dan ${deletedArticleCount} artikel terkait berhasil dibersihkan dari sistem.`,
+      deletedArticleCount
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 // -------------------------------------------------------------

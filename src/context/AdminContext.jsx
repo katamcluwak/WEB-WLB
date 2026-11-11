@@ -802,7 +802,14 @@ function loadSafeArticles() {
   } catch {}
   const deletedSet = new Set((deletedIds || []).map(String));
 
-  const filteredLoaded = (loaded || []).filter(a => !deletedSet.has(String(a.id)));
+  // Singkirkan artikel yang dihapus dan seluruh artikel RSS/Warta Dunia jika telah dibersihkan
+  const filteredLoaded = (loaded || []).filter(a =>
+    !deletedSet.has(String(a.id)) &&
+    !String(a.id).startsWith('wbn-') &&
+    !a.isWorldNews &&
+    a.sourceType !== 'rss' &&
+    a.category !== 'Warta Dunia'
+  );
 
   // Sanitasi & sinkronisasi data artikel (termasuk membersihkan cache localStorage lama yang memuat boilerplate)
   const worldMap = new Map((WORLD_BUDDHIST_ARTICLES || []).map(w => [String(w.id), w]));
