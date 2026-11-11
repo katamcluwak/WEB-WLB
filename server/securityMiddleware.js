@@ -1,15 +1,16 @@
 import { verifyToken, parseCookies } from './jwtHelper.js';
 
 /**
- * In-Memory Sliding Window Rate Limiter
+ * In-Memory Sliding Window Rate Limiter dengan Proteksi Memory Leak & IP Spoofing
  * @param {number} windowMs - Window duration in milliseconds
  * @param {number} max - Max allowed requests per window
  * @param {string} message - Custom error message
  */
 export function createRateLimiter({ windowMs = 60 * 1000, max = 30, message = 'Terlalu banyak permintaan. Silakan coba kembali beberapa saat lagi.' } = {}) {
   const ipStore = new Map();
+  const MAX_ENTRIES = 10000; // Mencegah memory ballooning jika diserang jutaan IP palsu
 
-  // Periodically clean expired records every 5 minutes
+  // Bersihkan data expired secara rutin setiap 60 detik
   setInterval(() => {
     const now = Date.now();
     for (const [ip, record] of ipStore.entries()) {
@@ -17,11 +18,22 @@ export function createRateLimiter({ windowMs = 60 * 1000, max = 30, message = 'T
         ipStore.delete(ip);
       }
     }
-  }, 5 * 60 * 1000).unref();
+  }, 60 * 1000).unref();
 
   return (req, res, next) => {
-    const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || '127.0.0.1';
+    // Ekstraksi IP terverifikasi dari Express trust proxy
+    const ip = req.ip || req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || '127.0.0.1';
     const now = Date.now();
+
+    // Jika store melebihi batas entri, hapus 20% entri terlama untuk menjaga RAM
+    if (ipStore.size >= MAX_ENTRIES) {
+      let count = 0;
+      for (const key of ipStore.keys()) {
+        ipStore.delete(key);
+        count++;
+        if (count >= 2000) break;
+      }
+    }
 
     let record = ipStore.get(ip);
     if (!record || (now - record.startTime > windowMs)) {

@@ -26,10 +26,15 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Rate Limiters
+// Trust Proxy: Membaca IP asli klien secara aman dari reverse-proxy Nginx / Cloudflare
+app.set('trust proxy', 1);
+
+// Rate Limiters (DDoS & Brute-Force Defense)
 const loginLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 10, message: 'Terlalu banyak percobaan masuk. Mohon tunggu 1 menit.' });
 const uploadLimiter = createRateLimiter({ windowMs: 5 * 60 * 1000, max: 60, message: 'Batas frekuensi upload tercapai. Mohon tunggu beberapa saat.' });
 const aspirasiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 5, message: 'Batas pengiriman pesan tercapai. Mohon tunggu 15 menit.' });
+const pdfProxyLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 30, message: 'Batas pembacaan dokumen tercapai. Silakan coba 1 menit lagi.' });
+const globalApiLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120, message: 'Terlalu banyak permintaan API. Mohon perlambat lalu lintas Anda.' });
 
 // Initialize embedded JSON file database on boot
 await initFileDb();
@@ -85,8 +90,12 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '100mb' }));
-app.use(express.urlencoded({ extended: true, limit: '100mb' }));
+// Global JSON parser dengan batas aman 2MB untuk mencegah serangan DoS Memory Exhaustion
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+// Proteksi Rate Limiting Global pada rute API
+app.use('/api', globalApiLimiter);
 
 // Static uploads serving dengan Cache-Control 7 hari untuk efisiensi bandwidth seluler
 const uploadsDir = path.join(__dirname, '../public/uploads');
@@ -403,6 +412,10 @@ app.post('/api/admin/db/migrate', requireAdminAuth, async (req, res) => {
 app.get('/api/articles', async (req, res) => {
   try {
     const { category, search, status, limit = 150, offset = 0 } = req.query;
+    // Batas aman pagination untuk mencegah DoS kueri masif
+    const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 200);
+    const safeOffset = Math.max(Number(offset) || 0, 0);
+
     const isDbOk = await testConnection();
 
     let articles = [];
@@ -428,7 +441,7 @@ app.get('/api/articles', async (req, res) => {
         }
 
         sql += ' ORDER BY iso_date DESC, id DESC LIMIT ? OFFSET ?';
-        params.push(Number(limit), Number(offset));
+        params.push(safeLimit, safeOffset);
 
         const [rows] = await pool.query(sql, params);
         articles = rows.map(art => ({
@@ -1947,7 +1960,7 @@ app.delete('/api/viharas', requireAdminAuth, (req, res) => {
 // Endpoint Unggah Berkas Fisik (PDF Dokumen Rundown, Foto Pengurus, dll)
 // Menulis langsung ke storage /public/uploads/ agar bebas batas 5MB localStorage
 // -------------------------------------------------------------
-app.post('/api/upload', uploadLimiter, requireAdminAuth, async (req, res) => {
+app.post('/api/upload', uploadLimiter, requireAdminAuth, express.json({ limit: '50mb' }), async (req, res) => {
   try {
     const { fileName, fileData, category = 'general' } = req.body;
     if (!fileData) {
@@ -2165,7 +2178,7 @@ app.delete('/api/waisak-books/:id', requireAdminAuth, (req, res) => {
 
 // Endpoint Proxy PDF untuk Flipbook Majalah Real
 // Mengalirkan berkas PDF asli dari Google Drive / Cloud URL agar bisa dirender langsung via PDF.js di Flipbook tanpa kendala CORS
-app.get('/api/pdf-proxy', async (req, res) => {
+app.get('/api/pdf-proxy', pdfProxyLimiter, async (req, res) => {
   const { url, id } = req.query;
   let targetUrl = url;
   if (!targetUrl && id) {
@@ -2184,16 +2197,49 @@ app.get('/api/pdf-proxy', async (req, res) => {
     targetUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;
   }
 
+  // Validasi Keamanan Anti-SSRF & Anti-DDoS Open Proxy
   try {
+    const parsed = new URL(targetUrl);
+    const host = parsed.hostname.toLowerCase();
+    const isWhitelisted =
+      host === 'drive.google.com' ||
+      host === 'docs.google.com' ||
+      host === 'drive.usercontent.google.com' ||
+      host.endsWith('.googleusercontent.com') ||
+      host === '1drv.ms' ||
+      host === 'onedrive.live.com' ||
+      host.endsWith('.live.com') ||
+      host === 'walubi.or.id' ||
+      host === 'www.walubi.or.id';
+
+    if (!isWhitelisted) {
+      return res.status(403).json({ error: 'Akses proxy ditolak. Sumber berkas di luar repositori resmi WALUBI.' });
+    }
+  } catch {
+    return res.status(400).json({ error: 'URL target tidak valid.' });
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000); // Batas 15 detik
+
     const upstream = await fetch(targetUrl, {
+      signal: controller.signal,
       redirect: 'follow',
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
       }
     });
+    clearTimeout(timeout);
 
     if (!upstream.ok) {
       return res.status(upstream.status).send(`Gagal mengambil berkas PDF dari server upstream: ${upstream.statusText}`);
+    }
+
+    // Periksa ukuran upstream (maksimal 50MB agar tidak menguras memori server)
+    const len = Number(upstream.headers.get('content-length') || 0);
+    if (len > 50 * 1024 * 1024) {
+      return res.status(413).json({ error: 'Ukuran berkas PDF melebihi batas aman maksimum 50MB.' });
     }
 
     res.setHeader('Content-Type', 'application/pdf');
@@ -2204,6 +2250,9 @@ app.get('/api/pdf-proxy', async (req, res) => {
     const arrayBuffer = await upstream.arrayBuffer();
     res.send(Buffer.from(arrayBuffer));
   } catch (err) {
+    if (err.name === 'AbortError') {
+      return res.status(504).json({ error: 'Permintaan berkas timeout dari server upstream.' });
+    }
     console.error('PDF proxy error:', err);
     res.status(500).json({ error: err.message });
   }
@@ -2659,7 +2708,18 @@ Sitemap: ${proto}://${host}/sitemap.xml
 `);
 });
 
+// Cache In-Memory untuk Sitemap XML (Mencegah Disk I/O DoS)
+let cachedSitemapXml = null;
+let cachedSitemapTime = 0;
+
 app.get('/sitemap.xml', (req, res) => {
+  const now = Date.now();
+  if (cachedSitemapXml && (now - cachedSitemapTime < 3600 * 1000)) {
+    res.header('Content-Type', 'application/xml; charset=utf-8');
+    res.header('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+    return res.send(cachedSitemapXml);
+  }
+
   const host = req.get('host') || 'walubi.or.id';
   const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
   const origin = `${proto}://${host}`;
@@ -2717,7 +2777,11 @@ app.get('/sitemap.xml', (req, res) => {
 
   xml += `</urlset>`;
 
+  cachedSitemapXml = xml;
+  cachedSitemapTime = now;
+
   res.header('Content-Type', 'application/xml; charset=utf-8');
+  res.header('Cache-Control', 'public, max-age=3600, s-maxage=3600');
   res.send(xml);
 });
 
@@ -2815,8 +2879,8 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server
-app.listen(PORT, async () => {
+// Start Server dengan Proteksi Timeout Anti-Slowloris
+const server = app.listen(PORT, async () => {
   console.log(`🚀 REST API Server DPP WALUBI berjalan di http://localhost:${PORT}`);
   console.log(`📡 Endpoint Health Check: http://localhost:${PORT}/api/health`);
   console.log(`⚡ Dual-Engine Persistence: Embedded JSON File Database Ready`);
@@ -2838,3 +2902,8 @@ app.listen(PORT, async () => {
     await syncYouTubeChannelVideos();
   }, 15 * 60 * 1000);
 });
+
+// Konfigurasi Batas Waktu Socket HTTP (Memutus Koneksi Menggantung / Serangan Slowloris)
+server.requestTimeout = 30000;    // Maksimal 30 detik untuk seluruh transmisi request
+server.headersTimeout = 31000;    // Maksimal 31 detik untuk menerima header
+server.keepAliveTimeout = 65000;  // 65 detik sinkron dengan keepalive Nginx upstream
