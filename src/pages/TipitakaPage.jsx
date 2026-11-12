@@ -24,7 +24,8 @@ import {
   RefreshCw,
   Compass,
   AlertCircle,
-  Layers
+  Layers,
+  Home
 } from 'lucide-react';
 import {
   STRATA_LIST,
@@ -569,100 +570,6 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
         </div>
       )}
 
-      {/* HEADER & HERO BANNER */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-[#163a83]/95 via-[#1a346e] to-[#0e224e] text-white pt-10 pb-16 px-4 sm:px-6 lg:px-8 border-b border-amber-500/20 shadow-lg">
-        {/* Decorative Golden Dharma Wheel in Background */}
-        <div className="absolute -right-16 -top-16 w-80 h-80 opacity-10 pointer-events-none select-none flex items-center justify-center">
-          <div className="w-full h-full rounded-full border-8 border-dashed border-amber-400 animate-[spin_120s_linear_infinite]" />
-        </div>
-
-        <div className="max-w-7xl mx-auto relative z-10 space-y-6">
-          {/* Breadcrumb Navigation */}
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-amber-200/80">
-            <button
-              onClick={() => onNavigate && onNavigate('home')}
-              className="hover:text-white transition-colors cursor-pointer"
-            >
-              Beranda
-            </button>
-            <ChevronRight className="w-3.5 h-3.5 text-amber-400/60" />
-            <span className="text-white font-bold">Kitab Suci Tipiṭaka</span>
-            <ChevronRight className="w-3.5 h-3.5 text-amber-400/60" />
-            <span className="text-amber-300 font-bold">{currentStratumMeta.name}</span>
-            <ChevronRight className="w-3.5 h-3.5 text-amber-400/60" />
-            <span className="text-amber-100 font-bold">{currentPitakaMeta.name}</span>
-            {currentBook && (
-              <>
-                <ChevronRight className="w-3.5 h-3.5 text-amber-400/60" />
-                <span className="text-amber-200">{currentBook.titlePali}</span>
-              </>
-            )}
-          </div>
-
-          {/* Title and Introduction */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>Chaṭṭha Saṅgāyana Pāḷi Romanized & Terjemahan Baku Indonesia</span>
-              </div>
-              <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white flex items-center gap-3">
-                <span>Kitab Suci Tipiṭaka</span>
-                <span className="text-amber-400 font-serif text-xl sm:text-2xl font-normal italic">
-                  (Pāḷi - Indonesia)
-                </span>
-              </h1>
-              <p className="text-xs sm:text-sm text-gray-200 leading-relaxed font-normal pt-1">
-                Akses digital kanon kanonika agama Buddha dengan format pembaca dwi-bahasa antar-baris (interlinear),
-                memadukan teks asli bahasa Pāḷi beraksara Latin (tipitaka.app) dengan terjemahan resmi bahasa Indonesia
-                yang setia dan akurat.
-              </p>
-            </div>
-
-            {/* Quick Stats Banner */}
-            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 shrink-0 flex items-center gap-4 shadow-inner">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 text-gray-950 flex items-center justify-center font-black shadow-md">
-                <BookOpen className="w-6 h-6 text-gray-950" />
-              </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-amber-300 font-bold">Koleksi Lengkap</div>
-                <div className="text-lg font-black text-white">4 Strata Kanon • 15 Koleksi</div>
-                <div className="text-[11px] text-gray-300">Mūla, Aṭṭhakathā, Ṭīkā & Añña</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Recommended Text Pills */}
-          <div className="pt-2">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-200/90 mb-2 flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-amber-400" />
-              <span>Teks Rekomendasi Utama (Akses Seketika):</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {POPULAR_RECOMMENDED_TEXTS.map((rec) => {
-                const isSelected = selectedChapterId === rec.chapterId;
-                return (
-                  <button
-                    key={rec.chapterId}
-                    onClick={() => handleSelectRecommended(rec)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-2 active:scale-95 ${
-                      isSelected
-                        ? 'bg-amber-400 text-gray-950 shadow-md ring-2 ring-white/50'
-                        : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'
-                    }`}
-                  >
-                    <span>{rec.title}</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/25 text-amber-200">
-                      {rec.tag}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* ADMIN ANNOUNCEMENT BANNER */}
       {adminSettings?.announcementEnabled && adminSettings?.announcementText && (
         <div className="bg-gradient-to-r from-amber-500/15 via-amber-400/20 to-amber-500/15 border-b border-amber-500/30">
@@ -683,6 +590,17 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between py-2 overflow-x-auto scrollbar-none">
             <div className="flex items-center gap-1 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate && onNavigate('home')}
+                className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-stone-600 hover:text-stone-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-stone-200/60 dark:hover:bg-zinc-800 transition-colors flex items-center gap-1.5 mr-1 shrink-0 cursor-pointer"
+                title="Kembali ke Beranda"
+              >
+                <Home className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Beranda</span>
+              </button>
+              <div className="h-4 w-[1px] bg-stone-300 dark:bg-zinc-700 mr-1 shrink-0" />
+
               {STRATA_LIST.map((stratum) => {
                 const isActive = activeStratum === stratum.id;
                 return (
