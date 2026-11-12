@@ -11,7 +11,8 @@ import {
   CheckCircle2,
   TrendingUp,
   Sparkles,
-  Lock
+  Lock,
+  X
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 

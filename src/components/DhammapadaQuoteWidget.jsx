@@ -18,7 +18,8 @@ import {
   Clock,
   Quote,
   Compass,
-  Share2
+  Share2,
+  ArrowRight
 } from 'lucide-react';
 import { TIPITAKA_CORE_TEXTS } from '../data/tipitakaCoreTexts';
 

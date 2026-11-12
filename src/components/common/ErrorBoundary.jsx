@@ -30,9 +30,11 @@ export default class ErrorBoundary extends React.Component {
             <div className="w-16 h-16 mx-auto rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-400">
               <AlertTriangle className="w-8 h-8" />
             </div>
-            <h2 className="text-xl font-bold text-white">Terjadi Kendala Memuat Dashboard</h2>
+            <h2 className="text-xl font-bold text-white">
+              {this.props.title || 'Terjadi Kendala Memuat Halaman'}
+            </h2>
             <p className="text-xs text-gray-400 leading-relaxed">
-              Sistem mendeteksi kendala pada komponen antarmuka. Anda dapat memuat ulang komponen atau kembali ke halaman utama.
+              {this.props.description || 'Sistem mendeteksi kendala pada komponen antarmuka. Anda dapat memuat ulang komponen atau kembali ke halaman utama.'}
             </p>
             {this.state.error?.message && (
               <div className="p-3 rounded-xl bg-black/50 border border-gray-800 text-left font-mono text-[11px] text-red-300 max-h-24 overflow-y-auto">
