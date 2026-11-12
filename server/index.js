@@ -2530,7 +2530,7 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
     }
   }
 
-  // 1.5. Jika merupakan teks Abhidhammapitaka, Suttapitaka, atau Vinayapitaka dari tipitaka.app (prefix ap-, sp-, vp-, dn-, mn-, sn-, an-, kn-)
+  // 1.5. Jika merupakan teks Abhidhammapitaka, Suttapitaka, Vinayapitaka, atau Atthakatha dari tipitaka.app
   const isTipitakaApp =
     safeUid.startsWith('ap-') ||
     safeUid.startsWith('sp-') ||
@@ -2539,39 +2539,79 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
     safeUid.startsWith('mn-') ||
     safeUid.startsWith('sn-') ||
     safeUid.startsWith('an-') ||
-    safeUid.startsWith('kn-');
+    safeUid.startsWith('kn-') ||
+    safeUid.startsWith('atta-') ||
+    safeUid.startsWith('tika-');
 
   if (isTipitakaApp) {
     try {
       const appKey = safeUid.startsWith('sp-') ? safeUid.slice(3) : safeUid;
-      const appUrl = `https://tipitaka.app/latn/${appKey}`;
-      const appRes = await fetch(appUrl, {
-        headers: {
-          'User-Agent': 'WALUBI-Portal/2.0 (DPP WALUBI Indonesia; dppwalubi@gmail.com)'
+      
+      let paras = [];
+      let titlePali = appKey;
+
+      // Coba akses via REST API resmi tipitaka.app terlebih dahulu
+      try {
+        const [apiTextRes, apiNodeRes] = await Promise.all([
+          fetch(`https://tipitaka.app/api/text?key=${encodeURIComponent(appKey)}`, {
+            headers: { 'User-Agent': 'WALUBI-Portal/2.0 (DPP WALUBI Indonesia; dppwalubi@gmail.com)' }
+          }),
+          fetch(`https://tipitaka.app/api/node?key=${encodeURIComponent(appKey)}`, {
+            headers: { 'User-Agent': 'WALUBI-Portal/2.0 (DPP WALUBI Indonesia; dppwalubi@gmail.com)' }
+          })
+        ]);
+
+        if (apiNodeRes.ok) {
+          const nodeData = await apiNodeRes.json();
+          if (nodeData?.title) titlePali = nodeData.title;
         }
-      });
 
-      if (!appRes.ok) {
-        return res.status(appRes.status).json({
-          error: `Materi Tipitaka tidak ditemukan di tipitaka.app (HTTP ${appRes.status})`
+        if (apiTextRes.ok) {
+          const textData = await apiTextRes.json();
+          if (Array.isArray(textData?.paras) && textData.paras.length > 0) {
+            paras = textData.paras;
+          }
+        }
+      } catch (apiErr) {
+        console.warn(`Tipitaka API fallback ke HTML SSR untuk ${appKey}:`, apiErr.message);
+      }
+
+      // Fallback ke SSR HTML jika API JSON tidak mengembalikan paragraf
+      if (paras.length === 0) {
+        const appUrl = `https://tipitaka.app/latn/${appKey}`;
+        const appRes = await fetch(appUrl, {
+          headers: {
+            'User-Agent': 'WALUBI-Portal/2.0 (DPP WALUBI Indonesia; dppwalubi@gmail.com)'
+          }
         });
-      }
 
-      const html = await appRes.text();
-      const m = html.match(/<script type="application\/json" id="ssr-data">([\s\S]*?)<\/script>/);
-      if (!m) {
-        return res.status(502).json({ error: 'Format data tipitaka.app tidak dikenali' });
-      }
+        if (!appRes.ok) {
+          return res.status(appRes.status).json({
+            error: `Materi Tipitaka tidak ditemukan di tipitaka.app (HTTP ${appRes.status})`
+          });
+        }
 
-      const parsed = JSON.parse(m[1]);
-      const tKey = 'text|' + JSON.stringify({ key: appKey });
-      const textObj = parsed[tKey];
-      const paras = textObj?.paras || [];
-      const titlePali = parsed['node|' + JSON.stringify({ key: appKey })]?.title || appKey;
+        const html = await appRes.text();
+        const m = html.match(/<script type="application\/json" id="ssr-data">([\s\S]*?)<\/script>/);
+        if (!m) {
+          return res.status(502).json({ error: 'Format data tipitaka.app tidak dikenali' });
+        }
+
+        const parsed = JSON.parse(m[1]);
+        const tKey = 'text|' + JSON.stringify({ key: appKey });
+        const textObj = parsed[tKey];
+        paras = textObj?.paras || [];
+        if (!titlePali || titlePali === appKey) {
+          titlePali = parsed['node|' + JSON.stringify({ key: appKey })]?.title || appKey;
+        }
+      }
 
       let sectionCategory = 'Tipiṭaka Pāḷi';
       if (appKey.startsWith('vp-')) sectionCategory = 'Vinayapiṭaka';
       else if (appKey.startsWith('ap-')) sectionCategory = 'Abhidhammapiṭaka';
+      else if (appKey.startsWith('atta-sn')) sectionCategory = 'Saṃyuttanikāya (Aṭṭhakathā) - Suttapiṭaka';
+      else if (appKey.startsWith('atta-')) sectionCategory = 'Kitab Komentar (Aṭṭhakathā)';
+      else if (appKey.startsWith('tika-')) sectionCategory = 'Kitab Sub-Komentar (Ṭīkā)';
       else if (appKey.startsWith('dn-')) sectionCategory = 'Dīgha Nikāya (Suttapiṭaka)';
       else if (appKey.startsWith('mn-')) sectionCategory = 'Majjhima Nikāya (Suttapiṭaka)';
       else if (appKey.startsWith('sn-')) sectionCategory = 'Saṁyutta Nikāya (Suttapiṭaka)';
@@ -2581,7 +2621,7 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
       const cleanParas = paras
         .map(x => ({
           id: `${safeUid}:${x.i}`,
-          pali: (x.t || '').replace(/\|[A-Z0-9.]+\|/g, '').replace(/\{[^}]+\}/g, '').trim()
+          pali: (x.t || '').replace(/\|[A-Z0-9.]+\|/g, '').replace(/\{[^}]+\}/g, '').replace(/\*\*/g, '').trim()
         }))
         .filter(x => x.pali && !x.pali.startsWith('Namo tassa') && !x.pali.startsWith('Abhidhammapiṭake') && !x.pali.startsWith('Suttapiṭake') && !x.pali.startsWith('Vinayapiṭake'));
 
@@ -2792,7 +2832,8 @@ app.get('/api/admin/tipitaka/stats', requireAdminAuth, (req, res) => {
       canonCoverage: {
         vinaya: '5 Kitab Monastik Lengkap (Pārājika, Pācittiya, Mahāvagga, Cullavagga, Parivāra)',
         sutta: '5 Nikāya Lengkap (DN 34 Sutta, MN 152 Sutta, SN 56 Saṁyutta, AN 11 Nipāta, KN 20 Kitab)',
-        abhidhamma: '7 Kitab Realitas Tertinggi Paramattha (Dhammasaṅgaṇī, Vibhaṅga, Dhātukathā, Puggalapaññatti, Kathāvatthu, Yamaka, Paṭṭhāna)'
+        abhidhamma: '7 Kitab Realitas Tertinggi Paramattha (Dhammasaṅgaṇī, Vibhaṅga, Dhātukathā, Puggalapaññatti, Kathāvatthu, Yamaka, Paṭṭhāna)',
+        atthakatha: 'Saṃyuttanikāya (Aṭṭhakathā) - Sāratthappakāsinī Lengkap 5 Vagga & 58 Saṁyutta (Sagāthā, Nidāna, Khandha, Saḷāyatana, Mahāvagga)'
       }
     });
   } catch (err) {

@@ -2,14 +2,14 @@
   "0": "AdminContext.jsx",
   "1": "AdminContext.jsx",
   "2": "index.js",
-  "3": "OrganizationPage.jsx",
+  "3": "defaultSiteContent.js",
   "4": "walubiData.js",
   "5": "package.json",
   "6": "buddhistNewsFetcher.js",
   "7": "2. Struktur Tabel & Skema Relasi",
-  "8": "TopTicker.jsx",
+  "8": "BuddhistLiturgyModal.jsx",
   "9": "fetch_all_data.py",
-  "10": "DpdUserDashboard.jsx",
+  "10": "react",
   "11": "server/package.json",
   "12": "manifest.json",
   "13": "sw.js",
@@ -33,5 +33,9 @@
   "31": "ref_path",
   "32": "generateTipitakaCore.js",
   "33": "TipitakaPage.jsx",
-  "35": "ref_path"
+  "34": "BaksosChartsSection.jsx",
+  "35": "ref_path",
+  "36": "OrganizationPage.jsx",
+  "37": "ScrollReveal.jsx",
+  "38": "isAdminSubdomain"
 }

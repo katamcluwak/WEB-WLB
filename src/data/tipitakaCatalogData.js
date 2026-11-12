@@ -14,7 +14,7 @@ export const PITAKA_LIST = [
     desc: 'Memuat ribuan wacana, perumpamaan, dialog filosofis, serta khotbah praktis yang disampaikan oleh Sang Buddha dan para siswa utama kepada para bhikkhu, samanera, raja, cendekiawan, dan umat awam.',
     icon: 'BookOpen',
     themeColor: 'amber',
-    booksCount: 7,
+    booksCount: 8,
     bgGradient: 'from-amber-500/10 via-amber-600/5 to-transparent',
     borderAccent: 'border-amber-400',
     primaryColor: 'text-amber-800',
@@ -176,6 +176,463 @@ export const TIPITAKA_BOOKS = {
         { id: 'sn-4', number: 4, titlePali: 'Saḷāyatanavaggapāḷi (SN 35–44)', titleId: 'Bagian Enam Landasan: Enam Indra, Khotbah Api Āditta, Perasaan Vedanā', verses: '10 Saṁyutta' },
         { id: 'sn-5', number: 5, titlePali: 'Mahāvaggapāḷi (SN 45–56)', titleId: 'Bagian Agung Pencerahan: Jalan Mulia Delapan Unsur, 7 Bojjhaṅga, Dhammacakkappavattana', verses: '12 Saṁyutta' }
       ]
+    },
+    {
+          "id": "atta-sn",
+          "uid": "atta-sn-1",
+          "nikaya": "Saṁyutta Nikāya (Aṭṭhakathā)",
+          "titlePali": "Saṃyuttanikāya-aṭṭhakathā",
+          "titleId": "Kitab Komentar Saṁyutta Nikāya (Sāratthappakāsinī)",
+          "desc": "Karya agung Yang Mulia Bhadantācariya Buddhaghosa yang menguraikan secara mendalam latar belakang historis, makna filosofis batiniah, penjelasan tata bahasa Pāḷi, dan rincian doktrinal atas 56 Saṁyutta dalam 5 Vagga Kanonika.",
+          "vaggasCount": 5,
+          "sectionsCount": 63,
+          "isAvailableLocally": true,
+          "hasFullIndo": true,
+          "badge": "Aṭṭhakathā Lengkap (58 Saṁyutta)",
+          "coverTag": "Komentar Eksegetis",
+          "sections": [
+                {
+                      "id": "atta-sn-1",
+                      "number": 1,
+                      "titlePali": "[Vagga 1] Sagāthāvagga-aṭṭhakathā",
+                      "titleId": "Teks Lengkap Bagian Bersyair (11 Saṁyutta & Prolog) (Aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-0",
+                      "number": 2,
+                      "titlePali": "Ganthārambhakathā",
+                      "titleId": "Komentar Penjelas Ganthārambhakathā (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-1",
+                      "number": 3,
+                      "titlePali": "1. Devatāsaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Devatāsaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-2",
+                      "number": 4,
+                      "titlePali": "2. Devaputtasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Devaputtasaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-3",
+                      "number": 5,
+                      "titlePali": "3. Kosalasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Kosalasaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-4",
+                      "number": 6,
+                      "titlePali": "4. Mārasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Mārasaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-5",
+                      "number": 7,
+                      "titlePali": "5. Bhikkhunīsaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Bhikkhunīsaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-6",
+                      "number": 8,
+                      "titlePali": "6. Brahmasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Brahmasaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-7",
+                      "number": 9,
+                      "titlePali": "7. Brāhmaṇasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Brāhmaṇasaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-8",
+                      "number": 10,
+                      "titlePali": "8. Vaṅgīsasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Vaṅgīsasaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-9",
+                      "number": 11,
+                      "titlePali": "9. Vanasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Vanasaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-10",
+                      "number": 12,
+                      "titlePali": "10. Yakkhasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Yakkhasaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-1-11",
+                      "number": 13,
+                      "titlePali": "11. Sakkasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Sakkasaṃyuttaṃ (Sagāthāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 1"
+                },
+                {
+                      "id": "atta-sn-2",
+                      "number": 14,
+                      "titlePali": "[Vagga 2] Nidānavagga-aṭṭhakathā",
+                      "titleId": "Teks Lengkap Bagian Kausalitas Paṭiccasamuppāda (10 Saṁyutta) (Aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-2-1",
+                      "number": 15,
+                      "titlePali": "1. Nidānasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Nidānasaṃyuttaṃ (Nidānavagga-aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-2-2",
+                      "number": 16,
+                      "titlePali": "2. Abhisamayasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Abhisamayasaṃyuttaṃ (Nidānavagga-aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-2-3",
+                      "number": 17,
+                      "titlePali": "3. Dhātusaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Dhātusaṃyuttaṃ (Nidānavagga-aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-2-4",
+                      "number": 18,
+                      "titlePali": "4. Anamataggasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Anamataggasaṃyuttaṃ (Nidānavagga-aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-2-5",
+                      "number": 19,
+                      "titlePali": "5. Kassapasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Kassapasaṃyuttaṃ (Nidānavagga-aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-2-6",
+                      "number": 20,
+                      "titlePali": "6. Lābhasakkārasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Lābhasakkārasaṃyuttaṃ (Nidānavagga-aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-2-7",
+                      "number": 21,
+                      "titlePali": "7. Rāhulasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Rāhulasaṃyuttaṃ (Nidānavagga-aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-2-8",
+                      "number": 22,
+                      "titlePali": "8. Lakkhaṇasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Lakkhaṇasaṃyuttaṃ (Nidānavagga-aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-2-9",
+                      "number": 23,
+                      "titlePali": "9. Opammasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Opammasaṃyuttaṃ (Nidānavagga-aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-2-10",
+                      "number": 24,
+                      "titlePali": "10. Bhikkhusaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Bhikkhusaṃyuttaṃ (Nidānavagga-aṭṭhakathā)",
+                      "verses": "Vagga 2"
+                },
+                {
+                      "id": "atta-sn-3",
+                      "number": 25,
+                      "titlePali": "[Vagga 3] Khandhavagga-aṭṭhakathā",
+                      "titleId": "Teks Lengkap Bagian Lima Agregat Kehidupan (13 Saṁyutta) (Aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-1",
+                      "number": 26,
+                      "titlePali": "1. Khandhasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Khandhasaṃyuttaṃ (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-2",
+                      "number": 27,
+                      "titlePali": "2. Rādhasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Rādhasaṃyuttaṃ (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-3",
+                      "number": 28,
+                      "titlePali": "3. Diṭṭhisaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Diṭṭhisaṃyuttaṃ (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-4",
+                      "number": 29,
+                      "titlePali": "4. Okkantasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Okkantasaṃyuttaṃ (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-5",
+                      "number": 30,
+                      "titlePali": "5. Uppādasaṃyuttavaṇṇanā",
+                      "titleId": "Komentar Penjelas Uppādasaṃyuttavaṇṇanā (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-6",
+                      "number": 31,
+                      "titlePali": "6. Kilesasaṃyuttavaṇṇanā",
+                      "titleId": "Komentar Penjelas Kilesasaṃyuttavaṇṇanā (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-7",
+                      "number": 32,
+                      "titlePali": "7. Sāriputtasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Sāriputtasaṃyuttaṃ (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-8",
+                      "number": 33,
+                      "titlePali": "8. Nāgasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Nāgasaṃyuttaṃ (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-9",
+                      "number": 34,
+                      "titlePali": "9. Supaṇṇasaṃyuttavaṇṇanā",
+                      "titleId": "Komentar Penjelas Supaṇṇasaṃyuttavaṇṇanā (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-10",
+                      "number": 35,
+                      "titlePali": "10. Gandhabbakāyasaṃyuttavaṇṇanā",
+                      "titleId": "Komentar Penjelas Gandhabbakāyasaṃyuttavaṇṇanā (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-11",
+                      "number": 36,
+                      "titlePali": "11. Valāhakasaṃyuttavaṇṇanā",
+                      "titleId": "Komentar Penjelas Valāhakasaṃyuttavaṇṇanā (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-12",
+                      "number": 37,
+                      "titlePali": "12. Vacchagottasaṃyuttavaṇṇanā",
+                      "titleId": "Komentar Penjelas Vacchagottasaṃyuttavaṇṇanā (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-3-13",
+                      "number": 38,
+                      "titlePali": "13. Jhānasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Jhānasaṃyuttaṃ (Khandhavagga-aṭṭhakathā)",
+                      "verses": "Vagga 3"
+                },
+                {
+                      "id": "atta-sn-4",
+                      "number": 39,
+                      "titlePali": "[Vagga 4] Saḷāyatanavagga-aṭṭhakathā",
+                      "titleId": "Teks Lengkap Bagian Enam Landasan Indra (10 Saṁyutta) (Aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-4-1",
+                      "number": 40,
+                      "titlePali": "1. Saḷāyatanasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Saḷāyatanasaṃyuttaṃ (Saḷāyatanavagga-aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-4-2",
+                      "number": 41,
+                      "titlePali": "2. Vedanāsaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Vedanāsaṃyuttaṃ (Saḷāyatanavagga-aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-4-3",
+                      "number": 42,
+                      "titlePali": "3. Mātugāmasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Mātugāmasaṃyuttaṃ (Saḷāyatanavagga-aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-4-4",
+                      "number": 43,
+                      "titlePali": "4. Jambukhādakasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Jambukhādakasaṃyuttaṃ (Saḷāyatanavagga-aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-4-5",
+                      "number": 44,
+                      "titlePali": "5. Sāmaṇḍakasaṃyuttavaṇṇanā",
+                      "titleId": "Komentar Penjelas Sāmaṇḍakasaṃyuttavaṇṇanā (Saḷāyatanavagga-aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-4-6",
+                      "number": 45,
+                      "titlePali": "6. Moggallānasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Moggallānasaṃyuttaṃ (Saḷāyatanavagga-aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-4-7",
+                      "number": 46,
+                      "titlePali": "7. Cittasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Cittasaṃyuttaṃ (Saḷāyatanavagga-aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-4-8",
+                      "number": 47,
+                      "titlePali": "8. Gāmaṇisaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Gāmaṇisaṃyuttaṃ (Saḷāyatanavagga-aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-4-9",
+                      "number": 48,
+                      "titlePali": "9. Asaṅkhatasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Asaṅkhatasaṃyuttaṃ (Saḷāyatanavagga-aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-4-10",
+                      "number": 49,
+                      "titlePali": "10. Abyākatasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Abyākatasaṃyuttaṃ (Saḷāyatanavagga-aṭṭhakathā)",
+                      "verses": "Vagga 4"
+                },
+                {
+                      "id": "atta-sn-5",
+                      "number": 50,
+                      "titlePali": "[Vagga 5] Mahāvagga-aṭṭhakathā",
+                      "titleId": "Teks Lengkap Bagian Agung Jalan Pencerahan (12 Saṁyutta & Epilog) (Aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-1",
+                      "number": 51,
+                      "titlePali": "1. Maggasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Maggasaṃyuttaṃ (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-2",
+                      "number": 52,
+                      "titlePali": "2. Bojjhaṅgasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Bojjhaṅgasaṃyuttaṃ (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-3",
+                      "number": 53,
+                      "titlePali": "3. Satipaṭṭhānasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Satipaṭṭhānasaṃyuttaṃ (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-4",
+                      "number": 54,
+                      "titlePali": "4. Indriyasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Indriyasaṃyuttaṃ (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-5",
+                      "number": 55,
+                      "titlePali": "5. Sammappadhānasaṃyuttavaṇṇanā",
+                      "titleId": "Komentar Penjelas Sammappadhānasaṃyuttavaṇṇanā (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-6",
+                      "number": 56,
+                      "titlePali": "6. Balasaṃyuttavaṇṇanā",
+                      "titleId": "Komentar Penjelas Balasaṃyuttavaṇṇanā (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-7",
+                      "number": 57,
+                      "titlePali": "7. Iddhipādasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Iddhipādasaṃyuttaṃ (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-8",
+                      "number": 58,
+                      "titlePali": "8. Anuruddhasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Anuruddhasaṃyuttaṃ (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-9",
+                      "number": 59,
+                      "titlePali": "9. Jhānasaṃyuttavaṇṇanā",
+                      "titleId": "Komentar Penjelas Jhānasaṃyuttavaṇṇanā (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-10",
+                      "number": 60,
+                      "titlePali": "10. Ānāpānasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Ānāpānasaṃyuttaṃ (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-11",
+                      "number": 61,
+                      "titlePali": "11. Sotāpattisaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Sotāpattisaṃyuttaṃ (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-12",
+                      "number": 62,
+                      "titlePali": "12. Saccasaṃyuttaṃ",
+                      "titleId": "Komentar Penjelas Saccasaṃyuttaṃ (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                },
+                {
+                      "id": "atta-sn-5-13",
+                      "number": 63,
+                      "titlePali": "Nigamanakathā",
+                      "titleId": "Komentar Penjelas Nigamanakathā (Mahāvagga-aṭṭhakathā)",
+                      "verses": "Vagga 5"
+                }
+          ]
     },
     {
       id: 'sp-an',

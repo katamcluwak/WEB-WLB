@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1794464380.3453717,
-    "seen": 1794465134.6879401,
-    "ast_hash": "fdc4fb58bb0384f5bcba39cd21bea82f",
+    "mtime": 1794468784.2694302,
+    "seen": 1794468808.9291148,
+    "ast_hash": "4020fed80fa54a2b28cd51dffc7077b7",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "server/data/frontpage_settings.json": {
-    "mtime": 1794455194.1849515,
-    "seen": 1794455697.123206,
-    "ast_hash": "11ab5c2c941a51aa5faf6dc0bc36370e",
+    "mtime": 1794468635.801027,
+    "seen": 1794468808.929121,
+    "ast_hash": "3293ba2471c8031d95c5a3662c6fdc42",
     "semantic_hash": ""
   },
   "server/data/magazines.json": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "server/data/site_modules.json": {
-    "mtime": 1794408495.652486,
-    "seen": 1794409304.8561,
-    "ast_hash": "1b6812c9de5b0d0bab82c87c6015d1df",
+    "mtime": 1794468301.158801,
+    "seen": 1794468808.929127,
+    "ast_hash": "104d259379e6e66074019e27f81bc8a8",
     "semantic_hash": ""
   },
   "server/data/videos.json": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794467530.8015954,
-    "seen": 1794467564.5632782,
-    "ast_hash": "5975cec20eac2b28885c157405a94981",
+    "mtime": 1794468763.7443013,
+    "seen": 1794468808.929137,
+    "ast_hash": "e80ff851f08605307fa4e7356e0cbc26",
     "semantic_hash": ""
   },
   "server/package.json": {
@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "src/App.jsx": {
-    "mtime": 1794459978.655268,
-    "seen": 1794460364.007874,
-    "ast_hash": "c33280055f3163b78ae838ba4fb9cb6f",
+    "mtime": 1794468639.7795343,
+    "seen": 1794468808.9291441,
+    "ast_hash": "4ad20a0c06279109605615742be75395",
     "semantic_hash": ""
   },
   "src/components/ActionBanners.jsx": {
@@ -318,9 +318,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/AdminDashboard.jsx": {
-    "mtime": 1794407121.3739283,
-    "seen": 1794407205.892661,
-    "ast_hash": "8aa8b8870035bc250cac9c448cfee7b0",
+    "mtime": 1794468673.8566048,
+    "seen": 1794468808.929163,
+    "ast_hash": "bbd73c13449c4af8f3c124b8014f6390",
     "semantic_hash": ""
   },
   "src/components/admin/AdminLoginModal.jsx": {
@@ -762,9 +762,9 @@
     "semantic_hash": ""
   },
   "src/services/api.js": {
-    "mtime": 1794408952.525732,
-    "seen": 1794409304.856203,
-    "ast_hash": "ff61b589aa0ab9d805cb6e6bb27b027b",
+    "mtime": 1794468331.7520423,
+    "seen": 1794468808.929239,
+    "ast_hash": "1e60802532e64395877280b8aca526c6",
     "semantic_hash": ""
   },
   "src/utils/imageCompressor.js": {
@@ -1338,9 +1338,9 @@
     "semantic_hash": ""
   },
   "src/data/tipitakaCatalogData.js": {
-    "mtime": 1794465017.7781093,
-    "seen": 1794465134.688046,
-    "ast_hash": "d348477e25e27ad8875d276c4fa81f2c",
+    "mtime": 1794468290.296678,
+    "seen": 1794468808.9292219,
+    "ast_hash": "3d35bea1ed347c21e5bb04d08d20aee1",
     "semantic_hash": ""
   },
   "src/data/tipitakaCoreTexts.js": {
@@ -1350,15 +1350,27 @@
     "semantic_hash": ""
   },
   "src/pages/TipitakaPage.jsx": {
-    "mtime": 1794459916.6172407,
-    "seen": 1794460364.0079648,
-    "ast_hash": "a64f8f2910dfbb3c42a800129c30f2c4",
+    "mtime": 1794468715.3336928,
+    "seen": 1794468808.929236,
+    "ast_hash": "aa33aeae4b664151a6f2fc2813cb3ca5",
     "semantic_hash": ""
   },
   "server/scripts/addAbhidhammaCoreTexts.js": {
     "mtime": 1794463648.5801215,
     "seen": 1794463809.269541,
     "ast_hash": "f06ac950c8182615e2fe55c81a51c759",
+    "semantic_hash": ""
+  },
+  "server/data/tipitaka_settings.json": {
+    "mtime": 1794468784.2571845,
+    "seen": 1794468808.929128,
+    "ast_hash": "ed8b81e1c50ec91d726a508acfb6d07a",
+    "semantic_hash": ""
+  },
+  "src/components/admin/tabs/TipitakaTab.jsx": {
+    "mtime": 1794468387.6295688,
+    "seen": 1794468808.9291918,
+    "ast_hash": "afe554d781ff3c1a3e75caa259918ee2",
     "semantic_hash": ""
   },
   "package-lock.json": {
