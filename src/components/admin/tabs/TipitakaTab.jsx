@@ -2,11 +2,21 @@
  * TipitakaTab.jsx
  * ─────────────────────────────────────────────────────────────────────────────
  * Panel Pengaturan & Manajemen Modul Kitab Suci Tipiṭaka DPP WALUBI
- * Pengelolaan terjemahan NMT dwi-bahasa (Pāḷi - Indonesia), kanon 3 Piṭaka,
- * glosarium istilah Buddhis, preferensi pembaca, dan cache disk lokal.
+ * 
+ * Fitur Utama:
+ * 1. Kontrol Status Modul On/Off (terintegrasi dengan Status Modul On/Off portal).
+ * 2. Pusat Revisi & Posting Isi Bagian-Bagian Tipiṭaka secara komprehensif:
+ *    - Memilih Strata (Mūla, Aṭṭhakathā, Ṭīkā, Añña), Koleksi, Kitab, dan Bab.
+ *    - Mengedit naskah bahasa Pāḷi asli dan terjemahan Bahasa Indonesia baku bait demi bait.
+ *    - Menambah, menyisipkan, menghapus, atau merevisi segmen secara live.
+ *    - Fitur On-Demand NMT Translation per bait atau seluruh bab sekaligus.
+ *    - Posting bab/naskah baru ke dalam kanon dwi-bahasa.
+ *    - Reset ke naskah standar tipitaka.app.
+ * 3. Preferensi Tampilan Pembaca Publik (Interlinear, font size, tema, banner pengumuman).
+ * 4. Manajemen Disk Cache & Latensi Performa Server.
  * ─────────────────────────────────────────────────────────────────────────────
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   BookOpen,
   Shield,
@@ -27,22 +37,54 @@ import {
   Zap,
   Globe,
   Sliders,
-  AlertCircle
+  AlertCircle,
+  ToggleLeft,
+  ToggleRight,
+  Edit3,
+  Plus,
+  Search,
+  Filter,
+  Save,
+  RotateCcw,
+  BookMarked,
+  FileText,
+  ChevronRight,
+  Eye,
+  ArrowRight,
+  X,
+  Languages
 } from 'lucide-react';
+import { useAdmin, normalizeSiteModules } from '../../../context/AdminContext';
+import {
+  STRATA_LIST,
+  COLLECTION_METADATA,
+  TIPITAKA_BOOKS
+} from '../../../data/tipitakaCatalogData';
 import {
   fetchTipitakaStatsApi,
   updateTipitakaSettingsApi,
-  clearTipitakaCacheApi
+  clearTipitakaCacheApi,
+  fetchAdminTipitakaSectionApi,
+  updateAdminTipitakaSectionApi,
+  createAdminTipitakaSectionApi,
+  resetAdminTipitakaSectionApi,
+  translateTipitakaSegmentApi
 } from '../../../services/api';
 
 export default function TipitakaTab({ currentUser, onNavigate }) {
+  const { siteModules, toggleSiteModule, isModuleEnabled } = useAdmin();
+
+  // Status Modul On/Off State
+  const isTipitakaModuleEnabled = isModuleEnabled ? isModuleEnabled('tipitaka') : true;
+
+  // General States
   const [stats, setStats] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isClearing, setIsClearing] = useState(false);
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [isClearingCache, setIsClearingCache] = useState(false);
   const [toast, setToast] = useState('');
 
-  // Settings Form State
+  // Reader Preferences Form State
   const [displayMode, setDisplayMode] = useState('interlinear');
   const [fontSize, setFontSize] = useState('base');
   const [theme, setTheme] = useState('sepia');
@@ -51,13 +93,47 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
     'Selamat membaca Kitab Suci Tipiṭaka Pāḷi (Chaṭṭha Saṅgāyana) dwi-bahasa resmi DPP WALUBI.'
   );
 
+  // -------------------------------------------------------------
+  // CONTENT REVISION & POSTING ENGINE STATE
+  // -------------------------------------------------------------
+  const [selectedStratum, setSelectedStratum] = useState('mula');
+  const [selectedCollection, setSelectedCollection] = useState('ap');
+  const [selectedBookId, setSelectedBookId] = useState('ap-dhs');
+  const [selectedSectionId, setSelectedSectionId] = useState('ap-dhs-1');
+
+  // Active Section Data State
+  const [sectionData, setSectionData] = useState(null);
+  const [isLoadingSection, setIsLoadingSection] = useState(false);
+  const [isSavingSection, setIsSavingSection] = useState(false);
+  const [isResettingSection, setIsResettingSection] = useState(false);
+  const [isTranslatingAll, setIsTranslatingAll] = useState(false);
+  const [translatingSegmentIdx, setTranslatingSegmentIdx] = useState(null);
+  const [segmentSearchQuery, setSegmentSearchQuery] = useState('');
+
+  // Editable Form Fields for Current Section
+  const [editTitlePali, setEditTitlePali] = useState('');
+  const [editTitleId, setEditTitleId] = useState('');
+  const [editCategory, setEditCategory] = useState('');
+  const [editSegments, setEditSegments] = useState([]);
+
+  // Modal Posting Bab / Naskah Baru
+  const [isNewSectionModalOpen, setIsNewSectionModalOpen] = useState(false);
+  const [newUid, setNewUid] = useState('');
+  const [newTitlePali, setNewTitlePali] = useState('');
+  const [newTitleId, setNewTitleId] = useState('');
+  const [newCategory, setNewCategory] = useState('Tipiṭaka Pāḷi (Naskah Khusus)');
+  const [isSubmittingNewSection, setIsSubmittingNewSection] = useState(false);
+
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 4500);
   };
 
+  // -------------------------------------------------------------
+  // 1. DATA LOADER FUNCTIONS
+  // -------------------------------------------------------------
   const loadStats = async () => {
-    setIsLoading(true);
+    setIsLoadingStats(true);
     try {
       const data = await fetchTipitakaStatsApi();
       if (data) {
@@ -75,17 +151,324 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
     } catch (err) {
       console.warn('Gagal memuat stats Tipitaka:', err);
     } finally {
-      setIsLoading(false);
+      setIsLoadingStats(false);
+    }
+  };
+
+  const loadSection = async (uid) => {
+    if (!uid) return;
+    setIsLoadingSection(true);
+    try {
+      const res = await fetchAdminTipitakaSectionApi(uid);
+      if (res && res.data) {
+        const d = res.data;
+        setSectionData(d);
+        setEditTitlePali(d.titlePali || uid);
+        setEditTitleId(d.titleId || '');
+        setEditCategory(d.sectionCategory || 'Tipiṭaka Pāḷi');
+        setEditSegments(d.segments || []);
+      } else {
+        showToast(res?.error || `Naskah "${uid}" tidak ditemukan atau gagal dimuat.`);
+      }
+    } catch (err) {
+      showToast('Gagal memuat naskah: ' + err.message);
+    } finally {
+      setIsLoadingSection(false);
     }
   };
 
   useEffect(() => {
     loadStats();
+    loadSection(selectedSectionId);
   }, []);
 
+  // -------------------------------------------------------------
+  // 2. CASCADING SELECTORS DATA COMPUTATION
+  // -------------------------------------------------------------
+  const availableCollections = useMemo(() => {
+    const s = STRATA_LIST.find((item) => item.id === selectedStratum);
+    if (!s) return [];
+    return s.collections.map((id) => COLLECTION_METADATA[id]).filter(Boolean);
+  }, [selectedStratum]);
+
+  const availableBooks = useMemo(() => {
+    return TIPITAKA_BOOKS[selectedCollection] || [];
+  }, [selectedCollection]);
+
+  const currentBook = useMemo(() => {
+    return availableBooks.find((b) => b.id === selectedBookId) || availableBooks[0];
+  }, [availableBooks, selectedBookId]);
+
+  const availableSections = useMemo(() => {
+    if (currentBook?.sections && currentBook.sections.length > 0) {
+      return currentBook.sections;
+    }
+    if (currentBook?.sampleSuttas && currentBook.sampleSuttas.length > 0) {
+      return currentBook.sampleSuttas.map((s, idx) => ({
+        id: s.uid,
+        number: idx + 1,
+        titlePali: s.titlePali || s.uid,
+        titleId: s.titleId || ''
+      }));
+    }
+    return [];
+  }, [currentBook]);
+
+  // Handle Cascading Changes
+  const handleStratumChange = (stratumId) => {
+    setSelectedStratum(stratumId);
+    const s = STRATA_LIST.find((item) => item.id === stratumId);
+    if (!s) return;
+    const nextCol = s.defaultPitaka || s.collections[0];
+    handleCollectionChange(nextCol);
+  };
+
+  const handleCollectionChange = (colId) => {
+    setSelectedCollection(colId);
+    const books = TIPITAKA_BOOKS[colId] || [];
+    if (books.length > 0) {
+      const firstBook = books[0];
+      setSelectedBookId(firstBook.id);
+      const secs = firstBook.sections || firstBook.sampleSuttas || [];
+      if (secs.length > 0) {
+        const firstSec = secs[0].id || secs[0].uid;
+        setSelectedSectionId(firstSec);
+        loadSection(firstSec);
+      }
+    }
+  };
+
+  const handleBookChange = (bookId) => {
+    setSelectedBookId(bookId);
+    const foundBook = availableBooks.find((b) => b.id === bookId);
+    if (foundBook) {
+      const secs = foundBook.sections || foundBook.sampleSuttas || [];
+      if (secs.length > 0) {
+        const firstSec = secs[0].id || secs[0].uid;
+        setSelectedSectionId(firstSec);
+        loadSection(firstSec);
+      }
+    }
+  };
+
+  const handleSectionSelect = (secId) => {
+    setSelectedSectionId(secId);
+    loadSection(secId);
+  };
+
+  // -------------------------------------------------------------
+  // 3. SEGMENT INLINE EDITING ACTIONS
+  // -------------------------------------------------------------
+  const handleSegmentChange = (idx, field, value) => {
+    setEditSegments((prev) => {
+      const updated = [...prev];
+      updated[idx] = {
+        ...updated[idx],
+        [field]: value
+      };
+      return updated;
+    });
+  };
+
+  const handleAddSegment = () => {
+    setEditSegments((prev) => [
+      ...prev,
+      {
+        id: `${selectedSectionId}:${prev.length + 1}`,
+        verseNumber: prev.length + 1,
+        citation: `${selectedSectionId.toUpperCase()} [${prev.length + 1}]`,
+        pali: '',
+        indo: ''
+      }
+    ]);
+  };
+
+  const handleInsertSegmentBelow = (idx) => {
+    setEditSegments((prev) => {
+      const updated = [...prev];
+      const newSec = {
+        id: `${selectedSectionId}:${Date.now().toString().slice(-4)}`,
+        verseNumber: idx + 2,
+        citation: `${selectedSectionId.toUpperCase()} [${idx + 2}]`,
+        pali: '',
+        indo: ''
+      };
+      updated.splice(idx + 1, 0, newSec);
+      return updated.map((s, i) => ({ ...s, verseNumber: i + 1 }));
+    });
+  };
+
+  const handleDeleteSegment = (idx) => {
+    if (window.confirm(`Hapus bait #${idx + 1}?`)) {
+      setEditSegments((prev) => {
+        const filtered = prev.filter((_, i) => i !== idx);
+        return filtered.map((s, i) => ({ ...s, verseNumber: i + 1 }));
+      });
+    }
+  };
+
+  // On-demand translation for a single segment
+  const handleTranslateSingleSegment = async (idx) => {
+    const seg = editSegments[idx];
+    if (!seg || !seg.pali.trim()) {
+      alert('Teks Pāḷi kosong. Tulis teks Pāḷi terlebih dahulu.');
+      return;
+    }
+    setTranslatingSegmentIdx(idx);
+    try {
+      const res = await translateTipitakaSegmentApi(seg.pali, editTitlePali || 'Tipiṭaka');
+      if (res && res.translation) {
+        handleSegmentChange(idx, 'indo', res.translation);
+        showToast(`Bait #${idx + 1} berhasil diterjemahkan!`);
+      } else {
+        alert(res?.error || 'Gagal menerjemahkan bait.');
+      }
+    } catch (err) {
+      alert('Terjadi kesalahan: ' + err.message);
+    } finally {
+      setTranslatingSegmentIdx(null);
+    }
+  };
+
+  // Auto-translate all untranslated segments in batch
+  const handleTranslateAllUntranslated = async () => {
+    const untranslatedIndices = editSegments
+      .map((s, idx) => ({ s, idx }))
+      .filter(({ s }) => !s.indo || s.indo.trim().toLowerCase() === s.pali.trim().toLowerCase() || s.indo.includes(',lv') || s.indo.includes(',ha'));
+
+    if (untranslatedIndices.length === 0) {
+      alert('Seluruh bait dalam naskah ini telah memiliki terjemahan bahasa Indonesia.');
+      return;
+    }
+
+    if (!window.confirm(`Terjemahkan otomatis ${untranslatedIndices.length} bait yang belum memiliki terjemahan menggunakan mesin NMT?`)) {
+      return;
+    }
+
+    setIsTranslatingAll(true);
+    let successCount = 0;
+
+    for (const item of untranslatedIndices) {
+      try {
+        const res = await translateTipitakaSegmentApi(item.s.pali, editTitlePali);
+        if (res && res.translation) {
+          handleSegmentChange(item.idx, 'indo', res.translation);
+          successCount++;
+        }
+      } catch (e) {
+        // continue
+      }
+    }
+
+    setIsTranslatingAll(false);
+    showToast(`Berhasil menerjemahkan ${successCount} dari ${untranslatedIndices.length} bait secara otomatis!`);
+  };
+
+  // -------------------------------------------------------------
+  // 4. SAVE & PUBLISH REVISED SECTION
+  // -------------------------------------------------------------
+  const handleSaveSectionRevisions = async () => {
+    if (!selectedSectionId) return;
+    setIsSavingSection(true);
+    try {
+      const payload = {
+        titlePali: editTitlePali,
+        titleId: editTitleId,
+        sectionCategory: editCategory,
+        segments: editSegments
+      };
+
+      const res = await updateAdminTipitakaSectionApi(selectedSectionId, payload);
+      if (res && res.success) {
+        showToast(`Revisi naskah "${editTitlePali}" berhasil disimpan dan langsung dipublikasikan!`);
+        setSectionData(res.data);
+        loadStats();
+      } else {
+        alert(res?.error || 'Gagal menyimpan revisi.');
+      }
+    } catch (err) {
+      alert('Terjadi kesalahan: ' + err.message);
+    } finally {
+      setIsSavingSection(false);
+    }
+  };
+
+  // Reset to canonical upstream
+  const handleResetSectionToUpstream = async () => {
+    if (!window.confirm(`Reset bab "${editTitlePali}" ke versi naskah asli dari tipitaka.app? Seluruh revisi manual pada bab ini akan dihapus.`)) {
+      return;
+    }
+
+    setIsResettingSection(true);
+    try {
+      const res = await resetAdminTipitakaSectionApi(selectedSectionId);
+      if (res && res.success) {
+        showToast(res.message);
+        loadSection(selectedSectionId);
+        loadStats();
+      } else {
+        alert(res?.error || 'Gagal mereset naskah.');
+      }
+    } catch (err) {
+      alert('Terjadi kesalahan: ' + err.message);
+    } finally {
+      setIsResettingSection(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // 5. POST NEW CUSTOM SECTION
+  // -------------------------------------------------------------
+  const handlePostNewSection = async (e) => {
+    e.preventDefault();
+    if (!newUid.trim() || !newTitlePali.trim()) {
+      alert('UID dan Judul Pāḷi wajib diisi.');
+      return;
+    }
+
+    setIsSubmittingNewSection(true);
+    try {
+      const payload = {
+        uid: newUid.trim().toLowerCase(),
+        titlePali: newTitlePali.trim(),
+        titleId: newTitleId.trim() || `Kitab ${newTitlePali.trim()}`,
+        sectionCategory: newCategory.trim(),
+        segments: [
+          {
+            id: `${newUid.trim().toLowerCase()}:1`,
+            verseNumber: 1,
+            pali: 'Namo tassa bhagavato arahato sammāsambuddhassa.',
+            indo: 'Terpujilah Sang Bhagavā, Yang Maha Suci, Yang Telah Mencapai Penerangan Sempurna oleh Diri-Nya Sendiri.'
+          }
+        ]
+      };
+
+      const res = await createAdminTipitakaSectionApi(payload);
+      if (res && res.success) {
+        showToast(`Bab baru "${newTitlePali}" berhasil diposting ke Tipiṭaka!`);
+        setIsNewSectionModalOpen(false);
+        setNewUid('');
+        setNewTitlePali('');
+        setNewTitleId('');
+        setSelectedSectionId(payload.uid);
+        loadSection(payload.uid);
+        loadStats();
+      } else {
+        alert(res?.error || 'Gagal memposting bab baru.');
+      }
+    } catch (err) {
+      alert('Terjadi kesalahan: ' + err.message);
+    } finally {
+      setIsSubmittingNewSection(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // 6. READER PREFERENCES SAVE
+  // -------------------------------------------------------------
   const handleSaveSettings = async (e) => {
     e.preventDefault();
-    setIsSaving(true);
+    setIsSavingSettings(true);
     try {
       const payload = {
         defaultDisplayMode: displayMode,
@@ -104,19 +487,22 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
     } catch (err) {
       alert('Terjadi kesalahan: ' + err.message);
     } finally {
-      setIsSaving(false);
+      setIsSavingSettings(false);
     }
   };
 
+  // -------------------------------------------------------------
+  // 7. CLEAR CACHE
+  // -------------------------------------------------------------
   const handleClearCache = async () => {
     if (
       !window.confirm(
-        'Apakah Anda yakin ingin membersihkan seluruh cache berkas terjemahan Tipiṭaka di server? Teks yang diakses berikutnya akan di-render dan diterjemahkan ulang dari tipitaka.app.'
+        'Apakah Anda yakin ingin membersihkan seluruh cache berkas terjemahan Tipiṭaka di server? Catatan: Revisi manual kustom Anda yang telah disimpan tetap terlindungi di data/tipitaka_custom_revisions/.'
       )
     ) {
       return;
     }
-    setIsClearing(true);
+    setIsClearingCache(true);
     try {
       const res = await clearTipitakaCacheApi();
       if (res && res.success) {
@@ -128,7 +514,7 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
     } catch (err) {
       alert('Terjadi kesalahan: ' + err.message);
     } finally {
-      setIsClearing(false);
+      setIsClearingCache(false);
     }
   };
 
@@ -139,318 +525,711 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
     return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
   };
 
+  // Filtered segments for live search
+  const filteredSegments = useMemo(() => {
+    if (!segmentSearchQuery.trim()) return editSegments;
+    const q = segmentSearchQuery.toLowerCase();
+    return editSegments.filter(
+      (s) => s.pali.toLowerCase().includes(q) || s.indo.toLowerCase().includes(q) || String(s.verseNumber).includes(q)
+    );
+  }, [editSegments, segmentSearchQuery]);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="space-y-8 animate-in fade-in duration-200">
       {/* Toast Notification */}
       {toast && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2.5 shadow-sm animate-in slide-in-from-top-2">
-          <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2.5 shadow-sm animate-in slide-in-from-top-2 fixed bottom-6 right-6 z-50">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{toast}</span>
         </div>
       )}
 
-      {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-amber-950 via-[#78350f] to-[#451a03] text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-80 h-full bg-radial from-amber-400/10 to-transparent pointer-events-none" />
+      {/* ========================================================= */}
+      {/* 1. HEADER & HERO BANNER                                    */}
+      {/* ========================================================= */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-900 via-amber-800 to-amber-950 p-6 sm:p-8 text-white shadow-lg border border-amber-700/50">
+        <div className="absolute right-[-20px] top-[-20px] w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 shadow-xs">
-                Kanonika Tipitaka Mūla
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-amber-200 backdrop-blur-md">
-                Chaṭṭha Saṅgāyana Pāḷi
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
-                Google NMT Engine Aktif
-              </span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-200 text-xs font-bold uppercase tracking-wider border border-amber-500/30">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>Pusat Kendali & Pengaturan Modul Tipiṭaka</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white">
-              Pusat Kendali & Pengaturan Modul Tipiṭaka
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white flex items-center gap-2.5">
+              <span>Kitab Suci Tipiṭaka (Pāḷi - Indonesia)</span>
             </h2>
-            <p className="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
-              Kelola arsitektur kanon 3 Piṭaka dwi-bahasa (Pāḷi – Indonesia), preferensi tampilan pembaca umat, mesin terjemahan Google NMT, glosarium istilah Buddhis, serta optimasi penyimpanan cache disk lokal.
+            <p className="text-xs sm:text-sm text-amber-100/90 leading-relaxed font-normal">
+              Kelola teks kanon dwi-bahasa Chaṭṭha Saṅgāyana, lakukan revisi naskah Pāḷi dan terjemahan Indonesia bait demi bait, posting bab baru, serta atur preferensi tampilan pembaca publik.
             </p>
           </div>
 
-          {/* Quick External & Public Links */}
-          <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => onNavigate('tipitaka')}
+                className="px-4 py-2.5 rounded-2xl bg-white hover:bg-amber-50 text-amber-950 font-black text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer active:scale-95"
+              >
+                <Eye className="w-4 h-4 text-amber-700" />
+                <span>Buka Pembaca Publik</span>
+                <ExternalLink className="w-3.5 h-3.5 text-amber-500" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================= */}
+      {/* 2. STATUS MODUL ON / OFF CONTROL CARD                      */}
+      {/* ========================================================= */}
+      <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div className="flex items-start gap-3.5">
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs mt-0.5 ${
+              isTipitakaModuleEnabled
+                ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                : 'bg-rose-50 text-rose-600 border border-rose-200'
+            }`}>
+              <Sliders className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                  isTipitakaModuleEnabled
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-rose-100 text-rose-800'
+                }`}>
+                  Status Modul: {isTipitakaModuleEnabled ? 'ONLINE (AKTIF)' : 'OFFLINE (NONAKTIF)'}
+                </span>
+                <span className="text-xs text-slate-400 font-medium hidden sm:inline">•</span>
+                <span className="text-xs text-slate-500 font-medium hidden sm:inline">Kontrol Akses Global Portal</span>
+              </div>
+              <h3 className="text-lg font-black text-slate-900 mt-1">
+                Aktivasi Modul Kitab Suci Tipiṭaka (On / Off)
+              </h3>
+              <p className="text-xs text-slate-500 font-medium mt-0.5 leading-relaxed max-w-2xl">
+                Bila status dimatikan (OFF), modul Tipiṭaka otomatis disembunyikan dari Menu Navbar, Layanan Umat, Footer, dan Drawer Seluler. Pengunjung umum yang mengakses langsung diarahkan ke layar pemberitahuan pemeliharaan resmi, sementara Administrator tetap dapat melakukan peninjauan.
+              </p>
+            </div>
+          </div>
+
+          <div className="shrink-0 flex items-center gap-3">
             <button
               type="button"
-              onClick={loadStats}
-              disabled={isLoading}
-              className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer border border-white/20"
-              title="Segarkan data statistik modul"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              <span>Segarkan</span>
-            </button>
-            <a
-              href="#tipitaka"
-              onClick={(e) => {
-                if (onNavigate) {
-                  e.preventDefault();
-                  onNavigate('tipitaka');
+              onClick={() => {
+                if (toggleSiteModule) {
+                  toggleSiteModule('tipitaka');
+                  showToast(
+                    `Modul Tipiṭaka berhasil diubah menjadi ${
+                      !isTipitakaModuleEnabled ? 'AKTIF (ONLINE)' : 'NONAKTIF (OFFLINE)'
+                    }!`
+                  );
                 }
               }}
-              className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
-              title="Buka pembaca Tipiṭaka di halaman publik"
+              className={`px-5 py-3 rounded-2xl text-xs font-black flex items-center gap-2.5 transition-all cursor-pointer shadow-sm active:scale-95 ${
+                isTipitakaModuleEnabled
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white ring-4 ring-emerald-500/20'
+                  : 'bg-slate-200 hover:bg-slate-300 text-slate-700 ring-4 ring-slate-200/50'
+              }`}
             >
-              <BookOpen className="w-4 h-4" />
-              <span>Buka Pembaca Tipiṭaka</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* 3 Piṭaka Canonical Structure Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Vinaya Piṭaka */}
-        <div className="p-5 rounded-2xl bg-white border border-red-200/80 shadow-xs space-y-3 relative overflow-hidden">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-red-50 text-red-700 flex items-center justify-center font-bold">
-              <Shield className="w-5 h-5" />
-            </div>
-            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-red-100 text-red-800">
-              5 Kitab Monastik
-            </span>
-          </div>
-          <div>
-            <h4 className="text-sm font-black text-slate-900">Vinaya Piṭaka</h4>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Kode Etik & Disiplin Monastik Sangha
-            </p>
-          </div>
-          <div className="pt-2 border-t border-slate-100 text-[10px] text-slate-600 space-y-1">
-            <div className="flex justify-between">
-              <span>Pārājikapāḷi & Pācittiya</span>
-              <span className="font-bold text-red-700">vp-prj / vp-pct</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Mahāvagga & Cullavagga</span>
-              <span className="font-bold text-red-700">vp-mv / vp-cv</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Parivārapāḷi (Manual)</span>
-              <span className="font-bold text-red-700">vp-pv</span>
-            </div>
+              {isTipitakaModuleEnabled ? (
+                <>
+                  <ToggleRight className="w-5 h-5 text-emerald-200" />
+                  <span>MODUL AKTIF (ON)</span>
+                </>
+              ) : (
+                <>
+                  <ToggleLeft className="w-5 h-5 text-slate-500" />
+                  <span>MODUL MATI (OFF)</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Sutta Piṭaka */}
-        <div className="p-5 rounded-2xl bg-white border border-amber-200/80 shadow-xs space-y-3 relative overflow-hidden">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-100 text-amber-900">
-              5 Nikāya Lengkap
-            </span>
-          </div>
-          <div>
-            <h4 className="text-sm font-black text-slate-900">Sutta Piṭaka</h4>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Kumpulan Sabda & Khotbah Sang Buddha
-            </p>
-          </div>
-          <div className="pt-2 border-t border-slate-100 text-[10px] text-slate-600 space-y-1">
-            <div className="flex justify-between">
-              <span>Dīgha & Majjhima Nikāya</span>
-              <span className="font-bold text-amber-800">sp-dn (34) / sp-mn (152)</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Saṁyutta & Aṅguttara</span>
-              <span className="font-bold text-amber-800">sp-sn (56) / sp-an (11)</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Khuddaka Nikāya</span>
-              <span className="font-bold text-amber-800">sp-kn (20 Kitab)</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Abhidhamma Piṭaka */}
-        <div className="p-5 rounded-2xl bg-white border border-emerald-200/80 shadow-xs space-y-3 relative overflow-hidden">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
-              <Brain className="w-5 h-5" />
-            </div>
-            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
-              7 Kitab Paramattha
-            </span>
-          </div>
-          <div>
-            <h4 className="text-sm font-black text-slate-900">Abhidhamma Piṭaka</h4>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Analisis Realitas Hakiki & Fenomenologi Batin
-            </p>
-          </div>
-          <div className="pt-2 border-t border-slate-100 text-[10px] text-slate-600 space-y-1">
-            <div className="flex justify-between">
-              <span>Dhammasaṅgaṇī & Vibhaṅga</span>
-              <span className="font-bold text-emerald-800">ap-dhs / ap-vbh</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Dhātukathā, Pug & Kvu</span>
-              <span className="font-bold text-emerald-800">ap-dhk, pug, kvu</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Yamaka & Paṭṭhāna (Paccaya)</span>
-              <span className="font-bold text-emerald-800">ap-yam / ap-pat</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Engine & Glossary Real-Time Status Card */}
-      <div className="p-5 rounded-2xl bg-slate-900 text-white space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-amber-400" />
-            <h3 className="text-sm font-black text-white">
-              Status Mesin NMT & Glosarium Terminologi Buddhis
-            </h3>
-          </div>
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-            Aktif & Tersinkronisasi
+        <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/60 flex items-center gap-3 text-xs text-amber-950 font-medium">
+          <Sparkles className="w-4 h-4 text-amber-700 shrink-0" />
+          <span>
+            Status sakelar di atas tersinkronisasi 100% secara langsung dengan menu <strong>Status Modul On/Off</strong> di halaman utama Control Panel Admin.
           </span>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/80 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-amber-300">
-              <Globe className="w-4 h-4" />
-              <span>Sumber Kanonik Mūla</span>
-            </div>
-            <p className="text-slate-300 text-[11px]">
-              Tersambung langsung dengan repositori <code className="text-amber-200">https://tipitaka.app/latn</code> Chaṭṭha Saṅgāyana Pāḷi Romanized.
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/80 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-emerald-300">
-              <Sparkles className="w-4 h-4" />
-              <span>Glosarium Istilah Baku</span>
-            </div>
-            <p className="text-slate-300 text-[11px]">
-              Aturan konversi baku aktif: <span className="text-emerald-200 font-semibold">"Niat" otomatis menjadi "Pikiran"</span>, Bhikkhu, Sang Bhagavā, anattā, anicca, dukkha.
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/80 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-blue-300">
-              <Database className="w-4 h-4" />
-              <span>Cache Disk Lokal</span>
-            </div>
-            <p className="text-slate-300 text-[11px]">
-              Tersimpan di <code className="text-blue-200">server/cache/tipitaka/</code> untuk menjamin kecepatan akses super cepat (&lt;5 ms).
-            </p>
-          </div>
-        </div>
       </div>
 
-      {/* Main Settings Form */}
-      <form onSubmit={handleSaveSettings} className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">
+      {/* ========================================================= */}
+      {/* 3. PUSAT REVISI & POSTING ISI NASKAH TIPITAKA (EDITOR)     */}
+      {/* ========================================================= */}
+      <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-6">
+        
+        {/* Section Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900">
+                Pusat Revisi & Posting Konten
+              </span>
+              <span className="text-xs text-slate-400 font-medium">•</span>
+              <span className="text-xs text-slate-500 font-medium">Editor Dwi-Bahasa Komprehensif</span>
+            </div>
+            <h3 className="text-xl font-black text-slate-900 mt-1 flex items-center gap-2">
+              <Edit3 className="w-5 h-5 text-amber-600" />
+              <span>Revisi & Posting Isi Naskah Tipiṭaka</span>
+            </h3>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">
+              Pilih bagian kanon yang ingin direvisi atau gunakan tombol posting untuk menambahkan bab/naskah baru. Seluruh perubahan naskah Pāḷi dan terjemahan bahasa Indonesia disimpan secara permanen ke server.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsNewSectionModalOpen(true)}
+              className="px-4 py-2.5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-2 transition-all shadow-sm cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Posting Bab Baru</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 3.1 CASCADING CANON SELECTORS */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+          {/* 1. Strata */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+              1. Strata Kanonika:
+            </label>
+            <select
+              value={selectedStratum}
+              onChange={(e) => handleStratumChange(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none"
+            >
+              {STRATA_LIST.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.badge})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* 2. Koleksi / Piṭaka */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+              2. Koleksi / Piṭaka:
+            </label>
+            <select
+              value={selectedCollection}
+              onChange={(e) => handleCollectionChange(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none"
+            >
+              {availableCollections.map((col) => (
+                <option key={col.id} value={col.id}>
+                  {col.name} ({col.badge})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* 3. Kitab */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+              3. Kitab / Bagian:
+            </label>
+            <select
+              value={selectedBookId}
+              onChange={(e) => handleBookChange(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none"
+            >
+              {availableBooks.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.titlePali} {b.titleId ? `(${b.titleId})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* 4. Bab / UID */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+              4. Bab / Naskah (UID):
+            </label>
+            <select
+              value={selectedSectionId}
+              onChange={(e) => handleSectionSelect(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none"
+            >
+              {availableSections.map((sec) => (
+                <option key={sec.id} value={sec.id}>
+                  {sec.titlePali} [{sec.id}]
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* 3.2 ACTIVE SECTION EDITOR */}
+        {isLoadingSection ? (
+          <div className="p-12 text-center text-slate-500 space-y-3">
+            <RefreshCw className="w-8 h-8 animate-spin text-amber-600 mx-auto" />
+            <p className="text-xs font-bold">Memuat data naskah & terjemahan Tipiṭaka...</p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            
+            {/* Meta Header Editor */}
+            <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-200/60 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-200/80 text-amber-900 font-mono">
+                    UID: {selectedSectionId}
+                  </span>
+                  {sectionData?.isCustomRevision ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200 flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-purple-600" />
+                      <span>Telah Direvisi Admin (Kustom)</span>
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
+                      Naskah Standar Kanon
+                    </span>
+                  )}
+                </div>
+
+                <div className="text-xs text-slate-500 font-medium">
+                  Total Bait: <strong className="text-slate-900">{editSegments.length} Segmen</strong>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-slate-700 block">
+                    Judul Naskah Pāḷi:
+                  </label>
+                  <input
+                    type="text"
+                    value={editTitlePali}
+                    onChange={(e) => setEditTitlePali(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                    placeholder="Contoh: 1. Cittuppādakaṇḍaṃ"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-slate-700 block">
+                    Judul Terjemahan Bahasa Indonesia:
+                  </label>
+                  <input
+                    type="text"
+                    value={editTitleId}
+                    onChange={(e) => setEditTitleId(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                    placeholder="Contoh: 1. Bagian Pemunculan Kesadaran (Cittuppāda)"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Toolbar Aksi Naskah */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-slate-100/80 border border-slate-200">
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={segmentSearchQuery}
+                    onChange={(e) => setSegmentSearchQuery(e.target.value)}
+                    placeholder="Cari kata dalam bab ini..."
+                    className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 w-48 sm:w-64"
+                  />
+                </div>
+                {segmentSearchQuery && (
+                  <button
+                    onClick={() => setSegmentSearchQuery('')}
+                    className="text-xs text-slate-500 hover:text-slate-800"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleAddSegment}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Tambah Bait Baru</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleTranslateAllUntranslated}
+                  disabled={isTranslatingAll}
+                  className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                  title="Terjemahkan seluruh segmen yang belum terjemah via Google NMT"
+                >
+                  <Zap className={`w-3.5 h-3.5 text-indigo-600 ${isTranslatingAll ? 'animate-bounce' : ''}`} />
+                  <span>{isTranslatingAll ? 'Menerjemahkan...' : 'Auto-Translate Semua'}</span>
+                </button>
+
+                {sectionData?.isCustomRevision && (
+                  <button
+                    type="button"
+                    onClick={handleResetSectionToUpstream}
+                    disabled={isResettingSection}
+                    className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    title="Hapus revisi manual dan kembalikan ke naskah asli tipitaka.app"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-rose-600" />
+                    <span>{isResettingSection ? 'Mereset...' : 'Reset ke Asli'}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleSaveSectionRevisions}
+                  disabled={isSavingSection}
+                  className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-2 transition-all shadow-sm cursor-pointer disabled:opacity-50 active:scale-95"
+                >
+                  {isSavingSection ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Save className="w-3.5 h-3.5" />
+                  )}
+                  <span>{isSavingSection ? 'Menyimpan...' : 'Simpan & Publikasikan Revisi'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Daftar Bait / Segmen Editor */}
+            <div className="space-y-3 max-h-[600px] overflow-y-auto p-2 pr-3 scrollbar-thin">
+              {filteredSegments.length === 0 ? (
+                <div className="p-8 text-center text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                  <FileText className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+                  <p className="text-xs font-bold">Tidak ada bait yang cocok dengan pencarian.</p>
+                </div>
+              ) : (
+                filteredSegments.map((seg, idx) => {
+                  const actualIdx = editSegments.findIndex((s) => s.id === seg.id);
+                  const isUntranslated = !seg.indo || seg.indo.trim().toLowerCase() === seg.pali.trim().toLowerCase();
+
+                  return (
+                    <div
+                      key={seg.id || idx}
+                      className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs hover:border-amber-400/50 transition-all space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-black flex items-center justify-center">
+                            #{seg.verseNumber || actualIdx + 1}
+                          </span>
+                          <span className="text-[10px] font-mono font-bold text-slate-400">
+                            {seg.citation || `${selectedSectionId.toUpperCase()} [${actualIdx + 1}]`}
+                          </span>
+                          {isUntranslated && (
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">
+                              Belum Diterjemahkan
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleTranslateSingleSegment(actualIdx)}
+                            disabled={translatingSegmentIdx === actualIdx}
+                            className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                            title="Terjemahkan teks Pāḷi bait ini menggunakan NMT"
+                          >
+                            <Zap className="w-3 h-3" />
+                            <span>{translatingSegmentIdx === actualIdx ? 'Menerjemahkan...' : 'Terjemahkan Baris'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleInsertSegmentBelow(actualIdx)}
+                            className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+                            title="Sisipkan bait baru di bawah"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSegment(actualIdx)}
+                            className="p-1 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                            title="Hapus bait ini"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {/* Kolom Pāḷi */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1">
+                            <span>Naskah Pāḷi (Aksara Latin)</span>
+                          </label>
+                          <textarea
+                            value={seg.pali}
+                            onChange={(e) => handleSegmentChange(actualIdx, 'pali', e.target.value)}
+                            rows={3}
+                            className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-serif leading-relaxed text-slate-900 bg-amber-50/20 focus:ring-2 focus:ring-amber-500 focus:bg-white outline-none resize-y"
+                            placeholder="Tulis naskah Pāḷi..."
+                          />
+                        </div>
+
+                        {/* Kolom Indonesia */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between">
+                            <span>Terjemahan Bahasa Indonesia</span>
+                            <span className="text-[10px] font-normal text-slate-400 italic">"Pikiran" baku</span>
+                          </label>
+                          <textarea
+                            value={seg.indo}
+                            onChange={(e) => handleSegmentChange(actualIdx, 'indo', e.target.value)}
+                            rows={3}
+                            className="w-full p-2.5 rounded-xl border border-slate-200 text-xs leading-relaxed text-slate-900 bg-white focus:ring-2 focus:ring-amber-500 outline-none resize-y"
+                            placeholder="Tulis terjemahan bahasa Indonesia..."
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Bottom Save Trigger */}
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={handleSaveSectionRevisions}
+                disabled={isSavingSection}
+                className="px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50"
+              >
+                {isSavingSection ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
+                <span>{isSavingSection ? 'Menyimpan...' : 'Simpan & Publikasikan Seluruh Revisi Bab'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ========================================================= */}
+      {/* 4. MODAL POSTING BAB / NASKAH BARU                        */}
+      {/* ========================================================= */}
+      {isNewSectionModalOpen && (
+        <div className="fixed inset-0 z-[99999] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h4 className="text-base font-black text-slate-900 flex items-center gap-2">
+                <Plus className="w-5 h-5 text-amber-600" />
+                <span>Posting Bab / Naskah Tipiṭaka Baru</span>
+              </h4>
+              <button
+                onClick={() => setIsNewSectionModalOpen(false)}
+                className="p-1 rounded-full text-slate-400 hover:text-slate-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePostNewSection} className="space-y-3.5">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700 block">UID Naskah Unik (Wajib huruf kecil & tanda hubung):</label>
+                <input
+                  type="text"
+                  required
+                  value={newUid}
+                  onChange={(e) => setNewUid(e.target.value)}
+                  placeholder="Contoh: ap-dhs-custom-1 atau anya-vism-bab-baru"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono text-slate-900 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700 block">Judul Naskah Pāḷi:</label>
+                <input
+                  type="text"
+                  required
+                  value={newTitlePali}
+                  onChange={(e) => setNewTitlePali(e.target.value)}
+                  placeholder="Contoh: 1. Dhammasaṅgaṇī Mātikā"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700 block">Judul Terjemahan Bahasa Indonesia:</label>
+                <input
+                  type="text"
+                  required
+                  value={newTitleId}
+                  onChange={(e) => setNewTitleId(e.target.value)}
+                  placeholder="Contoh: Matriks Doktrin Realitas Hakiki (Dhammasaṅgaṇī)"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700 block">Kategori / Piṭaka:</label>
+                <input
+                  type="text"
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                />
+              </div>
+
+              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsNewSectionModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingNewSection}
+                  className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm disabled:opacity-50"
+                >
+                  {isSubmittingNewSection ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  <span>Posting Sekarang</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* 5. PREFERENSI TAMPILAN PEMBACA PUBLIK                      */}
+      {/* ========================================================= */}
+      <form
+        onSubmit={handleSaveSettings}
+        className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6"
+      >
         <div className="border-b border-slate-100 pb-4">
           <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
             <Sliders className="w-5 h-5 text-amber-600" />
-            <span>Pengaturan Default Pembaca Umat (Global Preferences)</span>
+            <span>Preferensi Default Pembaca Kanon (Pengunjung Publik)</span>
           </h3>
           <p className="text-xs text-slate-500 mt-1">
-            Tentukan preferensi awal saat umat pertama kali membuka halaman Kitab Suci Tipiṭaka.
+            Konfigurasikan gaya awal saat umat atau pembaca umum pertama kali membuka halaman Kitab Suci Tipiṭaka.
           </p>
         </div>
 
-        {/* 1. Display Mode Preference */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-slate-700 block">
-            Mode Tampilan Teks Default:
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <button
-              type="button"
-              onClick={() => setDisplayMode('interlinear')}
-              className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
-                displayMode === 'interlinear'
-                  ? 'border-amber-500 bg-amber-50/50 ring-2 ring-amber-400/30'
-                  : 'border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-900">Interlinear Dwi-Bahasa</span>
-                {displayMode === 'interlinear' && <Check className="w-4 h-4 text-amber-600" />}
-              </div>
-              <span className="text-[10px] text-slate-500 mt-1">
-                Pāḷi Romanized di atas, Terjemahan Indonesia baku di bawah (Sangat Dianjurkan).
-              </span>
-            </button>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Display Mode */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
+              1. Mode Tampilan Default
+            </label>
+            <div className="space-y-2">
+              <label
+                className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+                  displayMode === 'interlinear'
+                    ? 'border-amber-500 bg-amber-50/50 shadow-2xs'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="radio"
+                    name="displayMode"
+                    value="interlinear"
+                    checked={displayMode === 'interlinear'}
+                    onChange={(e) => setDisplayMode(e.target.value)}
+                    className="text-amber-600 focus:ring-amber-500"
+                  />
+                  <div>
+                    <span className="text-xs font-bold text-slate-900 block">Dwi-Bahasa (Interlinear)</span>
+                    <span className="text-[11px] text-slate-500 block">Pāḷi Romanized & Bahasa Indonesia berdampingan</span>
+                  </div>
+                </div>
+                <Sparkles className="w-4 h-4 text-amber-600" />
+              </label>
 
-            <button
-              type="button"
-              onClick={() => setDisplayMode('indo')}
-              className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
-                displayMode === 'indo'
-                  ? 'border-amber-500 bg-amber-50/50 ring-2 ring-amber-400/30'
-                  : 'border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-900">Indonesia Saja</span>
-                {displayMode === 'indo' && <Check className="w-4 h-4 text-amber-600" />}
-              </div>
-              <span className="text-[10px] text-slate-500 mt-1">
-                Fokus membaca teks terjemahan bahasa Indonesia mengalir untuk umat umum.
-              </span>
-            </button>
+              <label
+                className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+                  displayMode === 'indo'
+                    ? 'border-amber-500 bg-amber-50/50 shadow-2xs'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="radio"
+                    name="displayMode"
+                    value="indo"
+                    checked={displayMode === 'indo'}
+                    onChange={(e) => setDisplayMode(e.target.value)}
+                    className="text-amber-600 focus:ring-amber-500"
+                  />
+                  <div>
+                    <span className="text-xs font-bold text-slate-900 block">Indonesia Saja</span>
+                    <span className="text-[11px] text-slate-500 block">Fokus membaca terjemahan murni</span>
+                  </div>
+                </div>
+              </label>
 
-            <button
-              type="button"
-              onClick={() => setDisplayMode('pali')}
-              className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
-                displayMode === 'pali'
-                  ? 'border-amber-500 bg-amber-50/50 ring-2 ring-amber-400/30'
-                  : 'border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-900">Pāḷi Murni</span>
-                {displayMode === 'pali' && <Check className="w-4 h-4 text-amber-600" />}
-              </div>
-              <span className="text-[10px] text-slate-500 mt-1">
-                Teks kanonika Pāḷi Chaṭṭha Saṅgāyana murni untuk pembacaan monastik & chanting.
-              </span>
-            </button>
+              <label
+                className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+                  displayMode === 'pali'
+                    ? 'border-amber-500 bg-amber-50/50 shadow-2xs'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="radio"
+                    name="displayMode"
+                    value="pali"
+                    checked={displayMode === 'pali'}
+                    onChange={(e) => setDisplayMode(e.target.value)}
+                    className="text-amber-600 focus:ring-amber-500"
+                  />
+                  <div>
+                    <span className="text-xs font-bold text-slate-900 block">Pāḷi Saja</span>
+                    <span className="text-[11px] text-slate-500 block">Teks murni Chaṭṭha Saṅgāyana</span>
+                  </div>
+                </div>
+              </label>
+            </div>
           </div>
-        </div>
 
-        {/* 2. Font Size & Theme Defaults */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           {/* Font Size */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <Type className="w-3.5 h-3.5 text-amber-600" />
-              <span>Ukuran Huruf Awal:</span>
+            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
+              2. Ukuran Huruf Standar
             </label>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {[
-                { id: 'sm', label: '14px', desc: 'Kecil' },
-                { id: 'base', label: '16px', desc: 'Standar' },
-                { id: 'lg', label: '18px', desc: 'Besar' },
-                { id: 'xl', label: '21px', desc: 'Ekstra' }
+                { id: 'sm', label: 'Kecil (14px)', desc: 'Padat' },
+                { id: 'base', label: 'Standar (16px)', desc: 'Ideal' },
+                { id: 'lg', label: 'Sedang (18px)', desc: 'Nyaman' },
+                { id: 'xl', label: 'Besar (21px)', desc: 'Jelas' }
               ].map((opt) => (
                 <button
-                  type="button"
                   key={opt.id}
+                  type="button"
                   onClick={() => setFontSize(opt.id)}
-                  className={`py-2 px-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                  className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
                     fontSize === opt.id
-                      ? 'border-amber-500 bg-amber-50 font-black text-amber-900'
-                      : 'border-slate-200 text-slate-700 hover:bg-slate-50 font-bold'
+                      ? 'border-amber-500 bg-amber-50/60 shadow-2xs ring-1 ring-amber-400'
+                      : 'border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  <span className="text-xs block">{opt.label}</span>
-                  <span className="text-[9px] text-slate-400 block">{opt.desc}</span>
+                  <span className="text-xs font-bold text-slate-900 block">{opt.label}</span>
+                  <span className="text-[10px] text-slate-500">{opt.desc}</span>
                 </button>
               ))}
             </div>
@@ -458,30 +1237,35 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
 
           {/* Theme */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <Coffee className="w-3.5 h-3.5 text-amber-600" />
-              <span>Tema Visual Awal:</span>
+            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
+              3. Tema Latar Pembaca
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="space-y-2">
               {[
-                { id: 'sepia', label: 'Sepia Perkamen', icon: Coffee },
-                { id: 'light', label: 'Terang Bersih', icon: Sun },
-                { id: 'dark', label: 'Gelap Malam', icon: Moon }
+                { id: 'sepia', name: 'Kuno / Perkamen (Sepia)', icon: Coffee, desc: 'Paling nyaman untuk mata' },
+                { id: 'light', name: 'Terang Bersih (Light)', icon: Sun, desc: 'Latar putih minimalis modern' },
+                { id: 'dark', name: 'Malam Gelap (Dark)', icon: Moon, desc: 'Kontras gelap ramah baterai' }
               ].map((t) => {
-                const IconComponent = t.icon;
+                const Icon = t.icon;
+                const isSelected = theme === t.id;
                 return (
                   <button
-                    type="button"
                     key={t.id}
+                    type="button"
                     onClick={() => setTheme(t.id)}
-                    className={`py-2 px-2.5 rounded-xl border text-center flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                      theme === t.id
-                        ? 'border-amber-500 bg-amber-50 font-black text-amber-900'
-                        : 'border-slate-200 text-slate-700 hover:bg-slate-50 font-bold'
+                    className={`w-full p-2.5 rounded-2xl border flex items-center gap-3 transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-amber-500 bg-amber-50/60 shadow-2xs ring-1 ring-amber-400'
+                        : 'border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    <IconComponent className="w-3.5 h-3.5 text-amber-700" />
-                    <span className="text-[10px] block">{t.label}</span>
+                    <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4 text-slate-700" />
+                    </div>
+                    <div className="text-left flex-1 min-w-0">
+                      <span className="text-xs font-bold text-slate-900 block truncate">{t.name}</span>
+                      <span className="text-[10px] text-slate-500 block truncate">{t.desc}</span>
+                    </div>
                   </button>
                 );
               })}
@@ -489,32 +1273,24 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
           </div>
         </div>
 
-        {/* 3. Announcement Banner */}
-        <div className="space-y-3 pt-3 border-t border-slate-100">
+        {/* Announcement Banner Input */}
+        <div className="space-y-2 pt-2 border-t border-slate-100">
           <div className="flex items-center justify-between">
-            <div>
-              <label className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-amber-500" />
-                <span>Pesan Pengumuman & Sambutan Umat di Pembaca:</span>
-              </label>
-              <p className="text-[11px] text-slate-500">
-                Pita banner inspiratif di bagian atas halaman bacaan Tipiṭaka.
-              </p>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                type="checkbox"
-                checked={announcementEnabled}
-                onChange={(e) => setAnnouncementEnabled(e.target.checked)}
-                className="sr-only peer"
-              />
-              <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+            <label className="text-xs font-bold text-slate-700 flex items-center gap-2">
+              <span>Pita Pengumuman Pembaca Kanon:</span>
             </label>
+            <button
+              type="button"
+              onClick={() => setAnnouncementEnabled(!announcementEnabled)}
+              className="text-xs font-bold text-amber-700 hover:text-amber-800 cursor-pointer"
+            >
+              {announcementEnabled ? 'Tampilkan Pita (Aktif)' : 'Sembunyikan Pita (Nonaktif)'}
+            </button>
           </div>
 
           {announcementEnabled && (
-            <textarea
-              rows={2}
+            <input
+              type="text"
               value={announcementText}
               onChange={(e) => setAnnouncementText(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 outline-none"
@@ -524,23 +1300,25 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
         </div>
 
         {/* Submit Button */}
-        <div className="pt-4 flex justify-end">
+        <div className="pt-2 flex justify-end">
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={isSavingSettings}
             className="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50"
           >
-            {isSaving ? (
+            {isSavingSettings ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
             ) : (
               <Check className="w-4 h-4" />
             )}
-            <span>{isSaving ? 'Menyimpan...' : 'Simpan Pengaturan Pembaca'}</span>
+            <span>{isSavingSettings ? 'Menyimpan...' : 'Simpan Pengaturan Pembaca'}</span>
           </button>
         </div>
       </form>
 
-      {/* Cache Disk & Maintenance Card */}
+      {/* ========================================================= */}
+      {/* 6. CACHE DISK & PERFORMA CARD                              */}
+      {/* ========================================================= */}
       <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
@@ -549,7 +1327,7 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
               <span>Manajemen Cache Disk Lokal Tipiṭaka</span>
             </h3>
             <p className="text-xs text-slate-500 mt-1">
-              Setiap bab atau sutta yang dibuka akan dikloning dan diterjemahkan sekali, kemudian disimpan di disk lokal server untuk kecepatan maksimal (&lt;5 ms).
+              Setiap bab atau sutta yang dibuka akan disimpan di disk lokal server untuk kecepatan maksimal (&lt;5 ms). Revisi kustom Anda tetap aman tersimpan secara terpisah.
             </p>
           </div>
 
@@ -557,12 +1335,12 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
             <button
               type="button"
               onClick={handleClearCache}
-              disabled={isClearing || !stats?.totalCachedFiles}
+              disabled={isClearingCache || !stats?.totalCachedFiles}
               className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-              title="Hapus seluruh berkas cache terjemahan di server"
+              title="Hapus cache terjemahan di server"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>{isClearing ? 'Membersihkan...' : 'Bersihkan Cache Disk'}</span>
+              <span>{isClearingCache ? 'Membersihkan...' : 'Bersihkan Cache Disk'}</span>
             </button>
           </div>
         </div>
@@ -593,29 +1371,10 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
             <span className="text-[10px] font-bold text-slate-500 uppercase block">Status Mesin Terjemahan</span>
             <span className="text-lg font-black text-amber-600 mt-0.5 block">
-              Google NMT
+              Google NMT Multi-Tier
             </span>
           </div>
         </div>
-
-        {/* List of Cached Files */}
-        {stats?.cachedFiles && stats.cachedFiles.length > 0 && (
-          <div className="space-y-2 pt-2">
-            <span className="text-xs font-bold text-slate-700 block">
-              Berkas Sutta & Kitab yang Sedang Tersimpan di Cache:
-            </span>
-            <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200/80">
-              {stats.cachedFiles.map((key) => (
-                <span
-                  key={key}
-                  className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-white text-slate-700 border border-slate-200 shadow-2xs"
-                >
-                  {key}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

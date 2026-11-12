@@ -405,6 +405,9 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
       case 'aspirasi':
         setActiveTab('aspirations');
         break;
+      case 'tipitaka':
+        setActiveTab('tipitaka');
+        break;
       default:
         break;
     }

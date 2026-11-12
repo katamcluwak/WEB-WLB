@@ -5,8 +5,8 @@ import { useAdmin } from '../context/AdminContext';
 import LatestNewsSlider from './LatestNewsSlider';
 import SocialMediaSidebarWidget from './common/SocialMediaSidebarWidget';
 import SidebarBannerWidget from './common/SidebarBannerWidget';
-import WorldBuddhistNewsCard from './WorldBuddhistNewsCard';
 import WorldBuddhistNewsModal from './WorldBuddhistNewsModal';
+import DhammapadaQuoteWidget from './DhammapadaQuoteWidget';
 import ScrollReveal from './common/ScrollReveal';
 
 export default function HeroGrid({
@@ -18,7 +18,8 @@ export default function HeroGrid({
   onOpenWaisakModal,
   onOpenDpdModal,
   onOpenMagazineModal,
-  onOpenAgendaModal
+  onOpenAgendaModal,
+  onNavigate
 }) {
   const { frontpageSettings, dpdList, isModuleEnabled } = useAdmin();
   const [activeCategory, setActiveCategory] = useState('Semua');
@@ -312,6 +313,11 @@ export default function HeroGrid({
           </ScrollReveal>
           )}
 
+          {/* Modul Kutipan Suci Dhammapada (Rotasi 2 Jam, 26 Vagga) */}
+          <ScrollReveal direction="up" delay={50}>
+            <DhammapadaQuoteWidget onNavigate={onNavigate} />
+          </ScrollReveal>
+
         </div>
 
         {/* ================= RIGHT COLUMN (~35% width) ================= */}
@@ -320,10 +326,7 @@ export default function HeroGrid({
           {/* 1. Dynamic Top Sidebar Banner (Dapat diubah materinya sewaktu-waktu) */}
           <SidebarBannerWidget />
 
-          {/* 2. Warta & Berita Buddhis Dunia Terkini (AI Curated dari Media Internet) */}
-          <WorldBuddhistNewsCard onOpenModal={() => setIsWorldNewsModalOpen(true)} />
-
-          {/* 3. Upcoming Agendas Card (Mini Calendar) */}
+          {/* 2. Upcoming Agendas Card (Mini Calendar) */}
           {isAgendaEnabled && (
             <ScrollReveal direction="up" delay={80}>
               <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs flex flex-col">

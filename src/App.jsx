@@ -631,6 +631,7 @@ function MainApp() {
               onOpenDpdModal={() => navigate('dpd')}
               onOpenMagazineModal={() => navigate('magazine')}
               onOpenAgendaModal={() => navigate('agenda')}
+              onNavigate={navigate}
             />
 
             <ScrollReveal direction="up" delay={60}>
@@ -823,10 +824,14 @@ function MainApp() {
 
           {/* DEDICATED TIPITAKA BILINGUAL READER PAGE */}
           {(route.page === 'tipitaka' || route.page === 'tripitaka') && (
-            <TipitakaPage
-              onNavigate={navigate}
-              params={route.params}
-            />
+            (!isModuleEnabled || isModuleEnabled('tipitaka') || isAuthenticated) ? (
+              <TipitakaPage
+                onNavigate={navigate}
+                params={route.params}
+              />
+            ) : (
+              <ModuleDisabledNotice moduleName="Kitab Suci Tipiṭaka (Pāḷi - Indonesia)" onBack={() => navigate('home')} />
+            )
           )}
         </Suspense>
       </main>

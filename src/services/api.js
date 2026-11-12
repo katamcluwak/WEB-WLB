@@ -678,3 +678,65 @@ export async function clearTipitakaCacheApi() {
     return { success: false, error: err.message };
   }
 }
+
+// ─── PUSAT REVISI & POSTING NASKAH TIPITAKA ─────────────────────────────────
+
+export async function fetchAdminTipitakaSectionApi(uid) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/section/${encodeURIComponent(uid)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function updateAdminTipitakaSectionApi(uid, data) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/section/${encodeURIComponent(uid)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function createAdminTipitakaSectionApi(data) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/section`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function resetAdminTipitakaSectionApi(uid) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/section/${encodeURIComponent(uid)}`, {
+      method: 'DELETE'
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function translateTipitakaSegmentApi(pali, context = '') {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/translate-segment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pali, context })
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}

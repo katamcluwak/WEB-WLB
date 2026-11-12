@@ -1,5 +1,95 @@
 [
   {
+    "id": 1794495913458,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "REVISE_TIPITAKA_SECTION",
+    "entity_type": "TIPITAKA",
+    "entity_id": "ap-dhs-1",
+    "details": "Merevisi naskah & terjemahan bab \"1. Cittuppādakaṇḍaṃ\" (ap-dhs-1) sebanyak 84 bait",
+    "created_at": "2026-11-12T15:05:13.458Z"
+  },
+  {
+    "id": 1794495792376,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "REVISE_TIPITAKA_SECTION",
+    "entity_type": "TIPITAKA",
+    "entity_id": "ap-dhs-1",
+    "details": "Merevisi naskah & terjemahan bab \"1. Cittuppādakaṇḍaṃ\" (ap-dhs-1) sebanyak 84 bait",
+    "created_at": "2026-11-12T15:03:12.376Z"
+  },
+  {
+    "id": 1794495082752,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794410817959-6hk9m",
+    "details": "Berita dihapus dari daftar terbit",
+    "created_at": "2026-11-12T14:51:22.752Z"
+  },
+  {
+    "id": 1794494140156,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-11-12T14:35:40.156Z"
+  },
+  {
+    "id": 1794494140149,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-11-12T14:35:40.149Z"
+  },
+  {
+    "id": 1794494138679,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_SITE_MODULES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MODULES",
+    "details": "Mengubah konfigurasi On/Off modul",
+    "created_at": "2026-11-12T14:35:38.679Z"
+  },
+  {
+    "id": 1794493706075,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_TIPITAKA_SETTINGS",
+    "entity_type": "TIPITAKA",
+    "entity_id": "settings",
+    "details": "Memperbarui pengaturan modul Kitab Suci Tipitaka",
+    "created_at": "2026-11-12T14:28:26.075Z"
+  },
+  {
+    "id": 1794493696727,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_TIPITAKA_SETTINGS",
+    "entity_type": "TIPITAKA",
+    "entity_id": "settings",
+    "details": "Memperbarui pengaturan modul Kitab Suci Tipitaka",
+    "created_at": "2026-11-12T14:28:16.727Z"
+  },
+  {
+    "id": 1794492868223,
+    "user_id": 1,
+    "username": "Admin Manual",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "1 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-12T14:14:28.223Z"
+  },
+  {
     "id": 1794471229927,
     "user_id": 1,
     "username": "Admin",

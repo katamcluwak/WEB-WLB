@@ -315,15 +315,17 @@ export default function Footer({
                   </button>
                 </li>
               )}
-              <li>
-                <button
-                  onClick={() => onNavigate && onNavigate('tipitaka')}
-                  className="hover:text-amber-700 transition-colors flex items-center gap-2 cursor-pointer font-bold text-amber-900"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                  <span>Kitab Suci Tipiṭaka (Pāḷi - ID)</span>
-                </button>
-              </li>
+              {(!isModuleEnabled || isModuleEnabled('tipitaka')) && (
+                <li>
+                  <button
+                    onClick={() => onNavigate && onNavigate('tipitaka')}
+                    className="hover:text-amber-700 transition-colors flex items-center gap-2 cursor-pointer font-bold text-amber-900"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    <span>Kitab Suci Tipiṭaka (Pāḷi - ID)</span>
+                  </button>
+                </li>
+              )}
               {(!isModuleEnabled || isModuleEnabled('baksos')) && (
                 <li>
                   <button

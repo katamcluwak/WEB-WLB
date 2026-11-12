@@ -176,6 +176,25 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
     }
   }, [params]);
 
+  // Auto-scroll ke verse spesifik jika diarahkan dari Kutipan atau Tautan Langsung
+  useEffect(() => {
+    if (params.verse) {
+      const timer = setTimeout(() => {
+        const verseEl =
+          document.getElementById(`verse-${params.verse}`) ||
+          document.getElementById(`verse-dhp${params.verse}`);
+        if (verseEl) {
+          verseEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          verseEl.classList.add('ring-4', 'ring-amber-500/80', 'ring-offset-2');
+          setTimeout(() => {
+            verseEl.classList.remove('ring-4', 'ring-amber-500/80', 'ring-offset-2');
+          }, 3500);
+        }
+      }, 450);
+      return () => clearTimeout(timer);
+    }
+  }, [params.verse, selectedChapterId]);
+
   // Current active stratum metadata
   const currentStratumMeta = useMemo(() => {
     return STRATA_LIST.find((s) => s.id === activeStratum) || STRATA_LIST[0];

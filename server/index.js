@@ -2488,12 +2488,40 @@ if (!fs.existsSync(TIPITAKA_CACHE_DIR)) {
   fs.mkdirSync(TIPITAKA_CACHE_DIR, { recursive: true });
 }
 
+// Direktori Penyimpanan Permanen Revisi Manual & Posting Admin
+const TIPITAKA_CUSTOM_DIR = path.resolve(__dirname, 'data', 'tipitaka_custom_revisions');
+if (!fs.existsSync(TIPITAKA_CUSTOM_DIR)) {
+  fs.mkdirSync(TIPITAKA_CUSTOM_DIR, { recursive: true });
+}
+
 app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
   const { uid } = req.params;
   const safeUid = String(uid || '').toLowerCase().replace(/[^a-z0-9.-]/g, '');
 
   if (!safeUid) {
     return res.status(400).json({ error: 'Parameter UID sutta diperlukan' });
+  }
+
+  // 0. Cek apakah ada revisi manual atau postingan kustom resmi dari Administrator
+  const customFile = path.join(TIPITAKA_CUSTOM_DIR, `${safeUid}.json`);
+  if (fs.existsSync(customFile)) {
+    try {
+      const customData = JSON.parse(fs.readFileSync(customFile, 'utf-8'));
+      return res.json(customData);
+    } catch (e) {
+      console.warn('Gagal membaca custom revision tipitaka:', e.message);
+    }
+  }
+
+  // 0.5. Cek apakah ada di naskah dasar resmi (Dhammapada 26 Vagga, Paritta, Sutta Utama)
+  const coreTextsFile = path.resolve(__dirname, 'data', 'tipitaka_core_texts.json');
+  if (fs.existsSync(coreTextsFile)) {
+    try {
+      const coreMap = JSON.parse(fs.readFileSync(coreTextsFile, 'utf-8'));
+      if (coreMap[safeUid]) {
+        return res.json(coreMap[safeUid]);
+      }
+    } catch {}
   }
 
   const cacheFile = path.join(TIPITAKA_CACHE_DIR, `${safeUid}.json`);
@@ -2523,11 +2551,12 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
     safeUid.startsWith('sn-') ||
     safeUid.startsWith('an-') ||
     safeUid.startsWith('kn-') ||
+    safeUid.startsWith('dhp-') ||
     safeUid.startsWith('atta-') ||
     safeUid.startsWith('tika-') ||
     safeUid.startsWith('tika2-') ||
     safeUid.startsWith('anya-') ||
-    ['dn', 'mn', 'sn', 'an', 'kn', 'vp', 'sp', 'ap'].includes(safeUid);
+    ['dn', 'mn', 'sn', 'an', 'kn', 'dhp', 'vp', 'sp', 'ap'].includes(safeUid);
 
   if (isTipitakaApp) {
     try {
@@ -2933,6 +2962,236 @@ app.post('/api/admin/tipitaka/clear-cache', requireAdminAuth, (req, res) => {
     res.json({ success: true, message: `Berhasil membersihkan ${deletedCount} berkas cache Tipiṭaka.` });
   } catch (err) {
     res.status(500).json({ error: 'Gagal membersihkan cache Tipitaka: ' + err.message });
+  }
+});
+
+// -------------------------------------------------------------
+// 7.6. TIPITAKA CONTENT REVISION & PUBLISHING ENGINE (ADMIN)
+// Memungkinkan Admin merevisi isi naskah Pāḷi dan terjemahan Indonesia,
+// atau memposting naskah dan bab baru ke dalam modul Tipiṭaka
+// -------------------------------------------------------------
+
+// 1. Ambil data bab/naskah lengkap untuk di-edit di editor admin
+app.get('/api/admin/tipitaka/section/:uid', requireAdminAuth, async (req, res) => {
+  const { uid } = req.params;
+  const safeUid = String(uid || '').toLowerCase().replace(/[^a-z0-9.-]/g, '');
+
+  if (!safeUid) {
+    return res.status(400).json({ error: 'Parameter UID diperlukan' });
+  }
+
+  try {
+    const customFile = path.join(TIPITAKA_CUSTOM_DIR, `${safeUid}.json`);
+    const cacheFile = path.join(TIPITAKA_CACHE_DIR, `${safeUid}.json`);
+
+    // A. Prioritaskan revisi kustom admin jika ada
+    if (fs.existsSync(customFile)) {
+      const data = JSON.parse(fs.readFileSync(customFile, 'utf-8'));
+      return res.json({ success: true, isCustomRevision: true, data });
+    }
+
+    // B. Cek cache disk
+    if (fs.existsSync(cacheFile)) {
+      const data = JSON.parse(fs.readFileSync(cacheFile, 'utf-8'));
+      return res.json({ success: true, isCustomRevision: false, data });
+    }
+
+    // C. Jika belum ada di cache, panggil endpoint internal untuk mengambil dan menginisialisasi
+    const internalRes = await fetch(`http://localhost:${PORT}/api/tipitaka/sutta/${safeUid}`);
+    if (internalRes.ok) {
+      const data = await internalRes.json();
+      return res.json({ success: true, isCustomRevision: false, data });
+    }
+
+    return res.status(404).json({ error: `Naskah dengan UID ${safeUid} tidak ditemukan.` });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal memuat naskah Tipiṭaka: ' + err.message });
+  }
+});
+
+// 2. Simpan dan Publikasikan Revisi Naskah Tipiṭaka (Pāḷi & Terjemahan Indonesia)
+app.put('/api/admin/tipitaka/section/:uid', requireAdminAuth, (req, res) => {
+  const { uid } = req.params;
+  const safeUid = String(uid || '').toLowerCase().replace(/[^a-z0-9.-]/g, '');
+
+  if (!safeUid) {
+    return res.status(400).json({ error: 'Parameter UID diperlukan' });
+  }
+
+  const { titlePali, titleId, segments, sectionCategory } = req.body;
+
+  if (!Array.isArray(segments)) {
+    return res.status(400).json({ error: 'Data segments harus berupa array bait/segmen' });
+  }
+
+  try {
+    // Sanitasi dan format segmen
+    const sanitizedSegments = segments.map((s, idx) => ({
+      id: s.id || `${safeUid}:${idx + 1}`,
+      verseNumber: Number(s.verseNumber || idx + 1),
+      citation: s.citation || `${safeUid.toUpperCase()} [${s.id || idx + 1}]`,
+      pali: (s.pali || '').trim(),
+      indo: refineTipitakaIndonesian((s.indo || '').trim())
+    }));
+
+    const payload = {
+      uid: safeUid,
+      titlePali: (titlePali || safeUid).trim(),
+      titleId: (titleId || `Kitab ${titlePali || safeUid}`).trim(),
+      sectionCategory: sectionCategory || 'Tipiṭaka Pāḷi',
+      totalSegments: sanitizedSegments.length,
+      cachedAt: new Date().toISOString(),
+      isCustomRevision: true,
+      lastRevisedAt: new Date().toISOString(),
+      lastRevisedBy: req.adminUser?.name || 'Administrator DPP WALUBI',
+      segments: sanitizedSegments
+    };
+
+    // Simpan ke direktori permanen revisi kustom
+    const customFile = path.join(TIPITAKA_CUSTOM_DIR, `${safeUid}.json`);
+    fs.writeFileSync(customFile, JSON.stringify(payload, null, 2), 'utf-8');
+
+    // Sinkronkan juga ke cache runtime untuk akses instan
+    const cacheFile = path.join(TIPITAKA_CACHE_DIR, `${safeUid}.json`);
+    fs.writeFileSync(cacheFile, JSON.stringify(payload, null, 2), 'utf-8');
+
+    logActivity(
+      req.adminUser?.id || 1,
+      req.adminUser?.name || 'Admin',
+      'REVISE_TIPITAKA_SECTION',
+      'TIPITAKA',
+      safeUid,
+      `Merevisi naskah & terjemahan bab "${payload.titlePali}" (${safeUid}) sebanyak ${payload.totalSegments} bait`
+    );
+
+    res.json({
+      success: true,
+      message: `Revisi naskah "${payload.titlePali}" berhasil disimpan dan dipublikasikan secara langsung!`,
+      data: payload
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal menyimpan revisi Tipiṭaka: ' + err.message });
+  }
+});
+
+// 3. Buat / Posting Bab / Bagian Naskah Baru ke dalam Modul Tipiṭaka
+app.post('/api/admin/tipitaka/section', requireAdminAuth, (req, res) => {
+  const { uid, titlePali, titleId, sectionCategory, segments } = req.body;
+  const safeUid = String(uid || '').toLowerCase().replace(/[^a-z0-9.-]/g, '');
+
+  if (!safeUid) {
+    return res.status(400).json({ error: 'UID naskah unik diperlukan (misal: ap-dhs-custom-1)' });
+  }
+
+  const customFile = path.join(TIPITAKA_CUSTOM_DIR, `${safeUid}.json`);
+  if (fs.existsSync(customFile)) {
+    return res.status(409).json({ error: `Naskah dengan UID "${safeUid}" sudah ada di sistem.` });
+  }
+
+  try {
+    const rawSegments = Array.isArray(segments) && segments.length > 0 ? segments : [
+      { id: `${safeUid}:1`, verseNumber: 1, pali: 'Namo tassa bhagavato arahato sammāsambuddhassa.', indo: 'Terpujilah Sang Bhagavā, Yang Maha Suci, Yang Telah Mencapai Penerangan Sempurna.' }
+    ];
+
+    const sanitizedSegments = rawSegments.map((s, idx) => ({
+      id: s.id || `${safeUid}:${idx + 1}`,
+      verseNumber: idx + 1,
+      citation: s.citation || `${safeUid.toUpperCase()} [${s.id || idx + 1}]`,
+      pali: (s.pali || '').trim(),
+      indo: refineTipitakaIndonesian((s.indo || '').trim())
+    }));
+
+    const payload = {
+      uid: safeUid,
+      titlePali: (titlePali || safeUid).trim(),
+      titleId: (titleId || `Kitab ${titlePali || safeUid}`).trim(),
+      sectionCategory: sectionCategory || 'Tipiṭaka Pāḷi (Naskah Khusus)',
+      totalSegments: sanitizedSegments.length,
+      cachedAt: new Date().toISOString(),
+      isCustomRevision: true,
+      createdAt: new Date().toISOString(),
+      createdBy: req.adminUser?.name || 'Administrator DPP WALUBI',
+      segments: sanitizedSegments
+    };
+
+    fs.writeFileSync(customFile, JSON.stringify(payload, null, 2), 'utf-8');
+    const cacheFile = path.join(TIPITAKA_CACHE_DIR, `${safeUid}.json`);
+    fs.writeFileSync(cacheFile, JSON.stringify(payload, null, 2), 'utf-8');
+
+    logActivity(
+      req.adminUser?.id || 1,
+      req.adminUser?.name || 'Admin',
+      'POST_TIPITAKA_SECTION',
+      'TIPITAKA',
+      safeUid,
+      `Memposting naskah/bab baru "${payload.titlePali}" (${safeUid}) ke dalam Tipiṭaka`
+    );
+
+    res.json({
+      success: true,
+      message: `Naskah baru "${payload.titlePali}" berhasil diposting ke dalam modul Tipiṭaka!`,
+      data: payload
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal memposting naskah baru: ' + err.message });
+  }
+});
+
+// 4. Reset Naskah ke Versi Asli Chaṭṭha Saṅgāyana (Hapus Revisi Kustom)
+app.delete('/api/admin/tipitaka/section/:uid', requireAdminAuth, (req, res) => {
+  const { uid } = req.params;
+  const safeUid = String(uid || '').toLowerCase().replace(/[^a-z0-9.-]/g, '');
+
+  try {
+    const customFile = path.join(TIPITAKA_CUSTOM_DIR, `${safeUid}.json`);
+    const cacheFile = path.join(TIPITAKA_CACHE_DIR, `${safeUid}.json`);
+
+    let removed = false;
+    if (fs.existsSync(customFile)) {
+      fs.unlinkSync(customFile);
+      removed = true;
+    }
+    if (fs.existsSync(cacheFile)) {
+      fs.unlinkSync(cacheFile);
+      removed = true;
+    }
+
+    logActivity(
+      req.adminUser?.id || 1,
+      req.adminUser?.name || 'Admin',
+      'RESET_TIPITAKA_SECTION',
+      'TIPITAKA',
+      safeUid,
+      `Mereset naskah "${safeUid}" ke versi kanon standar asli`
+    );
+
+    res.json({
+      success: true,
+      message: removed
+        ? `Naskah "${safeUid}" berhasil di-reset ke versi kanon standar tipitaka.app.`
+        : `Tidak ditemukan revisi kustom untuk "${safeUid}".`
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal mereset naskah: ' + err.message });
+  }
+});
+
+// 5. Terjemahkan Bait/Segmen Tunggal secara Realtime (On-Demand NMT)
+app.post('/api/admin/tipitaka/translate-segment', requireAdminAuth, async (req, res) => {
+  const { pali, context } = req.body;
+  if (!pali || !String(pali).trim()) {
+    return res.status(400).json({ error: 'Teks Pāḷi diperlukan untuk diterjemahkan' });
+  }
+
+  try {
+    const translation = await translatePaliSegment(String(pali).trim(), context || 'Tipiṭaka');
+    res.json({
+      success: true,
+      pali: String(pali).trim(),
+      translation: refineTipitakaIndonesian(translation)
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal menerjemahkan teks: ' + err.message });
   }
 });
 
