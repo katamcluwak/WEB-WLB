@@ -2498,6 +2498,15 @@ function refineTipitakaIndonesian(text) {
     .replace(/\bketidakkekalan\b/gi, 'ketidakkekalan (anicca)')
     .replace(/\bpenderitaan\b/gi, 'penderitaan (dukkha)')
     .replace(/\bhaus\b/gi, 'kehausan nafsu (taṇhā)')
+    .replace(/\bniat buruk\b/gi, 'pikiran buruk')
+    .replace(/\bNiat buruk\b/g, 'Pikiran buruk')
+    .replace(/\bniat baik\b/gi, 'pikiran bajik')
+    .replace(/\bNiat baik\b/g, 'Pikiran bajik')
+    .replace(/\bniat murni\b/gi, 'pikiran murni')
+    .replace(/\bNiat murni\b/g, 'Pikiran murni')
+    .replace(/\bberniat\b/gi, 'berpikir')
+    .replace(/\bniat\b/g, 'pikiran')
+    .replace(/\bNiat\b/g, 'Pikiran')
     .trim();
 }
 

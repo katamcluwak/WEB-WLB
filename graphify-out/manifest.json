@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1794459654.5020573,
-    "seen": 1794460364.0078468,
-    "ast_hash": "56e95fb4525c7a5eb8feb812e4098041",
+    "mtime": 1794464380.3453717,
+    "seen": 1794465134.6879401,
+    "ast_hash": "fdc4fb58bb0384f5bcba39cd21bea82f",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794463729.3300493,
-    "seen": 1794463809.269537,
-    "ast_hash": "a3d2fd8d0e17cf2ba0e4684c9282410f",
+    "mtime": 1794464829.9416556,
+    "seen": 1794465134.687961,
+    "ast_hash": "bdc68948b05a0cbf61ddda3fa0eb29e9",
     "semantic_hash": ""
   },
   "server/package.json": {
@@ -1188,15 +1188,15 @@
     "semantic_hash": ""
   },
   "server/data/waisak_books.json": {
-    "mtime": 1794459654.5001152,
-    "seen": 1794460364.007861,
-    "ast_hash": "7b5357b8f6d4b3e782d6d754183b398d",
+    "mtime": 1794464906.950017,
+    "seen": 1794465134.687955,
+    "ast_hash": "7b3fdec96ed858a54f32b3373b9a923b",
     "semantic_hash": ""
   },
   "src/components/admin/WaisakBookEditorModal.jsx": {
-    "mtime": 1794454513.7553418,
-    "seen": 1794455125.378963,
-    "ast_hash": "495350ba6b713165c4721895e78373ae",
+    "mtime": 1794464920.2399054,
+    "seen": 1794465134.688006,
+    "ast_hash": "295ff39aff11085fad3db01d3fcb98c9",
     "semantic_hash": ""
   },
   "src/components/admin/tabs/WaisakBooksTab.jsx": {
@@ -1206,9 +1206,9 @@
     "semantic_hash": ""
   },
   "src/data/waisakBooksData.js": {
-    "mtime": 1794455028.455967,
-    "seen": 1794455125.3790069,
-    "ast_hash": "e8a22c26958b80b5b82a82ad3d900240",
+    "mtime": 1794464860.8296678,
+    "seen": 1794465134.6880481,
+    "ast_hash": "c524d482f95a45712e6677ea2b5f366a",
     "semantic_hash": ""
   },
   "src/pages/WaisakBookPage.jsx": {
@@ -1314,9 +1314,9 @@
     "semantic_hash": ""
   },
   "src/components/common/PdfCoverImage.jsx": {
-    "mtime": 1794454295.3378623,
-    "seen": 1794455125.378989,
-    "ast_hash": "ec7c0e90b1b3e3ba276d473b3e13e26c",
+    "mtime": 1794464842.8019273,
+    "seen": 1794465134.688031,
+    "ast_hash": "72b6a5ed20f1d5c64d08a172d8336c0e",
     "semantic_hash": ""
   },
   "src/utils/pdfCoverHelper.js": {
@@ -1338,9 +1338,9 @@
     "semantic_hash": ""
   },
   "src/data/tipitakaCatalogData.js": {
-    "mtime": 1794463705.8049428,
-    "seen": 1794463809.2696252,
-    "ast_hash": "2a7c0f5499049a9244e96a0f73fdd8d5",
+    "mtime": 1794465017.7781093,
+    "seen": 1794465134.688046,
+    "ast_hash": "d348477e25e27ad8875d276c4fa81f2c",
     "semantic_hash": ""
   },
   "src/data/tipitakaCoreTexts.js": {

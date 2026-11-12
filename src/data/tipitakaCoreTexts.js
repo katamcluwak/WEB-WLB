@@ -17,14 +17,14 @@ export const TIPITAKA_CORE_TEXTS = {
         "verseNumber": 1,
         "citation": "Dhammapada 1",
         "pali": "Manopubbaṅgamā dhammā, manoseṭṭhā manomayā; Manasā ce paduṭṭhena, bhāsati vā karoti vā; Tato naṁ dukkhamanveti, cakkaṁva vahato padaṁ.",
-        "indo": "Niat adalah pemimpin segala sesuatu; niat adalah yang pertama, mereka dibuat dengan niat. Jika Anda berbicara atau bertindak dengan niat buruk, penderitaan (dukkha) akan mengikuti Anda, seperti roda, kaki lembu."
+        "indo": "Pikiran adalah pelopor dari segala sesuatu; pikiran adalah pemimpin, segala sesuatu dibuat oleh pikiran. Jika seseorang berbicara atau bertindak dengan pikiran buruk, penderitaan (dukkha) akan mengikuti dirinya, bagaikan roda pedati mengikuti jejak kaki lembu yang menariknya."
       },
       {
         "id": "dhp2",
         "verseNumber": 2,
         "citation": "Dhammapada 2",
         "pali": "Maṭṭhakuṇḍalīvatthu Manopubbaṅgamā dhammā, manoseṭṭhā manomayā; Manasā ce pasannena, bhāsati vā karoti vā; Tato naṁ sukhamanveti, chāyāva anapāyinī.",
-        "indo": "Niat adalah pemimpin segala sesuatu; niat adalah yang pertama, mereka dibuat dengan niat. Jika dengan niat murni Anda berbicara atau bertindak, kebahagiaan mengikuti Anda seperti bayangan yang tidak pernah hilang."
+        "indo": "Pikiran adalah pelopor dari segala sesuatu; pikiran adalah pemimpin, segala sesuatu dibuat oleh pikiran. Jika dengan pikiran murni seseorang berbicara atau bertindak, kebahagiaan akan mengikuti dirinya, bagaikan bayang-bayang yang tidak pernah berpisah."
       },
       {
         "id": "dhp3",
@@ -3340,7 +3340,7 @@ export const TIPITAKA_CORE_TEXTS = {
         "verseNumber": 6,
         "citation": "Karaṇīya Mettā Sutta 6",
         "pali": "Na paro paraṁ nikubbetha, nātimaññetha katthaci na kiñci; Byārosanā paṭīghasaññā, nāññamaññassa dukkhamiccheyya.",
-        "indo": "Janganlah seseorang menipu orang lain, atau meremehkan siapa pun di mana pun berada. Janganlah karena kemarahan atau rasa benci berniat mengharapkan orang lain celaka atau tertimpa penderitaan."
+        "indo": "Janganlah seseorang menipu orang lain, atau meremehkan siapa pun di mana pun berada. Janganlah karena kemarahan atau rasa benci memiliki pikiran mengharapkan orang lain celaka atau tertimpa penderitaan."
       },
       {
         "id": "khp9:7",
@@ -3667,14 +3667,14 @@ export const TIPITAKA_CORE_TEXTS = {
         "verseNumber": 7,
         "citation": "13. Kammapaccayo (Kondisi Tindakan Kamma)",
         "pali": "Kammapaccayoti – kusalākusalaṃ kammaṃ vipākānaṃ khandhānaṃ kaṭattā ca rūpānaṃ kammapaccayena paccayo. Cetanā sampayuttakānaṃ dhammānaṃ taṃsamuṭṭhānānañca rūpānaṃ kammapaccayena paccayo.",
-        "indo": "Kondisi Tindakan Kamma (Kammapaccaya): Kehendak niat batin (cetanā), baik yang bajik maupun yang tidak bajik, bertindak sebagai kekuatan pengkondisi yang menanam benih dan menghasilkan buah pematangan kamma (vipāka) serta membentuk jasmani makhluk hidup dalam siklus tumbal lahir."
+        "indo": "Kondisi Tindakan Kamma (Kammapaccaya): Kehendak pikiran batin (cetanā), baik yang bajik maupun yang tidak bajik, bertindak sebagai kekuatan pengkondisi yang menanam benih dan menghasilkan buah pematangan kamma (vipāka) serta membentuk jasmani makhluk hidup dalam siklus tumbal lahir."
       },
       {
         "id": "pat:14",
         "verseNumber": 8,
         "citation": "14. Vipākapaccayo (Kondisi Buah Kamma)",
         "pali": "Vipākapaccayoti – vipākā cattāro khandhā arūpino aññamaññaṃ vipākapaccayena paccayo.",
-        "indo": "Kondisi Buah Kamma (Vipākapaccaya): Kelompok fenomena batin yang merupakan buah kamma hadir dalam ketenangan pasif tanpa pergulatan niat baru, menikmati atau mengalami hasil perbuatan lampau secara damai."
+        "indo": "Kondisi Buah Kamma (Vipākapaccaya): Kelompok fenomena batin yang merupakan buah kamma hadir dalam ketenangan pasif tanpa pergulatan pikiran baru, menikmati atau mengalami hasil perbuatan lampau secara damai."
       },
       {
         "id": "pat:21",
