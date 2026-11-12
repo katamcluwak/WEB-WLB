@@ -26,12 +26,53 @@ import {
   AlertCircle,
   Layers
 } from 'lucide-react';
-import { PITAKA_LIST, TIPITAKA_BOOKS, POPULAR_RECOMMENDED_TEXTS } from '../data/tipitakaCatalogData';
+import {
+  STRATA_LIST,
+  COLLECTION_METADATA,
+  PITAKA_LIST,
+  TIPITAKA_BOOKS,
+  POPULAR_RECOMMENDED_TEXTS
+} from '../data/tipitakaCatalogData';
 import { TIPITAKA_CORE_TEXTS } from '../data/tipitakaCoreTexts';
 import { fetchTipitakaSettingsApi } from '../services/api';
 
+const getCollectionIcon = (iconName) => {
+  switch (iconName) {
+    case 'Shield':
+      return Shield;
+    case 'BookOpen':
+      return BookOpen;
+    case 'Brain':
+      return Brain;
+    case 'Sparkles':
+      return Sparkles;
+    case 'Layers':
+      return Layers;
+    case 'BookMarked':
+      return BookMarked;
+    case 'Type':
+      return Type;
+    case 'Compass':
+      return Compass;
+    default:
+      return BookOpen;
+  }
+};
+
 export default function TipitakaPage({ onNavigate, params = {} }) {
   // Navigation & Canon State
+  // Strata Kanonika State: 'mula' | 'atthakatha' | 'tika' | 'anya'
+  const [activeStratum, setActiveStratum] = useState(() => {
+    if (params.stratum) return params.stratum;
+    if (params.pitaka) {
+      if (['vinaya', 'sutta', 'abhidhamma'].includes(params.pitaka)) return 'mula';
+      if (params.pitaka.startsWith('atta-') || params.pitaka === 'atthakatha') return 'atthakatha';
+      if (params.pitaka.startsWith('tika-')) return 'tika';
+      if (params.pitaka.startsWith('anya-')) return 'anya';
+    }
+    return 'mula';
+  });
+
   const [activePitaka, setActivePitaka] = useState(params.pitaka || 'sutta');
   const [selectedBookId, setSelectedBookId] = useState(params.book || 'kn-dhp');
   const [selectedChapterId, setSelectedChapterId] = useState(params.chapter || 'dhp-v1');
@@ -112,8 +153,20 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
 
   // Handle URL params updates
   useEffect(() => {
+    if (params.stratum && params.stratum !== activeStratum) {
+      setActiveStratum(params.stratum);
+    }
     if (params.pitaka && params.pitaka !== activePitaka) {
       setActivePitaka(params.pitaka);
+      if (['vinaya', 'sutta', 'abhidhamma'].includes(params.pitaka)) {
+        setActiveStratum('mula');
+      } else if (params.pitaka.startsWith('atta-') || params.pitaka === 'atthakatha') {
+        setActiveStratum('atthakatha');
+      } else if (params.pitaka.startsWith('tika-')) {
+        setActiveStratum('tika');
+      } else if (params.pitaka.startsWith('anya-')) {
+        setActiveStratum('anya');
+      }
     }
     if (params.book && params.book !== selectedBookId) {
       setSelectedBookId(params.book);
@@ -123,14 +176,75 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
     }
   }, [params]);
 
+  // Current active stratum metadata
+  const currentStratumMeta = useMemo(() => {
+    return STRATA_LIST.find((s) => s.id === activeStratum) || STRATA_LIST[0];
+  }, [activeStratum]);
+
+  // Collections for current active stratum
+  const activeStratumCollections = useMemo(() => {
+    const stratum = STRATA_LIST.find((s) => s.id === activeStratum) || STRATA_LIST[0];
+    return stratum.collections
+      .map((colId) => COLLECTION_METADATA[colId])
+      .filter(Boolean);
+  }, [activeStratum]);
+
   // Current active pitaka metadata
   const currentPitakaMeta = useMemo(() => {
-    return PITAKA_LIST.find((p) => p.id === activePitaka) || PITAKA_LIST[0];
+    if (COLLECTION_METADATA[activePitaka]) {
+      return COLLECTION_METADATA[activePitaka];
+    }
+    const foundOld = PITAKA_LIST.find((p) => p.id === activePitaka);
+    if (foundOld) return foundOld;
+    return {
+      id: activePitaka,
+      name: activePitaka,
+      paliName: activePitaka,
+      badge: 'Koleksi Kanon',
+      desc: '',
+      icon: 'BookOpen'
+    };
   }, [activePitaka]);
+
+  // Stratum & Collection switch handlers
+  const handleStratumChange = (stratumId) => {
+    setActiveStratum(stratumId);
+    const stratum = STRATA_LIST.find((s) => s.id === stratumId);
+    if (!stratum) return;
+
+    if (!stratum.collections.includes(activePitaka)) {
+      const defaultColId = stratum.defaultPitaka || stratum.collections[0];
+      handleCollectionChange(defaultColId);
+    }
+  };
+
+  const handleCollectionChange = (colId) => {
+    setActivePitaka(colId);
+    const books = TIPITAKA_BOOKS[colId] || [];
+    if (books.length > 0) {
+      const firstBook = books[0];
+      setSelectedBookId(firstBook.id);
+      if (firstBook.sections && firstBook.sections.length > 0) {
+        setSelectedChapterId(firstBook.sections[0].id);
+      } else if (firstBook.sampleSuttas && firstBook.sampleSuttas.length > 0) {
+        setSelectedChapterId(firstBook.sampleSuttas[0].uid);
+      }
+    }
+  };
 
   // Books list for current pitaka
   const availableBooks = useMemo(() => {
-    const list = TIPITAKA_BOOKS[activePitaka] || [];
+    let list = TIPITAKA_BOOKS[activePitaka];
+    if (!list || list.length === 0) {
+      for (const k of Object.keys(TIPITAKA_BOOKS)) {
+        const found = TIPITAKA_BOOKS[k]?.find((b) => b.id === activePitaka);
+        if (found) {
+          list = [found];
+          break;
+        }
+      }
+    }
+    if (!list) list = [];
     if (!bookFilterQuery.trim()) return list;
     const q = bookFilterQuery.toLowerCase();
     return list.filter(
@@ -144,7 +258,17 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
 
   // Current selected book
   const currentBook = useMemo(() => {
-    const list = TIPITAKA_BOOKS[activePitaka] || [];
+    let list = TIPITAKA_BOOKS[activePitaka];
+    if (!list || list.length === 0) {
+      for (const k of Object.keys(TIPITAKA_BOOKS)) {
+        const found = TIPITAKA_BOOKS[k]?.find((b) => b.id === activePitaka);
+        if (found) {
+          list = [found];
+          break;
+        }
+      }
+    }
+    if (!list) list = [];
     const found = list.find((b) => b.id === selectedBookId);
     return found || list[0] || null;
   }, [activePitaka, selectedBookId]);
@@ -317,6 +441,15 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
 
   // Jump directly to recommended item
   const handleSelectRecommended = (rec) => {
+    if (['vinaya', 'sutta', 'abhidhamma'].includes(rec.pitakaId)) {
+      setActiveStratum('mula');
+    } else if (rec.pitakaId.startsWith('atta-') || rec.pitakaId === 'atthakatha') {
+      setActiveStratum('atthakatha');
+    } else if (rec.pitakaId.startsWith('tika-')) {
+      setActiveStratum('tika');
+    } else if (rec.pitakaId.startsWith('anya-') || rec.pitakaId === 'tika-anya') {
+      setActiveStratum('anya');
+    }
     setActivePitaka(rec.pitakaId);
     setSelectedBookId(rec.bookId);
     setSelectedChapterId(rec.chapterId);
@@ -418,11 +551,13 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
             <ChevronRight className="w-3.5 h-3.5 text-amber-400/60" />
             <span className="text-white font-bold">Kitab Suci Tipiṭaka</span>
             <ChevronRight className="w-3.5 h-3.5 text-amber-400/60" />
-            <span className="text-amber-300 font-bold">{currentPitakaMeta.name}</span>
+            <span className="text-amber-300 font-bold">{currentStratumMeta.name}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-amber-400/60" />
+            <span className="text-amber-100 font-bold">{currentPitakaMeta.name}</span>
             {currentBook && (
               <>
                 <ChevronRight className="w-3.5 h-3.5 text-amber-400/60" />
-                <span className="text-amber-100">{currentBook.titlePali}</span>
+                <span className="text-amber-200">{currentBook.titlePali}</span>
               </>
             )}
           </div>
@@ -454,8 +589,8 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
               </div>
               <div>
                 <div className="text-xs uppercase tracking-wider text-amber-300 font-bold">Koleksi Lengkap</div>
-                <div className="text-lg font-black text-white">3 Piṭaka • 26 Vagga Dhammapada</div>
-                <div className="text-[11px] text-gray-300">Format Dwi-Bahasa Antar-Baris</div>
+                <div className="text-lg font-black text-white">4 Strata Kanon • 15 Koleksi</div>
+                <div className="text-[11px] text-gray-300">Mūla, Aṭṭhakathā, Ṭīkā & Añña</div>
               </div>
             </div>
           </div>
@@ -506,42 +641,78 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
         </div>
       )}
 
-      {/* THREE PITAKA TABS BAR */}
+      {/* 1. STRATA KANONIKA LEVEL 1 NAVBAR (Matching tipitaka.app - Mūla, Aṭṭhakathā, Ṭīkā, Añña) */}
+      <div className="bg-[#fcfaf7] dark:bg-zinc-900 border-b border-stone-200/90 dark:border-zinc-800 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between py-2 overflow-x-auto scrollbar-none">
+            <div className="flex items-center gap-1 sm:gap-2">
+              {STRATA_LIST.map((stratum) => {
+                const isActive = activeStratum === stratum.id;
+                return (
+                  <button
+                    key={stratum.id}
+                    onClick={() => handleStratumChange(stratum.id)}
+                    className={`px-3.5 py-1.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
+                      isActive
+                        ? 'bg-[#f1ece1] text-[#2c2219] dark:bg-zinc-800 dark:text-amber-200 shadow-2xs font-bold border border-stone-300/60 dark:border-zinc-700'
+                        : 'text-[#584e44] hover:text-[#211a13] dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-stone-100/60 dark:hover:bg-zinc-800/50'
+                    }`}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
+                      style={{ backgroundColor: stratum.dotColor }}
+                    />
+                    <span className="tracking-wide font-serif sm:font-sans">{stratum.name}</span>
+                  </button>
+                );
+              })}
+              {/* Divider from tipitaka.app */}
+              <div className="h-5 w-[1px] bg-stone-300 dark:bg-zinc-700 mx-1.5 sm:mx-2 shrink-0" />
+            </div>
+
+            {/* Quick Stratum description indicator */}
+            <div className="hidden md:flex items-center gap-2 text-xs text-stone-500 dark:text-zinc-400">
+              <span className="font-bold text-stone-700 dark:text-zinc-300">{currentStratumMeta.name}:</span>
+              <span className="truncate max-w-sm">{currentStratumMeta.desc}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. PIṬAKA / KOLEKSI LEVEL 2 PILLS BAR (Matching Abhidhamma Piṭaka Pill) */}
       <div className="sticky top-20 z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-gray-200 dark:border-zinc-800 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between overflow-x-auto py-2.5 gap-2 scrollbar-none">
             <div className="flex items-center gap-2">
-              {PITAKA_LIST.map((p) => {
-                const isActive = activePitaka === p.id;
+              {activeStratumCollections.map((col) => {
+                const isActive = activePitaka === col.id;
+                const IconComponent = getCollectionIcon(col.icon);
                 return (
                   <button
-                    key={p.id}
-                    onClick={() => {
-                      setActivePitaka(p.id);
-                      const books = TIPITAKA_BOOKS[p.id] || [];
-                      if (books[0]) {
-                        setSelectedBookId(books[0].id);
-                        if (books[0].sections?.[0]) {
-                          setSelectedChapterId(books[0].sections[0].id);
-                        } else if (books[0].sampleSuttas?.[0]) {
-                          setSelectedChapterId(books[0].sampleSuttas[0].uid);
-                        }
-                      }
-                    }}
-                    className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer active:scale-95 ${
+                    key={col.id}
+                    onClick={() => handleCollectionChange(col.id)}
+                    className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-base font-black transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer active:scale-95 ${
                       isActive
-                        ? `${p.activeBadge} shadow-md`
-                        : 'bg-gray-100 hover:bg-gray-200/80 text-gray-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-gray-300'
+                        ? 'bg-[#edf2f6] text-[#1c2938] dark:bg-zinc-800 dark:text-white shadow-xs border border-slate-300/80 dark:border-zinc-600 ring-2 ring-slate-400/20'
+                        : 'bg-white hover:bg-slate-100/80 text-slate-600 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:text-zinc-400 border border-slate-200/80 dark:border-zinc-700'
                     }`}
                   >
-                    {p.id === 'sutta' && <BookOpen className="w-4 h-4" />}
-                    {p.id === 'vinaya' && <Shield className="w-4 h-4" />}
-                    {p.id === 'abhidhamma' && <Brain className="w-4 h-4" />}
-                    {p.id === 'atthakatha' && <Sparkles className="w-4 h-4" />}
-                    {p.id === 'tika-anya' && <Layers className="w-4 h-4" />}
-                    <span>{p.name}</span>
-                    <span className="text-[10px] font-semibold opacity-85 px-1.5 py-0.5 rounded-full bg-black/20">
-                      {p.badge}
+                    <IconComponent
+                      className={`w-4 h-4 sm:w-5 sm:h-5 shrink-0 ${
+                        isActive
+                          ? 'text-[#24374e] dark:text-amber-300'
+                          : 'text-slate-500 dark:text-zinc-400'
+                      }`}
+                    />
+                    <span>{col.name}</span>
+                    <span
+                      className={`text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full transition-colors ${
+                        isActive
+                          ? 'bg-[#cbd5e1] text-[#334155] dark:bg-zinc-700 dark:text-zinc-200'
+                          : 'bg-slate-200/70 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400'
+                      }`}
+                    >
+                      {col.badge}
                     </span>
                   </button>
                 );
@@ -551,10 +722,10 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
             {/* Mobile Sidebar Toggle */}
             <button
               onClick={() => setIsSidebarOpen((prev) => !prev)}
-              className="lg:hidden px-3 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold flex items-center gap-1.5 shrink-0"
+              className="lg:hidden px-3.5 py-2 rounded-full bg-amber-100 text-amber-900 text-xs font-bold flex items-center gap-1.5 shrink-0"
             >
               <Filter className="w-3.5 h-3.5 text-amber-700" />
-              <span>Pilih Kitab & Bab</span>
+              <span>Pilih Kitab</span>
             </button>
           </div>
         </div>
