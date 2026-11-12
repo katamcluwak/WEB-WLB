@@ -187,35 +187,35 @@ export default function WaisakPage({ onNavigate }) {
         </div>
       )}
 
-      {/* 2. Hero Banner */}
-      <ScrollReveal direction="up" delay={40}>
-        <div className="relative bg-gradient-to-r from-[#991b1b] to-[#7f1d1d] text-white p-8 sm:p-12 rounded-3xl shadow-xl overflow-hidden space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400 text-gray-950 text-xs font-black uppercase tracking-wider">
-                <Sparkles className="w-4 h-4 fill-current" />
-                <span>Pusat Kegiatan Nasional</span>
+      {/* 2. Hero Banner (Hanya Tampil pada Mode Admin, Disembunyikan untuk Pengunjung) */}
+      {isAdmin && (
+        <ScrollReveal direction="up" delay={40}>
+          <div className="relative bg-gradient-to-r from-[#991b1b] to-[#7f1d1d] text-white p-8 sm:p-12 rounded-3xl shadow-xl overflow-hidden space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400 text-gray-950 text-xs font-black uppercase tracking-wider">
+                  <Sparkles className="w-4 h-4 fill-current" />
+                  <span>Pusat Kegiatan Nasional</span>
+                </div>
+                <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+                  {content.title || 'Tri Suci Waisak Nasional 2568 BE / 2026'}
+                </h1>
+                <p className="text-xs sm:text-sm text-red-100 max-w-2xl font-normal leading-relaxed">
+                  {content.subtitle || 'Rangkaian Prosesi Suci Candi Mendut, Candi Pawon, dan Candi Agung Borobudur, Magelang, Jawa Tengah.'}
+                </p>
               </div>
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-                {content.title || 'Tri Suci Waisak Nasional 2568 BE / 2026'}
-              </h1>
-              <p className="text-xs sm:text-sm text-red-100 max-w-2xl font-normal leading-relaxed">
-                {content.subtitle || 'Rangkaian Prosesi Suci Candi Mendut, Candi Pawon, dan Candi Agung Borobudur, Magelang, Jawa Tengah.'}
-              </p>
-            </div>
 
-            {/* Quick Actions */}
-            <div className="shrink-0 flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => onNavigate && onNavigate('buku-acara-waisak')}
-                className="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
-                title="Buka Buku Acara Waisak (Flipbook 3D & Arsip PDF)"
-              >
-                <BookOpen className="w-4 h-4 text-amber-300" />
-                <span>Buku Acara Waisak</span>
-              </button>
+              {/* Quick Actions */}
+              <div className="shrink-0 flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => onNavigate && onNavigate('buku-acara-waisak')}
+                  className="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
+                  title="Buka Buku Acara Waisak (Flipbook 3D & Arsip PDF)"
+                >
+                  <BookOpen className="w-4 h-4 text-amber-300" />
+                  <span>Buku Acara Waisak</span>
+                </button>
 
-              {isAdmin && (
                 <button
                   onClick={() => setIsEditorOpen(true)}
                   className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
@@ -224,11 +224,11 @@ export default function WaisakPage({ onNavigate }) {
                   <Edit3 className="w-4 h-4" />
                   <span>Edit Materi Waisak</span>
                 </button>
-              )}
+              </div>
             </div>
           </div>
-        </div>
-      </ScrollReveal>
+        </ScrollReveal>
+      )}
 
       {/* 3. Navigation Tabs */}
       <ScrollReveal direction="up" delay={50}>

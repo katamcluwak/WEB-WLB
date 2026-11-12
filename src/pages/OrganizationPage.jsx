@@ -91,7 +91,8 @@ export function LeaderPhoto({
   className = '',
   canUpload = false,
   onUpload,
-  isUploading = false
+  isUploading = false,
+  showInitials = true
 }) {
   const [imgError, setImgError] = useState(false);
   const initials = getLeaderInitials(name);
@@ -186,13 +187,21 @@ export function LeaderPhoto({
         />
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center p-1 sm:p-2 text-center select-none relative">
-          <div className={`${size === 'xs' || size === 'sm' ? 'w-6 h-6 text-[10px]' : 'w-9 h-9 sm:w-11 sm:h-11 text-xs sm:text-sm'} rounded-full bg-white/95 shadow-2xs flex items-center justify-center font-black text-gray-800 border border-white/80 shrink-0`}>
-            {initials}
-          </div>
-          <div className="flex items-center justify-center opacity-40 mt-1">
-            <User className={`${size === 'xs' || size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'} text-gray-700`} />
-          </div>
-          {(size === 'xl' || size === 'lg') && (
+          {showInitials && size !== 'xs' ? (
+            <>
+              <div className={`${size === 'sm' ? 'w-6 h-6 text-[10px]' : 'w-9 h-9 sm:w-11 sm:h-11 text-xs sm:text-sm'} rounded-full bg-white/95 shadow-2xs flex items-center justify-center font-black text-gray-800 border border-white/80 shrink-0`}>
+                {initials}
+              </div>
+              <div className="flex items-center justify-center opacity-40 mt-1">
+                <User className="w-3.5 h-3.5 text-gray-700" />
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center justify-center w-full h-full text-gray-600">
+              <User className={`${size === 'xs' || size === 'sm' ? 'w-5 h-5' : 'w-7 h-7'} text-gray-500/90 stroke-[1.8]`} />
+            </div>
+          )}
+          {(size === 'xl' || size === 'lg') && showInitials && (
             <span className="absolute bottom-1 sm:bottom-1.5 inset-x-1.5 text-[8px] sm:text-[9px] font-black uppercase text-center tracking-wider py-0.5 rounded-md bg-white/90 backdrop-blur-xs text-gray-700 shadow-2xs border border-white/70 truncate">
               DPP WALUBI
             </span>
@@ -882,31 +891,31 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
         </div>
       )}
 
-      {/* 2. Page Header Banner */}
-      <ScrollReveal direction="up" delay={40}>
-        <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl shadow-md space-y-4 relative overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white inline-block">
-                  DPP WALUBI
-                </span>
-                <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-amber-400 text-gray-950 inline-block shadow-xs">
-                  Masa Bakti 2025 - 2030
-                </span>
+      {/* 2. Page Header Banner (Hanya Tampil pada Mode Admin, Disembunyikan untuk Pengunjung) */}
+      {isAdmin && (
+        <ScrollReveal direction="up" delay={40}>
+          <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl shadow-md space-y-4 relative overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white inline-block">
+                    DPP WALUBI
+                  </span>
+                  <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-amber-400 text-gray-950 inline-block shadow-xs">
+                    Masa Bakti 2025 - 2030
+                  </span>
+                </div>
+                <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+                  Perwakilan Umat Buddha Indonesia
+                </h1>
+                <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
+                  Wadah kebersamaan organisasi umat Buddha Indonesia yang berlandaskan Pancasila, UUD 1945, dan Kitab Suci Tipitaka Sang Buddha.
+                </p>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
-                Perwakilan Umat Buddha Indonesia
-              </h1>
-              <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
-                Wadah kebersamaan organisasi umat Buddha Indonesia yang berlandaskan Pancasila, UUD 1945, dan Kitab Suci Tipitaka Sang Buddha.
-              </p>
-            </div>
 
-            {/* Action Toolbar */}
-            <div className="shrink-0 flex flex-wrap items-center gap-2">
-              {/* Export JSON Button (Hanya tampil saat Admin login) */}
-              {isAdmin && (
+              {/* Action Toolbar */}
+              <div className="shrink-0 flex flex-wrap items-center gap-2">
+                {/* Export JSON Button */}
                 <button
                   onClick={handleExportJson}
                   className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
@@ -915,10 +924,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   <Download className="w-3.5 h-3.5 text-amber-300" />
                   <span>Ekspor JSON</span>
                 </button>
-              )}
 
-              {/* Import JSON Button */}
-              {isAdmin && (
+                {/* Import JSON Button */}
                 <button
                   onClick={() => setIsImportModalOpen(true)}
                   className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border border-emerald-500 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
@@ -927,10 +934,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   <Upload className="w-3.5 h-3.5" />
                   <span>Impor JSON</span>
                 </button>
-              )}
 
-              {/* Admin edit button */}
-              {isAdmin && (
+                {/* Admin edit button */}
                 <button
                   onClick={() => setIsEditorOpen(true)}
                   className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
@@ -939,11 +944,11 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   <Edit3 className="w-4 h-4" />
                   <span>Edit Materi</span>
                 </button>
-              )}
+              </div>
             </div>
           </div>
-        </div>
-      </ScrollReveal>
+        </ScrollReveal>
+      )}
 
       {/* 3. Section Tabs */}
       <ScrollReveal direction="up" delay={50}>
@@ -2268,6 +2273,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         role={m.title || 'Rohaniwan'}
                         theme="amber"
                         size="xs"
+                        showInitials={false}
                       />
                       <div className="space-y-1 flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1.5">
@@ -2310,6 +2316,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         role={item.majelis || 'Kehormatan'}
                         theme="indigo"
                         size="xs"
+                        showInitials={false}
                       />
                       <div className="space-y-1 flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1.5">
@@ -2352,6 +2359,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         role={item.majelis || 'Pengawas'}
                         theme="blue"
                         size="xs"
+                        showInitials={false}
                       />
                       <div className="space-y-1 flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1.5">
@@ -2394,6 +2402,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         role={item.majelis || 'Penyantun'}
                         theme="red"
                         size="xs"
+                        showInitials={false}
                       />
                       <div className="space-y-1 flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1.5">

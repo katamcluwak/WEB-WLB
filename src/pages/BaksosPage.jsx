@@ -95,28 +95,28 @@ export default function BaksosPage({ onNavigate }) {
         </div>
       )}
 
-      {/* 2. Hero Banner */}
-      <ScrollReveal direction="up" delay={40}>
-        <div className="bg-gradient-to-r from-[#18181b] via-[#232328] to-[#27272a] text-white p-8 sm:p-10 md:p-12 rounded-3xl space-y-4 shadow-xl border border-gray-800 relative overflow-hidden">
-          <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-radial from-red-600/15 to-transparent pointer-events-none" />
+      {/* 2. Hero Banner (Hanya Tampil pada Mode Admin, Disembunyikan untuk Pengunjung) */}
+      {isAdmin && (
+        <ScrollReveal direction="up" delay={40}>
+          <div className="bg-gradient-to-r from-[#18181b] via-[#232328] to-[#27272a] text-white p-8 sm:p-10 md:p-12 rounded-3xl space-y-4 shadow-xl border border-gray-800 relative overflow-hidden">
+            <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-radial from-red-600/15 to-transparent pointer-events-none" />
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative z-10">
-            <div className="space-y-3 max-w-2xl">
-              <span className="px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-gradient-to-r from-amber-400 to-amber-500 text-gray-950 inline-flex items-center gap-1.5 shadow-sm">
-                <HeartHandshake className="w-3.5 h-3.5" />
-                Misi Kemanusiaan Lintas Agama & Suku
-              </span>
-              <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
-                {content.title || 'Bakti Sosial Kemanusiaan WALUBI'}
-              </h1>
-              <p className="text-xs sm:text-sm text-gray-300 font-normal leading-relaxed">
-                {content.subtitle || 'Pengabdian tulus berlandaskan cinta kasih (Metta) dan welas asih (Karuna) tanpa membedakan suku, agama, dan golongan di seluruh pelosok nusantara.'}
-              </p>
-            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative z-10">
+              <div className="space-y-3 max-w-2xl">
+                <span className="px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-gradient-to-r from-amber-400 to-amber-500 text-gray-950 inline-flex items-center gap-1.5 shadow-sm">
+                  <HeartHandshake className="w-3.5 h-3.5" />
+                  Misi Kemanusiaan Lintas Agama & Suku
+                </span>
+                <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
+                  {content.title || 'Bakti Sosial Kemanusiaan WALUBI'}
+                </h1>
+                <p className="text-xs sm:text-sm text-gray-300 font-normal leading-relaxed">
+                  {content.subtitle || 'Pengabdian tulus berlandaskan cinta kasih (Metta) dan welas asih (Karuna) tanpa membedakan suku, agama, dan golongan di seluruh pelosok nusantara.'}
+                </p>
+              </div>
 
-            {/* Admin edit button */}
-            <div className="shrink-0 flex items-center gap-2">
-              {isAdmin && (
+              {/* Admin edit button */}
+              <div className="shrink-0 flex items-center gap-2">
                 <button
                   onClick={() => setIsEditorOpen(true)}
                   className="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
@@ -125,11 +125,11 @@ export default function BaksosPage({ onNavigate }) {
                   <Edit3 className="w-4 h-4" />
                   <span>Edit Materi Baksos</span>
                 </button>
-              )}
+              </div>
             </div>
           </div>
-        </div>
-      </ScrollReveal>
+        </ScrollReveal>
+      )}
 
       {/* 3. Three Main Pillars */}
       <ScrollReveal direction="up" delay={60}>

@@ -5,7 +5,8 @@ import ScrollReveal from '../components/common/ScrollReveal';
 import BuddhistLiturgyModal from '../components/common/BuddhistLiturgyModal';
 
 export default function AgendaPage({ onNavigate }) {
-  const { agendas } = useAdmin();
+  const { agendas, currentUser, isAuthenticated } = useAdmin();
+  const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
   const [isLiturgyModalOpen, setIsLiturgyModalOpen] = useState(false);
 
   useEffect(() => {
@@ -28,30 +29,49 @@ export default function AgendaPage({ onNavigate }) {
         <span className="text-gray-700 font-bold">Kalender Agenda & Kegiatan</span>
       </nav>
 
-      {/* 2. Banner Header */}
-      <ScrollReveal direction="up" delay={50}>
-        <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-4 shadow-md">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white">
-              Jadwal Resmi
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsLiturgyModalOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all active:scale-95 cursor-pointer"
-            >
-              <Calendar className="w-3.5 h-3.5 text-amber-950" />
-              <span>Kalender Liturgis & Hari Raya (.ics)</span>
-            </button>
+      {/* 2. Banner Header (Hanya Tampil pada Mode Admin, Disembunyikan untuk Pengunjung) */}
+      {isAdmin ? (
+        <ScrollReveal direction="up" delay={50}>
+          <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-4 shadow-md">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white">
+                Jadwal Resmi
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsLiturgyModalOpen(true)}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all active:scale-95 cursor-pointer"
+              >
+                <Calendar className="w-3.5 h-3.5 text-amber-950" />
+                <span>Kalender Liturgis & Hari Raya (.ics)</span>
+              </button>
+            </div>
+            <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+              Kalender Agenda Kegiatan WALUBI
+            </h1>
+            <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
+              Rangkaian jadwal upacara peribadatan keagamaan, musyawarah nasional, rapat kerja, dan aksi bakti sosial kemanusiaan sepanjang tahun.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
-            Kalender Agenda Kegiatan WALUBI
-          </h1>
-          <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
-            Rangkaian jadwal upacara peribadatan keagamaan, musyawarah nasional, rapat kerja, dan aksi bakti sosial kemanusiaan sepanjang tahun.
-          </p>
+        </ScrollReveal>
+      ) : (
+        <div className="flex items-center justify-between gap-3 flex-wrap pb-2 border-b border-gray-100">
+          <div className="flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-red-600" />
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-gray-900">
+              Kalender Agenda Kegiatan
+            </h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsLiturgyModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-bold text-xs shadow-2xs transition-all active:scale-95 cursor-pointer"
+          >
+            <Calendar className="w-3.5 h-3.5 text-amber-950" />
+            <span>Kalender Liturgis (.ics)</span>
+          </button>
         </div>
-      </ScrollReveal>
+      )}
 
       {/* 3. Agendas List (Animasi Muncul Saat Digulung / Scrolled) */}
       <div className="space-y-4">

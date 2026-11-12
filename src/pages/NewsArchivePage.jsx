@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search, Calendar, Eye, MessageSquare, ChevronLeft, ChevronRight, Home, ChevronDown, Filter } from 'lucide-react';
+import { useAdmin } from '../context/AdminContext';
 import ScrollReveal from '../components/common/ScrollReveal';
 
 export default function NewsArchivePage({
@@ -8,6 +9,8 @@ export default function NewsArchivePage({
   onSelectArticle,
   onNavigate
 }) {
+  const { currentUser, isAuthenticated } = useAdmin();
+  const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -81,20 +84,22 @@ export default function NewsArchivePage({
         )}
       </nav>
 
-      {/* 2. Header Banner */}
-      <ScrollReveal direction="up" delay={40}>
-        <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-3 shadow-md">
-          <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white">
-            Arsip Resmi
-          </span>
-          <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
-            Pusat Warta & Media Informasi WALUBI
-          </h1>
-          <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
-            Kumpulan berita terlengkap kegiatan sosial, keagamaan, pembinaan umat, wawasan Dharma, dan kebijakan organisasi dari DPP WALUBI serta pengurus daerah se-Indonesia.
-          </p>
-        </div>
-      </ScrollReveal>
+      {/* 2. Header Banner (Hanya Tampil pada Mode Admin, Disembunyikan untuk Pengunjung) */}
+      {isAdmin && (
+        <ScrollReveal direction="up" delay={40}>
+          <div className="bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-3 shadow-md">
+            <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white">
+              Arsip Resmi
+            </span>
+            <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+              Pusat Warta & Media Informasi WALUBI
+            </h1>
+            <p className="text-xs sm:text-sm text-blue-100 max-w-2xl font-normal leading-relaxed">
+              Kumpulan berita terlengkap kegiatan sosial, keagamaan, pembinaan umat, wawasan Dharma, dan kebijakan organisasi dari DPP WALUBI serta pengurus daerah se-Indonesia.
+            </p>
+          </div>
+        </ScrollReveal>
+      )}
 
       {/* 3. Toolbar & Filters */}
       <ScrollReveal direction="up" delay={50}>
