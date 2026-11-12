@@ -13,6 +13,7 @@ import {
   getAllSnapshot
 } from './fileDb.js';
 import { fetchAndTranslateBuddhistNews, BUDDHIST_RSS_SOURCES, RSS_SOURCES_INFO, inspectRssFeed, translateAndAnalyzeWithGemini, translateTextNMT } from './buddhistNewsFetcher.js';
+import { translatePaliSegment, translatePaliTitle, refineTipitakaIndonesian } from './tipitakaTranslator.js';
 import { signToken, verifyToken, setAuthCookie, clearAuthCookie, parseCookies } from './jwtHelper.js';
 import { hashPassword, verifyPassword } from './passwordHelper.js';
 import { createRateLimiter, validateUploadFile, requireAdminAuth, requireDpdOrAdminAuth } from './securityMiddleware.js';
@@ -2487,29 +2488,6 @@ if (!fs.existsSync(TIPITAKA_CACHE_DIR)) {
   fs.mkdirSync(TIPITAKA_CACHE_DIR, { recursive: true });
 }
 
-function refineTipitakaIndonesian(text) {
-  if (!text) return '';
-  return text
-    .replace(/\bpengemis\b/gi, 'bhikkhu')
-    .replace(/\bpara pengemis\b/gi, 'para bhikkhu')
-    .replace(/\byang terberkahi\b/gi, 'Sang Bhagavā')
-    .replace(/\bOrang Yang Terberkahi\b/gi, 'Sang Bhagavā')
-    .replace(/\btak bertuan\b/gi, 'tanpa-diri (anattā)')
-    .replace(/\bketidakkekalan\b/gi, 'ketidakkekalan (anicca)')
-    .replace(/\bpenderitaan\b/gi, 'penderitaan (dukkha)')
-    .replace(/\bhaus\b/gi, 'kehausan nafsu (taṇhā)')
-    .replace(/\bniat buruk\b/gi, 'pikiran buruk')
-    .replace(/\bNiat buruk\b/g, 'Pikiran buruk')
-    .replace(/\bniat baik\b/gi, 'pikiran bajik')
-    .replace(/\bNiat baik\b/g, 'Pikiran bajik')
-    .replace(/\bniat murni\b/gi, 'pikiran murni')
-    .replace(/\bNiat murni\b/g, 'Pikiran murni')
-    .replace(/\bberniat\b/gi, 'berpikir')
-    .replace(/\bniat\b/g, 'pikiran')
-    .replace(/\bNiat\b/g, 'Pikiran')
-    .trim();
-}
-
 app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
   const { uid } = req.params;
   const safeUid = String(uid || '').toLowerCase().replace(/[^a-z0-9.-]/g, '');
@@ -2520,11 +2498,16 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
 
   const cacheFile = path.join(TIPITAKA_CACHE_DIR, `${safeUid}.json`);
 
-  // 1. Cek ketersediaan di cache lokal disk
+  // 1. Cek ketersediaan di cache lokal disk (pastikan cache tidak memuat teks Pali kosong/untranslated)
   if (fs.existsSync(cacheFile)) {
     try {
       const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf-8'));
-      return res.json(cached);
+      const segs = cached?.segments || [];
+      const untranslatedCount = segs.filter(s => !s.indo || s.indo.trim().toLowerCase() === s.pali.trim().toLowerCase()).length;
+      if (segs.length > 0 && (untranslatedCount / segs.length) <= 0.2) {
+        return res.json(cached);
+      }
+      console.log(`[Tipitaka] Cache untuk ${safeUid} terdeteksi belum terjemah (${untranslatedCount}/${segs.length}), memproses re-translasi...`);
     } catch (e) {
       console.warn('Gagal membaca cache lokal tipitaka:', e.message);
     }
@@ -2669,10 +2652,9 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
           batch.map(async (item, idx) => {
             let idTrans = '';
             try {
-              const rawId = await translateTextNMT(item.pali);
-              idTrans = refineTipitakaIndonesian(rawId);
-            } catch {
-              idTrans = item.pali;
+              idTrans = await translatePaliSegment(item.pali, titlePali || sectionCategory);
+            } catch (err) {
+              idTrans = translatePaliTitle(item.pali);
             }
             return {
               id: item.id,
@@ -2686,10 +2668,11 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
         finalSegments.push(...batchResults);
       }
 
+      const translatedTitle = translatePaliTitle(titlePali);
       const resultPayload = {
         uid: safeUid,
         titlePali,
-        titleId: `Kitab ${titlePali} - ${sectionCategory}`,
+        titleId: `${translatedTitle} - ${sectionCategory}`,
         totalSegments: cleanParas.length,
         cachedAt: new Date().toISOString(),
         segments: finalSegments
@@ -2771,6 +2754,12 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
               idTrans = refineTipitakaIndonesian(rawId);
             } catch {
               idTrans = val.en;
+            }
+          } else if (val.pali) {
+            try {
+              idTrans = await translatePaliSegment(val.pali, titlePali);
+            } catch {
+              idTrans = translatePaliTitle(val.pali);
             }
           }
           return {

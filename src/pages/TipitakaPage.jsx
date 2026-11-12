@@ -212,12 +212,28 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
     const stratum = STRATA_LIST.find((s) => s.id === stratumId);
     if (!stratum) return;
 
-    const normalizedPitaka = activePitaka === 'sutta' ? 'sp' : activePitaka === 'vinaya' ? 'vp' : activePitaka === 'abhidhamma' ? 'ap' : activePitaka;
+    // Deteksi rumpun pitaka saat ini (Vinaya, Sutta, atau Abhidhamma)
+    let family = 'sp';
+    if (activePitaka.includes('ap')) family = 'ap';
+    else if (activePitaka.includes('vp')) family = 'vp';
+    else if (activePitaka.includes('sp')) family = 'sp';
 
-    if (!stratum.collections.includes(normalizedPitaka)) {
-      const defaultColId = stratum.defaultPitaka || stratum.collections[0];
-      handleCollectionChange(defaultColId);
+    let targetColId = null;
+    if (stratumId === 'mula') {
+      targetColId = family === 'ap' ? 'ap' : family === 'vp' ? 'vp' : 'sp';
+    } else if (stratumId === 'atta') {
+      targetColId = family === 'ap' ? 'atta-ap' : family === 'vp' ? 'atta-vp' : 'atta-sp';
+    } else if (stratumId === 'tika') {
+      targetColId = family === 'ap' ? 'tika-ap' : family === 'vp' ? 'tika-vp' : 'tika-sp';
+    } else if (stratumId === 'anya') {
+      targetColId = activePitaka.startsWith('anya-') ? activePitaka : 'anya-visuddhimagga';
     }
+
+    if (!targetColId || !stratum.collections.includes(targetColId)) {
+      targetColId = stratum.defaultPitaka || stratum.collections[0];
+    }
+
+    handleCollectionChange(targetColId);
   };
 
   const handleCollectionChange = (colId) => {
