@@ -256,102 +256,152 @@ export const TIPITAKA_BOOKS = {
   abhidhamma: [
     {
       id: 'abh-dhs',
-      uid: 'ds',
+      uid: 'ap-dhs',
       nikaya: 'Abhidhamma Piṭaka',
-      titlePali: 'Dhammasaṅgaṇī',
+      titlePali: 'Dhammasaṅgaṇīpāḷi',
       titleId: 'Penggolongan Fenomena Batin & Materi',
-      desc: 'Kitab pertama Abhidhamma yang membedah dan mengklasifikasikan seluruh fenomena batin (citta, cetasika) dan jasmani (rūpa) berdasarkan sifat etisnya: bajik (kusala), tak bajik (akusala), dan netral (abyākata).',
-      vaggasCount: 4,
-      isAvailableLocally: false,
+      desc: 'Kitab pertama Abhidhamma yang membedah dan mengklasifikasikan seluruh fenomena batin (citta, cetasika) dan jasmani (rūpa) berdasarkan sifat etisnya: bajik (kusala), tak bajik (akusala), dan netral (abyākata). Memuat Matriks Induk (Mātikā) fondasi seluruh doktrin Abhidhamma.',
+      vaggasCount: 5,
+      isAvailableLocally: true,
       hasFullIndo: true,
-      badge: 'Buku Pertama',
+      badge: 'Matriks Induk 22 Tika',
       coverTag: 'Psikologi Buddhis',
       sections: [
-        { id: 'dhs-matika', number: 1, titlePali: 'Mātikā', titleId: 'Matriks & Daftar Indeks Induk Doktrin' },
-        { id: 'dhs-cittuppada', number: 2, titlePali: 'Cittuppādakaṇḍa', titleId: 'Klasifikasi Timbulnya Kesadaran' }
+        { id: 'abh-dhs-matika', number: 1, titlePali: 'Mātikā (Tikamātikā & Dukamātikā)', titleId: '22 Matriks Triad & Dyad Induk Abhidhamma', verses: 'Lengkap Offline' },
+        { id: 'ap-dhs-1', number: 2, titlePali: 'Cittuppādakaṇḍa', titleId: 'Klasifikasi Timbulnya Kesadaran (Kusala, Akusala, Abyākata)', verses: 'Bab 1' },
+        { id: 'ap-dhs-2', number: 3, titlePali: 'Rūpakaṇḍa', titleId: 'Pembedahan & Klasifikasi Materi Jasmani', verses: 'Bab 2' },
+        { id: 'ap-dhs-3', number: 4, titlePali: 'Nikkhepakaṇḍa', titleId: 'Penguraian Matriks Triad & Dyad Doktrinal', verses: 'Bab 3' },
+        { id: 'ap-dhs-4', number: 5, titlePali: 'Aṭṭhakathākaṇḍa', titleId: 'Ikhtisar Komprehensif Seluruh Fenomena', verses: 'Bab 4' }
       ]
     },
     {
-      id: 'abh-vibhanga',
-      uid: 'vb',
+      id: 'abh-vbh',
+      uid: 'ap-vbh',
       nikaya: 'Abhidhamma Piṭaka',
-      titlePali: 'Vibhaṅga',
-      titleId: 'Buku Pembeda & Analisis 18 Topik',
+      titlePali: 'Vibhaṅgapāḷi',
+      titleId: 'Buku Pembeda & Analisis 18 Topik Doktrinal',
       desc: 'Menganalisis 18 pokok ajaran secara metodis (Metode Sutta, Metode Abhidhamma, dan Tanya Jawab), termasuk Khandha (Kelompok Unsur), Āyatana (Landasan Indra), Dhātu (Unsur), dan Paṭiccasamuppāda.',
       vaggasCount: 18,
-      isAvailableLocally: false,
+      isAvailableLocally: true,
       hasFullIndo: true,
-      badge: '18 Analisis',
+      badge: '18 Analisis Pembeda',
       coverTag: 'Pembeda Fenomena',
       sections: [
-        { id: 'vb-khandha', number: 1, titlePali: 'Khandhavibhaṅga', titleId: 'Pembedahan Lima Agregat Kehidupan' },
-        { id: 'vb-ayatana', number: 2, titlePali: 'Āyatanavibhaṅga', titleId: 'Pembedahan Landasan Indra Internal & Eksternal' }
+        { id: 'abh-vbh-khandha', number: 1, titlePali: '1. Khandhavibhaṅgo', titleId: 'Pembedahan Lima Agregat Kehidupan', verses: 'Lengkap Offline' },
+        { id: 'ap-vbh-2', number: 2, titlePali: '2. Āyatanavibhaṅgo', titleId: 'Pembedahan 12 Landasan Indra', verses: 'Bab 2' },
+        { id: 'ap-vbh-3', number: 3, titlePali: '3. Dhātuvibhaṅgo', titleId: 'Pembedahan 18 Unsur Fenomena', verses: 'Bab 3' },
+        { id: 'ap-vbh-4', number: 4, titlePali: '4. Saccavibhaṅgo', titleId: 'Pembedahan Empat Kesunyataan Mulia', verses: 'Bab 4' },
+        { id: 'ap-vbh-5', number: 5, titlePali: '5. Indriyavibhaṅgo', titleId: 'Pembedahan 22 Kemampuan Pengendali Batin', verses: 'Bab 5' },
+        { id: 'ap-vbh-6', number: 6, titlePali: '6. Paccayākāravibhaṅgo', titleId: 'Pembedahan Sebab-Musabab Paṭiccasamuppāda', verses: 'Bab 6' },
+        { id: 'ap-vbh-7', number: 7, titlePali: '7. Satipaṭṭhānavibhaṅgo', titleId: 'Pembedahan Empat Landasan Perhatian Murni', verses: 'Bab 7' },
+        { id: 'ap-vbh-8', number: 8, titlePali: '8. Sammappadhānavibhaṅgo', titleId: 'Pembedahan Empat Upaya Benar Luhur', verses: 'Bab 8' },
+        { id: 'ap-vbh-9', number: 9, titlePali: '9. Iddhipādavibhaṅgo', titleId: 'Pembedahan Empat Landasan Kekuatan Batin', verses: 'Bab 9' },
+        { id: 'ap-vbh-10', number: 10, titlePali: '10. Bojjhaṅgavibhaṅgo', titleId: 'Pembedahan Tujuh Faktor Pencerahan', verses: 'Bab 10' },
+        { id: 'ap-vbh-11', number: 11, titlePali: '11. Maggavibhaṅgo', titleId: 'Pembedahan Jalan Mulia Berunsur Delapan', verses: 'Bab 11' },
+        { id: 'ap-vbh-12', number: 12, titlePali: '12. Jhānavibhaṅgo', titleId: 'Pembedahan Penyerapan Meditatif Jhāna', verses: 'Bab 12' },
+        { id: 'ap-vbh-13', number: 13, titlePali: '13. Appamaññāvibhaṅgo', titleId: 'Empat Kediaman Luhur Kasih Sayang (Brahma-vihāra)', verses: 'Bab 13' },
+        { id: 'ap-vbh-14', number: 14, titlePali: '14. Sikkhāpadavibhaṅgo', titleId: 'Pembedahan Lima Sila Moralitas Umat', verses: 'Bab 14' },
+        { id: 'ap-vbh-15', number: 15, titlePali: '15. Paṭisambhidāvibhaṅgo', titleId: 'Pembedahan Empat Pengetahuan Analitis', verses: 'Bab 15' },
+        { id: 'ap-vbh-16', number: 16, titlePali: '16. Ñāṇavibhaṅgo', titleId: 'Pembedahan Ragam Tingkatan Pengetahuan', verses: 'Bab 16' },
+        { id: 'ap-vbh-17', number: 17, titlePali: '17. Khuddakavatthuvibhaṅgo', titleId: 'Pembedahan Noda-Noda Halus Kekotoran Batin', verses: 'Bab 17' },
+        { id: 'ap-vbh-18', number: 18, titlePali: '18. Dhammahadayavibhaṅgo', titleId: 'Intisari Jantung Hakikat Dhamma', verses: 'Bab 18' }
       ]
     },
     {
-      id: 'abh-dhatukatha',
-      uid: 'dt',
+      id: 'abh-dhk',
+      uid: 'ap-dhk',
       nikaya: 'Abhidhamma Piṭaka',
-      titlePali: 'Dhātukathā',
-      titleId: 'Diskusi Mengenai Unsur-Unsur',
-      desc: 'Uraian matematis terstruktur mengenai apakah suatu fenomena batin tergolong, terkandung, atau berasosiasi dalam Khandha, Āyatana, atau Dhātu tertentu.',
+      titlePali: 'Dhātukathāpāḷi',
+      titleId: 'Uraian Analitis Mengenai Unsur-Unsur',
+      desc: 'Uraian matematis terstruktur mengenai apakah suatu fenomena batin tergolong, terkandung, atau berasosiasi dalam Khandha, Āyatana, atau Dhātu tertentu melalui 14 metode analitis.',
       vaggasCount: 14,
-      isAvailableLocally: false,
+      isAvailableLocally: true,
       hasFullIndo: true,
-      badge: '14 Bab Analisis',
-      coverTag: 'Korelasi Unsur'
+      badge: '14 Metode Analitis',
+      coverTag: 'Korelasi Unsur',
+      sections: [
+        { id: 'abh-dhk-matika', number: 1, titlePali: 'Uddeso (Nayamātikā & Abbhantaramātikā)', titleId: 'Matriks Induk 14 Metode Analisis Unsur', verses: 'Lengkap Offline' },
+        { id: 'ap-dhk-1', number: 2, titlePali: '1. Saṅgahāsaṅgaha Niddeso', titleId: 'Unsur yang Terkandung & Tidak Terkandung', verses: 'Metode 1' },
+        { id: 'ap-dhk-2', number: 3, titlePali: '2. Sampayoga-Vippayoga Niddeso', titleId: 'Asosiasi & Disosiasi Faktor Mental', verses: 'Metode 2' },
+        { id: 'ap-dhk-3', number: 4, titlePali: '3. Niddesa Lanjutan', titleId: 'Sintesis Asosiasi Unsur-Unsur Batin', verses: 'Metode 3–14' }
+      ]
     },
     {
-      id: 'abh-puggalapannatti',
-      uid: 'pp',
+      id: 'abh-pug',
+      uid: 'ap-pug',
       nikaya: 'Abhidhamma Piṭaka',
-      titlePali: 'Puggalapaññatti',
-      titleId: 'Penjelasan Mengenai Tipe-Tipe Manusia',
+      titlePali: 'Puggalapaññattipāḷi',
+      titleId: 'Penetapan Konseptual Tipe-Tipe Manusia',
       desc: 'Meskipun Abhidhamma berbicara pada tataran hakiki (paramattha), kitab ini menguraikan manusia secara konvensional dari manusia yang masih diliputi noda hingga insan suci yang telah terbebas sempurna.',
       vaggasCount: 10,
-      isAvailableLocally: false,
+      isAvailableLocally: true,
       hasFullIndo: true,
-      badge: '10 Kelompok Tipe',
-      coverTag: 'Tipologi Kepribadian'
+      badge: '10 Kelompok Karakter',
+      coverTag: 'Tipologi Kepribadian',
+      sections: [
+        { id: 'abh-pug-matika', number: 1, titlePali: 'Mātikā & Catukkapuggala', titleId: '6 Konvensi & Empat Tipe Manusia Menuju Terang', verses: 'Lengkap Offline' },
+        { id: 'ap-pug-1', number: 2, titlePali: 'Ekakapuggala & Dukapuggala', titleId: 'Karakter Pribadi Tunggal & Berpasangan', verses: 'Bab 1–2' },
+        { id: 'ap-pug-3', number: 3, titlePali: 'Tikapuggala & Catukkapuggala', titleId: 'Tipologi Pribadi Tiga & Empat Faktor', verses: 'Bab 3–4' },
+        { id: 'ap-pug-5', number: 4, titlePali: 'Pañcaka s/d Dasakapuggala', titleId: 'Tipologi Pribadi Lima hingga Sepuluh Faktor', verses: 'Bab 5–10' }
+      ]
     },
     {
-      id: 'abh-kathavatthu',
-      uid: 'kv',
+      id: 'abh-kvu',
+      uid: 'ap-kvu',
       nikaya: 'Abhidhamma Piṭaka',
-      titlePali: 'Kathāvatthu',
-      titleId: 'Poin-Poin Perdebatan Doktrinal',
+      titlePali: 'Kathāvatthupāḷi',
+      titleId: 'Poin-Poin Perdebatan Doktrinal & Sanggahan 216 Pandangan',
       desc: 'Disusun oleh Yang Mulia Moggaliputta Tissa Thera pada Konsili Buddhis Ketiga di Pāṭaliputta atas prakarsa Raja Asoka untuk menyangkal 216 pandangan sesat dan menegakkan ajaran murni Theravāda.',
       vaggasCount: 23,
-      isAvailableLocally: false,
+      isAvailableLocally: true,
       hasFullIndo: true,
-      badge: '216 Perdebatan',
-      coverTag: 'Pertahanan Doktrin'
+      badge: '216 Sanggahan Doktrin',
+      coverTag: 'Pertahanan Doktrin',
+      sections: [
+        { id: 'abh-kvu-puggala', number: 1, titlePali: 'Mahāvagga: Puggalakathā', titleId: 'Sanggahan Filosofis Terhadap Eksistensi Jiwa / Diri Kekal', verses: 'Lengkap Offline' },
+        { id: 'ap-kvu-2', number: 2, titlePali: 'Parihānakathā & Brahmacariyākathā', titleId: 'Perdebatan Status Arahant & Kehidupan Suci', verses: 'Vagga 1.2' },
+        { id: 'ap-kvu-3', number: 3, titlePali: 'Dutiyavagga s/d Tevīsatimavagga', titleId: 'Rangkaian 216 Poin Sanggahan Doktrinal', verses: 'Vagga 2–23' }
+      ]
     },
     {
-      id: 'abh-yamaka',
-      uid: 'ya',
+      id: 'abh-yam',
+      uid: 'ap-yam',
       nikaya: 'Abhidhamma Piṭaka',
-      titlePali: 'Yamaka',
-      titleId: 'Kitab Pertanyaan Berpasangan',
-      desc: 'Buku logika deduktif dan dialektika Buddhis yang menggunakan metode tanya jawab berpasangan (tesis dan antitesis) untuk memastikan tidak ada kerancuan istilah doktrinal.',
+      titlePali: 'Yamakapāḷi (3 Jilid)',
+      titleId: 'Kitab Pertanyaan Berpasangan (Dialektika & Logika)',
+      desc: 'Buku logika deduktif dan dialektika Buddhis yang menggunakan metode tanya jawab berpasangan (tesis dan antitesis) untuk memastikan tidak ada kerancuan istilah doktrinal dalam 10 topik pembahasan.',
       vaggasCount: 10,
-      isAvailableLocally: false,
+      isAvailableLocally: true,
       hasFullIndo: true,
-      badge: '10 Pasangan Logika',
-      coverTag: 'Logika & Dialektika'
+      badge: '10 Pasangan Dialektika',
+      coverTag: 'Logika & Dialektika',
+      sections: [
+        { id: 'abh-yam-mula', number: 1, titlePali: 'Yamakapāḷi-1: 1. Mūlayamakaṃ', titleId: 'Pasangan Dialektika Akar Batin (Kusala & Akusala)', verses: 'Lengkap Offline' },
+        { id: 'ap-yam-1', number: 2, titlePali: 'Yamakapāḷi-1 (Khandha, Āyatana, Dhātu, Sacca)', titleId: 'Pertanyaan Berpasangan Agregat, Indra, Unsur, Kebenaran', verses: 'Jilid 1' },
+        { id: 'ap-yam-2', number: 3, titlePali: 'Yamakapāḷi-2 (Saṅkhāra, Anusaya, Citta)', titleId: 'Pertanyaan Berpasangan Bentukan Batin, Laten, Pikiran', verses: 'Jilid 2' },
+        { id: 'ap-yam-3', number: 4, titlePali: 'Yamakapāḷi-3 (Dhamma & Indriya)', titleId: 'Pertanyaan Berpasangan Seluruh Fenomena & Kemampuan', verses: 'Jilid 3' }
+      ]
     },
     {
-      id: 'abh-patthana',
-      uid: 'patthana',
+      id: 'abh-pat',
+      uid: 'ap-pat',
       nikaya: 'Abhidhamma Piṭaka',
-      titlePali: 'Paṭṭhāna (Mahāpakaraṇa)',
-      titleId: 'Kitab Agung Relasi Sebab-Akibat',
-      desc: 'Puncak tertinggi filsafat Abhidhamma (Mahāpakaraṇa), merumuskan 24 kondisi kondisionalitas (paccaya) yang menautkan setiap fenomena fisik dan batin di seluruh alam semesta.',
+      titlePali: 'Paṭṭhānapāḷi (Mahāpakaraṇa - 5 Jilid)',
+      titleId: 'Kitab Agung Hubungan Kausalitas (24 Kondisi Relasi Paccaya)',
+      desc: 'Puncak tertinggi filsafat Abhidhamma (Mahāpakaraṇa), merumuskan 24 kondisi kondisionalitas (paccaya) yang menautkan dan menggerakkan setiap fenomena fisik dan batin di seluruh alam semesta.',
       vaggasCount: 24,
-      isAvailableLocally: false,
+      isAvailableLocally: true,
       hasFullIndo: true,
-      badge: '24 Relasi Paccaya',
-      coverTag: 'Mahāpakaraṇa Luhur'
+      badge: '24 Relasi Paccaya Semesta',
+      coverTag: 'Mahāpakaraṇa Luhur',
+      sections: [
+        { id: 'abh-pat-paccaya', number: 1, titlePali: 'Paccayaniddeso (24 Paccaya Lengkap)', titleId: '24 Kondisi Kausalitas Pengkondisian Semesta', verses: 'Lengkap Offline' },
+        { id: 'ap-pat-1', number: 2, titlePali: 'Paṭṭhānapāḷi-1: Dhammānuloma (Tika & Duka)', titleId: 'Hubungan Kausalitas Maju Matriks Triad & Dyad', verses: 'Jilid 1' },
+        { id: 'ap-pat-2', number: 3, titlePali: 'Paṭṭhānapāḷi-2: Duka-tika & Tika-duka', titleId: 'Hubungan Silang Kausalitas Matriks', verses: 'Jilid 2' },
+        { id: 'ap-pat-3', number: 4, titlePali: 'Paṭṭhānapāḷi-3: Tika-tika & Duka-duka', titleId: 'Hubungan Kombinasi Ganda Kausalitas', verses: 'Jilid 3' },
+        { id: 'ap-pat-4', number: 5, titlePali: 'Paṭṭhānapāḷi-4: Dhammapaccanīya', titleId: 'Hubungan Kausalitas Kondisionalitas Negatif', verses: 'Jilid 4' },
+        { id: 'ap-pat-5', number: 6, titlePali: 'Paṭṭhānapāḷi-5: Dhammapaccanīyānuloma', titleId: 'Kombinasi Relasi Negatif dan Positif Semesta', verses: 'Jilid 5' }
+      ]
     }
   ]
 };
@@ -369,6 +419,36 @@ export const POPULAR_RECOMMENDED_TEXTS = [
     tag: 'Teks Inti',
     badge: 'Offline Tersedia',
     color: 'amber'
+  },
+  {
+    pitakaId: 'abhidhamma',
+    bookId: 'abh-dhs',
+    chapterId: 'abh-dhs-matika',
+    title: 'Dhammasaṅgaṇī: Mātikā',
+    subtitle: '22 Triad (Tikamātikā) Fondasi Realitas Batin Abhidhamma',
+    tag: 'Matriks Induk',
+    badge: 'Offline Tersedia',
+    color: 'emerald'
+  },
+  {
+    pitakaId: 'abhidhamma',
+    bookId: 'abh-pat',
+    chapterId: 'abh-pat-paccaya',
+    title: 'Paṭṭhāna: 24 Paccaya',
+    subtitle: 'Puncak Mahāpakaraṇa: 24 Relasi Pengkondisian Alam Semesta',
+    tag: 'Mahāpakaraṇa',
+    badge: 'Offline Tersedia',
+    color: 'purple'
+  },
+  {
+    pitakaId: 'abhidhamma',
+    bookId: 'abh-vbh',
+    chapterId: 'abh-vbh-khandha',
+    title: 'Vibhaṅga: Khandhavibhaṅgo',
+    subtitle: 'Analisis Pembeda 5 Agregat Pembentuk Kehidupan',
+    tag: 'Analisis Pembeda',
+    badge: 'Offline Tersedia',
+    color: 'blue'
   },
   {
     pitakaId: 'sutta',
@@ -409,15 +489,5 @@ export const POPULAR_RECOMMENDED_TEXTS = [
     tag: 'Khotbah Pertama',
     badge: 'Offline Tersedia',
     color: 'blue'
-  },
-  {
-    pitakaId: 'sutta',
-    bookId: 'kn-paritta',
-    chapterId: 'sutta-anattalakkhana',
-    title: 'Anattalakkhaṇa Sutta',
-    subtitle: 'Khotbah Kedua: Karakteristik Tiada Diri yang Membimbing Menuju Pencerahan',
-    tag: 'Pembebasan',
-    badge: 'Offline Tersedia',
-    color: 'purple'
   }
 ];

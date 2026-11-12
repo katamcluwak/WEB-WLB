@@ -2521,7 +2521,91 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
     }
   }
 
-  // 2. Jika belum ada di cache, unduh dari SuttaCentral Bilara API
+  // 1.5. Jika merupakan teks Abhidhamma dari tipitaka.app (prefix ap-)
+  if (safeUid.startsWith('ap-')) {
+    try {
+      const appUrl = `https://tipitaka.app/latn/${safeUid}`;
+      const appRes = await fetch(appUrl, {
+        headers: {
+          'User-Agent': 'WALUBI-Portal/2.0 (DPP WALUBI Indonesia; dppwalubi@gmail.com)'
+        }
+      });
+
+      if (!appRes.ok) {
+        return res.status(appRes.status).json({
+          error: `Materi Abhidhamma tidak ditemukan di tipitaka.app (HTTP ${appRes.status})`
+        });
+      }
+
+      const html = await appRes.text();
+      const m = html.match(/<script type="application\/json" id="ssr-data">([\s\S]*?)<\/script>/);
+      if (!m) {
+        return res.status(502).json({ error: 'Format data tipitaka.app tidak dikenali' });
+      }
+
+      const parsed = JSON.parse(m[1]);
+      const tKey = 'text|' + JSON.stringify({ key: safeUid });
+      const textObj = parsed[tKey];
+      const paras = textObj?.paras || [];
+      const titlePali = parsed['node|' + JSON.stringify({ key: safeUid })]?.title || safeUid;
+
+      const cleanParas = paras
+        .map(x => ({
+          id: `${safeUid}:${x.i}`,
+          pali: (x.t || '').replace(/\|[A-Z0-9.]+\|/g, '').replace(/\{[^}]+\}/g, '').trim()
+        }))
+        .filter(x => x.pali && !x.pali.startsWith('Namo tassa') && !x.pali.startsWith('Abhidhammapiṭake'));
+
+      const limitedEntries = cleanParas.slice(0, 80);
+      const batchSize = 10;
+      const finalSegments = [];
+
+      for (let i = 0; i < limitedEntries.length; i += batchSize) {
+        const batch = limitedEntries.slice(i, i + batchSize);
+        const batchResults = await Promise.all(
+          batch.map(async (item, idx) => {
+            let idTrans = '';
+            try {
+              const rawId = await translateTextNMT(item.pali);
+              idTrans = refineTipitakaIndonesian(rawId);
+            } catch {
+              idTrans = item.pali;
+            }
+            return {
+              id: item.id,
+              verseNumber: i + idx + 1,
+              citation: `${safeUid.toUpperCase()} [${item.id}]`,
+              pali: item.pali,
+              indo: idTrans || 'Terjemahan bahasa Indonesia sedang diproses.'
+            };
+          })
+        );
+        finalSegments.push(...batchResults);
+      }
+
+      const resultPayload = {
+        uid: safeUid,
+        titlePali,
+        titleId: `Uraian ${titlePali} - Abhidhammapiṭaka`,
+        totalSegments: cleanParas.length,
+        cachedAt: new Date().toISOString(),
+        segments: finalSegments
+      };
+
+      try {
+        fs.writeFileSync(cacheFile, JSON.stringify(resultPayload, null, 2), 'utf-8');
+      } catch (saveErr) {
+        console.warn('Gagal menyimpan cache tipitaka:', saveErr.message);
+      }
+
+      return res.json(resultPayload);
+    } catch (err) {
+      console.error('Error fetching Abhidhamma from tipitaka.app:', err);
+      return res.status(500).json({ error: 'Gagal memproses Abhidhamma: ' + err.message });
+    }
+  }
+
+  // 2. Jika bukan ap-, unduh dari SuttaCentral Bilara API
   try {
     const upstreamUrl = `https://suttacentral.net/api/bilarasuttas/${encodeURIComponent(safeUid)}/sujato`;
     const upstreamRes = await fetch(upstreamUrl, {
