@@ -9,7 +9,6 @@
  */
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Sparkles,
   BookOpen,
   RefreshCw,
   Copy,
@@ -174,12 +173,7 @@ export default function DhammapadaQuoteWidget({ onNavigate }) {
         {/* Top Header Card */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-amber-300/60">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-900 text-[11px] font-black uppercase tracking-wider shadow-2xs">
-              <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-              <span>Mutiara Sabda Dhammapada</span>
-            </div>
-
-            <span className="px-2.5 py-0.5 rounded-full bg-white/80 text-amber-950 border border-amber-300/60 text-[11px] font-bold shadow-2xs">
+            <span className="px-3 py-1 rounded-full bg-white/90 text-amber-950 border border-amber-300/80 text-xs font-bold shadow-2xs">
               Vagga {currentQuote.vaggaNumber}: {currentQuote.vaggaTitlePali} ({currentQuote.vaggaTitleId})
             </span>
           </div>
