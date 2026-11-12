@@ -480,7 +480,7 @@ export default function WaisakBookEditorModal({
                       alt="Sampul Buku Acara Real"
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        e.target.src = "/images/tabloid-cover.png";
+                        e.target.style.display = 'none';
                       }}
                     />
                   ) : (

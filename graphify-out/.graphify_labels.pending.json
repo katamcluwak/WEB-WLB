@@ -29,8 +29,8 @@
   "27": "ecosystem.config.cjs",
   "28": "update_org_bagan.js",
   "29": "ref_fs",
-  "30": "BaksosChartsSection.jsx",
-  "31": "ViharaDirectoryModal.jsx",
+  "30": "parseGoogleDriveUrl",
+  "31": "ref_path",
   "32": "generateTipitakaCore.js",
   "33": "TipitakaPage.jsx",
   "35": "ref_path"

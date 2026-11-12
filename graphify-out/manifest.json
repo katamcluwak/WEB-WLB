@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794460284.9476666,
-    "seen": 1794460364.0078669,
-    "ast_hash": "019e8a4dc7a46f60061b5c50cf7b990c",
+    "mtime": 1794463729.3300493,
+    "seen": 1794463809.269537,
+    "ast_hash": "a3d2fd8d0e17cf2ba0e4684c9282410f",
     "semantic_hash": ""
   },
   "server/package.json": {
@@ -1338,21 +1338,27 @@
     "semantic_hash": ""
   },
   "src/data/tipitakaCatalogData.js": {
-    "mtime": 1794459650.311835,
-    "seen": 1794460364.007951,
-    "ast_hash": "53d747406d4a316dbc2372f1a4deaece",
+    "mtime": 1794463705.8049428,
+    "seen": 1794463809.2696252,
+    "ast_hash": "2a7c0f5499049a9244e96a0f73fdd8d5",
     "semantic_hash": ""
   },
   "src/data/tipitakaCoreTexts.js": {
-    "mtime": 1794460199.2638566,
-    "seen": 1794460364.007952,
-    "ast_hash": "8f1662d1088d7602f164f47507b2f97c",
+    "mtime": 1794463653.2858403,
+    "seen": 1794463809.2696261,
+    "ast_hash": "4216e85e0cd0dc8262acefe9e813a2c0",
     "semantic_hash": ""
   },
   "src/pages/TipitakaPage.jsx": {
     "mtime": 1794459916.6172407,
     "seen": 1794460364.0079648,
     "ast_hash": "a64f8f2910dfbb3c42a800129c30f2c4",
+    "semantic_hash": ""
+  },
+  "server/scripts/addAbhidhammaCoreTexts.js": {
+    "mtime": 1794463648.5801215,
+    "seen": 1794463809.269541,
+    "ast_hash": "f06ac950c8182615e2fe55c81a51c759",
     "semantic_hash": ""
   },
   "package-lock.json": {

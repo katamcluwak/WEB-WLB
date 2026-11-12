@@ -36,7 +36,7 @@ app.set('trust proxy', 1);
 const loginLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 10, message: 'Terlalu banyak percobaan masuk. Mohon tunggu 1 menit.' });
 const uploadLimiter = createRateLimiter({ windowMs: 5 * 60 * 1000, max: 60, message: 'Batas frekuensi upload tercapai. Mohon tunggu beberapa saat.' });
 const aspirasiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 5, message: 'Batas pengiriman pesan tercapai. Mohon tunggu 15 menit.' });
-const pdfProxyLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 30, message: 'Batas pembacaan dokumen tercapai. Silakan coba 1 menit lagi.' });
+const pdfProxyLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 300, message: 'Batas pembacaan dokumen tercapai. Silakan coba 1 menit lagi.' });
 const globalApiLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120, message: 'Terlalu banyak permintaan API. Mohon perlambat lalu lintas Anda.' });
 
 // Initialize embedded JSON file database on boot
@@ -2441,10 +2441,10 @@ app.get('/api/pdf-proxy', pdfProxyLimiter, async (req, res) => {
       return res.status(upstream.status).send(`Gagal mengambil berkas PDF dari server upstream: ${upstream.statusText}`);
     }
 
-    // Batas aman maksimum ditingkatkan menjadi 250MB untuk buku panduan Waisak & majalah resmi WALUBI
+    // Batas aman maksimum ditingkatkan menjadi 500MB untuk buku panduan Waisak & majalah resmi WALUBI
     const len = Number(upstream.headers.get('content-length') || 0);
-    if (len > 250 * 1024 * 1024) {
-      return res.status(413).json({ error: 'Ukuran berkas PDF melebihi batas aman maksimum 250MB.' });
+    if (len > 500 * 1024 * 1024) {
+      return res.status(413).json({ error: 'Ukuran berkas PDF melebihi batas aman maksimum 500MB.' });
     }
 
     res.setHeader('Content-Type', 'application/pdf');
@@ -2521,10 +2521,20 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
     }
   }
 
-  // 1.5. Jika merupakan teks Abhidhamma dari tipitaka.app (prefix ap-)
-  if (safeUid.startsWith('ap-')) {
+  // 1.5. Jika merupakan teks Abhidhammapitaka atau Suttapitaka dari tipitaka.app (prefix ap-, sp-, dn-, mn-, sn-, an-, kn-)
+  const isTipitakaApp =
+    safeUid.startsWith('ap-') ||
+    safeUid.startsWith('sp-') ||
+    safeUid.startsWith('dn-') ||
+    safeUid.startsWith('mn-') ||
+    safeUid.startsWith('sn-') ||
+    safeUid.startsWith('an-') ||
+    safeUid.startsWith('kn-');
+
+  if (isTipitakaApp) {
     try {
-      const appUrl = `https://tipitaka.app/latn/${safeUid}`;
+      const appKey = safeUid.replace(/^sp-/, '');
+      const appUrl = `https://tipitaka.app/latn/${appKey}`;
       const appRes = await fetch(appUrl, {
         headers: {
           'User-Agent': 'WALUBI-Portal/2.0 (DPP WALUBI Indonesia; dppwalubi@gmail.com)'
@@ -2533,7 +2543,7 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
 
       if (!appRes.ok) {
         return res.status(appRes.status).json({
-          error: `Materi Abhidhamma tidak ditemukan di tipitaka.app (HTTP ${appRes.status})`
+          error: `Materi Tipitaka tidak ditemukan di tipitaka.app (HTTP ${appRes.status})`
         });
       }
 
@@ -2544,17 +2554,25 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
       }
 
       const parsed = JSON.parse(m[1]);
-      const tKey = 'text|' + JSON.stringify({ key: safeUid });
+      const tKey = 'text|' + JSON.stringify({ key: appKey });
       const textObj = parsed[tKey];
       const paras = textObj?.paras || [];
-      const titlePali = parsed['node|' + JSON.stringify({ key: safeUid })]?.title || safeUid;
+      const titlePali = parsed['node|' + JSON.stringify({ key: appKey })]?.title || appKey;
+
+      let sectionCategory = 'Tipiṭaka Pāḷi';
+      if (appKey.startsWith('ap-')) sectionCategory = 'Abhidhammapiṭaka';
+      else if (appKey.startsWith('dn-')) sectionCategory = 'Dīgha Nikāya (Suttapiṭaka)';
+      else if (appKey.startsWith('mn-')) sectionCategory = 'Majjhima Nikāya (Suttapiṭaka)';
+      else if (appKey.startsWith('sn-')) sectionCategory = 'Saṁyutta Nikāya (Suttapiṭaka)';
+      else if (appKey.startsWith('an-')) sectionCategory = 'Aṅguttara Nikāya (Suttapiṭaka)';
+      else if (appKey.startsWith('kn-')) sectionCategory = 'Khuddaka Nikāya (Suttapiṭaka)';
 
       const cleanParas = paras
         .map(x => ({
           id: `${safeUid}:${x.i}`,
           pali: (x.t || '').replace(/\|[A-Z0-9.]+\|/g, '').replace(/\{[^}]+\}/g, '').trim()
         }))
-        .filter(x => x.pali && !x.pali.startsWith('Namo tassa') && !x.pali.startsWith('Abhidhammapiṭake'));
+        .filter(x => x.pali && !x.pali.startsWith('Namo tassa') && !x.pali.startsWith('Abhidhammapiṭake') && !x.pali.startsWith('Suttapiṭake') && !x.pali.startsWith('Vinayapiṭake'));
 
       const limitedEntries = cleanParas.slice(0, 80);
       const batchSize = 10;
@@ -2574,7 +2592,7 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
             return {
               id: item.id,
               verseNumber: i + idx + 1,
-              citation: `${safeUid.toUpperCase()} [${item.id}]`,
+              citation: `${appKey.toUpperCase()} [${item.id}]`,
               pali: item.pali,
               indo: idTrans || 'Terjemahan bahasa Indonesia sedang diproses.'
             };
@@ -2586,7 +2604,7 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
       const resultPayload = {
         uid: safeUid,
         titlePali,
-        titleId: `Uraian ${titlePali} - Abhidhammapiṭaka`,
+        titleId: `Kitab ${titlePali} - ${sectionCategory}`,
         totalSegments: cleanParas.length,
         cachedAt: new Date().toISOString(),
         segments: finalSegments
@@ -2600,8 +2618,8 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
 
       return res.json(resultPayload);
     } catch (err) {
-      console.error('Error fetching Abhidhamma from tipitaka.app:', err);
-      return res.status(500).json({ error: 'Gagal memproses Abhidhamma: ' + err.message });
+      console.error('Error fetching Tipitaka from tipitaka.app:', err);
+      return res.status(500).json({ error: 'Gagal memproses Tipitaka: ' + err.message });
     }
   }
 

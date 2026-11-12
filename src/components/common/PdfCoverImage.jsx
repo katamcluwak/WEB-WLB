@@ -69,7 +69,8 @@ export default function PdfCoverImage({
             if (fallbackCover && e.target.src !== fallbackCover) {
               e.target.src = fallbackCover;
             } else {
-              e.target.src = '/images/warta-xxiv.png';
+              // Jangan timpa dengan sampul majalah jika ini adalah buku acara / dokumen lain
+              e.target.style.display = 'none';
             }
           }}
         />
