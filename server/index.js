@@ -1724,6 +1724,24 @@ app.post('/api/world-buddhist-news/retranslate-all', requireAdminAuth, async (re
     writeCollection('world_buddhist_news', translatedPublished);
     writeCollection('world_buddhist_news_pending', translatedPending);
 
+    // Sync juga pembaruan terjemahan ke articles.json
+    try {
+      let mainArticles = readCollection('articles', []);
+      translatedPublished.forEach(article => {
+        const portalArticleId = `wbn-${article.id}`;
+        const existIdx = mainArticles.findIndex(a => String(a.id) === portalArticleId || String(a.id) === String(article.id));
+        if (existIdx >= 0) {
+          mainArticles[existIdx].title = article.title;
+          mainArticles[existIdx].excerpt = article.summary || article.excerpt;
+          mainArticles[existIdx].content = article.content || mainArticles[existIdx].content;
+          mainArticles[existIdx].quote = article.quote || mainArticles[existIdx].quote;
+        }
+      });
+      writeCollection('articles', mainArticles);
+    } catch (e) {
+      console.error('[Retranslate Sync Error]', e);
+    }
+
     logActivity(1, 'Admin', 'RETRANSLATE_ALL', 'NEWS', 'GLOBAL', 'Seluruh berita Buddhis dunia disintesis ke Bahasa Indonesia EYD');
     res.json({
       success: true,

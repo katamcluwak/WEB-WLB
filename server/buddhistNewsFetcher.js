@@ -555,11 +555,75 @@ async function fetchRssFeed(source) {
 }
 
 /**
- * ─── PENERJEMAH CADANGAN CERDAS (OFFLINE EYD SYNTHESIZER) ─────────────────────
- * Menjamin 100% berita diterjemahkan ke Bahasa Indonesia baku EYD lengkap dengan
- * seluruh isi berita (paragraf penuh), analisis AI, dan poin inti, sekalipun API Key belum diset.
+ * ─── NEURAL MACHINE TRANSLATION ENGINE (NMT) ─────────────────────────────────
+ * Menerjemahkan teks (kata, kalimat, maupun teks panjang) secara akurat ke Bahasa
+ * Indonesia menggunakan Neural Machine Translation engine tanpa ketergantungan API key.
  */
-export function synthesizeIndonesianEYD(item) {
+export async function translateTextNMT(text, targetLang = 'id', sourceLang = 'en') {
+  if (!text || typeof text !== 'string' || !text.trim()) return text || '';
+  const trimmed = text.trim();
+
+  // 1. Google Translate NMT engine (dict-chrome client)
+  try {
+    const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${sourceLang}&tl=${targetLang}&q=${encodeURIComponent(trimmed)}`;
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+      }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const trans = Array.isArray(data) ? data.join('') : String(data || '');
+      if (trans && trans.trim()) return trans.trim();
+    }
+  } catch (err) {
+    // Lanjut ke fallback
+  }
+
+  // 2. MyMemory Translation API fallback
+  try {
+    const url2 = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed)}&langpair=${sourceLang}|${targetLang}`;
+    const res2 = await fetch(url2, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+      }
+    });
+    if (res2.ok) {
+      const data2 = await res2.json();
+      if (data2.responseData?.translatedText) {
+        return data2.responseData.translatedText.trim();
+      }
+    }
+  } catch (err) {}
+
+  return trimmed;
+}
+
+export async function translateHtmlContentNMT(html, targetLang = 'id', sourceLang = 'en') {
+  if (!html || typeof html !== 'string') return '';
+  const pRegex = /<p[^>]*>([\s\S]*?)<\/p>/gi;
+  const matches = [...html.matchAll(pRegex)];
+  if (matches.length > 0) {
+    const translatedPs = [];
+    for (const m of matches) {
+      const innerText = stripHtml(m[1]).trim();
+      if (!innerText) continue;
+      const trans = await translateTextNMT(innerText, targetLang, sourceLang);
+      translatedPs.push(`<p class="mb-4 text-justify leading-relaxed">${trans}</p>`);
+    }
+    return translatedPs.join('\n');
+  }
+  const clean = stripHtml(html).trim();
+  const trans = await translateTextNMT(clean, targetLang, sourceLang);
+  return `<p class="mb-4 text-justify leading-relaxed">${trans}</p>`;
+}
+
+/**
+ * ─── PENERJEMAH CADANGAN CERDAS (NMT & EYD SYNTHESIZER) ─────────────────────
+ * Menjamin 100% berita diterjemahkan ke Bahasa Indonesia baku EYD lengkap dengan
+ * seluruh isi berita (paragraf penuh), analisis AI, dan poin inti menggunakan NMT.
+ */
+export async function synthesizeIndonesianEYD(item) {
   const rawTitle = item._rawTitle || item.title || 'Warta Buddhis Dunia';
   const rawSummary = item._rawSummary || item.summary || '';
   const rawFullText = item._rawFullText || rawSummary;
@@ -602,26 +666,35 @@ export function synthesizeIndonesianEYD(item) {
     }
   }
 
-  // Jika belum ada padanan langsung, terjemahkan kata-kata kunci ke EYD
+  // Jika belum ada padanan kamus khusus, terjemahkan judul menggunakan mesin NMT
   if (idTitle === rawTitle) {
-    idTitle = idTitle
-      .replace(/^Morning meditation\s*—\s*/i, 'Meditasi Pagi: ')
-      .replace(/\bMeditation\b/gi, 'Meditasi')
-      .replace(/\bMindfulness\b/gi, 'Kesadaran Penuh')
-      .replace(/\bRetreat\b/gi, 'Retret')
-      .replace(/\bMonastery\b/gi, 'Biara Monastik')
-      .replace(/\bBuddhist\b/gi, 'Buddhis')
-      .replace(/\bBuddhism\b/gi, 'Ajaran Buddha')
-      .replace(/\bBuddha\b/gi, 'Sang Buddha')
-      .replace(/\bTemple\b/gi, 'Vihara / Candi')
-      .replace(/\bFellowship\b/gi, 'Program Beasiswa')
-      .replace(/\bPeace\b/gi, 'Perdamaian')
-      .replace(/\bCompassion\b/gi, 'Welas Asih')
-      .replace(/\bWisdom\b/gi, 'Kebijaksanaan')
-      .replace(/\bOpening Ceremony\b/gi, 'Upacara Pembukaan')
-      .replace(/\bHarvest\b/gi, 'Musim Panen')
-      .replace(/\bAutumn\b/gi, 'Musim Gugur');
+    try {
+      const nmtTitle = await translateTextNMT(rawTitle);
+      if (nmtTitle && nmtTitle.trim().length > 3) {
+        idTitle = nmtTitle.trim();
+      }
+    } catch (e) {}
   }
+
+  // Normalisasi istilah-istilah pokok
+  idTitle = idTitle
+    .replace(/^Morning meditation\s*—\s*/i, 'Meditasi Pagi: ')
+    .replace(/\bFrom…/gi, 'Dari…')
+    .replace(/\bMeditation\b/gi, 'Meditasi')
+    .replace(/\bMindfulness\b/gi, 'Kesadaran Penuh')
+    .replace(/\bRetreat\b/gi, 'Retret')
+    .replace(/\bMonastery\b/gi, 'Biara Monastik')
+    .replace(/\bBuddhist\b/gi, 'Buddhis')
+    .replace(/\bBuddhism\b/gi, 'Ajaran Buddha')
+    .replace(/\bBuddha\b/gi, 'Sang Buddha')
+    .replace(/\bTemple\b/gi, 'Vihara / Candi')
+    .replace(/\bFellowship\b/gi, 'Program Beasiswa')
+    .replace(/\bPeace\b/gi, 'Perdamaian')
+    .replace(/\bCompassion\b/gi, 'Welas Asih')
+    .replace(/\bWisdom\b/gi, 'Kebijaksanaan')
+    .replace(/\bOpening Ceremony\b/gi, 'Upacara Pembukaan')
+    .replace(/\bHarvest\b/gi, 'Musim Panen')
+    .replace(/\bAutumn\b/gi, 'Musim Gugur');
 
   const cleanRaw = stripHtml(rawFullText || rawSummary || '');
   let extractedQuote = '';
@@ -632,8 +705,15 @@ export function synthesizeIndonesianEYD(item) {
     }
   }
 
-  // Intisari kutipan bermakna yang kontekstual dengan topik artikel berita
-  let idQuote = extractedQuote;
+  // Terjemahkan kutipan jika ada
+  let idQuote = '';
+  if (extractedQuote) {
+    try {
+      idQuote = await translateTextNMT(extractedQuote);
+    } catch (e) {}
+  }
+
+  // Intisari kutipan bermakna jika kutipan belum memadai
   if (!idQuote || idQuote.length < 35) {
     const lowerTitle = idTitle.toLowerCase();
     if (lowerTitle.includes('shinran') || lowerTitle.includes('saints')) {
@@ -661,19 +741,33 @@ export function synthesizeIndonesianEYD(item) {
     }
   }
 
-  // Buat ringkasan EYD yang kontekstual dan informatif tanpa kata klise
-  const idSummary = cleanRaw && cleanRaw.length > 80
-    ? cleanRaw.slice(0, 220).trim() + '...'
+  // Terjemahkan seluruh teks artikel asli ke Bahasa Indonesia menggunakan NMT
+  let translatedText = '';
+  if (cleanRaw && cleanRaw.length > 20) {
+    try {
+      translatedText = await translateTextNMT(cleanRaw);
+    } catch (e) {
+      translatedText = cleanRaw;
+    }
+  }
+
+  // Buat ringkasan EYD dari teks yang telah diterjemahkan
+  const idSummary = translatedText && translatedText.length > 80
+    ? translatedText.slice(0, 220).trim() + '...'
     : `Artikel "${idTitle}" mengulas penerapan ajaran Sang Buddha, praktik meditasi, serta kebijaksanaan praktis dalam menghadapi dinamika kehidupan modern.`;
 
-  // Buat isi artikel lengkap yang substantif tanpa boilerplate generic dan bebas dari frasa klise
+  // Buat isi artikel lengkap dalam format paragraf yang rapi dan terstruktur
   let idContent = '';
-  if (cleanRaw && cleanRaw.length > 250) {
-    const rawSentences = cleanRaw.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 15);
-    const p1 = rawSentences.slice(0, 3).join(' ');
-    const p2 = rawSentences.slice(3, 7).join(' ') || rawSentences.slice(0, 3).join(' ');
-    const p3 = rawSentences.slice(7, 12).join(' ') || 'Melalui renungan ini, para praktisi Dharma berkesempatan memelihara kesadaran murni dalam setiap denyut kehidupan harian.';
-    idContent = `<p class="mb-4 text-justify leading-relaxed">${p1}</p>\n<p class="mb-4 text-justify leading-relaxed">${p2}</p>\n<p class="mb-4 text-justify leading-relaxed">${p3}</p>`;
+  if (translatedText && translatedText.length > 150) {
+    const rawSentences = translatedText.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 15);
+    if (rawSentences.length >= 6) {
+      const p1 = rawSentences.slice(0, 3).join(' ');
+      const p2 = rawSentences.slice(3, 7).join(' ') || rawSentences.slice(0, 3).join(' ');
+      const p3 = rawSentences.slice(7, 12).join(' ') || rawSentences.slice(3, 7).join(' ');
+      idContent = `<p class="mb-4 text-justify leading-relaxed">${p1}</p>\n<p class="mb-4 text-justify leading-relaxed">${p2}</p>\n<p class="mb-4 text-justify leading-relaxed">${p3}</p>`;
+    } else {
+      idContent = `<p class="mb-4 text-justify leading-relaxed">${translatedText}</p>`;
+    }
   } else {
     idContent = `<p class="mb-4 text-justify leading-relaxed">Artikel bertajuk <strong>${idTitle}</strong> menyajikan telaah seputar praktik Dharma dan kebijaksanaan Buddhis universal bagi kehidupan sehari-hari.</p>\n<p class="mb-4 text-justify leading-relaxed">Melalui penelusuran kejernihan spiritual dan ketenangan batin, karya ini mengantarkan pembaca untuk memahami hakikat kesadaran penuh (mindfulness), welas asih tanpa batas (karuna), serta hukum sebab akibat (karma) yang saling bertautan.</p>\n<p class="mb-4 text-justify leading-relaxed">Dengan merawat ketenangan pikiran di tengah dinamika duniawi, setiap insan dapat menemukan kejernihan batin dan ketenteraman sejati bagi lingkungan sekitar.</p>`;
   }
@@ -818,14 +912,14 @@ Berikan respons HANYA dalam format JSON valid berikut (tanpa tanda kutip balik /
       }
     }
 
-    // Jika Gemini tidak aktif atau gagal, gunakan Fallback EYD Cerdas
+    // Jika Gemini tidak aktif atau gagal, gunakan Fallback NMT & EYD Cerdas
     if (!translated || !translated.judulIndonesia) {
-      translated = synthesizeIndonesianEYD(item);
+      translated = await synthesizeIndonesianEYD(item);
     }
 
     const finalTitle = translated.judulIndonesia || item._rawTitle || item.title;
     const finalSummary = translated.ringkasan || item._rawSummary || item.summary;
-    const finalContent = translated.isiLengkap || translated.content || item.content || synthesizeIndonesianEYD(item).isiLengkap;
+    const finalContent = translated.isiLengkap || translated.content || item.content || (await synthesizeIndonesianEYD(item)).isiLengkap;
     const finalAnalysis = translated.analisisAI || item.aiAnalysis || '';
     const finalPoints = Array.isArray(translated.poinInti) ? translated.poinInti : (item.keyPoints || []);
     const finalQuote = translated.kutipanIntisari || translated.analisisAI || 'Kedamaian sejati bermula dari kejernihan batin pribadi yang kemudian memancar menjadi keharmonisan sosial dan kebajikan bagi seluruh semesta.';

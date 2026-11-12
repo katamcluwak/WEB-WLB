@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1794411005.2200298,
-    "seen": 1794411141.756333,
-    "ast_hash": "d44196e3517bbe0f90dfb5252795f8f3",
+    "mtime": 1794455194.1877744,
+    "seen": 1794455697.123109,
+    "ast_hash": "af4072ed2eaed55a045e291dcb27d238",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "server/data/frontpage_settings.json": {
-    "mtime": 1794410050.4549458,
-    "seen": 1794411141.756397,
-    "ast_hash": "433d8166d7aa3d5afeebb75f961c22ed",
+    "mtime": 1794455194.1849515,
+    "seen": 1794455697.123206,
+    "ast_hash": "11ab5c2c941a51aa5faf6dc0bc36370e",
     "semantic_hash": ""
   },
   "server/data/magazines.json": {
@@ -306,9 +306,9 @@
     "semantic_hash": ""
   },
   "src/components/WorldBuddhistNewsModal.jsx": {
-    "mtime": 1794406254.9655018,
-    "seen": 1794406660.749132,
-    "ast_hash": "17e83e895fb9d6b5b7d4e7feaea05001",
+    "mtime": 1794455678.3563108,
+    "seen": 1794455697.123934,
+    "ast_hash": "1eb4ad38ec0a2d730252686b4b6c5f3d",
     "semantic_hash": ""
   },
   "src/components/admin/AdminBar.jsx": {

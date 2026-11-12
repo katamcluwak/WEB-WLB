@@ -1,5 +1,35 @@
 [
   {
+    "id": 1794457088935,
+    "user_id": 1,
+    "username": "admin",
+    "action": "APPROVE_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "wbn-live-1794456898370-s593s",
+    "details": "Artikel diterbitkan: Dhp 91 From… Arahantavagga: The Perfected Ones",
+    "created_at": "2026-11-12T04:18:08.935Z"
+  },
+  {
+    "id": 1794456898806,
+    "user_id": 1,
+    "username": "admin",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "1 berita baru masuk antrian persetujuan admin",
+    "created_at": "2026-11-12T04:14:58.806Z"
+  },
+  {
+    "id": 1794456893468,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "created_at": "2026-11-12T04:14:53.468Z"
+  },
+  {
     "id": 1794455194185,
     "user_id": 1,
     "username": "Admin",

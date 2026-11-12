@@ -1,17 +1,17 @@
 # Graph Report - WEB-WLB  (2026-11-12)
 
 ## Corpus Check
-- 193 files · ~1,196,229 words
+- 194 files · ~1,321,288 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 12 file(s) not represented in the graph (top: (none) 8, .conf 1, .example 1)
 
 ## Summary
-- 826 nodes · 2148 edges · 31 communities (26 shown, 5 thin omitted)
+- 826 nodes · 2151 edges · 31 communities (26 shown, 5 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 6 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e6dd80c8`
+- Built from commit: `727439cf`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -63,12 +63,12 @@
   scripts/test_fetch_all.js → server/buddhistNewsFetcher.js
 - `MainApp()` --calls--> `MajelisLogos()`  [EXTRACTED]
   src/App.jsx → src/components/MajelisLogos.jsx
-- `AdminDashboard()` --calls--> `MagazineEditorModal()`  [EXTRACTED]
-  src/components/admin/AdminDashboard.jsx → src/components/admin/MagazineEditorModal.jsx
-- `MagazineEditorModal()` --calls--> `CaptchaBox()`  [EXTRACTED]
-  src/components/admin/MagazineEditorModal.jsx → src/components/common/CaptchaBox.jsx
-- `MagazineEditorModal()` --calls--> `useAdmin()`  [EXTRACTED]
-  src/components/admin/MagazineEditorModal.jsx → src/context/AdminContext.jsx
+- `HeroGrid()` --calls--> `WorldBuddhistNewsModal()`  [EXTRACTED]
+  src/components/HeroGrid.jsx → src/components/WorldBuddhistNewsModal.jsx
+- `WorldBuddhistNewsModal()` --calls--> `useAdmin()`  [EXTRACTED]
+  src/components/WorldBuddhistNewsModal.jsx → src/context/AdminContext.jsx
+- `WorldBuddhistNewsModal()` --calls--> `sanitizeArticleHtml()`  [EXTRACTED]
+  src/components/WorldBuddhistNewsModal.jsx → src/utils/sanitizeHtml.js
 
 ## Import Cycles
 - None detected.
