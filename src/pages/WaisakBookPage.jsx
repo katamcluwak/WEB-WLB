@@ -174,54 +174,52 @@ export default function WaisakBookPage({ onNavigate }) {
         </div>
       )}
 
-      {/* 2. Hero Banner */}
-      <ScrollReveal direction="up" delay={40}>
-        <div className="relative overflow-hidden bg-gradient-to-r from-amber-950 via-[#78350f] to-[#451a03] text-white p-8 sm:p-10 rounded-3xl space-y-4 shadow-xl">
-          <div className="absolute top-0 right-0 -mt-12 -mr-12 w-64 h-64 bg-amber-400/10 rounded-full blur-3xl pointer-events-none"></div>
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-md text-xs font-black uppercase tracking-wider bg-amber-400 text-slate-950 shadow-xs">
-                  Publikasi Resmi Waisak Nasional
-                </span>
-                <span className="px-3 py-1 rounded-md text-xs font-bold bg-white/10 text-amber-200 backdrop-blur-md">
-                  {activeBooks.length} Edisi Tersedia
-                </span>
+      {/* 2. Hero Banner (Hanya Tampil pada Mode Admin, Disembunyikan untuk Pengunjung) */}
+      {isAdmin && (
+        <ScrollReveal direction="up" delay={40}>
+          <div className="relative overflow-hidden bg-gradient-to-r from-amber-950 via-[#78350f] to-[#451a03] text-white p-8 sm:p-10 rounded-3xl space-y-4 shadow-xl">
+            <div className="absolute top-0 right-0 -mt-12 -mr-12 w-64 h-64 bg-amber-400/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="space-y-3 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-3 py-1 rounded-md text-xs font-black uppercase tracking-wider bg-amber-400 text-slate-950 shadow-xs">
+                    Publikasi Resmi Waisak Nasional
+                  </span>
+                  <span className="px-3 py-1 rounded-md text-xs font-bold bg-white/10 text-amber-200 backdrop-blur-md">
+                    {activeBooks.length} Edisi Tersedia
+                  </span>
+                </div>
+                <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
+                  Buku Acara Waisak
+                </h1>
+                <p className="text-xs sm:text-sm text-amber-100/90 font-normal leading-relaxed">
+                  Buku panduan resmi Dewan Pengurus Pusat (DPP) WALUBI yang memuat susunan prosesi, jadwal puja bakti, meditasi detik-detik Tri Suci Waisak Candi Borobudur, peta prosesi Candi Mendut, dan panduan ibadah umat Buddha nusantara.
+                </p>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-                Buku Acara Waisak
-              </h1>
-              <p className="text-xs sm:text-sm text-amber-100/90 font-normal leading-relaxed">
-                Buku panduan resmi Dewan Pengurus Pusat (DPP) WALUBI yang memuat susunan prosesi, jadwal puja bakti, meditasi detik-detik Tri Suci Waisak Candi Borobudur, peta prosesi Candi Mendut, dan panduan ibadah umat Buddha nusantara.
-              </p>
-            </div>
 
-            {/* Action Buttons for Administrator */}
-            <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              {isAdmin && (
-                <>
-                  <button
-                    onClick={() => onNavigate('admin')}
-                    className="px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs backdrop-blur-md border border-white/25 shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    title="Buka panel admin lengkap"
-                  >
-                    <Settings className="w-4 h-4 text-amber-300" />
-                    <span>Panel Admin</span>
-                  </button>
-                  <button
-                    onClick={handleOpenAdd}
-                    className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
-                    title="Tambah Buku Acara Waisak Baru"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>+ Tambah Buku Acara</span>
-                  </button>
-                </>
-              )}
+              {/* Action Buttons for Administrator */}
+              <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <button
+                  onClick={() => onNavigate('admin')}
+                  className="px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs backdrop-blur-md border border-white/25 shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  title="Buka panel admin lengkap"
+                >
+                  <Settings className="w-4 h-4 text-amber-300" />
+                  <span>Panel Admin</span>
+                </button>
+                <button
+                  onClick={handleOpenAdd}
+                  className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
+                  title="Tambah Buku Acara Waisak Baru"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>+ Tambah Buku Acara</span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </ScrollReveal>
+        </ScrollReveal>
+      )}
 
       {/* 3. Featured Showcase (3D Cover & Comprehensive Details) */}
       {selectedBook && (

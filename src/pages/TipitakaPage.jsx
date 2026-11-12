@@ -25,8 +25,11 @@ import {
   Compass,
   AlertCircle,
   Layers,
-  Home
+  Home,
+  Edit3
 } from 'lucide-react';
+import { useAdmin } from '../context/AdminContext';
+import TipitakaLiveEditorModal from '../components/admin/TipitakaLiveEditorModal';
 import {
   STRATA_LIST,
   COLLECTION_METADATA,
@@ -61,6 +64,20 @@ const getCollectionIcon = (iconName) => {
 };
 
 export default function TipitakaPage({ onNavigate, params = {} }) {
+  const { currentUser, isAuthenticated } = useAdmin();
+  const isAdmin = Boolean(
+    isAuthenticated && (
+      currentUser?.role === 'Super Administrator' ||
+      currentUser?.role === 'Administrator' ||
+      currentUser?.role === 'Tim Media WALUBI'
+    )
+  );
+
+  // Live Editor State
+  const [isLiveEditorOpen, setIsLiveEditorOpen] = useState(false);
+  const [editorTargetVerseIdx, setEditorTargetVerseIdx] = useState(null);
+  const [customRevisionsMap, setCustomRevisionsMap] = useState({});
+
   // Navigation & Canon State
   // Strata Kanonika State: 'mula' | 'atta' | 'tika' | 'anya'
   const [activeStratum, setActiveStratum] = useState(() => {
@@ -340,53 +357,67 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
     return null;
   }, [currentBook, selectedChapterId]);
 
-  // Fetch remote text if not available locally in TIPITAKA_CORE_TEXTS
+  // Fetch remote text & server custom revisions
   useEffect(() => {
-    const isLocal = TIPITAKA_CORE_TEXTS && TIPITAKA_CORE_TEXTS[selectedChapterId];
-    if (isLocal) {
-      setRemoteSuttaData(null);
+    let isMounted = true;
+    const uidToFetch = currentChapterMeta?.uid || selectedChapterId;
+    if (!uidToFetch) return;
+
+    // Jika sudah ada revisi kustom lokal di memori, pakai langsung
+    if (customRevisionsMap[uidToFetch] || customRevisionsMap[selectedChapterId]) {
       setRemoteLoading(false);
       setRemoteError(null);
       return;
     }
 
-    // Attempt to fetch from backend proxy /api/tipitaka/sutta/:uid
-    let isMounted = true;
-    const uidToFetch = currentChapterMeta?.uid || selectedChapterId;
+    const isLocal = TIPITAKA_CORE_TEXTS && TIPITAKA_CORE_TEXTS[selectedChapterId];
 
-    if (!uidToFetch) return;
-
-    setRemoteLoading(true);
-    setRemoteError(null);
-
+    // Selalu periksa apakah ada revisi kustom tersimpan dari administrator di server
     fetch(`/api/tipitaka/sutta/${encodeURIComponent(uidToFetch)}`)
       .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`Sutta Central API HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((data) => {
         if (!isMounted) return;
-        setRemoteSuttaData(data);
+        if (data && data.segments) {
+          if (data.isCustomRevision) {
+            setCustomRevisionsMap((prev) => ({
+              ...prev,
+              [uidToFetch]: data,
+              [selectedChapterId]: data
+            }));
+          } else if (!isLocal) {
+            setRemoteSuttaData(data);
+          }
+        }
         setRemoteLoading(false);
       })
       .catch((err) => {
         if (!isMounted) return;
-        console.warn('Could not load remote Sutta segments:', err);
-        setRemoteError(
-          'Teks lengkap untuk bab ini belum dimuat ke cache offline. Silakan pilih salah satu dari 26 Vagga Dhammapada atau Sutta Paritta Utama yang telah tersedia lengkap secara instan.'
-        );
+        if (!isLocal) {
+          console.warn('Could not load remote Sutta segments:', err);
+          setRemoteError(
+            'Teks lengkap untuk bab ini belum dimuat ke cache offline. Silakan pilih salah satu dari 26 Vagga Dhammapada atau Sutta Paritta Utama yang telah tersedia lengkap secara instan.'
+          );
+        }
         setRemoteLoading(false);
       });
 
     return () => {
       isMounted = false;
     };
-  }, [selectedChapterId, currentChapterMeta]);
+  }, [selectedChapterId, currentChapterMeta, customRevisionsMap]);
 
-  // Active Chapter Verses
+  // Active Chapter Verses (Prioritaskan revisi kustom live administrator)
   const activeChapterData = useMemo(() => {
+    const uid = currentChapterMeta?.uid || selectedChapterId;
+    if (customRevisionsMap[uid]) {
+      return customRevisionsMap[uid];
+    }
+    if (customRevisionsMap[selectedChapterId]) {
+      return customRevisionsMap[selectedChapterId];
+    }
     if (TIPITAKA_CORE_TEXTS && TIPITAKA_CORE_TEXTS[selectedChapterId]) {
       return TIPITAKA_CORE_TEXTS[selectedChapterId];
     }
@@ -394,7 +425,7 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
       return remoteSuttaData;
     }
     return null;
-  }, [selectedChapterId, remoteSuttaData]);
+  }, [selectedChapterId, currentChapterMeta, customRevisionsMap, remoteSuttaData]);
 
   // Filtered Verses by search query
   const displayedVerses = useMemo(() => {
@@ -914,11 +945,26 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                   </h2>
                 </div>
 
-                {/* Sutta / Chapter Badge */}
+                {/* Sutta / Chapter Badge & Admin Live Edit Button */}
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                     {displayedVerses.length} Bait / Segmen
                   </span>
+
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditorTargetVerseIdx(null);
+                        setIsLiveEditorOpen(true);
+                      }}
+                      className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer transform hover:-translate-y-0.5"
+                      title="Edit materi naskah Pāḷi dan terjemahan Indonesia bab ini secara langsung (Live)"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Edit Materi (Live)</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1183,6 +1229,21 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                             >
                               <Share2 className="w-4 h-4" />
                             </button>
+
+                            {/* Admin Live Edit Verse */}
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditorTargetVerseIdx(idx);
+                                  setIsLiveEditorOpen(true);
+                                }}
+                                className="p-1.5 rounded-lg text-amber-700 hover:text-amber-950 hover:bg-amber-100/80 dark:text-amber-400 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+                                title="Edit materi bait ini secara live"
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                            )}
                           </div>
                         </div>
 
@@ -1251,6 +1312,34 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
           </main>
         </div>
       </div>
+
+      {/* MODAL EDIT MATERI SECARA LIVE OLEH ADMINISTRATOR */}
+      <TipitakaLiveEditorModal
+        isOpen={isLiveEditorOpen}
+        onClose={() => setIsLiveEditorOpen(false)}
+        sectionUid={currentChapterMeta?.uid || selectedChapterId}
+        initialData={activeChapterData}
+        targetVerseIdx={editorTargetVerseIdx}
+        onSaveSuccess={(updatedData) => {
+          const uid = currentChapterMeta?.uid || selectedChapterId;
+          setCustomRevisionsMap((prev) => ({
+            ...prev,
+            [selectedChapterId]: updatedData,
+            [uid]: updatedData
+          }));
+          setToastMessage('Materi Tipiṭaka berhasil diperbarui dan dipublikasikan secara live!');
+        }}
+        onResetSuccess={() => {
+          const uid = currentChapterMeta?.uid || selectedChapterId;
+          setCustomRevisionsMap((prev) => {
+            const next = { ...prev };
+            delete next[selectedChapterId];
+            if (uid) delete next[uid];
+            return next;
+          });
+          setToastMessage('Naskah berhasil di-reset ke versi kanon standar.');
+        }}
+      />
     </div>
   );
 }

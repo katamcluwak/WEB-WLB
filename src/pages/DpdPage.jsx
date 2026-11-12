@@ -291,44 +291,46 @@ export default function DpdPage({ onNavigate }) {
         </div>
       )}
 
-      {/* 2. Banner Header */}
-      <ScrollReveal direction="up" delay={40}>
-        <div className="bg-gradient-to-r from-[#163a83] via-[#1a4499] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-4 shadow-lg relative overflow-hidden">
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white inline-block">
-                Jaringan Nusantara
-              </span>
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
-                Dewan Pengurus Daerah (DPD) WALUBI
-              </h1>
-              <p className="text-xs sm:text-sm text-blue-100 font-normal leading-relaxed">
-                Tersebar di seluruh provinsi dari Sumatera Utara hingga Papua untuk membina, melayani, dan mempererat kerukunan umat Buddha serta masyarakat Indonesia.
-              </p>
-            </div>
+      {/* 2. Banner Header (Hanya Tampil pada Mode Admin, Disembunyikan untuk Pengunjung) */}
+      {(isAdmin || currentUser?.role === 'Pengurus DPD') && (
+        <ScrollReveal direction="up" delay={40}>
+          <div className="bg-gradient-to-r from-[#163a83] via-[#1a4499] to-[#0f2352] text-white p-8 sm:p-10 rounded-3xl space-y-4 shadow-lg relative overflow-hidden">
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="space-y-3 max-w-2xl">
+                <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-red-600 text-white inline-block">
+                  Jaringan Nusantara
+                </span>
+                <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+                  Dewan Pengurus Daerah (DPD) WALUBI
+                </h1>
+                <p className="text-xs sm:text-sm text-blue-100 font-normal leading-relaxed">
+                  Tersebar di seluruh provinsi dari Sumatera Utara hingga Papua untuk membina, melayani, dan mempererat kerukunan umat Buddha serta masyarakat Indonesia.
+                </p>
+              </div>
 
-            <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              {/* Pengaturan Direktori DPD WALUBI se-Indonesia */}
-              <button
-                onClick={handleOpenDpdSettings}
-                className="px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs backdrop-blur-md border border-white/25 shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
-                title="Pengaturan Direktori DPD & Tambah Lokasi DPD Tertentu"
-              >
-                <Settings className="w-4 h-4 text-amber-300" />
-                <span>Pengaturan Direktori DPD</span>
-              </button>
+              <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                {/* Pengaturan Direktori DPD WALUBI se-Indonesia */}
+                <button
+                  onClick={handleOpenDpdSettings}
+                  className="px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs backdrop-blur-md border border-white/25 shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
+                  title="Pengaturan Direktori DPD & Tambah Lokasi DPD Tertentu"
+                >
+                  <Settings className="w-4 h-4 text-amber-300" />
+                  <span>Pengaturan Direktori DPD</span>
+                </button>
 
-              <button
-                onClick={() => handleOpenUpload('')}
-                className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>+ Upload Berita DPD</span>
-              </button>
+                <button
+                  onClick={() => handleOpenUpload('')}
+                  className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>+ Upload Berita DPD</span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </ScrollReveal>
+        </ScrollReveal>
+      )}
 
       {/* 3. Peta Interaktif Indonesia Resmi (amCharts Geodata Mercator) */}
       <ScrollReveal direction="up" delay={60}>
