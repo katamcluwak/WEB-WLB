@@ -61,19 +61,19 @@ const getCollectionIcon = (iconName) => {
 
 export default function TipitakaPage({ onNavigate, params = {} }) {
   // Navigation & Canon State
-  // Strata Kanonika State: 'mula' | 'atthakatha' | 'tika' | 'anya'
+  // Strata Kanonika State: 'mula' | 'atta' | 'tika' | 'anya'
   const [activeStratum, setActiveStratum] = useState(() => {
     if (params.stratum) return params.stratum;
     if (params.pitaka) {
-      if (['vinaya', 'sutta', 'abhidhamma'].includes(params.pitaka)) return 'mula';
-      if (params.pitaka.startsWith('atta-') || params.pitaka === 'atthakatha') return 'atthakatha';
-      if (params.pitaka.startsWith('tika-')) return 'tika';
-      if (params.pitaka.startsWith('anya-')) return 'anya';
+      if (['vinaya', 'sutta', 'abhidhamma', 'vp', 'sp', 'ap'].includes(params.pitaka)) return 'mula';
+      if (params.pitaka.startsWith('atta-') || params.pitaka === 'atthakatha' || params.pitaka === 'atta') return 'atta';
+      if (params.pitaka.startsWith('tika-') || params.pitaka.startsWith('tika2-') || params.pitaka === 'tika') return 'tika';
+      if (params.pitaka.startsWith('anya-') || params.pitaka === 'anya') return 'anya';
     }
     return 'mula';
   });
 
-  const [activePitaka, setActivePitaka] = useState(params.pitaka || 'sutta');
+  const [activePitaka, setActivePitaka] = useState(params.pitaka || 'sp');
   const [selectedBookId, setSelectedBookId] = useState(params.book || 'kn-dhp');
   const [selectedChapterId, setSelectedChapterId] = useState(params.chapter || 'dhp-v1');
   
@@ -158,13 +158,13 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
     }
     if (params.pitaka && params.pitaka !== activePitaka) {
       setActivePitaka(params.pitaka);
-      if (['vinaya', 'sutta', 'abhidhamma'].includes(params.pitaka)) {
+      if (['vinaya', 'sutta', 'abhidhamma', 'vp', 'sp', 'ap'].includes(params.pitaka)) {
         setActiveStratum('mula');
-      } else if (params.pitaka.startsWith('atta-') || params.pitaka === 'atthakatha') {
-        setActiveStratum('atthakatha');
-      } else if (params.pitaka.startsWith('tika-')) {
+      } else if (params.pitaka.startsWith('atta-') || params.pitaka === 'atthakatha' || params.pitaka === 'atta') {
+        setActiveStratum('atta');
+      } else if (params.pitaka.startsWith('tika-') || params.pitaka.startsWith('tika2-') || params.pitaka === 'tika') {
         setActiveStratum('tika');
-      } else if (params.pitaka.startsWith('anya-')) {
+      } else if (params.pitaka.startsWith('anya-') || params.pitaka === 'anya') {
         setActiveStratum('anya');
       }
     }
@@ -212,7 +212,9 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
     const stratum = STRATA_LIST.find((s) => s.id === stratumId);
     if (!stratum) return;
 
-    if (!stratum.collections.includes(activePitaka)) {
+    const normalizedPitaka = activePitaka === 'sutta' ? 'sp' : activePitaka === 'vinaya' ? 'vp' : activePitaka === 'abhidhamma' ? 'ap' : activePitaka;
+
+    if (!stratum.collections.includes(normalizedPitaka)) {
       const defaultColId = stratum.defaultPitaka || stratum.collections[0];
       handleCollectionChange(defaultColId);
     }

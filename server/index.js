@@ -2543,7 +2543,8 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
     safeUid.startsWith('atta-') ||
     safeUid.startsWith('tika-') ||
     safeUid.startsWith('tika2-') ||
-    safeUid.startsWith('anya-');
+    safeUid.startsWith('anya-') ||
+    ['dn', 'mn', 'sn', 'an', 'kn', 'vp', 'sp', 'ap'].includes(safeUid);
 
   if (isTipitakaApp) {
     try {
@@ -2575,23 +2576,25 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
           }
         }
 
-        // Jika node adalah grup/induk tanpa paragraf langsung, ambil child pertamanya
-        if (paras.length === 0) {
-          const childRes = await fetch(`https://tipitaka.app/api/children?key=${encodeURIComponent(appKey)}`);
-          if (childRes.ok) {
-            const childData = await childRes.json();
-            if (Array.isArray(childData) && childData.length > 0) {
-              const firstChildKey = childData[0].key;
-              const subTextRes = await fetch(`https://tipitaka.app/api/text?key=${encodeURIComponent(firstChildKey)}`);
-              if (subTextRes.ok) {
-                const subText = await subTextRes.json();
-                if (Array.isArray(subText?.paras) && subText.paras.length > 0) {
-                  paras = subText.paras;
-                  if (!titlePali || titlePali === appKey) {
-                    titlePali = childData[0].title || titlePali;
-                  }
-                }
-              }
+        // Jika node adalah grup/induk tanpa paragraf langsung, telusuri anak hingga menemukan teks (maksimal kedalaman 4)
+        let currentKey = appKey;
+        let drillDepth = 0;
+        while (paras.length === 0 && drillDepth < 4) {
+          drillDepth++;
+          const childRes = await fetch(`https://tipitaka.app/api/children?key=${encodeURIComponent(currentKey)}`);
+          if (!childRes.ok) break;
+          const childData = await childRes.json();
+          if (!Array.isArray(childData) || childData.length === 0) break;
+          currentKey = childData[0].key;
+          if (childData[0].title && (!titlePali || titlePali === appKey)) {
+            titlePali = childData[0].title;
+          }
+          const subTextRes = await fetch(`https://tipitaka.app/api/text?key=${encodeURIComponent(currentKey)}`);
+          if (subTextRes.ok) {
+            const subText = await subTextRes.json();
+            if (Array.isArray(subText?.paras) && subText.paras.length > 0) {
+              paras = subText.paras;
+              break;
             }
           }
         }
@@ -2802,6 +2805,41 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
   } catch (err) {
     console.error('Error fetching on-demand Tipitaka sutta:', err);
     return res.status(500).json({ error: 'Gagal memproses sutta: ' + err.message });
+  }
+});
+
+// Endpoint Publik: Mengambil daftar sub-bab / child nodes dari tipitaka.app dengan cache lokal
+const TIPITAKA_TREE_CACHE_DIR = path.resolve(__dirname, 'cache', 'tipitaka_tree');
+if (!fs.existsSync(TIPITAKA_TREE_CACHE_DIR)) {
+  try { fs.mkdirSync(TIPITAKA_TREE_CACHE_DIR, { recursive: true }); } catch {}
+}
+
+app.get('/api/tipitaka/children/:key?', async (req, res) => {
+  const reqKey = req.params.key || '';
+  const safeKey = reqKey.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const cacheFile = path.join(TIPITAKA_TREE_CACHE_DIR, `${safeKey || 'root'}.json`);
+
+  if (fs.existsSync(cacheFile)) {
+    try {
+      const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf-8'));
+      return res.json(cached);
+    } catch {}
+  }
+
+  try {
+    const apiRes = await fetch(`https://tipitaka.app/api/children?key=${encodeURIComponent(reqKey)}`, {
+      headers: { 'User-Agent': 'WALUBI-Portal/2.0 (DPP WALUBI Indonesia; dppwalubi@gmail.com)' }
+    });
+    if (!apiRes.ok) {
+      return res.status(apiRes.status).json({ error: `HTTP ${apiRes.status} dari tipitaka.app` });
+    }
+    const data = await apiRes.json();
+    try {
+      fs.writeFileSync(cacheFile, JSON.stringify(data, null, 2), 'utf-8');
+    } catch {}
+    return res.json(data);
+  } catch (err) {
+    return res.status(500).json({ error: 'Gagal mengambil child tipitaka: ' + err.message });
   }
 });
 
