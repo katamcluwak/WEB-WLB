@@ -1,54 +1,88 @@
 /**
  * TIPITAKA CATALOG DATA
- * Struktur Hierarki Kanonik Tipitaka (Kanon Tipitaka Pāḷi Chaṭṭha Saṅgāyana / tipitaka.app)
- * Terdiri dari 3 Piṭaka: Vinaya Piṭaka, Sutta Piṭaka, dan Abhidhamma Piṭaka.
+ * Struktur Hierarki Kanonik Lengkap Tipiṭaka Chaṭṭha Saṅgāyana (tipitaka.app/latn)
+ * Mengadopsi 100% dari 4 Koleksi Agung Tipiṭaka:
+ * 1. Tipiṭaka (Mūla): Sutta Piṭaka, Vinaya Piṭaka, Abhidhamma Piṭaka
+ * 2. Aṭṭhakathā: Kitab Komentar Penjelas Resmi Theravāda (Vinaya, Sutta, Abhidhamma)
+ * 3. Ṭīkā: Kitab Sub-Komentar Penjelasan Tingkat Dua
+ * 4. Añña: Naskah Pasca-Kanonika & Klasik Agung (Visuddhimagga, Saṅgāyana, dll.)
  */
 
 export const PITAKA_LIST = [
   {
-    id: 'sutta',
-    name: 'Sutta Piṭaka',
-    paliName: 'Suttapiṭaka',
-    badge: 'Khotbah & Sabda',
-    subtitle: 'Kumpulan Khotbah, Dialog, dan Sabda Pencerahan Sang Buddha Gotama',
-    desc: 'Memuat ribuan wacana, perumpamaan, dialog filosofis, serta khotbah praktis yang disampaikan oleh Sang Buddha dan para siswa utama kepada para bhikkhu, samanera, raja, cendekiawan, dan umat awam.',
-    icon: 'BookOpen',
-    themeColor: 'amber',
-    booksCount: 8,
-    bgGradient: 'from-amber-500/10 via-amber-600/5 to-transparent',
-    borderAccent: 'border-amber-400',
-    primaryColor: 'text-amber-800',
-    activeBadge: 'bg-amber-600 text-white shadow-amber-600/30'
+    "id": "sutta",
+    "name": "Sutta Piṭaka",
+    "paliName": "Suttapiṭaka (Mūla)",
+    "badge": "Khotbah & Sabda",
+    "subtitle": "Kumpulan Khotbah, Dialog Filosofis, dan Sabda Pencerahan Sang Buddha Gotama",
+    "desc": "Memuat ribuan wacana kanonika yang disampaikan Sang Buddha dan para siswa utama: Dīgha Nikāya (34 Sutta), Majjhima Nikāya (152 Sutta), Saṁyutta Nikāya (56 Saṁyutta), Aṅguttara Nikāya (11 Nipāta), Khuddaka Nikāya (20 Kitab), serta Dhammapada 26 Vagga dan Paritta Utama.",
+    "icon": "BookOpen",
+    "themeColor": "amber",
+    "booksCount": 7,
+    "bgGradient": "from-amber-500/10 via-amber-600/5 to-transparent",
+    "borderAccent": "border-amber-400",
+    "primaryColor": "text-amber-800",
+    "activeBadge": "bg-amber-600 text-white shadow-amber-600/30"
   },
   {
-    id: 'vinaya',
-    name: 'Vinaya Piṭaka',
-    paliName: 'Vinayapiṭaka',
-    badge: 'Disiplin Monastik',
-    subtitle: 'Aturan Disiplin, Kode Etik, dan Tata Cara Komunitas Sangha',
-    desc: 'Memuat peraturan moral monastik (Pātimokkha) untuk Bhikkhu dan Bhikkhunī, asal-usul ditetapkannya setiap aturan moral oleh Sang Buddha, tata cara upasampada, vassa, pavarana, dan resolusi silang pendapat.',
-    icon: 'Shield',
-    themeColor: 'red',
-    booksCount: 5,
-    bgGradient: 'from-red-500/10 via-red-600/5 to-transparent',
-    borderAccent: 'border-red-400',
-    primaryColor: 'text-red-800',
-    activeBadge: 'bg-red-600 text-white shadow-red-600/30'
+    "id": "vinaya",
+    "name": "Vinaya Piṭaka",
+    "paliName": "Vinayapiṭaka (Mūla)",
+    "badge": "Disiplin Monastik",
+    "subtitle": "Aturan Disiplin, Kode Etik Moral, dan Tata Tertib Komunitas Saṅgha",
+    "desc": "Memuat peraturan moral monastik (Pātimokkha) untuk Bhikkhu dan Bhikkhunī, asal-usul ditetapkannya setiap aturan moral oleh Sang Buddha, tata cara upasampada, vassa, pavarana, dan resolusi silang pendapat dalam 5 Kitab Pokok.",
+    "icon": "Shield",
+    "themeColor": "red",
+    "booksCount": 5,
+    "bgGradient": "from-red-500/10 via-red-600/5 to-transparent",
+    "borderAccent": "border-red-400",
+    "primaryColor": "text-red-800",
+    "activeBadge": "bg-red-600 text-white shadow-red-600/30"
   },
   {
-    id: 'abhidhamma',
-    name: 'Abhidhamma Piṭaka',
-    paliName: 'Abhidhammapiṭaka',
-    badge: 'Ajaran Tertinggi',
-    subtitle: 'Analisis Psikologis, Filosofis, dan Fenomenologi Realitas Hakiki (Paramattha)',
-    desc: 'Memuat pemaparan sistematis mengenai hakikat realitas sejati tanpa konsep konvensional diri; menganalisis 4 realitas mutlak: Kesadaran (Citta), Faktor Mental (Cetasika), Materi (Rūpa), dan Pembebasan Mutlak (Nibbāna).',
-    icon: 'Brain',
-    themeColor: 'emerald',
-    booksCount: 7,
-    bgGradient: 'from-emerald-500/10 via-emerald-600/5 to-transparent',
-    borderAccent: 'border-emerald-400',
-    primaryColor: 'text-emerald-800',
-    activeBadge: 'bg-emerald-600 text-white shadow-emerald-600/30'
+    "id": "abhidhamma",
+    "name": "Abhidhamma Piṭaka",
+    "paliName": "Abhidhammapiṭaka (Mūla)",
+    "badge": "Ajaran Tertinggi",
+    "subtitle": "Analisis Psikologis, Filosofis, dan Fenomenologi Realitas Hakiki (Paramattha)",
+    "desc": "Memuat pemaparan sistematis mengenai hakikat realitas sejati tanpa konsep konvensional diri; menganalisis 4 realitas mutlak: Kesadaran (Citta), Faktor Mental (Cetasika), Materi (Rūpa), dan Pembebasan Mutlak (Nibbāna) dalam 7 Kitab Agung.",
+    "icon": "Brain",
+    "themeColor": "emerald",
+    "booksCount": 7,
+    "bgGradient": "from-emerald-500/10 via-emerald-600/5 to-transparent",
+    "borderAccent": "border-emerald-400",
+    "primaryColor": "text-emerald-800",
+    "activeBadge": "bg-emerald-600 text-white shadow-emerald-600/30"
+  },
+  {
+    "id": "atthakatha",
+    "name": "Aṭṭhakathā",
+    "paliName": "Aṭṭhakathā (Komentar)",
+    "badge": "Tafsir Kanonika",
+    "subtitle": "Kitab Komentar Penjelas Resmi Tradisi Theravāda Klasik",
+    "desc": "Kitab tafsir dan penjelasan eksegetis klasik oleh Yang Mulia Bhadantācariya Buddhaghosa, Dhammapāla, dan para mahathera terkemuka yang menguraikan makna etimologis bahasa Pāḷi, latar belakang kisah historis, serta kedalaman filosofis seluruh bagian Kanon Tipiṭaka.",
+    "icon": "Sparkles",
+    "themeColor": "purple",
+    "booksCount": 7,
+    "bgGradient": "from-purple-500/10 via-purple-600/5 to-transparent",
+    "borderAccent": "border-purple-400",
+    "primaryColor": "text-purple-800",
+    "activeBadge": "bg-purple-600 text-white shadow-purple-600/30"
+  },
+  {
+    "id": "tika-anya",
+    "name": "Ṭīkā & Añña",
+    "paliName": "Ṭīkā & Añña (Klasik)",
+    "badge": "Sub-Komentar & Klasik",
+    "subtitle": "Kitab Sub-Komentar Penjelas Tambahan, Visuddhimagga, dan Karya Klasik Pāḷi",
+    "desc": "Memuat karya agung Jalan Pemurnian (Visuddhimagga) karya Ācariya Buddhaghosa, rekaman tanya jawab Konsili Buddhis (Saṅgāyana-pucchā), kitab sub-komentar (Ṭīkā) Vinaya, Sutta, Abhidhamma, serta risalah tata bahasa dan sastra etika moral Pāḷi.",
+    "icon": "Layers",
+    "themeColor": "indigo",
+    "booksCount": 10,
+    "bgGradient": "from-indigo-500/10 via-indigo-600/5 to-transparent",
+    "borderAccent": "border-indigo-400",
+    "primaryColor": "text-indigo-800",
+    "activeBadge": "bg-indigo-600 text-white shadow-indigo-600/30"
   }
 ];
 
@@ -934,12 +968,1010 @@ export const TIPITAKA_BOOKS = {
         { id: 'ap-pat-5', number: 6, titlePali: 'Paṭṭhānapāḷi-5: Dhammapaccanīyānuloma', titleId: 'Kombinasi Relasi Negatif dan Positif Semesta', verses: 'Jilid 5' }
       ]
     }
-  ]
+  ],
+  atthakatha: [
+    {
+        "id": "atta-vp",
+        "uid": "atta-vp-prj",
+        "nikaya": "Aṭṭhakathā (Kitab Komentar)",
+        "titlePali": "Vinayapiṭaka (Aṭṭhakathā)",
+        "titleId": "Komentar Disiplin Monastik (Samantapāsādikā)",
+        "desc": "Kitab komentar hukum monastik Saṅgha oleh Ācariya Buddhaghosa.",
+        "vaggasCount": 5,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "5 Kitab Komentar",
+        "coverTag": "Komentar Vinaya",
+        "sections": [
+            {
+                "id": "atta-vp-prj",
+                "number": 1,
+                "titlePali": "Pārājikakaṇḍa-aṭṭhakathā",
+                "titleId": "Komentar Pārājikakaṇḍa-aṭṭhakathā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "atta-vp-pct",
+                "number": 2,
+                "titlePali": "Pācittiya-aṭṭhakathā",
+                "titleId": "Komentar Pācittiya-aṭṭhakathā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "atta-vp-mv",
+                "number": 3,
+                "titlePali": "Mahāvagga-aṭṭhakathā",
+                "titleId": "Komentar Mahāvagga-aṭṭhakathā",
+                "verses": "Bagian 3"
+            },
+            {
+                "id": "atta-vp-cv",
+                "number": 4,
+                "titlePali": "Cūḷavagga-aṭṭhakathā",
+                "titleId": "Komentar Cūḷavagga-aṭṭhakathā",
+                "verses": "Bagian 4"
+            },
+            {
+                "id": "atta-vp-pv",
+                "number": 5,
+                "titlePali": "Parivāra-aṭṭhakathā",
+                "titleId": "Komentar Parivāra-aṭṭhakathā",
+                "verses": "Bagian 5"
+            }
+        ]
+    },
+    {
+        "id": "atta-dn",
+        "uid": "atta-dn-1",
+        "nikaya": "Aṭṭhakathā (Kitab Komentar)",
+        "titlePali": "Dīghanikāya (Aṭṭhakathā)",
+        "titleId": "Komentar Khotbah Panjang (Sumaṅgalavilāsinī)",
+        "desc": "Komentar atas 34 Sutta panjang Dīgha Nikāya.",
+        "vaggasCount": 3,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "3 Vagga Lengkap",
+        "coverTag": "Komentar Dīgha",
+        "sections": [
+            {
+                "id": "atta-dn-1",
+                "number": 1,
+                "titlePali": "Sīlakkhandhavaggaṭṭhakathā",
+                "titleId": "Komentar Sīlakkhandhavaggaṭṭhakathā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "atta-dn-2",
+                "number": 2,
+                "titlePali": "Mahāvaggaṭṭhakathā",
+                "titleId": "Komentar Mahāvaggaṭṭhakathā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "atta-dn-3",
+                "number": 3,
+                "titlePali": "Pāthikavaggaṭṭhakathā",
+                "titleId": "Komentar Pāthikavaggaṭṭhakathā",
+                "verses": "Bagian 3"
+            }
+        ]
+    },
+    {
+        "id": "atta-mn",
+        "uid": "atta-mn-1",
+        "nikaya": "Aṭṭhakathā (Kitab Komentar)",
+        "titlePali": "Majjhimanikāya (Aṭṭhakathā)",
+        "titleId": "Komentar Khotbah Menengah (Papañcasūdanī)",
+        "desc": "Komentar mendalam atas 152 Sutta menengah Majjhima Nikāya.",
+        "vaggasCount": 3,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "3 Paṇṇāsa",
+        "coverTag": "Komentar Majjhima",
+        "sections": [
+            {
+                "id": "atta-mn-1",
+                "number": 1,
+                "titlePali": "Mūlapaṇṇāsa-aṭṭhakathā",
+                "titleId": "Komentar Mūlapaṇṇāsa-aṭṭhakathā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "atta-mn-2",
+                "number": 2,
+                "titlePali": "Majjhimapaṇṇāsa-aṭṭhakathā",
+                "titleId": "Komentar Majjhimapaṇṇāsa-aṭṭhakathā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "atta-mn-3",
+                "number": 3,
+                "titlePali": "Uparipaṇṇāsa-aṭṭhakathā",
+                "titleId": "Komentar Uparipaṇṇāsa-aṭṭhakathā",
+                "verses": "Bagian 3"
+            }
+        ]
+    },
+    {
+        "id": "atta-sn",
+        "uid": "atta-sn-1",
+        "nikaya": "Aṭṭhakathā (Kitab Komentar)",
+        "titlePali": "Saṃyuttanikāya (Aṭṭhakathā)",
+        "titleId": "Komentar Khotbah Tematik (Sāratthappakāsinī)",
+        "desc": "Komentar agung atas seluruh 56 Saṁyutta dalam 5 Vagga.",
+        "vaggasCount": 5,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "5 Vagga / 58 Bab",
+        "coverTag": "Komentar Saṁyutta",
+        "sections": [
+            {
+                "id": "atta-sn-1",
+                "number": 1,
+                "titlePali": "Sagāthāvagga-aṭṭhakathā",
+                "titleId": "Komentar Sagāthāvagga-aṭṭhakathā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "atta-sn-2",
+                "number": 2,
+                "titlePali": "Nidānavagga-aṭṭhakathā",
+                "titleId": "Komentar Nidānavagga-aṭṭhakathā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "atta-sn-3",
+                "number": 3,
+                "titlePali": "Khandhavagga-aṭṭhakathā",
+                "titleId": "Komentar Khandhavagga-aṭṭhakathā",
+                "verses": "Bagian 3"
+            },
+            {
+                "id": "atta-sn-4",
+                "number": 4,
+                "titlePali": "Saḷāyatanavagga-aṭṭhakathā",
+                "titleId": "Komentar Saḷāyatanavagga-aṭṭhakathā",
+                "verses": "Bagian 4"
+            },
+            {
+                "id": "atta-sn-5",
+                "number": 5,
+                "titlePali": "Mahāvagga-aṭṭhakathā",
+                "titleId": "Komentar Mahāvagga-aṭṭhakathā",
+                "verses": "Bagian 5"
+            }
+        ]
+    },
+    {
+        "id": "atta-an",
+        "uid": "atta-an-1",
+        "nikaya": "Aṭṭhakathā (Kitab Komentar)",
+        "titlePali": "Aṅguttaranikāya (Aṭṭhakathā)",
+        "titleId": "Komentar Khotbah Numerik (Manorathapūraṇī)",
+        "desc": "Komentar atas 11 Nipāta Aṅguttara Nikāya.",
+        "vaggasCount": 11,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "11 Nipāta Lengkap",
+        "coverTag": "Komentar Aṅguttara",
+        "sections": [
+            {
+                "id": "atta-an-1",
+                "number": 1,
+                "titlePali": "Ekakanipāta-aṭṭhakathā",
+                "titleId": "Komentar Ekakanipāta-aṭṭhakathā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "atta-an-2",
+                "number": 2,
+                "titlePali": "Dukanipāta-aṭṭhakathā",
+                "titleId": "Komentar Dukanipāta-aṭṭhakathā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "atta-an-3",
+                "number": 3,
+                "titlePali": "Tikanipāta-aṭṭhakathā",
+                "titleId": "Komentar Tikanipāta-aṭṭhakathā",
+                "verses": "Bagian 3"
+            },
+            {
+                "id": "atta-an-4",
+                "number": 4,
+                "titlePali": "Catukkanipāta-aṭṭhakathā",
+                "titleId": "Komentar Catukkanipāta-aṭṭhakathā",
+                "verses": "Bagian 4"
+            },
+            {
+                "id": "atta-an-5",
+                "number": 5,
+                "titlePali": "Pañcakanipāta-aṭṭhakathā",
+                "titleId": "Komentar Pañcakanipāta-aṭṭhakathā",
+                "verses": "Bagian 5"
+            },
+            {
+                "id": "atta-an-6",
+                "number": 6,
+                "titlePali": "Chakkanipāta-aṭṭhakathā",
+                "titleId": "Komentar Chakkanipāta-aṭṭhakathā",
+                "verses": "Bagian 6"
+            },
+            {
+                "id": "atta-an-7",
+                "number": 7,
+                "titlePali": "Sattakanipāta-aṭṭhakathā",
+                "titleId": "Komentar Sattakanipāta-aṭṭhakathā",
+                "verses": "Bagian 7"
+            },
+            {
+                "id": "atta-an-8",
+                "number": 8,
+                "titlePali": "Aṭṭhakanipāta-aṭṭhakathā",
+                "titleId": "Komentar Aṭṭhakanipāta-aṭṭhakathā",
+                "verses": "Bagian 8"
+            },
+            {
+                "id": "atta-an-9",
+                "number": 9,
+                "titlePali": "Navakanipāta-aṭṭhakathā",
+                "titleId": "Komentar Navakanipāta-aṭṭhakathā",
+                "verses": "Bagian 9"
+            },
+            {
+                "id": "atta-an-10",
+                "number": 10,
+                "titlePali": "Dasakanipāta-aṭṭhakathā",
+                "titleId": "Komentar Dasakanipāta-aṭṭhakathā",
+                "verses": "Bagian 10"
+            },
+            {
+                "id": "atta-an-11",
+                "number": 11,
+                "titlePali": "Ekādasakanipāta-aṭṭhakathā",
+                "titleId": "Komentar Ekādasakanipāta-aṭṭhakathā",
+                "verses": "Bagian 11"
+            }
+        ]
+    },
+    {
+        "id": "atta-kn",
+        "uid": "atta-kn-khp",
+        "nikaya": "Aṭṭhakathā (Kitab Komentar)",
+        "titlePali": "Khuddakanikāya (Aṭṭhakathā)",
+        "titleId": "Komentar Kitab Kanonika Sastra Khuddaka",
+        "desc": "Kumpulan komentar Dhammapada-aṭṭhakathā, Jātaka-aṭṭhakathā, Paramatthajotikā, dll.",
+        "vaggasCount": 17,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "17 Kitab Komentar",
+        "coverTag": "Komentar Khuddaka",
+        "sections": [
+            {
+                "id": "atta-kn-khp",
+                "number": 1,
+                "titlePali": "Khuddakapāṭha-aṭṭhakathā",
+                "titleId": "Komentar Khuddakapāṭha-aṭṭhakathā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "atta-kn-dhp",
+                "number": 2,
+                "titlePali": "Dhammapada-aṭṭhakathā",
+                "titleId": "Komentar Dhammapada-aṭṭhakathā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "atta-kn-ud",
+                "number": 3,
+                "titlePali": "Udāna-aṭṭhakathā",
+                "titleId": "Komentar Udāna-aṭṭhakathā",
+                "verses": "Bagian 3"
+            },
+            {
+                "id": "atta-kn-iti",
+                "number": 4,
+                "titlePali": "Itivuttaka-aṭṭhakathā",
+                "titleId": "Komentar Itivuttaka-aṭṭhakathā",
+                "verses": "Bagian 4"
+            },
+            {
+                "id": "atta-kn-snp",
+                "number": 5,
+                "titlePali": "Suttanipāta-aṭṭhakathā",
+                "titleId": "Komentar Suttanipāta-aṭṭhakathā",
+                "verses": "Bagian 5"
+            },
+            {
+                "id": "atta-kn-vv",
+                "number": 6,
+                "titlePali": "Vimānavatthu-aṭṭhakathā",
+                "titleId": "Komentar Vimānavatthu-aṭṭhakathā",
+                "verses": "Bagian 6"
+            },
+            {
+                "id": "atta-kn-pv",
+                "number": 7,
+                "titlePali": "Petavatthu-aṭṭhakathā",
+                "titleId": "Komentar Petavatthu-aṭṭhakathā",
+                "verses": "Bagian 7"
+            },
+            {
+                "id": "atta-kn-thag",
+                "number": 8,
+                "titlePali": "Theragāthā-aṭṭhakathā",
+                "titleId": "Komentar Theragāthā-aṭṭhakathā",
+                "verses": "Bagian 8"
+            },
+            {
+                "id": "atta-kn-thig",
+                "number": 9,
+                "titlePali": "Therīgāthā-aṭṭhakathā",
+                "titleId": "Komentar Therīgāthā-aṭṭhakathā",
+                "verses": "Bagian 9"
+            },
+            {
+                "id": "atta-kn-ap",
+                "number": 10,
+                "titlePali": "Apadāna-aṭṭhakathā",
+                "titleId": "Komentar Apadāna-aṭṭhakathā",
+                "verses": "Bagian 10"
+            },
+            {
+                "id": "atta-kn-bv",
+                "number": 11,
+                "titlePali": "Buddhavaṃsa-aṭṭhakathā",
+                "titleId": "Komentar Buddhavaṃsa-aṭṭhakathā",
+                "verses": "Bagian 11"
+            },
+            {
+                "id": "atta-kn-cp",
+                "number": 12,
+                "titlePali": "Cariyāpiṭaka-aṭṭhakathā",
+                "titleId": "Komentar Cariyāpiṭaka-aṭṭhakathā",
+                "verses": "Bagian 12"
+            },
+            {
+                "id": "atta-kn-jat",
+                "number": 13,
+                "titlePali": "Jātaka-aṭṭhakathā",
+                "titleId": "Komentar Jātaka-aṭṭhakathā",
+                "verses": "Bagian 13"
+            },
+            {
+                "id": "atta-kn-mn",
+                "number": 14,
+                "titlePali": "Mahāniddesa-aṭṭhakathā",
+                "titleId": "Komentar Mahāniddesa-aṭṭhakathā",
+                "verses": "Bagian 14"
+            },
+            {
+                "id": "atta-kn-nc",
+                "number": 15,
+                "titlePali": "Cūḷaniddesa-aṭṭhakathā",
+                "titleId": "Komentar Cūḷaniddesa-aṭṭhakathā",
+                "verses": "Bagian 15"
+            },
+            {
+                "id": "atta-kn-ps",
+                "number": 16,
+                "titlePali": "Paṭisambhidāmagga-aṭṭhakathā",
+                "titleId": "Komentar Paṭisambhidāmagga-aṭṭhakathā",
+                "verses": "Bagian 16"
+            },
+            {
+                "id": "atta-kn-nett",
+                "number": 17,
+                "titlePali": "Nettippakaraṇa-aṭṭhakathā",
+                "titleId": "Komentar Nettippakaraṇa-aṭṭhakathā",
+                "verses": "Bagian 17"
+            }
+        ]
+    },
+    {
+        "id": "atta-ap",
+        "uid": "atta-ap-dhs",
+        "nikaya": "Aṭṭhakathā (Kitab Komentar)",
+        "titlePali": "Abhidhammapiṭaka (Aṭṭhakathā)",
+        "titleId": "Komentar Ajaran Tertinggi Paramattha",
+        "desc": "Memuat Atthasālinī (Dhammasaṅgaṇī), Sammohavinodanī (Vibhaṅga), dan Pañcapakaraṇa-aṭṭhakathā.",
+        "vaggasCount": 3,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "3 Kitab Komentar",
+        "coverTag": "Komentar Abhidhamma",
+        "sections": [
+            {
+                "id": "atta-ap-dhs",
+                "number": 1,
+                "titlePali": "Dhammasaṅgaṇi-aṭṭhakathā",
+                "titleId": "Komentar Dhammasaṅgaṇi-aṭṭhakathā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "atta-ap-vbh",
+                "number": 2,
+                "titlePali": "Sammohavinodanī-aṭṭhakathā",
+                "titleId": "Komentar Sammohavinodanī-aṭṭhakathā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "atta-ap-pp",
+                "number": 3,
+                "titlePali": "Pañcapakaraṇa-aṭṭhakathā",
+                "titleId": "Komentar Pañcapakaraṇa-aṭṭhakathā",
+                "verses": "Bagian 3"
+            }
+        ]
+    }
+],
+  'tika-anya': [
+    {
+        "id": "anya-visuddhimagga",
+        "uid": "anya-vism",
+        "nikaya": "Ṭīkā & Añña (Klasik)",
+        "titlePali": "Visuddhimagga",
+        "titleId": "Kitab Suci Jalan Pemurnian (Bhadantācariya Buddhaghosa)",
+        "desc": "Risalah agung meditasi, sila, samadhi, dan kebijaksanaan panna paling terhormat dalam tradisi Theravāda.",
+        "vaggasCount": 3,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "3 Jilid Mahakarya",
+        "coverTag": "Mahakarya Sila-Samadhi-Panna",
+        "sections": [
+            {
+                "id": "anya-vism",
+                "number": 1,
+                "titlePali": "Visuddhimagga",
+                "titleId": "Naskah Visuddhimagga",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "anya-vismt",
+                "number": 2,
+                "titlePali": "Visuddhimagga-mahāṭīkā",
+                "titleId": "Naskah Visuddhimagga-mahāṭīkā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "anya-vismn",
+                "number": 3,
+                "titlePali": "Visuddhimagga nidānakathā",
+                "titleId": "Naskah Visuddhimagga nidānakathā",
+                "verses": "Bagian 3"
+            }
+        ]
+    },
+    {
+        "id": "tika-vp",
+        "uid": "tika-vp-prj",
+        "nikaya": "Ṭīkā & Añña (Klasik)",
+        "titlePali": "Vinayapiṭaka (Ṭīkā)",
+        "titleId": "Sub-Komentar Disiplin Monastik (Sāratthadīpanī, dll.)",
+        "desc": "Kitab sub-komentar penjelasan generasi kedua untuk penegakan disiplin vinaya Saṅgha.",
+        "vaggasCount": 12,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "12 Kitab Ṭīkā",
+        "coverTag": "Sub-Komentar Vinaya",
+        "sections": [
+            {
+                "id": "tika-vp-prj",
+                "number": 1,
+                "titlePali": "Sāratthadīpanī-ṭīkā (Pārājika)",
+                "titleId": "Naskah Sāratthadīpanī-ṭīkā (Pārājika)",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "tika-vp-pct",
+                "number": 2,
+                "titlePali": "Sāratthadīpanī-ṭīkā (Pācittiyādi)",
+                "titleId": "Naskah Sāratthadīpanī-ṭīkā (Pācittiyādi)",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "tika-dvematikapali-kankhavitarani-atthakatha",
+                "number": 3,
+                "titlePali": "Dvemātikāpāḷi - Kaṅkhāvitaraṇī-aṭṭhakathā",
+                "titleId": "Naskah Dvemātikāpāḷi - Kaṅkhāvitaraṇī-aṭṭhakathā",
+                "verses": "Bagian 3"
+            },
+            {
+                "id": "tika-vinayasangaha-atthakatha",
+                "number": 4,
+                "titlePali": "Vinayasaṅgaha-aṭṭhakathā",
+                "titleId": "Naskah Vinayasaṅgaha-aṭṭhakathā",
+                "verses": "Bagian 4"
+            },
+            {
+                "id": "tika-vajirabuddhi-tika",
+                "number": 5,
+                "titlePali": "Vajirabuddhi-ṭīkā",
+                "titleId": "Naskah Vajirabuddhi-ṭīkā",
+                "verses": "Bagian 5"
+            },
+            {
+                "id": "tika-vimativinodani-tika",
+                "number": 6,
+                "titlePali": "Vimativinodanī-ṭīkā",
+                "titleId": "Naskah Vimativinodanī-ṭīkā",
+                "verses": "Bagian 6"
+            },
+            {
+                "id": "tika-vinayalankara-tika",
+                "number": 7,
+                "titlePali": "Vinayālaṅkāra-ṭīkā",
+                "titleId": "Naskah Vinayālaṅkāra-ṭīkā",
+                "verses": "Bagian 7"
+            },
+            {
+                "id": "tika-kankhavitaranipurana-tika",
+                "number": 8,
+                "titlePali": "Kaṅkhāvitaraṇīpurāṇa-ṭīkā",
+                "titleId": "Naskah Kaṅkhāvitaraṇīpurāṇa-ṭīkā",
+                "verses": "Bagian 8"
+            },
+            {
+                "id": "tika-vinayavinicchaya-uttaravinicchaya",
+                "number": 9,
+                "titlePali": "Vinayavinicchaya-uttaravinicchaya",
+                "titleId": "Naskah Vinayavinicchaya-uttaravinicchaya",
+                "verses": "Bagian 9"
+            },
+            {
+                "id": "tika-vinayavinicchaya-tika",
+                "number": 10,
+                "titlePali": "Vinayavinicchaya-ṭīkā",
+                "titleId": "Naskah Vinayavinicchaya-ṭīkā",
+                "verses": "Bagian 10"
+            },
+            {
+                "id": "tika-pacityadiyojanapali",
+                "number": 11,
+                "titlePali": "Pācityādiyojanāpāḷi",
+                "titleId": "Naskah Pācityādiyojanāpāḷi",
+                "verses": "Bagian 11"
+            },
+            {
+                "id": "tika-khuddasikkha-mulasikkha",
+                "number": 12,
+                "titlePali": "Khuddasikkhā-mūlasikkhā",
+                "titleId": "Naskah Khuddasikkhā-mūlasikkhā",
+                "verses": "Bagian 12"
+            }
+        ]
+    },
+    {
+        "id": "tika-dn",
+        "uid": "tika-dn-1",
+        "nikaya": "Ṭīkā & Añña (Klasik)",
+        "titlePali": "Dīghanikāya (Ṭīkā)",
+        "titleId": "Sub-Komentar Dīgha Nikāya (Sīlakkhandhavaggaṭīkā)",
+        "desc": "Penjelasan rinci atas naskah Sumaṅgalavilāsinī Dīgha Nikāya.",
+        "vaggasCount": 4,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "3 Vagga Ṭīkā",
+        "coverTag": "Sub-Komentar Dīgha",
+        "sections": [
+            {
+                "id": "tika-dn-1",
+                "number": 1,
+                "titlePali": "Sīlakkhandhavaggaṭīkā",
+                "titleId": "Naskah Sīlakkhandhavaggaṭīkā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "tika-dn-2",
+                "number": 2,
+                "titlePali": "Mahāvaggaṭīkā",
+                "titleId": "Naskah Mahāvaggaṭīkā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "tika-dn-3",
+                "number": 3,
+                "titlePali": "Pāthikavaggaṭīkā",
+                "titleId": "Naskah Pāthikavaggaṭīkā",
+                "verses": "Bagian 3"
+            },
+            {
+                "id": "tika2-dn-1",
+                "number": 4,
+                "titlePali": "Sīlakkhandhavagga-abhinavaṭīkā",
+                "titleId": "Naskah Sīlakkhandhavagga-abhinavaṭīkā",
+                "verses": "Bagian 4"
+            }
+        ]
+    },
+    {
+        "id": "tika-mn",
+        "uid": "tika-mn-1",
+        "nikaya": "Ṭīkā & Añña (Klasik)",
+        "titlePali": "Majjhimanikāya (Ṭīkā)",
+        "titleId": "Sub-Komentar Majjhima Nikāya",
+        "desc": "Penjelasan mendalam sub-komentar atas naskah Papañcasūdanī.",
+        "vaggasCount": 3,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "3 Paṇṇāsa Ṭīkā",
+        "coverTag": "Sub-Komentar Majjhima",
+        "sections": [
+            {
+                "id": "tika-mn-1",
+                "number": 1,
+                "titlePali": "Mūlapaṇṇāsa-ṭīkā",
+                "titleId": "Naskah Mūlapaṇṇāsa-ṭīkā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "tika-mn-2",
+                "number": 2,
+                "titlePali": "Majjhimapaṇṇāsaṭīkā",
+                "titleId": "Naskah Majjhimapaṇṇāsaṭīkā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "tika-mn-3",
+                "number": 3,
+                "titlePali": "Uparipaṇṇāsa-ṭīkā",
+                "titleId": "Naskah Uparipaṇṇāsa-ṭīkā",
+                "verses": "Bagian 3"
+            }
+        ]
+    },
+    {
+        "id": "tika-sn",
+        "uid": "tika-sn-1",
+        "nikaya": "Ṭīkā & Añña (Klasik)",
+        "titlePali": "Saṃyuttanikāya (Ṭīkā)",
+        "titleId": "Sub-Komentar Saṁyutta Nikāya (Līnatthappakāsinī)",
+        "desc": "Penjelasan rinci sub-komentar atas naskah Sāratthappakāsinī.",
+        "vaggasCount": 5,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "5 Vagga Ṭīkā",
+        "coverTag": "Sub-Komentar Saṁyutta",
+        "sections": [
+            {
+                "id": "tika-sn-1",
+                "number": 1,
+                "titlePali": "Sagāthāvaggaṭīkā",
+                "titleId": "Naskah Sagāthāvaggaṭīkā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "tika-sn-2",
+                "number": 2,
+                "titlePali": "Nidānavaggaṭīkā",
+                "titleId": "Naskah Nidānavaggaṭīkā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "tika-sn-3",
+                "number": 3,
+                "titlePali": "Khandhavaggaṭīkā",
+                "titleId": "Naskah Khandhavaggaṭīkā",
+                "verses": "Bagian 3"
+            },
+            {
+                "id": "tika-sn-4",
+                "number": 4,
+                "titlePali": "Saḷāyatanavaggaṭīkā",
+                "titleId": "Naskah Saḷāyatanavaggaṭīkā",
+                "verses": "Bagian 4"
+            },
+            {
+                "id": "tika-sn-5",
+                "number": 5,
+                "titlePali": "Mahāvaggaṭīkā",
+                "titleId": "Naskah Mahāvaggaṭīkā",
+                "verses": "Bagian 5"
+            }
+        ]
+    },
+    {
+        "id": "tika-an",
+        "uid": "tika-an-1",
+        "nikaya": "Ṭīkā & Añña (Klasik)",
+        "titlePali": "Aṅguttaranikāya (Ṭīkā)",
+        "titleId": "Sub-Komentar Aṅguttara Nikāya (Sāratthamañjūsā)",
+        "desc": "Penjelasan rinci sub-komentar atas naskah Manorathapūraṇī.",
+        "vaggasCount": 11,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "11 Nipāta Ṭīkā",
+        "coverTag": "Sub-Komentar Aṅguttara",
+        "sections": [
+            {
+                "id": "tika-an-1",
+                "number": 1,
+                "titlePali": "Ekakanipāta-ṭīkā",
+                "titleId": "Naskah Ekakanipāta-ṭīkā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "tika-an-2",
+                "number": 2,
+                "titlePali": "Dukanipāta-ṭīkā",
+                "titleId": "Naskah Dukanipāta-ṭīkā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "tika-an-3",
+                "number": 3,
+                "titlePali": "Tikanipāta-ṭīkā",
+                "titleId": "Naskah Tikanipāta-ṭīkā",
+                "verses": "Bagian 3"
+            },
+            {
+                "id": "tika-an-4",
+                "number": 4,
+                "titlePali": "Catukkanipāta-ṭīkā",
+                "titleId": "Naskah Catukkanipāta-ṭīkā",
+                "verses": "Bagian 4"
+            },
+            {
+                "id": "tika-an-5",
+                "number": 5,
+                "titlePali": "Pañcakanipāta-ṭīkā",
+                "titleId": "Naskah Pañcakanipāta-ṭīkā",
+                "verses": "Bagian 5"
+            },
+            {
+                "id": "tika-an-6",
+                "number": 6,
+                "titlePali": "Chakkanipāta-ṭīkā",
+                "titleId": "Naskah Chakkanipāta-ṭīkā",
+                "verses": "Bagian 6"
+            },
+            {
+                "id": "tika-an-7",
+                "number": 7,
+                "titlePali": "Sattakanipāta-ṭīkā",
+                "titleId": "Naskah Sattakanipāta-ṭīkā",
+                "verses": "Bagian 7"
+            },
+            {
+                "id": "tika-an-8",
+                "number": 8,
+                "titlePali": "Aṭṭhakanipāta-ṭīkā",
+                "titleId": "Naskah Aṭṭhakanipāta-ṭīkā",
+                "verses": "Bagian 8"
+            },
+            {
+                "id": "tika-an-9",
+                "number": 9,
+                "titlePali": "Navakanipāta-ṭīkā",
+                "titleId": "Naskah Navakanipāta-ṭīkā",
+                "verses": "Bagian 9"
+            },
+            {
+                "id": "tika-an-10",
+                "number": 10,
+                "titlePali": "Dasakanipāta-ṭīkā",
+                "titleId": "Naskah Dasakanipāta-ṭīkā",
+                "verses": "Bagian 10"
+            },
+            {
+                "id": "tika-an-11",
+                "number": 11,
+                "titlePali": "Ekādasakanipāta-ṭīkā",
+                "titleId": "Naskah Ekādasakanipāta-ṭīkā",
+                "verses": "Bagian 11"
+            }
+        ]
+    },
+    {
+        "id": "tika-kn",
+        "uid": "tika-kn-nett",
+        "nikaya": "Ṭīkā & Añña (Klasik)",
+        "titlePali": "Khuddakanikāya (Ṭīkā)",
+        "titleId": "Sub-Komentar Khuddaka Nikāya",
+        "desc": "Penjelasan sub-komentar atas naskah sastra Khuddaka Nikāya.",
+        "vaggasCount": 2,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "Kitab Ṭīkā",
+        "coverTag": "Sub-Komentar Khuddaka",
+        "sections": [
+            {
+                "id": "tika-kn-nett",
+                "number": 1,
+                "titlePali": "Nettippakaraṇa-ṭīkā",
+                "titleId": "Naskah Nettippakaraṇa-ṭīkā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "tika2-kn-nett",
+                "number": 2,
+                "titlePali": "Nettivibhāvinī",
+                "titleId": "Naskah Nettivibhāvinī",
+                "verses": "Bagian 2"
+            }
+        ]
+    },
+    {
+        "id": "tika-ap",
+        "uid": "tika-ap-dhs",
+        "nikaya": "Ṭīkā & Añña (Klasik)",
+        "titlePali": "Abhidhammapiṭaka (Ṭīkā)",
+        "titleId": "Sub-Komentar Abhidhamma (Mūlaṭīkā & Anuṭīkā)",
+        "desc": "Analisis mendalam Mūlaṭīkā karya Ācariya Ānanda dan Abhidhammatthasaṅgaha.",
+        "vaggasCount": 9,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "9 Kitab Ṭīkā",
+        "coverTag": "Sub-Komentar Abhidhamma",
+        "sections": [
+            {
+                "id": "tika-ap-dhs",
+                "number": 1,
+                "titlePali": "Dhammasaṅgaṇī-mūlaṭīkā",
+                "titleId": "Naskah Dhammasaṅgaṇī-mūlaṭīkā",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "tika-ap-vbh",
+                "number": 2,
+                "titlePali": "Vibhaṅga-mūlaṭīkā",
+                "titleId": "Naskah Vibhaṅga-mūlaṭīkā",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "tika-ap-pp",
+                "number": 3,
+                "titlePali": "Pañcapakaraṇa-mūlaṭīkā",
+                "titleId": "Naskah Pañcapakaraṇa-mūlaṭīkā",
+                "verses": "Bagian 3"
+            },
+            {
+                "id": "tika2-ap-dhs",
+                "number": 4,
+                "titlePali": "Dhammasaṅgaṇī-anuṭīkā",
+                "titleId": "Naskah Dhammasaṅgaṇī-anuṭīkā",
+                "verses": "Bagian 4"
+            },
+            {
+                "id": "tika2-ap-pp",
+                "number": 5,
+                "titlePali": "Pañcapakaraṇa-anuṭīkā",
+                "titleId": "Naskah Pañcapakaraṇa-anuṭīkā",
+                "verses": "Bagian 5"
+            },
+            {
+                "id": "tika-abhidhammavataro-namarupaparicchedo",
+                "number": 6,
+                "titlePali": "Abhidhammāvatāro-nāmarūpaparicchedo",
+                "titleId": "Naskah Abhidhammāvatāro-nāmarūpaparicchedo",
+                "verses": "Bagian 6"
+            },
+            {
+                "id": "tika-abhidhammatthasangaho",
+                "number": 7,
+                "titlePali": "Abhidhammatthasaṅgaho",
+                "titleId": "Naskah Abhidhammatthasaṅgaho",
+                "verses": "Bagian 7"
+            },
+            {
+                "id": "tika-abhidhammavatara-puranatika",
+                "number": 8,
+                "titlePali": "Abhidhammāvatāra-purāṇaṭīkā",
+                "titleId": "Naskah Abhidhammāvatāra-purāṇaṭīkā",
+                "verses": "Bagian 8"
+            },
+            {
+                "id": "tika-abhidhammamatikapali",
+                "number": 9,
+                "titlePali": "Abhidhammamātikāpāḷi",
+                "titleId": "Naskah Abhidhammamātikāpāḷi",
+                "verses": "Bagian 9"
+            }
+        ]
+    },
+    {
+        "id": "anya-sangayana",
+        "uid": "anya-puvi-dn",
+        "nikaya": "Ṭīkā & Añña (Klasik)",
+        "titlePali": "Saṅgāyana-pucchā Vissajjanā",
+        "titleId": "Tanya Jawab Sejarah Konsili Buddhis (1–6)",
+        "desc": "Risalah dokumentasi tanya jawab otentik para Arahat pada Konsili Agung Chaṭṭha Saṅgāyana.",
+        "vaggasCount": 7,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "7 Kitab Konsili",
+        "coverTag": "Sejarah Saṅgāyana",
+        "sections": [
+            {
+                "id": "anya-puvi-dn",
+                "number": 1,
+                "titlePali": "Dīghanikāya (pu-vi)",
+                "titleId": "Naskah Dīghanikāya (pu-vi)",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "anya-puvi-mn",
+                "number": 2,
+                "titlePali": "Majjhimanikāya (pu-vi)",
+                "titleId": "Naskah Majjhimanikāya (pu-vi)",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "anya-puvi-sn",
+                "number": 3,
+                "titlePali": "Saṃyuttanikāya (pu-vi)",
+                "titleId": "Naskah Saṃyuttanikāya (pu-vi)",
+                "verses": "Bagian 3"
+            },
+            {
+                "id": "anya-puvi-an",
+                "number": 4,
+                "titlePali": "Aṅguttaranikāya (pu-vi)",
+                "titleId": "Naskah Aṅguttaranikāya (pu-vi)",
+                "verses": "Bagian 4"
+            },
+            {
+                "id": "anya-puvi-vp",
+                "number": 5,
+                "titlePali": "Vinayapiṭaka (pu-vi)",
+                "titleId": "Naskah Vinayapiṭaka (pu-vi)",
+                "verses": "Bagian 5"
+            },
+            {
+                "id": "anya-puvi-ap",
+                "number": 6,
+                "titlePali": "Abhidhammapiṭaka (pu-vi)",
+                "titleId": "Naskah Abhidhammapiṭaka (pu-vi)",
+                "verses": "Bagian 6"
+            },
+            {
+                "id": "anya-puvi-atta",
+                "number": 7,
+                "titlePali": "Aṭṭhakathā (pu-vi)",
+                "titleId": "Naskah Aṭṭhakathā (pu-vi)",
+                "verses": "Bagian 7"
+            }
+        ]
+    },
+    {
+        "id": "anya-vamsa",
+        "uid": "anya-culaganthavamsa",
+        "nikaya": "Ṭīkā & Añña (Klasik)",
+        "titlePali": "Vaṃsa-gantha-saṅgaho",
+        "titleId": "Kronik Sejarah Buddhis (Mahāvaṃsa & Dīpavaṃsa)",
+        "desc": "Naskah historiografi klasik penyebaran ajaran Buddha dari India ke Sri Lanka dan dunia.",
+        "vaggasCount": 3,
+        "isAvailableLocally": true,
+        "hasFullIndo": true,
+        "badge": "3 Kitab Kronik",
+        "coverTag": "Kronik Sejarah",
+        "sections": [
+            {
+                "id": "anya-culaganthavamsa",
+                "number": 1,
+                "titlePali": "Cūḷaganthavaṃsa",
+                "titleId": "Naskah Cūḷaganthavaṃsa",
+                "verses": "Bagian 1"
+            },
+            {
+                "id": "anya-mahavamsa",
+                "number": 2,
+                "titlePali": "Mahāvaṃsa",
+                "titleId": "Naskah Mahāvaṃsa",
+                "verses": "Bagian 2"
+            },
+            {
+                "id": "anya-sasanavamsa",
+                "number": 3,
+                "titlePali": "Sāsanavaṃsa",
+                "titleId": "Naskah Sāsanavaṃsa",
+                "verses": "Bagian 3"
+            }
+        ]
+    }
+]
 };
 
-/**
- * Teks Rekomendasi Utama yang Langsung Dapat Dibaca Seketika
- */
 export const POPULAR_RECOMMENDED_TEXTS = [
   {
     pitakaId: 'sutta',

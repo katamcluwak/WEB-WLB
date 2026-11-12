@@ -1,5 +1,25 @@
 [
   {
+    "id": 1794471229927,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_TIPITAKA_SETTINGS",
+    "entity_type": "TIPITAKA",
+    "entity_id": "settings",
+    "details": "Memperbarui pengaturan modul Kitab Suci Tipitaka",
+    "created_at": "2026-11-12T08:13:49.927Z"
+  },
+  {
+    "id": 1794471211201,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "created_at": "2026-11-12T08:13:31.201Z"
+  },
+  {
     "id": 1794468784257,
     "user_id": 1,
     "username": "Admin",

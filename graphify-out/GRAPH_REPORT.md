@@ -1,7 +1,7 @@
 # Graph Report - WEB-WLB  (2026-11-12)
 
 ## Corpus Check
-- 201 files · ~1,368,813 words
+- 201 files · ~1,370,141 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 12 file(s) not represented in the graph (top: (none) 8, .conf 1, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9543bf42`
+- Built from commit: `c5ba7253`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -69,14 +69,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `run()` --calls--> `fetchFullArticleText()`  [EXTRACTED]
   scripts/test_fetch_all.js → server/buddhistNewsFetcher.js
-- `MainApp()` --calls--> `MajelisLogos()`  [EXTRACTED]
-  src/App.jsx → src/components/MajelisLogos.jsx
 - `MaintenancePage()` --calls--> `useAdmin()`  [EXTRACTED]
   src/pages/MaintenancePage.jsx → src/context/AdminContext.jsx
+- `MainApp()` --calls--> `MajelisLogos()`  [EXTRACTED]
+  src/App.jsx → src/components/MajelisLogos.jsx
 - `runNewsSync()` --calls--> `fetchAndTranslateBuddhistNews()`  [EXTRACTED]
   server/index.js → server/buddhistNewsFetcher.js
-- `MainApp()` --calls--> `AdminBar()`  [EXTRACTED]
-  src/App.jsx → src/components/admin/AdminBar.jsx
+- `MainApp()` --calls--> `ErrorBoundary`  [EXTRACTED]
+  src/App.jsx → src/components/common/ErrorBoundary.jsx
 
 ## Import Cycles
 - None detected.

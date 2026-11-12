@@ -23,7 +23,8 @@ import {
   Filter,
   RefreshCw,
   Compass,
-  AlertCircle
+  AlertCircle,
+  Layers
 } from 'lucide-react';
 import { PITAKA_LIST, TIPITAKA_BOOKS, POPULAR_RECOMMENDED_TEXTS } from '../data/tipitakaCatalogData';
 import { TIPITAKA_CORE_TEXTS } from '../data/tipitakaCoreTexts';
@@ -536,6 +537,8 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                     {p.id === 'sutta' && <BookOpen className="w-4 h-4" />}
                     {p.id === 'vinaya' && <Shield className="w-4 h-4" />}
                     {p.id === 'abhidhamma' && <Brain className="w-4 h-4" />}
+                    {p.id === 'atthakatha' && <Sparkles className="w-4 h-4" />}
+                    {p.id === 'tika-anya' && <Layers className="w-4 h-4" />}
                     <span>{p.name}</span>
                     <span className="text-[10px] font-semibold opacity-85 px-1.5 py-0.5 rounded-full bg-black/20">
                       {p.badge}

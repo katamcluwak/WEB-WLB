@@ -2541,7 +2541,9 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
     safeUid.startsWith('an-') ||
     safeUid.startsWith('kn-') ||
     safeUid.startsWith('atta-') ||
-    safeUid.startsWith('tika-');
+    safeUid.startsWith('tika-') ||
+    safeUid.startsWith('tika2-') ||
+    safeUid.startsWith('anya-');
 
   if (isTipitakaApp) {
     try {
@@ -2570,6 +2572,27 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
           const textData = await apiTextRes.json();
           if (Array.isArray(textData?.paras) && textData.paras.length > 0) {
             paras = textData.paras;
+          }
+        }
+
+        // Jika node adalah grup/induk tanpa paragraf langsung, ambil child pertamanya
+        if (paras.length === 0) {
+          const childRes = await fetch(`https://tipitaka.app/api/children?key=${encodeURIComponent(appKey)}`);
+          if (childRes.ok) {
+            const childData = await childRes.json();
+            if (Array.isArray(childData) && childData.length > 0) {
+              const firstChildKey = childData[0].key;
+              const subTextRes = await fetch(`https://tipitaka.app/api/text?key=${encodeURIComponent(firstChildKey)}`);
+              if (subTextRes.ok) {
+                const subText = await subTextRes.json();
+                if (Array.isArray(subText?.paras) && subText.paras.length > 0) {
+                  paras = subText.paras;
+                  if (!titlePali || titlePali === appKey) {
+                    titlePali = childData[0].title || titlePali;
+                  }
+                }
+              }
+            }
           }
         }
       } catch (apiErr) {
@@ -2609,9 +2632,17 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
       let sectionCategory = 'Tipiṭaka Pāḷi';
       if (appKey.startsWith('vp-')) sectionCategory = 'Vinayapiṭaka';
       else if (appKey.startsWith('ap-')) sectionCategory = 'Abhidhammapiṭaka';
-      else if (appKey.startsWith('atta-sn')) sectionCategory = 'Saṃyuttanikāya (Aṭṭhakathā) - Suttapiṭaka';
+      else if (appKey.startsWith('atta-sn')) sectionCategory = 'Saṃyuttanikāya (Aṭṭhakathā)';
+      else if (appKey.startsWith('atta-dn')) sectionCategory = 'Dīghanikāya (Aṭṭhakathā)';
+      else if (appKey.startsWith('atta-mn')) sectionCategory = 'Majjhimanikāya (Aṭṭhakathā)';
+      else if (appKey.startsWith('atta-an')) sectionCategory = 'Aṅguttaranikāya (Aṭṭhakathā)';
+      else if (appKey.startsWith('atta-kn')) sectionCategory = 'Khuddakanikāya (Aṭṭhakathā)';
+      else if (appKey.startsWith('atta-vp')) sectionCategory = 'Vinayapiṭaka (Aṭṭhakathā)';
+      else if (appKey.startsWith('atta-ap')) sectionCategory = 'Abhidhammapiṭaka (Aṭṭhakathā)';
       else if (appKey.startsWith('atta-')) sectionCategory = 'Kitab Komentar (Aṭṭhakathā)';
-      else if (appKey.startsWith('tika-')) sectionCategory = 'Kitab Sub-Komentar (Ṭīkā)';
+      else if (appKey.startsWith('tika-') || appKey.startsWith('tika2-')) sectionCategory = 'Kitab Sub-Komentar (Ṭīkā)';
+      else if (appKey.startsWith('anya-visuddhimagga') || appKey.startsWith('anya-vism')) sectionCategory = 'Visuddhimagga (Kitab Suci Jalan Pemurnian)';
+      else if (appKey.startsWith('anya-')) sectionCategory = 'Teks Pasca-Kanonika & Klasik (Añña)';
       else if (appKey.startsWith('dn-')) sectionCategory = 'Dīgha Nikāya (Suttapiṭaka)';
       else if (appKey.startsWith('mn-')) sectionCategory = 'Majjhima Nikāya (Suttapiṭaka)';
       else if (appKey.startsWith('sn-')) sectionCategory = 'Saṁyutta Nikāya (Suttapiṭaka)';
