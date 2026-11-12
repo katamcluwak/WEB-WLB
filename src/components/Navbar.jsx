@@ -420,6 +420,17 @@ export default function Navbar({
                         <span className="group-hover/item:translate-x-1 transition-transform duration-200">{menuTitles?.video || 'Video Dokumentasi'}</span>
                       </button>
                     )}
+                    <button
+                      style={{ animationDelay: '130ms' }}
+                      onClick={() => {
+                        setMediaDropdown(false);
+                        if (onNavigate) onNavigate('tipitaka');
+                      }}
+                      className="dropdown-menu-item w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-amber-800 hover:bg-amber-50/80 flex items-center gap-2.5 transition-all duration-200 cursor-pointer group/item hover:pl-4"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-600 group-hover/item:w-2 group-hover/item:h-2 group-hover/item:bg-amber-700 transition-all duration-200 shrink-0"></span>
+                      <span className="group-hover/item:translate-x-1 transition-transform duration-200">Kitab Suci Tipiṭaka (Pāḷi - ID)</span>
+                    </button>
                     {isModuleEnabled('berita') && (
                       <>
                         <div className="h-px bg-gray-100 my-1"></div>
@@ -531,6 +542,29 @@ export default function Navbar({
               </button>
             )}
 
+            {/* TIPIṬAKA (KITAB SUCI DWI-BAHASA) */}
+            <button
+              onClick={() => handleNavClick('tipitaka')}
+              className={`group relative px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-bold tracking-tight uppercase transition-all duration-200 ease-out flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-95 ${
+                currentView === 'tipitaka'
+                  ? 'text-amber-800 bg-amber-50/90 font-black shadow-2xs ring-1 ring-amber-300'
+                  : 'text-gray-700 hover:text-amber-700 hover:bg-amber-50/60'
+              }`}
+              title="Kitab Suci Tipiṭaka (Pāḷi - Indonesia Interlinear)"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 group-hover:scale-125 transition-transform" />
+              <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                {menuTitles?.tipitaka || 'Tipiṭaka'}
+              </span>
+              <span
+                className={`absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full bg-amber-600 transition-all duration-300 ease-out origin-center ${
+                  currentView === 'tipitaka'
+                    ? 'scale-x-100 opacity-100 shadow-[0_1px_6px_rgba(217,119,6,0.5)]'
+                    : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-75'
+                }`}
+              />
+            </button>
+
             {/* WAISAK 2026 */}
             {isModuleEnabled('waisak') && (
               <button
@@ -628,6 +662,26 @@ export default function Navbar({
                         <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-200/70 text-blue-900">GPS Maps</span>
                       </div>
                       <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">Rumah ibadah 14 Majelis se-Indonesia</p>
+                    </div>
+                  </button>
+
+                  {/* Item 3: Kitab Suci Tipitaka */}
+                  <button
+                    onClick={() => {
+                      setLayananDropdown(false);
+                      if (onNavigate) onNavigate('tipitaka');
+                    }}
+                    className="dropdown-menu-item w-full text-left p-2.5 rounded-xl hover:bg-amber-50/80 transition-all duration-200 flex items-start gap-3 group/item cursor-pointer"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-400 text-white flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform shadow-xs">
+                      <BookOpen className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-gray-900 group-hover/item:text-amber-800">Kitab Suci Tipiṭaka</span>
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-200/70 text-amber-900">Pāḷi - ID</span>
+                      </div>
+                      <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">Format antar-baris (interlinear) 3 Piṭaka</p>
                     </div>
                   </button>
 
@@ -743,6 +797,17 @@ export default function Navbar({
             className="w-full text-left px-3 py-2.5 rounded-lg font-bold text-red-600 bg-red-50 flex items-center justify-between"
           >
             <span>{menuTitles?.home?.toUpperCase() || 'BERANDA'}</span>
+          </button>
+
+          <button
+            onClick={() => handleNavClick('tipitaka')}
+            className="w-full text-left px-3 py-2.5 rounded-xl font-black text-amber-900 bg-gradient-to-r from-amber-50 to-amber-100/60 border border-amber-300 flex items-center justify-between shadow-2xs"
+          >
+            <span className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-amber-700" />
+              <span>TIPIṬAKA (KITAB SUCI PĀḶI - ID)</span>
+            </span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-600 text-white font-bold">Dwi-Bahasa</span>
           </button>
           
           <div className="pt-2 pb-1 border-t border-gray-100">

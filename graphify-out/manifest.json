@@ -54,15 +54,15 @@
     "semantic_hash": ""
   },
   "server/buddhistNewsFetcher.js": {
-    "mtime": 1794405683.0080602,
-    "seen": 1794406660.7484019,
-    "ast_hash": "cb2a9ed7c93f656842346e3e111f92af",
+    "mtime": 1794457731.0631332,
+    "seen": 1794457805.554464,
+    "ast_hash": "ab73b1d8b534565cc78ec9ffe6eb68fd",
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1794455194.1877744,
-    "seen": 1794455697.123109,
-    "ast_hash": "af4072ed2eaed55a045e291dcb27d238",
+    "mtime": 1794457088.9397545,
+    "seen": 1794457805.554465,
+    "ast_hash": "d1fc9d200ebacf0ad52473937564c73e",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -132,14 +132,14 @@
     "semantic_hash": ""
   },
   "server/data/world_buddhist_news.json": {
-    "mtime": 1794411005.196287,
-    "seen": 1794411141.75657,
-    "ast_hash": "c87f03959697925dabcfb343f0d6288b",
+    "mtime": 1794457754.6838827,
+    "seen": 1794457805.5547369,
+    "ast_hash": "6fb9dd5eda558e593dda06a331e5564b",
     "semantic_hash": ""
   },
   "server/data/world_buddhist_news_pending.json": {
-    "mtime": 1794411005.1961267,
-    "seen": 1794411141.7565708,
+    "mtime": 1794457088.9226558,
+    "seen": 1794457805.5547378,
     "ast_hash": "d751713988987e9331980363e24189ce",
     "semantic_hash": ""
   },
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794410996.392711,
-    "seen": 1794411141.756629,
-    "ast_hash": "fba7c9d96a154d340ab157052ff64385",
+    "mtime": 1794457461.1213424,
+    "seen": 1794457805.554796,
+    "ast_hash": "26d0b65deb321f9fd304ccb8b150b454",
     "semantic_hash": ""
   },
   "server/package.json": {
@@ -968,7 +968,7 @@
   "server/data/articles.json": {
     "mtime": 1794411005.2115347,
     "seen": 1794455125.378901,
-    "ast_hash": "8affc3bb2da498c9129c7278e7242a52",
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "src/components/common/InitialSplashLoader.jsx": {
@@ -1323,6 +1323,12 @@
     "mtime": 1794454280.1199124,
     "seen": 1794455125.3790238,
     "ast_hash": "556e4c5a1e784cc42e6e2c91861383bb",
+    "semantic_hash": ""
+  },
+  "server/backups/walubi-backup-2026-11-12.json": {
+    "mtime": 1794455144.5266216,
+    "seen": 1794457805.554463,
+    "ast_hash": "9666e34cf71b74c68b4da61df62761bb",
     "semantic_hash": ""
   },
   "package-lock.json": {

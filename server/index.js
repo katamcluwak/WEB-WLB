@@ -12,7 +12,7 @@ import {
   writeCollection,
   getAllSnapshot
 } from './fileDb.js';
-import { fetchAndTranslateBuddhistNews, BUDDHIST_RSS_SOURCES, RSS_SOURCES_INFO, inspectRssFeed, translateAndAnalyzeWithGemini } from './buddhistNewsFetcher.js';
+import { fetchAndTranslateBuddhistNews, BUDDHIST_RSS_SOURCES, RSS_SOURCES_INFO, inspectRssFeed, translateAndAnalyzeWithGemini, translateTextNMT } from './buddhistNewsFetcher.js';
 import { signToken, verifyToken, setAuthCookie, clearAuthCookie, parseCookies } from './jwtHelper.js';
 import { hashPassword, verifyPassword } from './passwordHelper.js';
 import { createRateLimiter, validateUploadFile, requireAdminAuth, requireDpdOrAdminAuth } from './securityMiddleware.js';
@@ -2474,6 +2474,150 @@ app.get('/api/pdf-proxy', pdfProxyLimiter, async (req, res) => {
     }
     console.error('PDF proxy error:', err);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// -------------------------------------------------------------
+// 7.5. TIPITAKA ON-DEMAND SUTTA PROXY & LOCAL DISK CACHING
+// Mengambil teks Pāḷi Chaṭṭha Saṅgāyana & terjemahan Indonesia segmen-demi-segmen dari SuttaCentral Bilara API
+// Menyimpan hasil terjemahan ke cache lokal di server/cache/tipitaka/ agar cepat (<5ms) pada akses berikutnya
+// -------------------------------------------------------------
+const TIPITAKA_CACHE_DIR = path.resolve(__dirname, 'cache', 'tipitaka');
+if (!fs.existsSync(TIPITAKA_CACHE_DIR)) {
+  fs.mkdirSync(TIPITAKA_CACHE_DIR, { recursive: true });
+}
+
+function refineTipitakaIndonesian(text) {
+  if (!text) return '';
+  return text
+    .replace(/\bpengemis\b/gi, 'bhikkhu')
+    .replace(/\bpara pengemis\b/gi, 'para bhikkhu')
+    .replace(/\byang terberkahi\b/gi, 'Sang Bhagavā')
+    .replace(/\bOrang Yang Terberkahi\b/gi, 'Sang Bhagavā')
+    .replace(/\btak bertuan\b/gi, 'tanpa-diri (anattā)')
+    .replace(/\bketidakkekalan\b/gi, 'ketidakkekalan (anicca)')
+    .replace(/\bpenderitaan\b/gi, 'penderitaan (dukkha)')
+    .replace(/\bhaus\b/gi, 'kehausan nafsu (taṇhā)')
+    .trim();
+}
+
+app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
+  const { uid } = req.params;
+  const safeUid = String(uid || '').toLowerCase().replace(/[^a-z0-9.-]/g, '');
+
+  if (!safeUid) {
+    return res.status(400).json({ error: 'Parameter UID sutta diperlukan' });
+  }
+
+  const cacheFile = path.join(TIPITAKA_CACHE_DIR, `${safeUid}.json`);
+
+  // 1. Cek ketersediaan di cache lokal disk
+  if (fs.existsSync(cacheFile)) {
+    try {
+      const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf-8'));
+      return res.json(cached);
+    } catch (e) {
+      console.warn('Gagal membaca cache lokal tipitaka:', e.message);
+    }
+  }
+
+  // 2. Jika belum ada di cache, unduh dari SuttaCentral Bilara API
+  try {
+    const upstreamUrl = `https://suttacentral.net/api/bilarasuttas/${encodeURIComponent(safeUid)}/sujato`;
+    const upstreamRes = await fetch(upstreamUrl, {
+      headers: {
+        'User-Agent': 'WALUBI-Portal/2.0 (DPP WALUBI Indonesia; dppwalubi@gmail.com)'
+      }
+    });
+
+    if (!upstreamRes.ok) {
+      return res.status(upstreamRes.status).json({
+        error: `Sutta tidak ditemukan di repositori SuttaCentral (HTTP ${upstreamRes.status})`
+      });
+    }
+
+    const data = await upstreamRes.json();
+    const rootText = data.root_text || {};
+    const transText = data.translation_text || {};
+
+    const segmentsMap = {};
+
+    for (const [key, text] of Object.entries(rootText)) {
+      if (key.includes(':0.')) continue; // lewati metadata header
+      const segId = key;
+      segmentsMap[segId] = {
+        id: segId,
+        pali: (text || '').trim(),
+        en: (transText[key] || '').trim()
+      };
+    }
+
+    // Ambil judul sutta
+    const titlePali = rootText[`${safeUid}:0.2`] || safeUid;
+    const titleEn = transText[`${safeUid}:0.2`] || '';
+
+    let titleId = titlePali;
+    if (titleEn) {
+      try {
+        titleId = await translateTextNMT(titleEn);
+      } catch {
+        titleId = titleEn;
+      }
+    }
+
+    // Terjemahkan per segmen secara paralel dalam batch (10 segmen per batch)
+    const segmentEntries = Object.entries(segmentsMap);
+    const finalSegments = [];
+
+    // Ambil maksimal 80 segmen pertama agar respons cepat
+    const limitedEntries = segmentEntries.slice(0, 80);
+    const batchSize = 10;
+
+    for (let i = 0; i < limitedEntries.length; i += batchSize) {
+      const batch = limitedEntries.slice(i, i + batchSize);
+      const batchResults = await Promise.all(
+        batch.map(async ([segId, val], idx) => {
+          let idTrans = '';
+          if (val.en) {
+            try {
+              const rawId = await translateTextNMT(val.en);
+              idTrans = refineTipitakaIndonesian(rawId);
+            } catch {
+              idTrans = val.en;
+            }
+          }
+          return {
+            id: segId,
+            verseNumber: i + idx + 1,
+            citation: `${safeUid.toUpperCase()} [${segId}]`,
+            pali: val.pali,
+            indo: idTrans || 'Terjemahan bahasa Indonesia sedang diproses.'
+          };
+        })
+      );
+      finalSegments.push(...batchResults);
+    }
+
+    const resultPayload = {
+      uid: safeUid,
+      titlePali,
+      titleId,
+      totalSegments: segmentEntries.length,
+      cachedAt: new Date().toISOString(),
+      segments: finalSegments
+    };
+
+    // Simpan ke disk cache untuk kecepatan akses berikutnya
+    try {
+      fs.writeFileSync(cacheFile, JSON.stringify(resultPayload, null, 2), 'utf-8');
+    } catch (saveErr) {
+      console.warn('Gagal menyimpan cache tipitaka:', saveErr.message);
+    }
+
+    return res.json(resultPayload);
+  } catch (err) {
+    console.error('Error fetching on-demand Tipitaka sutta:', err);
+    return res.status(500).json({ error: 'Gagal memproses sutta: ' + err.message });
   }
 });
 

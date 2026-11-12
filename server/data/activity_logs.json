@@ -1,5 +1,25 @@
 [
   {
+    "id": 1794459654498,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_WAISAK_BOOK",
+    "entity_type": "WAISAK_BOOK",
+    "entity_id": "waisak-2026-2570be",
+    "details": "Memperbarui buku acara Waisak: Buku Acara & Panduan Tri Suci Waisak Nasional 2570 BE / 2026",
+    "created_at": "2026-11-12T05:00:54.498Z"
+  },
+  {
+    "id": 1794459654484,
+    "user_id": 1,
+    "username": "admin",
+    "action": "UPLOAD_FILE",
+    "entity_type": "FILE",
+    "entity_id": "1794459654479_cover_buku_acara_panduan_tri_suci_1794459654393.webp",
+    "details": "Upload berkas general: cover_buku_acara___panduan_tri_suci__1794459654393.webp (127 KB, driver: local)",
+    "created_at": "2026-11-12T05:00:54.484Z"
+  },
+  {
     "id": 1794457088935,
     "user_id": 1,
     "username": "admin",

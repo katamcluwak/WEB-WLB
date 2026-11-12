@@ -44,6 +44,7 @@ const MagazinePage = lazy(() => import('./pages/MagazinePage'));
 const WaisakBookPage = lazy(() => import('./pages/WaisakBookPage'));
 const VideoPage = lazy(() => import('./pages/VideoPage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
+const TipitakaPage = lazy(() => import('./pages/TipitakaPage'));
 const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 
 // Lightweight Page Loading with WALUBI Logo Floating on Horizontal Water Waves
@@ -157,6 +158,19 @@ function parseHash(hash) {
   // #video
   if (segments[0] === 'video') {
     return { page: 'video', params: {} };
+  }
+
+  // #tipitaka or #tripitaka or #kitab-suci
+  if (segments[0] === 'tipitaka' || segments[0] === 'tripitaka' || segments[0] === 'kitab-suci') {
+    return {
+      page: 'tipitaka',
+      params: {
+        pitaka: searchParams.get('pitaka') || segments[1] || 'sutta',
+        book: searchParams.get('book') || segments[2] || 'kn-dhp',
+        chapter: searchParams.get('chapter') || searchParams.get('vagga') || segments[3] || 'dhp-v1',
+        verse: searchParams.get('verse') || null
+      }
+    };
   }
 
   // #cari or #search
@@ -274,6 +288,18 @@ function MainApp() {
       case 'video':
         hash = '#/video';
         break;
+      case 'tipitaka':
+      case 'tripitaka':
+        {
+          const sp = new URLSearchParams();
+          if (params.pitaka) sp.set('pitaka', params.pitaka);
+          if (params.book) sp.set('book', params.book);
+          if (params.chapter) sp.set('chapter', params.chapter);
+          if (params.verse) sp.set('verse', params.verse);
+          const qs = sp.toString();
+          hash = qs ? `#/tipitaka?${qs}` : '#/tipitaka';
+        }
+        break;
       case 'search':
         hash = params.query ? `#/cari?q=${encodeURIComponent(params.query)}` : '#/cari';
         break;
@@ -365,6 +391,10 @@ function MainApp() {
         break;
       case 'video':
         document.title = 'Video Dokumentasi - WALUBI';
+        break;
+      case 'tipitaka':
+      case 'tripitaka':
+        document.title = 'Kitab Suci Tipiṭaka (Pāḷi - Indonesia) - WALUBI';
         break;
       case 'search':
         document.title = 'Pencarian Berita & Data - WALUBI';
@@ -788,6 +818,14 @@ function MainApp() {
               initialQuery={route.params?.query || ''}
               onSelectArticle={(art) => navigate('article', { id: art.id })}
               onNavigate={navigate}
+            />
+          )}
+
+          {/* DEDICATED TIPITAKA BILINGUAL READER PAGE */}
+          {(route.page === 'tipitaka' || route.page === 'tripitaka') && (
+            <TipitakaPage
+              onNavigate={navigate}
+              params={route.params}
             />
           )}
         </Suspense>
