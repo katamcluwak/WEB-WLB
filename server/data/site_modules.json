@@ -97,5 +97,14 @@
     "description": "Arsip video ceramah dharma, liputan warta, dan dokumentasi sejarah.",
     "updatedAt": "2026-11-11T14:48:15.636Z",
     "updatedBy": "Administrator DPP WALUBI"
+  },
+  "tipitaka": {
+    "id": "tipitaka",
+    "name": "Kitab Suci Tipiṭaka (Pāḷi - Indonesia)",
+    "category": "Kitab Suci & Ajaran",
+    "enabled": true,
+    "description": "Kanon suci Tipiṭaka lengkap 3 Piṭaka (Vinaya, Sutta, Abhidhamma) dwi-bahasa Pāḷi Chaṭṭha Saṅgāyana dan Bahasa Indonesia baku.",
+    "updatedAt": "2026-11-12T14:20:00.000Z",
+    "updatedBy": "Administrator DPP WALUBI"
   }
 }

@@ -2530,10 +2530,11 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
     }
   }
 
-  // 1.5. Jika merupakan teks Abhidhammapitaka atau Suttapitaka dari tipitaka.app (prefix ap-, sp-, dn-, mn-, sn-, an-, kn-)
+  // 1.5. Jika merupakan teks Abhidhammapitaka, Suttapitaka, atau Vinayapitaka dari tipitaka.app (prefix ap-, sp-, vp-, dn-, mn-, sn-, an-, kn-)
   const isTipitakaApp =
     safeUid.startsWith('ap-') ||
     safeUid.startsWith('sp-') ||
+    safeUid.startsWith('vp-') ||
     safeUid.startsWith('dn-') ||
     safeUid.startsWith('mn-') ||
     safeUid.startsWith('sn-') ||
@@ -2542,7 +2543,7 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
 
   if (isTipitakaApp) {
     try {
-      const appKey = safeUid.replace(/^sp-/, '');
+      const appKey = safeUid.startsWith('sp-') ? safeUid.slice(3) : safeUid;
       const appUrl = `https://tipitaka.app/latn/${appKey}`;
       const appRes = await fetch(appUrl, {
         headers: {
@@ -2569,7 +2570,8 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
       const titlePali = parsed['node|' + JSON.stringify({ key: appKey })]?.title || appKey;
 
       let sectionCategory = 'Tipiṭaka Pāḷi';
-      if (appKey.startsWith('ap-')) sectionCategory = 'Abhidhammapiṭaka';
+      if (appKey.startsWith('vp-')) sectionCategory = 'Vinayapiṭaka';
+      else if (appKey.startsWith('ap-')) sectionCategory = 'Abhidhammapiṭaka';
       else if (appKey.startsWith('dn-')) sectionCategory = 'Dīgha Nikāya (Suttapiṭaka)';
       else if (appKey.startsWith('mn-')) sectionCategory = 'Majjhima Nikāya (Suttapiṭaka)';
       else if (appKey.startsWith('sn-')) sectionCategory = 'Saṁyutta Nikāya (Suttapiṭaka)';
@@ -2729,6 +2731,109 @@ app.get('/api/tipitaka/sutta/:uid', async (req, res) => {
   } catch (err) {
     console.error('Error fetching on-demand Tipitaka sutta:', err);
     return res.status(500).json({ error: 'Gagal memproses sutta: ' + err.message });
+  }
+});
+
+// -------------------------------------------------------------
+// 7.6. PENGATURAN ADMIN & STATISTIK MODUL TIPITAKA
+// -------------------------------------------------------------
+const TIPITAKA_SETTINGS_FILE = path.join(__dirname, 'data', 'tipitaka_settings.json');
+
+const DEFAULT_TIPITAKA_SETTINGS = {
+  defaultDisplayMode: 'interlinear',
+  defaultFontSize: 'base',
+  defaultTheme: 'sepia',
+  announcementEnabled: true,
+  announcementText: 'Selamat membaca Kitab Suci Tipiṭaka Pāḷi (Chaṭṭha Saṅgāyana) dwi-bahasa resmi DPP WALUBI.',
+  engine: 'Google Neural Machine Translation (NMT)',
+  paliGlossaryEnabled: true,
+  autoPrecachePopular: true,
+  lastUpdated: new Date().toISOString()
+};
+
+function getTipitakaSettings() {
+  if (fs.existsSync(TIPITAKA_SETTINGS_FILE)) {
+    try {
+      return { ...DEFAULT_TIPITAKA_SETTINGS, ...JSON.parse(fs.readFileSync(TIPITAKA_SETTINGS_FILE, 'utf-8')) };
+    } catch {}
+  }
+  return DEFAULT_TIPITAKA_SETTINGS;
+}
+
+// Endpoint Publik: Membaca pengaturan tampilan pembaca Tipitaka
+app.get('/api/tipitaka/settings', (req, res) => {
+  res.json(getTipitakaSettings());
+});
+
+// Endpoint Admin: Mendapatkan statistik performa & disk cache Tipitaka
+app.get('/api/admin/tipitaka/stats', requireAdminAuth, (req, res) => {
+  try {
+    let files = [];
+    if (fs.existsSync(TIPITAKA_CACHE_DIR)) {
+      files = fs.readdirSync(TIPITAKA_CACHE_DIR).filter(f => f.endsWith('.json'));
+    }
+    let totalCacheSizeBytes = 0;
+    files.forEach(f => {
+      try {
+        const stat = fs.statSync(path.join(TIPITAKA_CACHE_DIR, f));
+        totalCacheSizeBytes += stat.size;
+      } catch {}
+    });
+
+    res.json({
+      success: true,
+      settings: getTipitakaSettings(),
+      totalCachedFiles: files.length,
+      totalCacheSizeBytes,
+      cachedFiles: files.map(f => f.replace(/\.json$/, '')),
+      engineStatus: 'Google Neural Machine Translation (NMT) Active',
+      glossaryStatus: 'Pāḷi-Buddhist Standard Glossary Active ("Niat" -> "Pikiran")',
+      sourceUrl: 'https://tipitaka.app/latn',
+      canonCoverage: {
+        vinaya: '5 Kitab Monastik Lengkap (Pārājika, Pācittiya, Mahāvagga, Cullavagga, Parivāra)',
+        sutta: '5 Nikāya Lengkap (DN 34 Sutta, MN 152 Sutta, SN 56 Saṁyutta, AN 11 Nipāta, KN 20 Kitab)',
+        abhidhamma: '7 Kitab Realitas Tertinggi Paramattha (Dhammasaṅgaṇī, Vibhaṅga, Dhātukathā, Puggalapaññatti, Kathāvatthu, Yamaka, Paṭṭhāna)'
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal mengambil statistik Tipitaka: ' + err.message });
+  }
+});
+
+// Endpoint Admin: Memperbarui preferensi pengaturan Tipitaka
+app.put('/api/admin/tipitaka/settings', requireAdminAuth, (req, res) => {
+  try {
+    const current = getTipitakaSettings();
+    const updated = {
+      ...current,
+      ...req.body,
+      lastUpdated: new Date().toISOString()
+    };
+    fs.writeFileSync(TIPITAKA_SETTINGS_FILE, JSON.stringify(updated, null, 2), 'utf-8');
+    logActivity(req.adminUser?.id || 1, req.adminUser?.name || 'Admin', 'UPDATE_TIPITAKA_SETTINGS', 'TIPITAKA', 'settings', 'Memperbarui pengaturan modul Kitab Suci Tipitaka');
+    res.json({ success: true, settings: updated, message: 'Pengaturan modul Tipiṭaka berhasil diperbarui.' });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal menyimpan pengaturan Tipitaka: ' + err.message });
+  }
+});
+
+// Endpoint Admin: Membersihkan cache disk lokal Tipitaka
+app.post('/api/admin/tipitaka/clear-cache', requireAdminAuth, (req, res) => {
+  try {
+    let deletedCount = 0;
+    if (fs.existsSync(TIPITAKA_CACHE_DIR)) {
+      const files = fs.readdirSync(TIPITAKA_CACHE_DIR).filter(f => f.endsWith('.json'));
+      files.forEach(f => {
+        try {
+          fs.unlinkSync(path.join(TIPITAKA_CACHE_DIR, f));
+          deletedCount++;
+        } catch {}
+      });
+    }
+    logActivity(req.adminUser?.id || 1, req.adminUser?.name || 'Admin', 'CLEAR_TIPITAKA_CACHE', 'TIPITAKA', 'all', `Membersihkan ${deletedCount} berkas cache Tipitaka`);
+    res.json({ success: true, message: `Berhasil membersihkan ${deletedCount} berkas cache Tipiṭaka.` });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal membersihkan cache Tipitaka: ' + err.message });
   }
 });
 

@@ -467,7 +467,7 @@ function MainApp() {
           {currentUser?.role === 'Pengurus DPD' ? (
             <DpdUserDashboard onExitToWebsite={() => navigate('home')} />
           ) : (
-            <AdminDashboard onExitToWebsite={() => navigate('home')} />
+            <AdminDashboard onExitToWebsite={() => navigate('home')} onNavigate={navigate} />
           )}
         </Suspense>
       </ErrorBoundary>

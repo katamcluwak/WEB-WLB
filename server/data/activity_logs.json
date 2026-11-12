@@ -1,5 +1,115 @@
 [
   {
+    "id": 1794468784257,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_TIPITAKA_SETTINGS",
+    "entity_type": "TIPITAKA",
+    "entity_id": "settings",
+    "details": "Memperbarui pengaturan modul Kitab Suci Tipitaka",
+    "created_at": "2026-11-12T07:33:04.257Z"
+  },
+  {
+    "id": 1794468635801,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-12T07:30:35.801Z"
+  },
+  {
+    "id": 1794468635797,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-12T07:30:35.797Z"
+  },
+  {
+    "id": 1794468506871,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-12T07:28:26.871Z"
+  },
+  {
+    "id": 1794468506867,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-12T07:28:26.867Z"
+  },
+  {
+    "id": 1794468433313,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "created_at": "2026-11-12T07:27:13.313Z"
+  },
+  {
+    "id": 1794468386416,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-12T07:26:26.416Z"
+  },
+  {
+    "id": 1794468386414,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-12T07:26:26.414Z"
+  },
+  {
+    "id": 1794468371275,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-12T07:26:11.275Z"
+  },
+  {
+    "id": 1794468371272,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-12T07:26:11.272Z"
+  },
+  {
+    "id": 1794468371259,
+    "user_id": 1,
+    "username": "admin",
+    "action": "UPLOAD_FILE",
+    "entity_type": "FILE",
+    "entity_id": "1794468371255_warta_walubi_xxvi-oktober_2026.webp",
+    "details": "Upload berkas general: WARTA WALUBI XXVI-OKTOBER 2026.webp (173 KB, driver: local)",
+    "created_at": "2026-11-12T07:26:11.259Z"
+  },
+  {
     "id": 1794464380338,
     "user_id": 1,
     "username": "admin",

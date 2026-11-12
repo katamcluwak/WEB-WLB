@@ -23,7 +23,8 @@ import {
   Check,
   Users,
   Sparkles,
-  CalendarPlus
+  CalendarPlus,
+  Scroll
 } from 'lucide-react';
 import {
   useAdmin,
@@ -52,6 +53,7 @@ import AspirationsTab from './tabs/AspirationsTab';
 import WartaDuniaTab from './tabs/WartaDuniaTab';
 import LiturgyTab from './tabs/LiturgyTab';
 import ViharasTab from './tabs/ViharasTab';
+import TipitakaTab from './tabs/TipitakaTab';
 
 // Views & Managers
 import WebsiteReportView from './WebsiteReportView';
@@ -75,7 +77,7 @@ import MajelisEditorModal from './MajelisEditorModal';
 import MenuTitlesEditorModal from './MenuTitlesEditorModal';
 import SiteModulesModal from './SiteModulesModal';
 
-export default function AdminDashboard({ onExitToWebsite }) {
+export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
   const {
     currentUser,
     logout,
@@ -938,6 +940,27 @@ export default function AdminDashboard({ onExitToWebsite }) {
                     </span>
                   </button>
 
+                  {isAdmin && (
+                    <button
+                      onClick={() => setActiveTab('tipitaka')}
+                      className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                        activeTab === 'tipitaka'
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'text-gray-700 hover:bg-amber-50/70 hover:text-amber-900'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Scroll className={`w-4 h-4 ${activeTab === 'tipitaka' ? 'text-white' : 'text-amber-500'}`} />
+                        <span>Kitab Suci Tipiṭaka</span>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        activeTab === 'tipitaka' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'
+                      }`}>
+                        3 Piṭaka
+                      </span>
+                    </button>
+                  )}
+
                   {/* ORGANISASI & WILAYAH */}
                   <div className="pt-2 pb-1 px-3 text-[10px] font-black uppercase tracking-wider text-gray-400">
                     Organisasi & Wilayah
@@ -1466,6 +1489,13 @@ export default function AdminDashboard({ onExitToWebsite }) {
 
             {activeTab === 'warta-dunia' && isAdmin && (
               <WartaDuniaTab currentUser={currentUser} />
+            )}
+
+            {activeTab === 'tipitaka' && isAdmin && (
+              <TipitakaTab
+                currentUser={currentUser}
+                onNavigate={onNavigate || onExitToWebsite}
+              />
             )}
           </main>
         </div>

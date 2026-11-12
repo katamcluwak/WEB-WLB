@@ -14,7 +14,7 @@ export const PITAKA_LIST = [
     desc: 'Memuat ribuan wacana, perumpamaan, dialog filosofis, serta khotbah praktis yang disampaikan oleh Sang Buddha dan para siswa utama kepada para bhikkhu, samanera, raja, cendekiawan, dan umat awam.',
     icon: 'BookOpen',
     themeColor: 'amber',
-    booksCount: 5,
+    booksCount: 7,
     bgGradient: 'from-amber-500/10 via-amber-600/5 to-transparent',
     borderAccent: 'border-amber-400',
     primaryColor: 'text-amber-800',
@@ -29,7 +29,7 @@ export const PITAKA_LIST = [
     desc: 'Memuat peraturan moral monastik (Pātimokkha) untuk Bhikkhu dan Bhikkhunī, asal-usul ditetapkannya setiap aturan moral oleh Sang Buddha, tata cara upasampada, vassa, pavarana, dan resolusi silang pendapat.',
     icon: 'Shield',
     themeColor: 'red',
-    booksCount: 3,
+    booksCount: 5,
     bgGradient: 'from-red-500/10 via-red-600/5 to-transparent',
     borderAccent: 'border-red-400',
     primaryColor: 'text-red-800',
@@ -242,53 +242,88 @@ export const TIPITAKA_BOOKS = {
   ],
   vinaya: [
     {
-      id: 'vin-sutta-vibhanga',
-      uid: 'suttavibhanga',
+      id: 'vp-prj',
+      uid: 'vp-prj',
       nikaya: 'Vinaya Piṭaka',
-      titlePali: 'Suttavibhaṅga',
-      titleId: 'Analisis Aturan Pātimokkha',
-      desc: 'Analisis mendalam mengenai setiap aturan tata tertib Bhikkhu (Mahāvibhaṅga - 227 peraturan) dan Bhikkhunī (Bhikkhunīvibhaṅga - 311 peraturan), dilengkapi dengan riwayat kejadian mula pertama (nidāna) dan penjelasan pengecualian.',
-      vaggasCount: 2,
-      isAvailableLocally: false,
+      titlePali: 'Pārājikapāḷi',
+      titleId: 'Aturan Pelanggaran Berat yang Menggugurkan Kebhikkhuan (Mahāvibhaṅga 1)',
+      desc: 'Memuat aturan moral tertinggi bagi para bhikkhu, mencakup 4 Pārājika (pembunuhan, pencurian, pelanggaran selibat, klaim palsu kemampuan adimanusia), 13 Saṅghādisesa, 2 Aniyata, dan 30 Nissaggiya Pācittiya.',
+      vaggasCount: 4,
+      isAvailableLocally: true,
       hasFullIndo: true,
-      badge: 'Aturan Pātimokkha',
-      coverTag: 'Disiplin Moral',
+      badge: '4 Pārājika & Saṅghādisesa',
+      coverTag: 'Disiplin Moral Utama',
       sections: [
-        { id: 'vin-parajika', number: 1, titlePali: 'Pārājika Pāḷi', titleId: 'Aturan Pelanggaran Berat yang Menggugurkan Kebhikkhuan' },
-        { id: 'vin-pacittiya', number: 2, titlePali: 'Pācittiya Pāḷi', titleId: 'Aturan Pelanggaran Sedang yang Menuntut Pengakuan Dosa' }
+        { id: 'vp-prj', number: 1, titlePali: 'Pārājikapāḷi Lengkap (Chaṭṭha Saṅgāyana)', titleId: 'Teks Lengkap 4 Pārājika, Saṅghādisesa & Nissaggiya Pācittiya', verses: 'Kanonika' },
+        { id: 'vin-parajika', number: 2, titlePali: '4 Pārājika Pokok (Offline)', titleId: 'Empat Larangan Mutlak Kebhikkhuan', verses: 'Ringkasan' }
       ]
     },
     {
-      id: 'vin-khandhaka',
-      uid: 'khandhaka',
+      id: 'vp-pct',
+      uid: 'vp-pct',
       nikaya: 'Vinaya Piṭaka',
-      titlePali: 'Khandhaka (Mahāvagga & Cullavagga)',
-      titleId: 'Buku Bagian Prosedur Sangha',
-      desc: 'Mengatur prosedur penahbisan (upasampada), pembacaan patimokkha (uposatha), masa retret musim hujan (vassa), upacara pavarana, serta etika berjubah, obat-obatan, dan pembagian warisan vihara.',
-      vaggasCount: 2,
-      isAvailableLocally: false,
+      titlePali: 'Pācittiyapāḷi',
+      titleId: 'Aturan Pelanggaran Sedang & Tata Tertib Bhikkhunī (Mahāvibhaṅga 2)',
+      desc: 'Memuat 92 aturan Pācittiya (pelanggaran yang menuntut pengakuan kesalahan), 4 Pāṭidesanīya, 75 Sekhiya (etika kesopanan harian dan tata busana), 7 Adhikaraṇasamatha (resolusi sengketa monastik), serta Bhikkhunīvibhaṅga.',
+      vaggasCount: 5,
+      isAvailableLocally: true,
       hasFullIndo: true,
-      badge: 'Mahāvagga & Cullavagga',
-      coverTag: 'Tata Cara Sangha',
+      badge: '92 Pācittiya & Sekhiya',
+      coverTag: 'Etika Komunitas',
       sections: [
-        { id: 'vin-mahavagga', number: 1, titlePali: 'Mahāvagga Pāḷi', titleId: 'Bagian Besar: Penahbisan, Uposatha, Vassa, Pavāraṇā' },
-        { id: 'vin-cullavagga', number: 2, titlePali: 'Cullavagga Pāḷi', titleId: 'Bagian Kecil: Tata Tertib Harian & Konsili Pertama-Kedua' }
+        { id: 'vp-pct', number: 1, titlePali: 'Pācittiyapāḷi Lengkap (Chaṭṭha Saṅgāyana)', titleId: 'Teks Lengkap 92 Pācittiya, Sekhiya & Bhikkhunīvibhaṅga', verses: 'Kanonika' },
+        { id: 'vin-pacittiya', number: 2, titlePali: 'Pācittiya Pokok (Offline)', titleId: 'Aturan Pengakuan Dosa Disiplin', verses: 'Ringkasan' }
       ]
     },
     {
-      id: 'vin-parivara',
-      uid: 'parivara',
+      id: 'vp-mv',
+      uid: 'vp-mv',
       nikaya: 'Vinaya Piṭaka',
-      titlePali: 'Parivāra',
-      titleId: 'Ikhtisar & Panduan Ujian Aturan',
-      desc: 'Buku rekapitulasi, ikhtisar tanya-jawab, dan manual pengajaran vinaya yang disusun sebagai bantuan metodis bagi para guru vinaya dan mahathera penegak disiplin.',
+      titlePali: 'Mahāvaggapāḷi',
+      titleId: 'Bagian Besar: Penahbisan, Uposatha, Vassa, Pavāraṇā (Khandhaka 1)',
+      desc: 'Memuat 10 Khandhaka besar yang mengatur prosedur penahbisan upasampada, pembacaan pātimokkha saat hari uposatha, retret musim hujan vassa, upacara pavāraṇā, etika obat-obatan (bhesajja), dan jubah kathina.',
+      vaggasCount: 10,
+      isAvailableLocally: true,
+      hasFullIndo: true,
+      badge: '10 Mahākhandhaka',
+      coverTag: 'Prosedur Komunitas',
+      sections: [
+        { id: 'vp-mv', number: 1, titlePali: 'Mahāvaggapāḷi Lengkap (Chaṭṭha Saṅgāyana)', titleId: 'Teks Lengkap 10 Khandhaka Besar Komunitas Sangha', verses: 'Kanonika' },
+        { id: 'vin-mahavagga', number: 2, titlePali: 'Mahāvagga Pokok (Offline)', titleId: 'Prosedur Penahbisan & Vassa', verses: 'Ringkasan' }
+      ]
+    },
+    {
+      id: 'vp-cv',
+      uid: 'vp-cv',
+      nikaya: 'Vinaya Piṭaka',
+      titlePali: 'Cullavaggapāḷi',
+      titleId: 'Bagian Kecil: Tata Tertib Harian, Tempat Tinggal & Konsili (Khandhaka 2)',
+      desc: 'Memuat 12 Khandhaka lanjutan: tata cara penegakan disiplin komunal sangha, resolusi perselisihan, tata tertib tempat tinggal (senāsana), pendirian Sangha Bhikkhunī, serta sejarah otentik Konsili Buddhis Pertama di Rājagaha dan Kedua di Vesālī.',
+      vaggasCount: 12,
+      isAvailableLocally: true,
+      hasFullIndo: true,
+      badge: '12 Cullakhandhaka',
+      coverTag: 'Tata Tertib & Sejarah',
+      sections: [
+        { id: 'vp-cv', number: 1, titlePali: 'Cullavaggapāḷi Lengkap (Chaṭṭha Saṅgāyana)', titleId: 'Teks Lengkap 12 Khandhaka & Konsili Pertama-Kedua', verses: 'Kanonika' },
+        { id: 'vin-cullavagga', number: 2, titlePali: 'Cullavagga Pokok (Offline)', titleId: 'Tata Tertib Harian & Sejarah Konsili', verses: 'Ringkasan' }
+      ]
+    },
+    {
+      id: 'vp-pv',
+      uid: 'vp-pv',
+      nikaya: 'Vinaya Piṭaka',
+      titlePali: 'Parivārapāḷi',
+      titleId: 'Manual & Rekapitulasi Hukum Disiplin Monastik',
+      desc: 'Disusun sebagai manual studi, kompendium tanya-jawab analitis, pedoman pengujian vinaya, dan rekapitulasi seluruh kaidah hukum monastik bagi para master penegak disiplin.',
       vaggasCount: 19,
-      isAvailableLocally: false,
+      isAvailableLocally: true,
       hasFullIndo: true,
-      badge: '19 Bab Manual',
+      badge: '19 Bab Manual Hukum',
       coverTag: 'Ikhtisar Hukum',
       sections: [
-        { id: 'vin-parivara-sum', number: 1, titlePali: 'Parivāra Pāḷi', titleId: 'Ikhtisar Pedoman Penegakan Hukum Monastik' }
+        { id: 'vp-pv', number: 1, titlePali: 'Parivārapāḷi Lengkap (Chaṭṭha Saṅgāyana)', titleId: 'Teks Lengkap 19 Bab Manual & Ujian Disiplin', verses: 'Kanonika' },
+        { id: 'vin-parivara-sum', number: 2, titlePali: 'Parivāra Pokok (Offline)', titleId: 'Ikhtisar Penegakan Disiplin', verses: 'Ringkasan' }
       ]
     }
   ],

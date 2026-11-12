@@ -628,3 +628,53 @@ export async function updateFrontpageSettingsApi(updates) {
     return { success: false, error: err.message };
   }
 }
+
+// -------------------------------------------------------------
+// TIPITAKA MODULE API SERVICES
+// -------------------------------------------------------------
+export async function fetchTipitakaSettingsApi() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/tipitaka/settings`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('Gagal memuat pengaturan Tipitaka:', err.message);
+    return null;
+  }
+}
+
+export async function fetchTipitakaStatsApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/stats`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('Gagal memuat statistik Tipitaka:', err.message);
+    return null;
+  }
+}
+
+export async function updateTipitakaSettingsApi(settings) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(settings)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function clearTipitakaCacheApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/clear-cache`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}

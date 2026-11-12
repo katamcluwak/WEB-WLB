@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { PITAKA_LIST, TIPITAKA_BOOKS, POPULAR_RECOMMENDED_TEXTS } from '../data/tipitakaCatalogData';
 import { TIPITAKA_CORE_TEXTS } from '../data/tipitakaCoreTexts';
+import { fetchTipitakaSettingsApi } from '../services/api';
 
 export default function TipitakaPage({ onNavigate, params = {} }) {
   // Navigation & Canon State
@@ -70,6 +71,26 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
   const [remoteLoading, setRemoteLoading] = useState(false);
   const [remoteError, setRemoteError] = useState(null);
   const [remoteSuttaData, setRemoteSuttaData] = useState(null);
+
+  // Admin Tipitaka Settings
+  const [adminSettings, setAdminSettings] = useState(null);
+
+  useEffect(() => {
+    fetchTipitakaSettingsApi().then((data) => {
+      if (data) {
+        setAdminSettings(data);
+        if (!localStorage.getItem('tipitaka_display_mode') && data.defaultDisplayMode) {
+          setDisplayMode(data.defaultDisplayMode);
+        }
+        if (!localStorage.getItem('tipitaka_font_size') && data.defaultFontSize) {
+          setFontSize(data.defaultFontSize);
+        }
+        if (!localStorage.getItem('tipitaka_reader_theme') && data.defaultTheme) {
+          setReaderTheme(data.defaultTheme);
+        }
+      }
+    });
+  }, []);
 
   // Sync state with localStorage
   useEffect(() => {
@@ -468,6 +489,21 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
           </div>
         </div>
       </div>
+
+      {/* ADMIN ANNOUNCEMENT BANNER */}
+      {adminSettings?.announcementEnabled && adminSettings?.announcementText && (
+        <div className="bg-gradient-to-r from-amber-500/15 via-amber-400/20 to-amber-500/15 border-b border-amber-500/30">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm font-medium text-amber-950 dark:text-amber-100">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>{adminSettings.announcementText}</span>
+            </div>
+            <span className="hidden sm:inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-900 dark:text-amber-200">
+              Pengumuman Kanon
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* THREE PITAKA TABS BAR */}
       <div className="sticky top-20 z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-gray-200 dark:border-zinc-800 shadow-xs">

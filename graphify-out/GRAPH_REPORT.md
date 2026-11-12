@@ -1,7 +1,7 @@
 # Graph Report - WEB-WLB  (2026-11-12)
 
 ## Corpus Check
-- 199 files · ~1,365,238 words
+- 199 files · ~1,365,277 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 12 file(s) not represented in the graph (top: (none) 8, .conf 1, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a5a95955`
+- Built from commit: `cabb1aa8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -69,10 +69,10 @@
   src/App.jsx → src/components/MajelisLogos.jsx
 - `runNewsSync()` --calls--> `fetchAndTranslateBuddhistNews()`  [EXTRACTED]
   server/index.js → server/buddhistNewsFetcher.js
-- `AdminDashboard()` --calls--> `WaisakBookEditorModal()`  [EXTRACTED]
-  src/components/admin/AdminDashboard.jsx → src/components/admin/WaisakBookEditorModal.jsx
-- `WaisakBookEditorModal()` --calls--> `CaptchaBox()`  [EXTRACTED]
-  src/components/admin/WaisakBookEditorModal.jsx → src/components/common/CaptchaBox.jsx
+- `MainApp()` --calls--> `ActionBanners()`  [EXTRACTED]
+  src/App.jsx → src/components/ActionBanners.jsx
+- `AdminDashboard()` --calls--> `AgendaEditorModal()`  [EXTRACTED]
+  src/components/admin/AdminDashboard.jsx → src/components/admin/AgendaEditorModal.jsx
 
 ## Import Cycles
 - None detected.
