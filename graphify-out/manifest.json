@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/MagazineEditorModal.jsx": {
-    "mtime": 1793178216.387553,
-    "seen": 1793246940.7193549,
-    "ast_hash": "4d66b4c33c5b6c9ac30900531fb3f403",
+    "mtime": 1794454808.8256683,
+    "seen": 1794455125.378956,
+    "ast_hash": "9d551eb4af9287d01c5bf8c3d5c5add1",
     "semantic_hash": ""
   },
   "src/components/admin/MajelisAccountManager.jsx": {
@@ -492,9 +492,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/tabs/MagazinesTab.jsx": {
-    "mtime": 1793926009.4331315,
-    "seen": 1793926341.404087,
-    "ast_hash": "8acd224fcb8a06a1129288d3d7cee1cb",
+    "mtime": 1794455097.1896503,
+    "seen": 1794455125.3789701,
+    "ast_hash": "4c9d98d53e856d289395a15a9b72a9b0",
     "semantic_hash": ""
   },
   "src/components/admin/tabs/MajelisTab.jsx": {
@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "src/pages/MagazinePage.jsx": {
-    "mtime": 1794299061.7129626,
-    "seen": 1794299452.500169,
-    "ast_hash": "9d6a8a6b6a3575b5b67ffba6c9649814",
+    "mtime": 1794454956.4903886,
+    "seen": 1794455125.3790138,
+    "ast_hash": "909b3f2f70c13833c620d78ef95eee43",
     "semantic_hash": ""
   },
   "src/pages/MaintenancePage.jsx": {
@@ -960,15 +960,15 @@
     "semantic_hash": ""
   },
   "database/walubi_database.sql": {
-    "mtime": 1794303485.0920184,
-    "seen": 1794386073.1875699,
-    "ast_hash": "",
+    "mtime": 1794410930.9841359,
+    "seen": 1794455125.37888,
+    "ast_hash": "ebecb93f2fdfe0c5a2e56b63e2c1aeed",
     "semantic_hash": ""
   },
   "server/data/articles.json": {
-    "mtime": 1794406629.0032897,
-    "seen": 1794407205.892619,
-    "ast_hash": "",
+    "mtime": 1794411005.2115347,
+    "seen": 1794455125.378901,
+    "ast_hash": "8affc3bb2da498c9129c7278e7242a52",
     "semantic_hash": ""
   },
   "src/components/common/InitialSplashLoader.jsx": {
@@ -1188,33 +1188,33 @@
     "semantic_hash": ""
   },
   "server/data/waisak_books.json": {
-    "mtime": 1794410398.664682,
-    "seen": 1794411141.756554,
-    "ast_hash": "d9fbfc0ce3681dbfa4a9cb27dfd7cb4b",
+    "mtime": 1794455014.6394272,
+    "seen": 1794455125.378914,
+    "ast_hash": "f26743340f8b9a304906b6e6152f7c5a",
     "semantic_hash": ""
   },
   "src/components/admin/WaisakBookEditorModal.jsx": {
-    "mtime": 1794296410.3223195,
-    "seen": 1794297317.929971,
-    "ast_hash": "af181bbdedfeb1e3cd3494e76b3f053a",
+    "mtime": 1794454513.7553418,
+    "seen": 1794455125.378963,
+    "ast_hash": "495350ba6b713165c4721895e78373ae",
     "semantic_hash": ""
   },
   "src/components/admin/tabs/WaisakBooksTab.jsx": {
-    "mtime": 1794296436.780461,
-    "seen": 1794297317.929986,
-    "ast_hash": "43921938060381f10126b13d7ccc41b0",
+    "mtime": 1794455072.2540896,
+    "seen": 1794455125.378977,
+    "ast_hash": "d9e8c125c47a23069f24b1be16816e4d",
     "semantic_hash": ""
   },
   "src/data/waisakBooksData.js": {
-    "mtime": 1794296249.6787558,
-    "seen": 1794297317.9300108,
-    "ast_hash": "fed797c3907503daf72c633481f463a7",
+    "mtime": 1794455028.455967,
+    "seen": 1794455125.3790069,
+    "ast_hash": "e8a22c26958b80b5b82a82ad3d900240",
     "semantic_hash": ""
   },
   "src/pages/WaisakBookPage.jsx": {
-    "mtime": 1794299047.9466684,
-    "seen": 1794299452.500174,
-    "ast_hash": "01b67b07ce855448ac2d9684773c7b39",
+    "mtime": 1794454904.293143,
+    "seen": 1794455125.379019,
+    "ast_hash": "f757f9812014d74ebc84260816dd2c4d",
     "semantic_hash": ""
   },
   "ecosystem.config.cjs": {
@@ -1311,6 +1311,18 @@
     "mtime": 1794411048.4877465,
     "seen": 1794411141.758003,
     "ast_hash": "9e9f0dc06194a7ab5637ab1e11de8fcc",
+    "semantic_hash": ""
+  },
+  "src/components/common/PdfCoverImage.jsx": {
+    "mtime": 1794454295.3378623,
+    "seen": 1794455125.378989,
+    "ast_hash": "ec7c0e90b1b3e3ba276d473b3e13e26c",
+    "semantic_hash": ""
+  },
+  "src/utils/pdfCoverHelper.js": {
+    "mtime": 1794454280.1199124,
+    "seen": 1794455125.3790238,
+    "ast_hash": "556e4c5a1e784cc42e6e2c91861383bb",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -38,6 +38,7 @@ import {
   deleteCustomRssSourceApi
 } from '../services/api';
 import { useAdmin } from '../context/AdminContext';
+import { sanitizeArticleHtml } from '../utils/sanitizeHtml';
 
 export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
   const { isAuthenticated, currentUser } = useAdmin();
@@ -705,20 +706,27 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
               <div className="flex items-center gap-2 border-b border-gray-200 pb-2.5">
                 <FileText className="w-5 h-5 text-blue-700" />
                 <h4 className="text-sm font-black uppercase tracking-wider text-gray-900">
-                  Seluruh content  Berita Buddhis Dunia-diterjemahkan mesin otomatis
+                  Seluruh Konten Berita Buddhis Dunia — Terjemahan NMT Baku
                 </h4>
               </div>
 
               {/* Paragraf-paragraf isi berita utuh */}
-              <div className="space-y-4 text-gray-800 leading-relaxed text-xs sm:text-sm font-normal text-justify">
-                {(activeArticle.content || activeArticle.summary || '')
-                  .split(/\n\s*\n/)
-                  .map((paragraph, pIdx) => (
-                    <p key={pIdx} className="leading-relaxed">
-                      {paragraph.trim()}
-                    </p>
-                  ))}
-              </div>
+              {/<[a-z][\s\S]*>/i.test(activeArticle.content || '') ? (
+                <div
+                  className="space-y-4 text-gray-800 leading-relaxed text-xs sm:text-sm font-normal text-justify"
+                  dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(activeArticle.content) }}
+                />
+              ) : (
+                <div className="space-y-4 text-gray-800 leading-relaxed text-xs sm:text-sm font-normal text-justify">
+                  {(activeArticle.content || activeArticle.summary || '')
+                    .split(/\n\s*\n/)
+                    .map((paragraph, pIdx) => (
+                      <p key={pIdx} className="leading-relaxed">
+                        {paragraph.trim()}
+                      </p>
+                    ))}
+                </div>
+              )}
             </div>
 
             {/* Box 3: Pokok Inti Berita */}

@@ -1,5 +1,35 @@
 [
   {
+    "id": 1794455194185,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-12T03:46:34.185Z"
+  },
+  {
+    "id": 1794455194179,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "created_at": "2026-11-12T03:46:34.179Z"
+  },
+  {
+    "id": 1794455194164,
+    "user_id": 1,
+    "username": "admin",
+    "action": "UPLOAD_FILE",
+    "entity_type": "FILE",
+    "entity_id": "1794455194162_whatsapp_image_2026-11-02_at_10.47.01.webp",
+    "details": "Upload berkas general: WhatsApp Image 2026-11-02 at 10.47.01.webp (129 KB, driver: local)",
+    "created_at": "2026-11-12T03:46:34.164Z"
+  },
+  {
     "id": 1794411005211,
     "user_id": 1,
     "username": "admin",
