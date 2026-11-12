@@ -11,7 +11,6 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import TopTicker from './components/TopTicker';
 import Navbar from './components/Navbar';
 import HeroGrid from './components/HeroGrid';
-import ActionBanners from './components/ActionBanners';
 import LowerSection from './components/LowerSection';
 import StatsBar from './components/StatsBar';
 import MajelisLogos from './components/MajelisLogos';
@@ -633,13 +632,6 @@ function MainApp() {
               onOpenAgendaModal={() => navigate('agenda')}
               onNavigate={navigate}
             />
-
-            <ScrollReveal direction="up" delay={60}>
-              <ActionBanners
-                onOpenOrgModal={(sec) => navigate('organization', { section: sec })}
-                onOpenBaksosModal={() => navigate('baksos')}
-              />
-            </ScrollReveal>
 
             <ScrollReveal direction="up" delay={60}>
               <LowerSection
