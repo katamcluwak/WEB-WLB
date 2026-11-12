@@ -14,11 +14,15 @@ import {
   Trash2,
   RefreshCw,
   FileImage,
-  MapPin
+  MapPin,
+  Loader2,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import CaptchaBox from '../common/CaptchaBox';
 import { parseGoogleDriveUrl } from '../../utils/googleDrive';
+import { extractPdfCover, persistExtractedCoverToServer } from '../../utils/pdfCoverHelper';
 
 export default function WaisakBookEditorModal({
   isOpen,
@@ -42,7 +46,13 @@ export default function WaisakBookEditorModal({
   const [description, setDescription] = useState('');
   const [buttonText, setButtonText] = useState('Buka Buku Acara');
 
-  // Cover upload state
+  // Auto PDF Cover Extraction state
+  const [isExtractingCover, setIsExtractingCover] = useState(false);
+  const [extractedInfo, setExtractedInfo] = useState(null);
+  const [showCustomUpload, setShowCustomUpload] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Cover upload state (for optional manual override)
   const fileInputRef = useRef(null);
   const [coverMode, setCoverMode] = useState('upload'); // 'upload' | 'url'
   const [coverFileName, setCoverFileName] = useState('');
@@ -51,6 +61,31 @@ export default function WaisakBookEditorModal({
   // Captcha state (default true for authenticated admin)
   const [isCaptchaValid, setIsCaptchaValid] = useState(true);
   const [captchaError, setCaptchaError] = useState('');
+
+  // Fungsi Ekstraksi Sampul Otomatis dari Lembar 1 PDF
+  const handleAutoExtractCover = async (targetPdfUrl, force = false) => {
+    if (!targetPdfUrl || (!targetPdfUrl.startsWith('http://') && !targetPdfUrl.startsWith('https://') && !targetPdfUrl.startsWith('/uploads/'))) {
+      return;
+    }
+    setIsExtractingCover(true);
+    try {
+      const res = await extractPdfCover(targetPdfUrl, { maxWidth: 640 });
+      if (res && res.success && res.coverDataUrl) {
+        setCover(res.coverDataUrl);
+        setExtractedInfo({
+          success: true,
+          numPages: res.numPages
+        });
+        if (res.numPages) {
+          setPages(res.numPages);
+        }
+      }
+    } catch (err) {
+      console.warn('Gagal ekstrak sampul otomatis:', err);
+    } finally {
+      setIsExtractingCover(false);
+    }
+  };
 
   useEffect(() => {
     if (initialData) {
@@ -74,13 +109,19 @@ export default function WaisakBookEditorModal({
       } else {
         setCoverMode('url');
       }
+
+      // Jika buku memiliki pdfUrl, otomatis ekstrak sampul real dari lembar 1 PDF
+      if (initialData.pdfUrl) {
+        handleAutoExtractCover(initialData.pdfUrl);
+      }
     } else {
       setTitle('');
       setMonth('Mei 2026');
       setYear('2026');
       setEdition('Waisak 2570 BE • Candi Agung Borobudur');
-      setCover('https://walubi.or.id/wp-content/uploads/2026/10/COVER-WARTA-WALUBI-EDISI-XXV-SEPTEMBER-2026-scaled.png');
-      setPdfUrl('https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=sharing');
+      setCover('');
+      const defaultPdf = 'https://walubi.or.id/wp-content/uploads/2023/05/BUKU-PANDUAN-WAISAK-2567-BE-TAHUN-2023.pdf';
+      setPdfUrl(defaultPdf);
       setPlatform('Google Drive');
       setPages(68);
       setBadge('Edisi Terbaru');
@@ -91,6 +132,7 @@ export default function WaisakBookEditorModal({
       setCoverMode('upload');
       setCoverFileName('');
       setCoverFileSize('');
+      handleAutoExtractCover(defaultPdf);
     }
     setIsCaptchaValid(true);
     setCaptchaError('');
@@ -129,7 +171,7 @@ export default function WaisakBookEditorModal({
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!isCaptchaValid) {
@@ -147,12 +189,22 @@ export default function WaisakBookEditorModal({
       return;
     }
 
+    setIsSaving(true);
+    let finalCover = cover ? cover.trim() : '';
+    if (finalCover && finalCover.startsWith('data:image/')) {
+      try {
+        finalCover = await persistExtractedCoverToServer(finalCover, title || 'sampul_waisak');
+      } catch (e) {
+        console.warn('Persist cover error:', e);
+      }
+    }
+
     const payload = {
       title: title.trim(),
       month: month.trim(),
       year: String(year).trim(),
       edition: edition.trim(),
-      cover: cover.trim(),
+      cover: finalCover,
       pdfUrl: pdfUrl.trim(),
       platform,
       pages: Number(pages) || 64,
@@ -169,6 +221,7 @@ export default function WaisakBookEditorModal({
       addWaisakBook(payload);
     }
 
+    setIsSaving(false);
     if (onSuccess) onSuccess(initialData?.id ? 'Buku acara berhasil diperbarui!' : 'Buku acara baru berhasil ditambahkan!');
     onClose();
   };
@@ -328,27 +381,41 @@ export default function WaisakBookEditorModal({
               />
             </div>
 
-            {/* Tautan PDF */}
+            {/* Tautan PDF Dokumen Resmi */}
             <div className="space-y-1.5 md:col-span-2">
-              <label className="block text-gray-900 font-bold">
-                Tautan Dokumen PDF (Google Drive / Direct URL) <span className="text-red-500">*</span>
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-gray-900 font-bold">
+                  Tautan Dokumen PDF (Google Drive / Direct URL) <span className="text-red-500">*</span>
+                </label>
+                {isExtractingCover && (
+                  <span className="text-[11px] text-amber-600 font-bold flex items-center gap-1 animate-pulse">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Mengekstrak sampul lembar 1...</span>
+                  </span>
+                )}
+              </div>
               <div className="relative">
                 <input
                   type="url"
                   required
                   placeholder="https://drive.google.com/file/d/.../view atau https://..."
                   value={pdfUrl}
-                  onChange={(e) => setPdfUrl(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPdfUrl(val);
+                    if (val.trim()) {
+                      handleAutoExtractCover(val.trim());
+                    }
+                  }}
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-gray-50/50 font-mono"
                 />
               </div>
 
               {driveInfo.isGoogleDrive && (
-                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between text-xs text-blue-900 font-medium">
-                  <div className="flex items-center gap-2">
+                <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between text-xs text-blue-900 font-medium">
+                  <div className="flex items-center gap-2 truncate">
                     <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Tautan Google Drive terdeteksi (File ID: <code className="font-mono">{driveInfo.fileId}</code>) — Siap untuk Flipbook 3D interaktif.</span>
+                    <span className="truncate">Tautan Google Drive terdeteksi (File ID: <code className="font-mono">{driveInfo.fileId}</code>) — Siap Flipbook 3D.</span>
                   </div>
                   <a
                     href={driveInfo.viewUrl}
@@ -362,106 +429,161 @@ export default function WaisakBookEditorModal({
               )}
             </div>
 
-            {/* Sampul / Cover Upload & URL */}
-            <div className="space-y-3 md:col-span-2 p-4 rounded-2xl bg-gray-50 border border-gray-200">
-              <div className="flex items-center justify-between">
-                <label className="text-gray-900 font-bold flex items-center gap-2">
-                  <ImageIcon className="w-4 h-4 text-amber-600" />
-                  <span>Gambar Sampul Buku Acara</span>
-                </label>
-                <div className="flex items-center gap-2">
+            {/* ================= PRATINJAU SAMPUL REAL DOKUMEN PDF (OTOMATIS) ================= */}
+            <div className="space-y-3 md:col-span-2 p-4 rounded-2xl bg-amber-50/50 border border-amber-200/80">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h4 className="font-black text-gray-900 text-xs flex items-center gap-1.5 uppercase tracking-wide">
+                    <ImageIcon className="w-4 h-4 text-amber-600" />
+                    <span>Pratinjau Sampul Terpasang</span>
+                  </h4>
+                  <p className="text-[11px] text-gray-600 mt-0.5">
+                    Sampul diambil langsung secara otomatis dari halaman pertama file PDF dokumen asli.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 self-start sm:self-center">
                   <button
                     type="button"
-                    onClick={() => setCoverMode('upload')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                      coverMode === 'upload' ? 'bg-amber-500 text-white shadow-2xs' : 'bg-gray-200 text-gray-700'
-                    }`}
+                    onClick={() => handleAutoExtractCover(pdfUrl, true)}
+                    disabled={isExtractingCover || !pdfUrl}
+                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                    title="Ekstrak ulang sampul halaman 1 dari berkas PDF"
                   >
-                    Unggah Berkas
+                    {isExtractingCover ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    )}
+                    <span>Segarkan dari PDF</span>
                   </button>
+
                   <button
                     type="button"
-                    onClick={() => setCoverMode('url')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                      coverMode === 'url' ? 'bg-amber-500 text-white shadow-2xs' : 'bg-gray-200 text-gray-700'
-                    }`}
+                    onClick={() => setShowCustomUpload(!showCustomUpload)}
+                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
                   >
-                    Tautan Gambar (URL)
+                    <span>Ganti Kustom</span>
+                    {showCustomUpload ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </button>
                 </div>
               </div>
 
-              {coverMode === 'upload' ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      accept="image/*"
-                      onChange={handleCoverFileUpload}
-                      className="hidden"
-                      id="waisak-cover-upload"
-                    />
-                    <label
-                      htmlFor="waisak-cover-upload"
-                      className="px-4 py-2.5 rounded-xl bg-white border border-gray-300 hover:border-amber-500 text-gray-700 font-bold text-xs flex items-center gap-2 cursor-pointer shadow-2xs hover:bg-amber-50/50 transition-colors"
-                    >
-                      <Upload className="w-4 h-4 text-amber-600" />
-                      <span>Pilih Gambar Sampul dari Komputer</span>
-                    </label>
-
-                    {coverFileName && (
-                      <div className="flex items-center gap-2 text-xs text-gray-600 bg-white px-3 py-2 rounded-xl border border-gray-200">
-                        <FileImage className="w-4 h-4 text-amber-500" />
-                        <span className="font-semibold truncate max-w-xs">{coverFileName}</span>
-                        <span className="text-gray-400">({coverFileSize})</span>
-                        <button
-                          type="button"
-                          onClick={handleClearCoverUpload}
-                          className="text-red-500 hover:text-red-700 p-0.5 ml-1"
-                          title="Hapus gambar terunggah"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-gray-500">
-                    Format disarankan: JPG, PNG, atau WebP (Rasio buku 3:4 atau A4 potret, resolusi optimal minimal 800 x 1100 px).
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <input
-                    type="url"
-                    placeholder="https://walubi.or.id/wp-content/.../cover.jpg"
-                    value={cover}
-                    onChange={(e) => setCover(e.target.value)}
-                    className="w-full px-4 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white"
-                  />
-                  <p className="text-[11px] text-gray-500">
-                    Masukkan URL langsung berkas gambar sampul buku acara resmi.
-                  </p>
-                </div>
-              )}
-
-              {/* Cover Thumbnail Preview */}
-              {cover && (
-                <div className="flex items-center gap-4 pt-2 border-t border-gray-200">
-                  <div className="relative w-20 h-28 rounded-lg overflow-hidden border-2 border-white shadow-md bg-gray-100 shrink-0">
+              {/* Box Pratinjau Sampul Aktif */}
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-3 bg-white rounded-xl border border-amber-200 shadow-2xs">
+                {/* 3D Book Cover View */}
+                <div className="relative w-24 sm:w-28 h-32 sm:h-38 rounded-xl overflow-hidden border-2 border-white shadow-lg bg-gray-100 shrink-0 flex items-center justify-center">
+                  <div className="absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/40 via-white/20 to-transparent z-10 pointer-events-none" />
+                  {cover ? (
                     <img
                       src={cover}
-                      alt="Pratinjau Sampul"
+                      alt="Sampul Buku Acara Real"
                       className="w-full h-full object-cover"
-                      onError={(e) => { e.target.src = "/images/warta-xxiv.png"; }}
+                      onError={(e) => {
+                        e.target.src = "/images/tabloid-cover.png";
+                      }}
                     />
+                  ) : (
+                    <div className="text-center p-2 text-gray-400">
+                      {isExtractingCover ? (
+                        <Loader2 className="w-6 h-6 text-amber-500 animate-spin mx-auto mb-1" />
+                      ) : (
+                        <FileImage className="w-6 h-6 text-gray-300 mx-auto mb-1" />
+                      )}
+                      <span className="text-[10px] font-bold block">
+                        {isExtractingCover ? 'Memindai PDF...' : 'Belum Ada Sampul'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Deskripsi Status Sampul */}
+                <div className="text-xs space-y-1.5 flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 text-emerald-700 font-bold">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                    <span>Sampul siap ditampilkan pada showcase & rak buku acara</span>
                   </div>
-                  <div className="text-xs space-y-1">
-                    <span className="font-bold text-gray-900 block">Pratinjau Sampul Terpasang</span>
-                    <span className="text-emerald-700 font-semibold block flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Sampul siap ditampilkan pada showcase & rak buku acara
+                  <p className="text-[11px] text-gray-600 leading-relaxed">
+                    Sistem otomatis membaca halaman 1 dari tautan PDF Anda sebagai sampul resmi. Tidak perlu lagi mengunggah gambar sampul secara terpisah.
+                  </p>
+                  {pages > 0 && (
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold mt-1">
+                      <span>📄 Terdeteksi: {pages} Halaman Dokumen</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Panel Opsional: Ganti Gambar Sampul Kustom (Hanya jika diinginkan admin) */}
+              {showCustomUpload && (
+                <div className="mt-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200 space-y-3 animate-in fade-in duration-150">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-gray-800">
+                      Opsi Gambar Sampul Pengganti (Manual)
                     </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setCoverMode('upload')}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                          coverMode === 'upload' ? 'bg-amber-500 text-white' : 'bg-gray-200 text-gray-700'
+                        }`}
+                      >
+                        Unggah Berkas
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCoverMode('url')}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                          coverMode === 'url' ? 'bg-amber-500 text-white' : 'bg-gray-200 text-gray-700'
+                        }`}
+                      >
+                        URL Gambar
+                      </button>
+                    </div>
                   </div>
+
+                  {coverMode === 'upload' ? (
+                    <div className="space-y-2">
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        accept="image/*"
+                        onChange={handleCoverFileUpload}
+                        className="hidden"
+                        id="waisak-cover-upload"
+                      />
+                      <label
+                        htmlFor="waisak-cover-upload"
+                        className="px-3.5 py-2 rounded-xl bg-white border border-gray-300 hover:border-amber-500 text-gray-700 font-bold text-xs flex items-center gap-2 cursor-pointer shadow-2xs hover:bg-amber-50/50 transition-colors w-fit"
+                      >
+                        <Upload className="w-4 h-4 text-amber-600" />
+                        <span>Pilih Berkas Gambar dari Komputer</span>
+                      </label>
+                      {coverFileName && (
+                        <div className="flex items-center gap-2 text-xs text-gray-600 bg-white px-3 py-1.5 rounded-xl border border-gray-200 w-fit">
+                          <FileImage className="w-3.5 h-3.5 text-amber-500" />
+                          <span className="font-semibold truncate max-w-xs">{coverFileName}</span>
+                          <button
+                            type="button"
+                            onClick={handleClearCoverUpload}
+                            className="text-red-500 hover:text-red-700 p-0.5 ml-1"
+                            title="Hapus gambar kustom"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <input
+                      type="url"
+                      placeholder="https://walubi.or.id/wp-content/.../cover.jpg"
+                      value={cover}
+                      onChange={(e) => setCover(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-amber-500 bg-white font-mono"
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -503,9 +625,11 @@ export default function WaisakBookEditorModal({
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black transition-all cursor-pointer shadow-md text-xs hover:-translate-y-0.5"
+              disabled={isSaving}
+              className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black transition-all cursor-pointer shadow-md text-xs hover:-translate-y-0.5 disabled:opacity-50 flex items-center gap-1.5"
             >
-              {initialData ? 'Simpan Perubahan' : 'Terbitkan Buku Acara'}
+              {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{isSaving ? 'Menyimpan...' : (initialData ? 'Simpan Perubahan' : 'Terbitkan Buku Acara')}</span>
             </button>
           </div>
         </form>

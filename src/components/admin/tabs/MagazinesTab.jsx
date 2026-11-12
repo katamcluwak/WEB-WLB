@@ -1,5 +1,6 @@
 import React from 'react';
 import { BookOpen, Plus, Search, ExternalLink, Copy, Trash2, Edit3 } from 'lucide-react';
+import PdfCoverImage from '../../common/PdfCoverImage';
 
 export default function MagazinesTab({
   magazinesList,
@@ -71,13 +72,14 @@ export default function MagazinesTab({
           >
             <div className="flex gap-3.5">
               <div className="w-16 h-22 rounded-lg overflow-hidden bg-slate-100 border border-gray-200 shrink-0 shadow-xs relative">
-                <img
-                  src={mag.cover}
+                <PdfCoverImage
+                  pdfUrl={mag.pdfUrl}
+                  fallbackCover={mag.cover || mag.localCover}
                   alt={mag.title}
+                  showSpine={true}
                   className="w-full h-full object-cover"
-                  onError={(e) => { e.target.src = '/images/warta-xxv.png'; }}
                 />
-                <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded text-[8px] font-black bg-black/80 text-white">
+                <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded text-[8px] font-black bg-black/80 text-white z-20">
                   {mag.pages || 48}p
                 </span>
               </div>

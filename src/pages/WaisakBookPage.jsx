@@ -26,6 +26,7 @@ import { WAISAK_BOOKS_DATA } from '../data/waisakBooksData';
 import { useAdmin } from '../context/AdminContext';
 import WaisakBookEditorModal from '../components/admin/WaisakBookEditorModal';
 import MagazineFlipbookModal from '../components/magazine/MagazineFlipbookModal';
+import PdfCoverImage from '../components/common/PdfCoverImage';
 import { parseGoogleDriveUrl } from '../utils/googleDrive';
 import ScrollReveal from '../components/common/ScrollReveal';
 
@@ -257,18 +258,15 @@ export default function WaisakBookPage({ onNavigate }) {
                   title="Klik untuk membuka dan membaca dalam bentuk Flipbook 3D"
                 >
                   <div className="relative w-60 sm:w-72 rounded-2xl overflow-hidden shadow-2xl border-2 border-white bg-white group-hover:scale-105 transition-transform duration-300">
-                    {/* 3D Spine effect */}
-                    <div className="absolute inset-y-0 left-0 w-3.5 bg-gradient-to-r from-black/40 via-white/20 to-transparent z-10 pointer-events-none"></div>
-                    <img
-                      src={selectedBook.cover}
+                    <PdfCoverImage
+                      pdfUrl={selectedBook.pdfUrl}
+                      fallbackCover={selectedBook.cover || selectedBook.localCover}
                       alt={selectedBook.title}
-                      className="w-full h-auto object-cover aspect-[3/4]"
-                      onError={(e) => {
-                        e.target.src = selectedBook.localCover || "/images/warta-xxiv.png";
-                      }}
+                      showSpine={true}
+                      className="w-full h-full object-cover aspect-[3/4]"
                     />
                     {/* Overlay Hover Icon */}
-                    <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white space-y-2 p-4 text-center">
+                    <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white space-y-2 p-4 text-center z-20">
                       <div className="w-12 h-12 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-lg font-bold">
                         <BookOpen className="w-6 h-6" />
                       </div>
@@ -455,14 +453,12 @@ export default function WaisakBookPage({ onNavigate }) {
                   >
                     {/* Cover 3D with Spine */}
                     <div className="relative w-full rounded-xl overflow-hidden bg-slate-100 shadow-xs border border-slate-200 aspect-[3/4]">
-                      <div className="absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/40 via-white/20 to-transparent z-10 pointer-events-none"></div>
-                      <img
-                        src={book.cover}
+                      <PdfCoverImage
+                        pdfUrl={book.pdfUrl}
+                        fallbackCover={book.cover || book.localCover}
                         alt={book.title}
+                        showSpine={true}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          e.target.src = book.localCover || "/images/warta-xxiv.png";
-                        }}
                       />
                       {book.badge && (
                         <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 shadow-2xs z-20">

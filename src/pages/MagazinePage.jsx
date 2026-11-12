@@ -25,6 +25,7 @@ import { MAGAZINES_DATA } from '../data/walubiData';
 import { useAdmin } from '../context/AdminContext';
 import MagazineEditorModal from '../components/admin/MagazineEditorModal';
 import MagazineFlipbookModal from '../components/magazine/MagazineFlipbookModal';
+import PdfCoverImage from '../components/common/PdfCoverImage';
 import { parseGoogleDriveUrl } from '../utils/googleDrive';
 import ScrollReveal from '../components/common/ScrollReveal';
 
@@ -250,15 +251,12 @@ export default function MagazinePage({ onNavigate }) {
                 title="Klik untuk membuka dan membaca dalam bentuk Flipbook 3D"
               >
                 <div className="relative w-60 sm:w-72 rounded-2xl overflow-hidden shadow-2xl border-2 border-white bg-white group-hover:scale-105 transition-transform duration-300">
-                  {/* 3D Spine effect */}
-                  <div className="absolute inset-y-0 left-0 w-3.5 bg-gradient-to-r from-black/40 via-white/20 to-transparent z-10 pointer-events-none"></div>
-                  <img
-                    src={selectedMag.cover}
+                  <PdfCoverImage
+                    pdfUrl={selectedMag.pdfUrl}
+                    fallbackCover={selectedMag.cover || selectedMag.localCover}
                     alt={selectedMag.title}
-                    className="w-full h-auto object-cover aspect-[3/4]"
-                    onError={(e) => {
-                      e.target.src = selectedMag.localCover || "/images/warta-xxiv.png";
-                    }}
+                    showSpine={true}
+                    className="w-full h-full object-cover aspect-[3/4]"
                   />
                   <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-600 text-white shadow-md z-20">
                     {selectedMag.badge || 'Resmi'}
@@ -446,17 +444,14 @@ export default function MagazinePage({ onNavigate }) {
                 >
                   {/* 3D Thumbnail */}
                   <div className="relative w-20 h-28 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0 shadow-xs group-hover:scale-105 transition-transform duration-200">
-                    <div className="absolute inset-y-0 left-0 w-1.5 bg-black/30 z-10"></div>
-                    <img
-                      src={mag.cover}
+                    <PdfCoverImage
+                      pdfUrl={mag.pdfUrl}
+                      fallbackCover={mag.cover || mag.localCover}
                       alt={mag.title}
-                      loading="lazy"
+                      showSpine={true}
                       className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.target.src = mag.localCover || "/images/warta-xxiv.png";
-                      }}
                     />
-                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-black/70 text-white">
+                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-black/70 text-white z-20">
                       {mag.pages || 48}p
                     </span>
                   </div>

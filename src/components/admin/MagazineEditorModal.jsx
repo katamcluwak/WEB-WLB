@@ -13,11 +13,15 @@ import {
   Image as ImageIcon,
   Trash2,
   RefreshCw,
-  FileImage
+  FileImage,
+  Loader2,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import CaptchaBox from '../common/CaptchaBox';
 import { parseGoogleDriveUrl } from '../../utils/googleDrive';
+import { extractPdfCover, persistExtractedCoverToServer } from '../../utils/pdfCoverHelper';
 
 export default function MagazineEditorModal({
   isOpen,
@@ -39,7 +43,13 @@ export default function MagazineEditorModal({
   const [description, setDescription] = useState('');
   const [buttonText, setButtonText] = useState('Baca Edisi Ini');
 
-  // Cover upload state
+  // Auto PDF Cover Extraction state
+  const [isExtractingCover, setIsExtractingCover] = useState(false);
+  const [extractedInfo, setExtractedInfo] = useState(null);
+  const [showCustomUpload, setShowCustomUpload] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Cover upload state (optional manual override)
   const fileInputRef = useRef(null);
   const [coverMode, setCoverMode] = useState('upload'); // 'upload' | 'url'
   const [coverFileName, setCoverFileName] = useState('');
@@ -48,6 +58,31 @@ export default function MagazineEditorModal({
   // Captcha state (default true for authenticated admin)
   const [isCaptchaValid, setIsCaptchaValid] = useState(true);
   const [captchaError, setCaptchaError] = useState('');
+
+  // Fungsi Ekstraksi Sampul Otomatis dari Lembar 1 Dokumen PDF
+  const handleAutoExtractCover = async (targetPdfUrl, force = false) => {
+    if (!targetPdfUrl || (!targetPdfUrl.startsWith('http://') && !targetPdfUrl.startsWith('https://') && !targetPdfUrl.startsWith('/uploads/'))) {
+      return;
+    }
+    setIsExtractingCover(true);
+    try {
+      const res = await extractPdfCover(targetPdfUrl, { maxWidth: 640 });
+      if (res && res.success && res.coverDataUrl) {
+        setCover(res.coverDataUrl);
+        setExtractedInfo({
+          success: true,
+          numPages: res.numPages
+        });
+        if (res.numPages) {
+          setPages(res.numPages);
+        }
+      }
+    } catch (err) {
+      console.warn('Gagal ekstrak sampul otomatis majalah:', err);
+    } finally {
+      setIsExtractingCover(false);
+    }
+  };
 
   useEffect(() => {
     if (initialData) {
@@ -70,13 +105,19 @@ export default function MagazineEditorModal({
       } else {
         setCoverMode('url');
       }
+
+      // Jika ada pdfUrl, otomatis ekstrak sampul real dari lembar 1 PDF
+      if (initialData.pdfUrl) {
+        handleAutoExtractCover(initialData.pdfUrl);
+      }
     } else {
       setTitle('');
       setMonth('Oktober 2026');
       setYear('2026');
       setEdition('Edisi Baru • 2026');
-      setCover('https://walubi.or.id/wp-content/uploads/2026/10/COVER-WARTA-WALUBI-EDISI-XXV-SEPTEMBER-2026-scaled.png');
-      setPdfUrl('https://drive.google.com/file/d/12dXQUjGOHY3Lqo3VpZ_YTopVAzgL1kIV/view');
+      setCover('');
+      const defaultPdf = 'https://drive.google.com/file/d/12dXQUjGOHY3Lqo3VpZ_YTopVAzgL1kIV/view';
+      setPdfUrl(defaultPdf);
       setPlatform('Google Drive');
       setPages(48);
       setBadge('Edisi Terbaru');
@@ -85,6 +126,7 @@ export default function MagazineEditorModal({
       setCoverMode('upload');
       setCoverFileName('');
       setCoverFileSize('');
+      handleAutoExtractCover(defaultPdf);
     }
     setIsCaptchaValid(true);
     setCaptchaError('');
@@ -132,7 +174,7 @@ export default function MagazineEditorModal({
     buttonText: buttonText.trim() || 'Baca Edisi Ini'
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!isCaptchaValid) {
@@ -150,7 +192,30 @@ export default function MagazineEditorModal({
       return;
     }
 
-    const payload = getPayload();
+    setIsSaving(true);
+    let finalCover = cover ? cover.trim() : '';
+    if (finalCover && finalCover.startsWith('data:image/')) {
+      try {
+        finalCover = await persistExtractedCoverToServer(finalCover, title || 'sampul_majalah');
+      } catch (e) {
+        console.warn('Persist magazine cover error:', e);
+      }
+    }
+
+    const payload = {
+      title: title.trim(),
+      month: month.trim(),
+      year: String(year),
+      edition: edition.trim() || `${title} • ${month}`,
+      cover: finalCover || '/images/warta-xxv.png',
+      localCover: '/images/warta-xxv.png',
+      pdfUrl: pdfUrl.trim(),
+      platform,
+      pages: Number(pages) || 36,
+      badge: badge.trim() || 'Resmi',
+      description: description.trim(),
+      buttonText: buttonText.trim() || 'Baca Edisi Ini'
+    };
 
     if (initialData?.id) {
       updateMagazine(initialData.id, payload);
@@ -160,6 +225,7 @@ export default function MagazineEditorModal({
       if (onSuccess) onSuccess(`Edisi baru "${payload.title}" berhasil diterbitkan!`);
     }
 
+    setIsSaving(false);
     onClose();
   };
 
@@ -298,12 +364,20 @@ export default function MagazineEditorModal({
                 <label className="block font-bold text-gray-900 uppercase tracking-wider text-[11px]">
                   Tautan Materi Media / Dokumen <span className="text-red-500">*</span>
                 </label>
-                {parseGoogleDriveUrl(pdfUrl).isGoogleDrive && (
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                    <span>Google Drive Terdeteksi</span>
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {isExtractingCover && (
+                    <span className="text-[10px] text-amber-600 font-bold flex items-center gap-1 animate-pulse">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>Memindai sampul...</span>
+                    </span>
+                  )}
+                  {parseGoogleDriveUrl(pdfUrl).isGoogleDrive && (
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                      <span>Google Drive Terdeteksi</span>
+                    </span>
+                  )}
+                </div>
               </div>
               <input
                 type="url"
@@ -315,6 +389,9 @@ export default function MagazineEditorModal({
                   const drive = parseGoogleDriveUrl(val);
                   if (drive.isGoogleDrive) {
                     setPlatform('Google Drive');
+                  }
+                  if (val.trim()) {
+                    handleAutoExtractCover(val.trim());
                   }
                 }}
                 placeholder="https://drive.google.com/file/d/... atau https://1drv.ms/..."
@@ -349,76 +426,120 @@ export default function MagazineEditorModal({
             </div>
           </div>
 
-          {/* ================= PENGATURAN GAMBAR SAMPUL COVER (UPLOAD + URL) ================= */}
-          <div className="p-4 rounded-2xl bg-amber-50/40 border border-amber-200/70 space-y-3">
+          {/* ================= PRATINJAU SAMPUL REAL DOKUMEN PDF (OTOMATIS) ================= */}
+          <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-200/80 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <label className="block font-black text-gray-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                <h4 className="font-black text-gray-900 text-xs flex items-center gap-1.5 uppercase tracking-wide">
                   <ImageIcon className="w-4 h-4 text-amber-600" />
-                  <span>Gambar Sampul Cover Majalah</span>
-                </label>
-                <p className="text-[10px] text-gray-500 mt-0.5">
-                  Unggah berkas gambar sampul langsung dari komputer atau cantumkan URL web
+                  <span>Pratinjau Sampul Terpasang</span>
+                </h4>
+                <p className="text-[11px] text-gray-600 mt-0.5">
+                  Sampul diambil langsung secara otomatis dari halaman pertama berkas PDF dokumen asli.
                 </p>
               </div>
 
-              {/* Mode Switch Pills */}
-              <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-gray-200 shadow-2xs self-start">
+              <div className="flex items-center gap-2 self-start sm:self-center">
                 <button
                   type="button"
-                  onClick={() => setCoverMode('upload')}
-                  className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                    coverMode === 'upload'
-                      ? 'bg-amber-500 text-white shadow-xs'
-                      : 'text-gray-600 hover:bg-gray-100'
-                  }`}
+                  onClick={() => handleAutoExtractCover(pdfUrl, true)}
+                  disabled={isExtractingCover || !pdfUrl}
+                  className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                  title="Ekstrak ulang sampul halaman 1 dari berkas PDF"
                 >
-                  <Upload className="w-3 h-3" />
-                  <span>Upload Berkas</span>
+                  {isExtractingCover ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )}
+                  <span>Segarkan dari PDF</span>
                 </button>
+
                 <button
                   type="button"
-                  onClick={() => setCoverMode('url')}
-                  className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                    coverMode === 'url'
-                      ? 'bg-amber-500 text-white shadow-xs'
-                      : 'text-gray-600 hover:bg-gray-100'
-                  }`}
+                  onClick={() => setShowCustomUpload(!showCustomUpload)}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
                 >
-                  <Globe className="w-3 h-3" />
-                  <span>URL Gambar</span>
+                  <span>Ganti Kustom</span>
+                  {showCustomUpload ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                 </button>
               </div>
             </div>
 
-            {/* Layout: Image Preview + Input Zone */}
-            <div className="flex flex-col sm:flex-row gap-4 items-start pt-1">
-              
-              {/* 3D Cover Thumbnail Preview */}
-              <div className="relative w-24 h-34 rounded-xl overflow-hidden bg-slate-100 border-2 border-amber-300 shrink-0 shadow-md flex items-center justify-center">
+            {/* Box Pratinjau Sampul Aktif */}
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-3 bg-white rounded-xl border border-amber-200 shadow-2xs">
+              {/* 3D Magazine Cover View */}
+              <div className="relative w-24 sm:w-28 h-32 sm:h-38 rounded-xl overflow-hidden border-2 border-white shadow-lg bg-gray-100 shrink-0 flex items-center justify-center">
+                <div className="absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/40 via-white/20 to-transparent z-10 pointer-events-none" />
                 {cover ? (
-                  <>
-                    <div className="absolute inset-y-0 left-0 w-1.5 bg-black/40 z-10" />
-                    <img
-                      src={cover}
-                      alt="Pratinjau Sampul"
-                      className="w-full h-full object-cover"
-                      onError={(e) => { e.target.src = '/images/warta-xxv.png'; }}
-                    />
-                    <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded text-[8px] font-black bg-black/80 text-white">
-                      {pages || 48}p
-                    </span>
-                  </>
+                  <img
+                    src={cover}
+                    alt="Sampul Majalah Real"
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.src = "/images/warta-xxv.png";
+                    }}
+                  />
                 ) : (
                   <div className="text-center p-2 text-gray-400">
-                    <FileImage className="w-6 h-6 mx-auto mb-1 opacity-50" />
-                    <span className="text-[9px] font-bold block">Tanpa Sampul</span>
+                    {isExtractingCover ? (
+                      <Loader2 className="w-6 h-6 text-amber-500 animate-spin mx-auto mb-1" />
+                    ) : (
+                      <FileImage className="w-6 h-6 text-gray-300 mx-auto mb-1" />
+                    )}
+                    <span className="text-[10px] font-bold block">
+                      {isExtractingCover ? 'Memindai PDF...' : 'Belum Ada Sampul'}
+                    </span>
                   </div>
                 )}
               </div>
 
-              {/* Input Zone */}
-              <div className="flex-1 w-full space-y-2">
+              {/* Deskripsi Status Sampul */}
+              <div className="text-xs space-y-1.5 flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 text-emerald-700 font-bold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                  <span>Sampul siap ditampilkan pada showcase & rak majalah</span>
+                </div>
+                <p className="text-[11px] text-gray-600 leading-relaxed">
+                  Sistem otomatis membaca halaman 1 dari tautan PDF Anda sebagai sampul resmi. Tidak perlu lagi mengunggah gambar sampul secara terpisah.
+                </p>
+                {pages > 0 && (
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold mt-1">
+                    <span>📄 Terdeteksi: {pages} Halaman Dokumen</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Panel Opsional: Ganti Gambar Sampul Kustom */}
+            {showCustomUpload && (
+              <div className="mt-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200 space-y-3 animate-in fade-in duration-150">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-gray-800">
+                    Opsi Gambar Sampul Pengganti (Manual)
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setCoverMode('upload')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                        coverMode === 'upload' ? 'bg-amber-500 text-white' : 'bg-gray-200 text-gray-700'
+                      }`}
+                    >
+                      Unggah Berkas
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCoverMode('url')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                        coverMode === 'url' ? 'bg-amber-500 text-white' : 'bg-gray-200 text-gray-700'
+                      }`}
+                    >
+                      URL Gambar
+                    </button>
+                  </div>
+                </div>
+
                 {coverMode === 'upload' ? (
                   <div className="space-y-2">
                     <input
@@ -435,7 +556,7 @@ export default function MagazineEditorModal({
                     >
                       <Upload className="w-5 h-5 text-amber-600 mx-auto" />
                       <span className="font-bold text-xs text-gray-900 block">
-                        Klik untuk Pilih Berkas Gambar Sampul
+                        Klik untuk Unggah Berkas Sampul Kustom
                       </span>
                       <span className="text-[10px] text-gray-500 block">
                         Mendukung format PNG, JPG, JPEG, atau WebP (maks. 8MB)
@@ -494,7 +615,7 @@ export default function MagazineEditorModal({
                   </div>
                 )}
               </div>
-            </div>
+            )}
           </div>
 
           {/* Deskripsi & Intisari Edisi */}
@@ -563,15 +684,25 @@ export default function MagazineEditorModal({
               </button>
               <button
                 type="submit"
-                disabled={!isCaptchaValid}
+                disabled={!isCaptchaValid || isSaving}
                 className={`px-5 py-2.5 rounded-xl font-black text-xs text-white shadow-md transition-all flex items-center gap-2 ${
-                  isCaptchaValid
+                  isCaptchaValid && !isSaving
                     ? 'bg-red-600 hover:bg-red-700 cursor-pointer'
                     : 'bg-gray-400 cursor-not-allowed opacity-60'
                 }`}
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{initialData?.id ? 'Simpan Perubahan Edisi' : 'Terbitkan Edisi Baru'}</span>
+                {isSaving ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4" />
+                )}
+                <span>
+                  {isSaving
+                    ? 'Menyimpan...'
+                    : initialData?.id
+                    ? 'Simpan Perubahan Edisi'
+                    : 'Terbitkan Edisi Baru'}
+                </span>
               </button>
             </div>
           </div>

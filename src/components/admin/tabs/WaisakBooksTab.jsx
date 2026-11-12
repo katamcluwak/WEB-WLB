@@ -1,5 +1,6 @@
 import React from 'react';
 import { BookOpen, Plus, Search, ExternalLink, Copy, Trash2, Edit3, MapPin, Eye } from 'lucide-react';
+import PdfCoverImage from '../../common/PdfCoverImage';
 
 export default function WaisakBooksTab({
   waisakBooksList,
@@ -76,14 +77,15 @@ export default function WaisakBooksTab({
             <div className="space-y-3">
               <div className="flex gap-3.5 items-start">
                 <div className="w-20 h-28 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-gray-200 relative shadow-xs">
-                  <img
-                    src={book.cover}
+                  <PdfCoverImage
+                    pdfUrl={book.pdfUrl}
+                    fallbackCover={book.cover || book.localCover}
                     alt={book.title}
+                    showSpine={true}
                     className="w-full h-full object-cover"
-                    onError={(e) => { e.target.src = book.localCover || "/images/warta-xxiv.png"; }}
                   />
                   {book.badge && (
-                    <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 shadow-2xs">
+                    <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 shadow-2xs z-20">
                       {book.badge}
                     </span>
                   )}
