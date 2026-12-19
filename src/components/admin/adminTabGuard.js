@@ -1,6 +1,6 @@
 const KCBI_TABS = ['articles'];
 const MAJELIS_TABS = ['overview', 'articles', 'majelis', 'viharas'];
-const DPD_TABS = ['overview', 'articles', 'dpd'];
+const DPD_TABS = ['overview', 'articles', 'dpd', 'aspirations'];
 
 const GENERAL_TABS = [
   'overview',

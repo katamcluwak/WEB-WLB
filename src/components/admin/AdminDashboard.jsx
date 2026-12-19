@@ -162,6 +162,8 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     return resolveValidAdminTab(savedTab, currentUser);
   });
 
+  const effectiveTab = resolveValidAdminTab(activeTab, currentUser);
+
   // Persist activeTab di localStorage agar tidak ter-reset saat refresh atau remount
   useEffect(() => {
     if (activeTab) {
@@ -173,11 +175,10 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
 
   // Strict RBAC & Valid Tab Enforcement
   useEffect(() => {
-    const validTab = resolveValidAdminTab(activeTab, currentUser);
-    if (validTab !== activeTab) {
-      setActiveTab(validTab);
+    if (effectiveTab !== activeTab) {
+      setActiveTab(effectiveTab);
     }
-  }, [currentUser, activeTab]);
+  }, [effectiveTab, activeTab]);
 
   // Modal States
   const [isMagModalOpen, setIsMagModalOpen] = useState(false);
@@ -1141,7 +1142,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
 
           {/* Main Content Area (9 cols) */}
           <main className="lg:col-span-9 space-y-6">
-            {(activeTab === 'overview' || (resolveValidAdminTab(activeTab, currentUser) !== activeTab && (isPengurusMajelis || isPengurusDpd))) && (
+            {effectiveTab === 'overview' && (
               <OverviewTab
                 currentUser={currentUser}
                 isPengurusMajelis={isPengurusMajelis}
@@ -1157,7 +1158,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {(activeTab === 'articles' || (resolveValidAdminTab(activeTab, currentUser) !== activeTab && !isPengurusMajelis && !isPengurusDpd)) && (
+            {effectiveTab === 'articles' && (
               <ArticlesTab
                 articles={articles}
                 filteredArticles={filteredArticles}
@@ -1185,7 +1186,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'agendas' && (
+            {effectiveTab === 'agendas' && (
               <AgendasTab
                 agendas={agendas}
                 setEditingAgenda={setEditingAgenda}
@@ -1195,11 +1196,11 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'liturgy' && (
+            {effectiveTab === 'liturgy' && (
               <LiturgyTab showToast={showToast} />
             )}
 
-            {activeTab === 'magazines' && (
+            {effectiveTab === 'magazines' && (
               <MagazinesTab
                 magazinesList={magazinesList}
                 magazineSearch={magazineSearch}
@@ -1212,7 +1213,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'waisak-books' && (
+            {effectiveTab === 'waisak-books' && (
               <WaisakBooksTab
                 waisakBooksList={waisakBooksList}
                 waisakBookSearch={waisakBookSearch}
@@ -1225,7 +1226,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'organization' && (
+            {effectiveTab === 'organization' && (
               <OrganizationTab
                 organizationContent={organizationContent}
                 editingOrgSection={editingOrgSection}
@@ -1234,7 +1235,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'majelis' && (
+            {effectiveTab === 'majelis' && (
               <MajelisTab
                 majelisList={majelisList}
                 currentUser={currentUser}
@@ -1248,7 +1249,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'viharas' && (
+            {effectiveTab === 'viharas' && (
               <ViharasTab
                 showToast={showToast}
                 isPengurusMajelis={isPengurusMajelis}
@@ -1256,14 +1257,14 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'waisak' && (
+            {effectiveTab === 'waisak' && (
               <WaisakTab
                 waisakContent={waisakContent}
                 setIsWaisakModalOpen={setIsWaisakModalOpen}
               />
             )}
 
-            {activeTab === 'baksos' && (
+            {effectiveTab === 'baksos' && (
               <BaksosTab
                 baksosContent={baksosContent}
                 setIsBaksosModalOpen={setIsBaksosModalOpen}
@@ -1272,7 +1273,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'video' && (
+            {effectiveTab === 'video' && (
               <VideoTab
                 videoForm={videoForm}
                 setVideoForm={setVideoForm}
@@ -1293,7 +1294,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'stats' && (
+            {effectiveTab === 'stats' && (
               <StatsTab
                 statsForm={statsForm}
                 setStatsForm={setStatsForm}
@@ -1301,7 +1302,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'dpd' && (
+            {effectiveTab === 'dpd' && (
               <DpdTab
                 dpdList={dpdList}
                 setActiveTab={setActiveTab}
@@ -1314,7 +1315,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'settings' && (
+            {effectiveTab === 'settings' && (
               <SettingsTab
                 settingsForm={settingsForm}
                 setSettingsForm={setSettingsForm}
@@ -1328,23 +1329,23 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'reports' && currentUser?.role === 'Super Administrator' && (
+            {effectiveTab === 'reports' && currentUser?.role === 'Super Administrator' && (
               <WebsiteReportView />
             )}
 
-            {activeTab === 'backup' && (
+            {effectiveTab === 'backup' && (
               <BackupRestoreView />
             )}
 
-            {activeTab === 'dpd-accounts' && (
+            {effectiveTab === 'dpd-accounts' && (
               <DpdAccountManager />
             )}
 
-            {activeTab === 'majelis-accounts' && (
+            {effectiveTab === 'majelis-accounts' && (
               <MajelisAccountManager />
             )}
 
-            {activeTab === 'modules' && isAdmin && (
+            {effectiveTab === 'modules' && isAdmin && (
               <ModulesControlTab
                 siteModules={siteModules}
                 setIsModulesModalOpen={setIsModulesModalOpen}
@@ -1358,7 +1359,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'aspirations' && (
+            {effectiveTab === 'aspirations' && (
               <AspirationsTab
                 unreadAspirationsCount={unreadAspirationsCount}
                 aspirationSearch={aspirationSearch}
@@ -1375,26 +1376,26 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'warta-dunia' && isAdmin && (
+            {effectiveTab === 'warta-dunia' && isAdmin && (
               <WartaDuniaTab currentUser={currentUser} />
             )}
 
-            {activeTab === 'tipitaka' && isAdmin && (
+            {effectiveTab === 'tipitaka' && isAdmin && (
               <TipitakaTab
                 currentUser={currentUser}
                 onNavigate={onNavigate || onExitToWebsite}
               />
             )}
 
-            {activeTab === 'roles' && isAdmin && (
+            {effectiveTab === 'roles' && isAdmin && (
               <RoleManagerTab showToast={showToast} />
             )}
 
-            {activeTab === 'cloudflare' && isAdmin && (
+            {effectiveTab === 'cloudflare' && isAdmin && (
               <CloudflareSettingsTab showToast={showToast} />
             )}
 
-            {activeTab === 'social-share' && isAdmin && (
+            {effectiveTab === 'social-share' && isAdmin && (
               <SocialShareTab showToast={showToast} articles={articles} />
             )}
           </main>

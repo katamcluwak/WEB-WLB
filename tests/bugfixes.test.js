@@ -20,6 +20,19 @@ test('resolveValidAdminTab falls back when savedTab is stale like api-settings',
   assert.equal(resolveValidAdminTab('overview', { role: 'Pengurus KCBI' }), 'articles');
   assert.equal(resolveValidAdminTab('viharas', { role: 'Pengurus Majelis' }), 'viharas');
   assert.equal(resolveValidAdminTab('roles', { role: 'Pengurus Majelis' }), 'overview');
+  assert.equal(resolveValidAdminTab('aspirations', { role: 'Pengurus DPD' }), 'aspirations');
+});
+
+test('AdminDashboard computes effectiveTab once and uses it in main tab rendering', () => {
+  const src = fs.readFileSync(path.join(ROOT_DIR, 'src/components/admin/AdminDashboard.jsx'), 'utf8');
+  assert.match(src, /const effectiveTab = resolveValidAdminTab\(activeTab, currentUser\);/);
+  const mainMatch = src.match(/<main[\s\S]*?<\/main>/);
+  assert.ok(mainMatch, 'AdminDashboard should contain <main>...</main>');
+  const mainSrc = mainMatch[0];
+  assert.equal(/resolveValidAdminTab\(/.test(mainSrc), false, '<main> should not call resolveValidAdminTab directly');
+  assert.equal(/activeTab ===/.test(mainSrc), false, '<main> should switch on effectiveTab instead of activeTab');
+  assert.match(mainSrc, /\{effectiveTab === 'overview' && \(/);
+  assert.match(mainSrc, /\{effectiveTab === 'articles' && \(/);
 });
 
 test('walubiData imports cleanly in Node ESM without ERR_MODULE_NOT_FOUND', async () => {
