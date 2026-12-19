@@ -20,6 +20,8 @@ const DEFAULT_CONNECTION_CACHE_MS = 15000;
 let cachedConnectionResult = null;
 let cachedConnectionAt = 0;
 let inFlightConnectionCheck = null;
+let checkSeq = 0;
+let latestAppliedSeq = 0;
 
 // Uji koneksi awal (dengan cache 15 detik agar gagal dial berulang tidak memblokir /api/health & logActivity)
 export async function testConnection(optionsOrForce = false) {
@@ -44,30 +46,40 @@ export async function testConnection(optionsOrForce = false) {
     return inFlightConnectionCheck;
   }
 
-  inFlightConnectionCheck = (async () => {
+  const mySeq = ++checkSeq;
+  const checkPromise = (async () => {
     try {
       const connection = await pool.getConnection();
-      if (cachedConnectionResult !== true) {
-        console.log('✅ Berhasil terhubung ke database MySQL:', process.env.DB_NAME || 'walubi_db');
-      }
       connection.release();
-      cachedConnectionResult = true;
-      cachedConnectionAt = Date.now();
+      if (mySeq > latestAppliedSeq) {
+        if (cachedConnectionResult !== true) {
+          console.log('✅ Berhasil terhubung ke database MySQL:', process.env.DB_NAME || 'walubi_db');
+        }
+        cachedConnectionResult = true;
+        cachedConnectionAt = Date.now();
+        latestAppliedSeq = mySeq;
+      }
       return true;
     } catch (error) {
-      if (cachedConnectionResult !== false) {
-        console.error('❌ Gagal terhubung ke database MySQL:', error.message);
-        console.warn('💡 Pastikan MySQL server telah berjalan dan file database/walubi_database.sql telah di-import.');
+      if (mySeq > latestAppliedSeq) {
+        if (cachedConnectionResult !== false) {
+          console.error('❌ Gagal terhubung ke database MySQL:', error.message);
+          console.warn('💡 Pastikan MySQL server telah berjalan dan file database/walubi_database.sql telah di-import.');
+        }
+        cachedConnectionResult = false;
+        cachedConnectionAt = Date.now();
+        latestAppliedSeq = mySeq;
       }
-      cachedConnectionResult = false;
-      cachedConnectionAt = Date.now();
       return false;
     } finally {
-      inFlightConnectionCheck = null;
+      if (inFlightConnectionCheck === checkPromise) {
+        inFlightConnectionCheck = null;
+      }
     }
   })();
 
-  return inFlightConnectionCheck;
+  inFlightConnectionCheck = checkPromise;
+  return checkPromise;
 }
 
 export default pool;

@@ -15,7 +15,7 @@ import {
   syncCollectionToMysql,
   hydrateCollectionsFromMysql
 } from '../server/dbRepository.js';
-import { testConnection } from '../server/db.js';
+import pool, { testConnection } from '../server/db.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -159,8 +159,8 @@ test('SYNCED_COLLECTIONS includes all required collections and MySQL sync/hydrat
     'waisak_books',
     'videos',
     'aspirations',
-    'liturgy',
-    'viharas',
+    'buddhist_liturgy',
+    'vihara_directory',
     'site_modules',
     'menu_titles',
     'site_maintenance',
@@ -187,4 +187,60 @@ test('testConnection caches result for maxAgeMs window to avoid repeated dial st
   assert.equal(typeof first, 'boolean');
   assert.equal(second, first);
   assert.equal(elapsedMs < 20, true, `Expected cached testConnection < 20ms, got ${elapsedMs}ms`);
+});
+
+test('testConnection({ force: true }) prevents stale in-flight checks from clearing or overwriting newer checks', async (t) => {
+  const originalGetConnection = pool.getConnection.bind(pool);
+  let dialCount = 0;
+
+  t.after(() => {
+    pool.getConnection = originalGetConnection;
+  });
+
+  // Scenario A: P1 (slow failure) starts, then P2 (force: true, fast success) starts.
+  // Stale P1 must not overwrite P2's newer cached result.
+  pool.getConnection = () => {
+    dialCount += 1;
+    const callNum = dialCount;
+    return new Promise((resolve, reject) => {
+      if (callNum === 1) {
+        setTimeout(() => reject(new Error('slow stale dial failed')), 40);
+      } else {
+        setTimeout(() => resolve({ release() {} }), 8);
+      }
+    });
+  };
+
+  const p1 = testConnection({ force: true });
+  const p2 = testConnection({ force: true });
+
+  const [r1, r2] = await Promise.all([p1, p2]);
+  assert.equal(r1, false);
+  assert.equal(r2, true);
+  assert.equal(await testConnection({ maxAgeMs: 15000 }), true);
+
+  // Scenario B: P3 (fast) finishes while P4 (force: true, slow) is still in flight.
+  // P3's finally must not clear inFlightConnectionCheck so P5 coalesces onto P4.
+  dialCount = 0;
+  pool.getConnection = () => {
+    dialCount += 1;
+    const callNum = dialCount;
+    return new Promise((resolve) => {
+      if (callNum === 1) {
+        setTimeout(() => resolve({ release() {} }), 5);
+      } else {
+        setTimeout(() => resolve({ release() {} }), 35);
+      }
+    });
+  };
+
+  const p3 = testConnection({ force: true });
+  const p4 = testConnection({ force: true });
+  await p3;
+  // P4 is still in flight; calling testConnection({ maxAgeMs: 0 }) would normally dial unless coalesced onto P4
+  const p5 = testConnection({ maxAgeMs: 0 });
+  const [r4, r5] = await Promise.all([p4, p5]);
+  assert.equal(r4, true);
+  assert.equal(r5, true);
+  assert.equal(dialCount, 2);
 });
