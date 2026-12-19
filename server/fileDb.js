@@ -63,7 +63,7 @@ export function readCollection(collection, defaultValue = [], forceFresh = false
   }
 }
 
-export function writeCollection(collection, data) {
+export function writeCollection(collection, data, { skipHooks = false } = {}) {
   const file = getFilePath(collection);
   // Atomic File Write: Tulis ke berkas temporer terlebih dahulu, lalu ganti nama secara atomik
   // Mencegah berkas menjadi 0-byte atau korup saat server mati atau restart mendadak
@@ -78,7 +78,7 @@ export function writeCollection(collection, data) {
       cache[collection] = { _mtime: Date.now(), data };
     }
 
-    const hooksSnapshot = Array.from(writeHooks);
+    const hooksSnapshot = skipHooks ? [] : Array.from(writeHooks);
     if (hooksSnapshot.length > 0) {
       const prev = writeQueues.get(collection) || Promise.resolve();
       const next = prev

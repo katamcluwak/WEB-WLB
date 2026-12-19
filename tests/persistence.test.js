@@ -93,6 +93,34 @@ test('registerWriteHook receives every written collection and payload in order',
   );
 });
 
+test('writeCollection with { skipHooks: true } writes file and cache without invoking writeHooks', async (t) => {
+  const collection = `__test_skiphooks_${process.pid}_${Date.now()}`;
+  const hookCalls = [];
+
+  const unregister = registerWriteHook((coll, data) => {
+    if (coll === collection) {
+      hookCalls.push(data);
+    }
+  });
+
+  t.after(() => {
+    if (typeof unregister === 'function') unregister();
+    cleanupCollectionFiles(collection);
+  });
+
+  const payload = { hydrated: true, count: 3 };
+  const ok = writeCollection(collection, payload, { skipHooks: true });
+  assert.equal(ok, true);
+
+  await flushCollectionWrites(collection);
+
+  const targetFile = path.join(DATA_DIR, `${collection}.json`);
+  assert.equal(fs.existsSync(targetFile), true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(targetFile, 'utf8')), payload);
+  assert.deepEqual(readCollection(collection, null), payload);
+  assert.deepEqual(hookCalls, []);
+});
+
 test('normalizeArticleIdForMysql converts non-numeric IDs like wbn-abc cleanly to deterministic positive 31-bit integers', () => {
   assert.equal(normalizeArticleIdForMysql(42), 42);
   assert.equal(normalizeArticleIdForMysql('105'), 105);

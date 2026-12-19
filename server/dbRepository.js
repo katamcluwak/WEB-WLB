@@ -28,7 +28,6 @@ const SYNCED_COLLECTION_SET = new Set(SYNCED_COLLECTIONS);
 
 let isMysqlConnected = false;
 let isHookRegistered = false;
-let isHydratingFromMysql = false;
 
 /**
  * Normalisasi ID artikel agar aman untuk kolom INT (signed 32-bit) di MySQL.
@@ -212,7 +211,7 @@ export async function migrateJsonToMysql() {
  * Sinkronkan satu koleksi FileDB ke tabel site_settings MySQL secara langsung
  */
 export async function syncCollectionToMysql(collection, data) {
-  if (!isMysqlConnected || isHydratingFromMysql || !SYNCED_COLLECTION_SET.has(collection) || data === undefined) {
+  if (!isMysqlConnected || !SYNCED_COLLECTION_SET.has(collection) || data === undefined) {
     return false;
   }
   try {
@@ -246,20 +245,15 @@ export async function hydrateCollectionsFromMysql() {
       return { hydrated: 0, collections: [] };
     }
     const hydratedCollections = [];
-    isHydratingFromMysql = true;
-    try {
-      for (const row of rows) {
-        if (!SYNCED_COLLECTION_SET.has(row.key_name) || row.value_json == null) continue;
-        try {
-          const parsed = typeof row.value_json === 'string' ? JSON.parse(row.value_json) : row.value_json;
-          writeCollection(row.key_name, parsed);
-          hydratedCollections.push(row.key_name);
-        } catch (parseErr) {
-          console.warn(`[DB Hydrate] JSON tidak valid untuk "${row.key_name}":`, parseErr.message);
-        }
+    for (const row of rows) {
+      if (!SYNCED_COLLECTION_SET.has(row.key_name) || row.value_json == null) continue;
+      try {
+        const parsed = typeof row.value_json === 'string' ? JSON.parse(row.value_json) : row.value_json;
+        writeCollection(row.key_name, parsed, { skipHooks: true });
+        hydratedCollections.push(row.key_name);
+      } catch (parseErr) {
+        console.warn(`[DB Hydrate] JSON tidak valid untuk "${row.key_name}":`, parseErr.message);
       }
-    } finally {
-      isHydratingFromMysql = false;
     }
     return { hydrated: hydratedCollections.length, collections: hydratedCollections };
   } catch (err) {
