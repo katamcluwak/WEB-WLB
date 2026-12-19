@@ -42,6 +42,13 @@ function getOrGenerateJwtSecret() {
 const JWT_SECRET = getOrGenerateJwtSecret();
 
 /**
+ * Mengembalikan JWT secret aktif untuk penandatanganan HMAC internal.
+ */
+export function getJwtSecret() {
+  return JWT_SECRET;
+}
+
+/**
  * Standard HS256 JWT Generator
  */
 export function signToken(payload, expiresInSeconds = 7 * 24 * 3600) {
