@@ -25,28 +25,25 @@ export function hashPassword(password) {
  * @returns {boolean}
  */
 export function verifyPassword(password, storedHash) {
-  if (!password || !storedHash) return false;
+  if (!password || !storedHash || typeof storedHash !== 'string') return false;
 
-  // Format hash scrypt standar
-  if (typeof storedHash === 'string' && storedHash.startsWith('scrypt$')) {
-    const parts = storedHash.split('$');
-    if (parts.length !== 3) return false;
-    const [, salt, originalHash] = parts;
-    try {
-      const derivedKey = crypto.scryptSync(password, salt, 64);
-      const keyBuffer = Buffer.from(derivedKey.toString('hex'), 'utf8');
-      const origBuffer = Buffer.from(originalHash, 'utf8');
-      if (keyBuffer.length !== origBuffer.length) return false;
-      return crypto.timingSafeEqual(keyBuffer, origBuffer);
-    } catch {
-      return false;
-    }
+  // Wajib format hash scrypt standar (nonaktifkan fallback plaintext)
+  if (!storedHash.startsWith('scrypt$')) {
+    return false;
   }
 
-  // Fallback transisi untuk kata sandi warisan sebelum migrasi hash penuh
-  // Menggunakan timingSafeEqual untuk mencegah timing attack
-  const passBuf = Buffer.from(String(password), 'utf8');
-  const storedBuf = Buffer.from(String(storedHash), 'utf8');
-  if (passBuf.length !== storedBuf.length) return false;
-  return crypto.timingSafeEqual(passBuf, storedBuf);
+  const parts = storedHash.split('$');
+  if (parts.length !== 3) return false;
+  const [, salt, originalHash] = parts;
+  if (!salt || !originalHash) return false;
+
+  try {
+    const derivedKey = crypto.scryptSync(password, salt, 64);
+    const keyBuffer = Buffer.from(derivedKey.toString('hex'), 'utf8');
+    const origBuffer = Buffer.from(originalHash, 'utf8');
+    if (keyBuffer.length !== origBuffer.length) return false;
+    return crypto.timingSafeEqual(keyBuffer, origBuffer);
+  } catch {
+    return false;
+  }
 }

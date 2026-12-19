@@ -67,7 +67,8 @@ export default function StatsBar({ stats = null, onOpenDpdModal = null, onOpenDp
     } else if (onOpenDpd) {
       onOpenDpd();
     } else {
-      window.location.hash = '#/dpd';
+      window.history.pushState({}, '', '/dpd');
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
   };
 

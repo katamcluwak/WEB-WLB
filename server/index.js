@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
 import { Readable } from 'stream';
 import { fileURLToPath } from 'url';
 import pool, { testConnection } from './db.js';
@@ -13,14 +14,48 @@ import {
   getAllSnapshot
 } from './fileDb.js';
 import { fetchAndTranslateBuddhistNews, BUDDHIST_RSS_SOURCES, RSS_SOURCES_INFO, inspectRssFeed, translateAndAnalyzeWithGemini, translateTextNMT } from './buddhistNewsFetcher.js';
-import { translatePaliSegment, translatePaliTitle, refineTipitakaIndonesian } from './tipitakaTranslator.js';
+import {
+  translatePaliSegment,
+  translatePaliSegmentDetailed,
+  translatePaliTitle,
+  refineTipitakaIndonesian,
+  translateWithOfflineLexicon
+} from './tipitakaTranslator.js';
 import { signToken, verifyToken, setAuthCookie, clearAuthCookie, parseCookies } from './jwtHelper.js';
 import { hashPassword, verifyPassword } from './passwordHelper.js';
-import { createRateLimiter, validateUploadFile, requireAdminAuth, requireDpdOrAdminAuth } from './securityMiddleware.js';
+import {
+  createRateLimiter,
+  validateUploadFile,
+  requireAdminAuth,
+  requireSuperAdmin,
+  requireDpdOrAdminAuth,
+  extractAndVerifyUser,
+  isAdminRole
+} from './securityMiddleware.js';
 import { storageAdapter } from './storageAdapter.js';
 import { verifyDatabaseConnection, initMysqlSchema, migrateJsonToMysql, getDatabaseStatus } from './dbRepository.js';
 import { scanOrphanedUploads, cleanupOrphanedUploads } from './mediaCleanupHelper.js';
 import { createFullBackup } from '../scripts/backup_walubi.js';
+import {
+  getGoogleDriveConfig,
+  saveGoogleDriveConfig,
+  getGoogleDriveLogs,
+  executeGoogleDriveBackup,
+  getGoogleAppsScriptTemplate
+} from './gdriveBackupService.js';
+import {
+  getMaskedSocialShareConfig,
+  saveSocialShareConfig,
+  broadcastArticleToSocialMedia,
+  testPlatformConnectivity,
+  getSocialShareConfig
+} from './socialShareService.js';
+import {
+  getCuratorWaConfig,
+  saveCuratorWaConfig,
+  buildCuratorWaMessage,
+  cleanWaNumber
+} from './curatorWaHelper.js';
 
 dotenv.config();
 
@@ -38,6 +73,7 @@ const loginLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 10, message: 
 const uploadLimiter = createRateLimiter({ windowMs: 5 * 60 * 1000, max: 60, message: 'Batas frekuensi upload tercapai. Mohon tunggu beberapa saat.' });
 const aspirasiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 5, message: 'Batas pengiriman pesan tercapai. Mohon tunggu 15 menit.' });
 const pdfProxyLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 300, message: 'Batas pembacaan dokumen tercapai. Silakan coba 1 menit lagi.' });
+const tipitakaAiLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 20, message: 'Batas permintaan terjemahan otomatis tercapai. Mohon tunggu 1 menit.' });
 const globalApiLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120, message: 'Terlalu banyak permintaan API. Mohon perlambat lalu lintas Anda.' });
 
 // Initialize embedded JSON file database on boot
@@ -46,19 +82,6 @@ await initFileDb();
 // Inisialisasi Database Relasional MySQL jika tersedia
 await verifyDatabaseConnection();
 await initMysqlSchema();
-
-// ── Muat API Key dari fileDb jika belum ada di env ─────────────────────────
-(function loadSecureConfig() {
-  try {
-    const secureConfig = readCollection('secure_config', {});
-    if (secureConfig.geminiApiKey && !process.env.GEMINI_API_KEY) {
-      process.env.GEMINI_API_KEY = secureConfig.geminiApiKey;
-      console.log('[Config] ✅ Gemini API Key dimuat dari konfigurasi tersimpan.');
-    }
-  } catch (e) {
-    console.warn('[Config] Gagal memuat secure config:', e.message);
-  }
-})();
 
 // Middleware: CORS dengan dukungan credentials untuk session cookies
 app.use(cors({
@@ -79,18 +102,70 @@ app.use(cors({
     if (process.env.NODE_ENV !== 'production') {
       return callback(null, true);
     }
-    return callback(null, true);
+    return callback(new Error('Origin tidak diizinkan oleh kebijakan CORS'), false);
   },
   credentials: true
 }));
 
-// HTTP Security Headers (Anti-Clickjacking, Anti-MIME sniffing, Safe Referrer)
+// HTTP Security Headers (Anti-Clickjacking, Anti-MIME sniffing, Safe Referrer, CSP)
 app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https: http:",
+    "media-src 'self' data: blob: https:",
+    "frame-src 'self' https://www.youtube.com https://youtube.com https://challenges.cloudflare.com",
+    "connect-src 'self' https: http: ws: wss:",
+  ].join('; '));
+  next();
+});
+
+// Native Gzip Compression Middleware (Menghemat kuota pengguna & memangkas latency hingga 75%)
+app.use((req, res, next) => {
+  const acceptEncoding = req.headers['accept-encoding'] || '';
+  if (!acceptEncoding.includes('gzip')) {
+    return next();
+  }
+
+  const originalSend = res.send;
+  res.send = function (body) {
+    if (res.headersSent) {
+      return originalSend.call(this, body);
+    }
+
+    const contentType = String(res.getHeader('Content-Type') || '');
+    const isCompressible = !contentType || /json|text|javascript|css|xml|html/i.test(contentType);
+
+    if (isCompressible && body) {
+      try {
+        let payload = body;
+        if (typeof body === 'object' && !Buffer.isBuffer(body)) {
+          payload = JSON.stringify(body);
+          if (!res.getHeader('Content-Type')) {
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          }
+        }
+        const buffer = Buffer.isBuffer(payload) ? payload : Buffer.from(payload);
+        if (buffer.length > 1024) {
+          const compressed = zlib.gzipSync(buffer, { level: 6 });
+          res.setHeader('Content-Encoding', 'gzip');
+          res.setHeader('Vary', 'Accept-Encoding');
+          res.removeHeader('Content-Length');
+          return originalSend.call(this, compressed);
+        }
+      } catch (err) {
+        // Fallback ke respons uncompressed jika gzip gagal
+      }
+    }
+    return originalSend.call(this, body);
+  };
   next();
 });
 
@@ -112,8 +187,15 @@ app.use('/uploads', express.static(uploadsDir, {
   lastModified: true
 }));
 
-// Helper: Logging aktivitas (Dual-engine: MySQL + fileDb)
-async function logActivity(userId, username, action, entityType, entityId, details) {
+// Helper: Logging aktivitas (Dual-engine: MySQL + fileDb) dengan IP & User-Agent (Pilar 5 UU PDP)
+async function logActivity(userId, username, action, entityType, entityId, details, req = null) {
+  let ip = '127.0.0.1';
+  let userAgent = 'System';
+  if (req) {
+    ip = req.ip || req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || '127.0.0.1';
+    userAgent = req.headers['user-agent'] || 'Unknown';
+  }
+
   const newLog = {
     id: Date.now(),
     user_id: userId || null,
@@ -122,6 +204,8 @@ async function logActivity(userId, username, action, entityType, entityId, detai
     entity_type: entityType,
     entity_id: entityId,
     details,
+    ip,
+    user_agent: userAgent,
     created_at: new Date().toISOString()
   };
 
@@ -130,7 +214,7 @@ async function logActivity(userId, username, action, entityType, entityId, detai
     if (isDbOk) {
       await pool.query(
         `INSERT INTO activity_logs (user_id, username, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?, ?)`,
-        [userId || null, username || 'System', action, entityType, entityId, details]
+        [userId || null, username || 'System', action, entityType, entityId, `${details} [IP: ${ip}]`]
       );
     }
   } catch (e) {
@@ -167,13 +251,18 @@ app.get('/api/health', async (req, res) => {
 // -------------------------------------------------------------
 app.get('/api/sync/all', async (req, res) => {
   try {
+    const caller = extractAndVerifyUser(req);
+    const isPrivileged = isAdminRole(caller);
     const isDbOk = await testConnection();
-    const snapshot = getAllSnapshot();
+    const snapshot = getAllSnapshot({ includePrivate: isPrivileged });
 
     // If MySQL is alive, sync latest articles if available
     if (isDbOk) {
       try {
-        const [rows] = await pool.query('SELECT * FROM articles ORDER BY id DESC LIMIT 200');
+        const sql = isPrivileged
+          ? 'SELECT * FROM articles ORDER BY id DESC LIMIT 200'
+          : "SELECT * FROM articles WHERE status = 'published' OR status IS NULL OR status = '' ORDER BY id DESC LIMIT 200";
+        const [rows] = await pool.query(sql);
         if (rows && rows.length > 0) {
           snapshot.articles = rows.map(art => ({
             ...art,
@@ -216,13 +305,13 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
   }
 
   // 1. Periksa Kredensial Administrator & Kontributor Pusat (Scrypt Hash)
-  const adminCreds = readCollection('admin_credentials', {});
+  const adminCreds = readCollection('admin_credentials', {}, true);
   const adminUsers = ['admin', 'walubi_admin', 'dppwalubi@gmail.com', 'walubi', 'superadmin'];
   const contributorUsers = ['kontributor', 'penulis', 'author', 'wartawan', 'kontributor_walubi'];
 
   if (adminUsers.includes(u)) {
     const adminRecord = adminCreds['admin'] || {};
-    const isMatch = verifyPassword(p, adminRecord.passwordHash || adminRecord.password || 'walubi2026');
+    const isMatch = Boolean(adminRecord.passwordHash) && verifyPassword(p, adminRecord.passwordHash);
     if (isMatch) {
       const user = {
         username: u,
@@ -236,14 +325,38 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
       };
       const token = signToken({ username: u, role: user.role, name: user.name });
       setAuthCookie(res, token);
-      await logActivity(1, u, 'LOGIN', 'USER', '1', 'Login Super Administrator terverifikasi');
+      await logActivity(1, u, 'LOGIN', 'USER', '1', 'Login Super Administrator terverifikasi', req);
+      return res.json({ success: true, user, token });
+    }
+  }
+
+  // 1b. Periksa Akun Resmi KCBI (Keluarga Cendekiawan Buddhis Indonesia)
+  const kcbiUsers = ['kcbi', 'dpp_kcbi', 'admin_kcbi', 'kcbi_pusat', 'pengurus_kcbi', 'sekretariat@kcbi.walubi.or.id'];
+  if (kcbiUsers.includes(u) || (adminCreds['kcbi'] && (u === 'kcbi' || adminCreds['kcbi'].username?.toLowerCase() === u || adminCreds['kcbi'].email?.toLowerCase() === u))) {
+    const kcbiRecord = adminCreds['kcbi'] || {};
+    const isMatch = Boolean(kcbiRecord.passwordHash) && verifyPassword(p, kcbiRecord.passwordHash);
+    if (isMatch) {
+      const user = {
+        username: 'kcbi',
+        name: kcbiRecord.name || 'DPP KCBI (Keluarga Cendekiawan Buddhis Indonesia)',
+        role: kcbiRecord.role || 'Pengurus KCBI',
+        email: kcbiRecord.email || 'sekretariat@kcbi.walubi.or.id',
+        avatar: kcbiRecord.avatar || '/logos/walubi-icon.png',
+        organization: 'Keluarga Cendekiawan Buddhis Indonesia (KCBI)',
+        canPublishDirectly: true,
+        canExportReports: false,
+        loginTime: new Date().toISOString()
+      };
+      const token = signToken({ username: 'kcbi', role: user.role, name: user.name, organization: user.organization });
+      setAuthCookie(res, token);
+      await logActivity(10, 'kcbi', 'LOGIN', 'USER', 'kcbi', 'Login Akun DPP KCBI terverifikasi', req);
       return res.json({ success: true, user, token });
     }
   }
 
   if (contributorUsers.includes(u)) {
     const contRecord = adminCreds['kontributor'] || {};
-    const isMatch = verifyPassword(p, contRecord.passwordHash || contRecord.password || 'walubi2026');
+    const isMatch = Boolean(contRecord.passwordHash) && verifyPassword(p, contRecord.passwordHash);
     if (isMatch) {
       const user = {
         username: u,
@@ -257,13 +370,13 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
       };
       const token = signToken({ username: u, role: user.role, name: user.name });
       setAuthCookie(res, token);
-      await logActivity(2, u, 'LOGIN', 'USER', '2', 'Login Kontributor Berita terverifikasi');
+      await logActivity(2, u, 'LOGIN', 'USER', '2', 'Login Kontributor Berita terverifikasi', req);
       return res.json({ success: true, user, token });
     }
   }
 
   // 2. Periksa Akun DPD WALUBI (21 Daerah)
-  const dpdMap = readCollection('dpd_accounts', {});
+  const dpdMap = readCollection('dpd_accounts', {}, true);
   const matchedDpdKey = Object.keys(dpdMap).find(k => {
     const acc = dpdMap[k];
     return (
@@ -280,7 +393,7 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
     if (acc.status && acc.status.toLowerCase().includes('nonaktif')) {
       return res.status(403).json({ success: false, error: 'Akun DPD ini dinonaktifkan oleh Administrator.' });
     }
-    const isMatch = verifyPassword(p, acc.passwordHash || acc.password || `${acc.username}@2026`);
+    const isMatch = Boolean(acc.passwordHash) && verifyPassword(p, acc.passwordHash);
     if (isMatch) {
       const user = {
         username: acc.username,
@@ -299,15 +412,15 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
         canExportReports: false,
         loginTime: new Date().toISOString()
       };
-      const token = signToken({ username: acc.username, role: user.role, name: user.name, dpdProvince: acc.province });
+      const token = signToken({ username: acc.username, role: user.role, name: user.name, dpdId: acc.id, dpdProvince: acc.province });
       setAuthCookie(res, token);
-      await logActivity(3, acc.username, 'LOGIN', 'USER', acc.id, `Login Pengurus DPD ${acc.province} berhasil`);
+      await logActivity(3, acc.username, 'LOGIN', 'USER', acc.id, `Login Pengurus DPD ${acc.province} berhasil`, req);
       return res.json({ success: true, user, token });
     }
   }
 
   // 3. Periksa Akun 14 Majelis Anggota WALUBI
-  const majelisMap = readCollection('majelis_accounts', {});
+  const majelisMap = readCollection('majelis_accounts', {}, true);
   const matchedMajelisKey = Object.keys(majelisMap).find(k => {
     const m = majelisMap[k];
     const cleanCode = (m.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -329,8 +442,7 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
     if (m.status && m.status.toLowerCase().includes('nonaktif')) {
       return res.status(403).json({ success: false, error: 'Akun Majelis ini dinonaktifkan oleh Administrator.' });
     }
-    const cleanCode = (m.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const isMatch = verifyPassword(p, m.passwordHash || m.password || `${cleanCode}@2026`);
+    const isMatch = Boolean(m.passwordHash) && verifyPassword(p, m.passwordHash);
     if (isMatch) {
       const user = {
         username: m.username,
@@ -358,9 +470,9 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
         canExportReports: false,
         loginTime: new Date().toISOString()
       };
-      const token = signToken({ username: m.username, role: user.role, name: user.name, majelisCode: m.code });
+      const token = signToken({ username: m.username, role: user.role, name: user.name, majelisId: m.id, majelisCode: m.code });
       setAuthCookie(res, token);
-      await logActivity(4, m.username, 'LOGIN', 'USER', m.id, `Login Pengurus Majelis ${m.name} berhasil`);
+      await logActivity(4, m.username, 'LOGIN', 'USER', m.id, `Login Pengurus Majelis ${m.name} berhasil`, req);
       return res.json({ success: true, user, token });
     }
   }
@@ -394,11 +506,11 @@ app.get('/api/auth/me', (req, res) => {
 });
 
 // Database Status & Migration Routes
-app.get('/api/admin/db/status', (req, res) => {
+app.get('/api/admin/db/status', requireSuperAdmin, (req, res) => {
   res.json({ success: true, ...getDatabaseStatus(), storage: storageAdapter.getStatus() });
 });
 
-app.post('/api/admin/db/migrate', requireAdminAuth, async (req, res) => {
+app.post('/api/admin/db/migrate', requireSuperAdmin, async (req, res) => {
   try {
     const summary = await migrateJsonToMysql();
     await logActivity(req.user?.id || 1, req.user?.username || 'Admin', 'DB_MIGRATE', 'DATABASE', 'MYSQL', `Migrasi data JSON ke MySQL selesai: ${summary.articles} artikel`);
@@ -652,6 +764,53 @@ function extractSmartQuote(content = '', fallback = '', existingQuote = '', titl
   return 'Kedamaian sejati bermula dari kejernihan batin pribadi yang kemudian memancar menjadi keharmonisan sosial dan kebajikan bagi seluruh semesta.';
 }
 
+const ID_MONTHS_MAP = {
+  januari: 0, jan: 0,
+  februari: 1, feb: 1, pebruari: 1,
+  maret: 2, mar: 2,
+  april: 3, apr: 3,
+  mei: 4, may: 4,
+  juni: 5, jun: 5,
+  juli: 6, jul: 6,
+  agustus: 7, agu: 7, agt: 7, aug: 7,
+  september: 8, sep: 8, sept: 8,
+  oktober: 9, okt: 9, oct: 9,
+  november: 10, nov: 10, nopember: 10,
+  desember: 11, des: 11, dec: 11
+};
+
+function resolveServerArticleDate(input) {
+  let targetDate = null;
+  if (input) {
+    const raw = String(input).trim();
+    const ymd = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (ymd) {
+      const candidate = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]), 12, 0, 0);
+      if (!Number.isNaN(candidate.getTime())) targetDate = candidate;
+    } else {
+      const idMatch = raw.match(/^(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})$/);
+      const monthIdx = idMatch ? ID_MONTHS_MAP[idMatch[2].toLowerCase()] : undefined;
+      if (idMatch && monthIdx !== undefined) {
+        const candidate = new Date(Number(idMatch[3]), monthIdx, Number(idMatch[1]), 12, 0, 0);
+        if (!Number.isNaN(candidate.getTime())) targetDate = candidate;
+      } else {
+        const candidate = new Date(raw);
+        if (!Number.isNaN(candidate.getTime())) targetDate = candidate;
+      }
+    }
+  }
+  const finalDate = targetDate || new Date();
+  return {
+    dateFormatted: finalDate.toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }),
+    isoDate: finalDate.toISOString(),
+    mysqlDate: finalDate
+  };
+}
+
 // POST: Tambah Berita Baru (Dilindungi JWT Auth)
 app.post('/api/articles', requireAdminAuth, async (req, res) => {
   try {
@@ -669,28 +828,34 @@ app.post('/api/articles', requireAdminAuth, async (req, res) => {
       quote = null,
       readTime = '3 min read',
       status = 'published', // 'published', 'pending', 'rejected'
-      submittedBy = null
+      submittedBy = null,
+      date = null,
+      isoDate: requestedIsoDate = null,
+      publishDate = null
     } = req.body;
 
     const id = Date.now();
     const slug = (title || 'berita').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    const dateFormatted = new Date().toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
-    });
-    const isoDate = new Date().toISOString();
+    const { dateFormatted, isoDate, mysqlDate } = resolveServerArticleDate(publishDate || requestedIsoDate || date);
 
     const primaryImage = image || (images[0] || 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200');
+
+    const isKcbiUser = req.user?.username === 'kcbi' || req.user?.role === 'Pengurus KCBI';
+    const effectiveCategory = isKcbiUser ? (category || 'KCBI') : category;
+    const effectiveAuthor = isKcbiUser
+      ? (req.body.author && req.body.author !== 'Admin WALUBI' ? req.body.author : 'DPP KCBI (Keluarga Cendekiawan Buddhis Indonesia)')
+      : author;
+    const effectiveSubmittedBy = isKcbiUser ? 'kcbi' : (submittedBy || author);
+    const effectiveCreatedBy = isKcbiUser ? 'kcbi' : (req.user?.username || author);
 
     const newArticle = {
       id,
       slug,
       title,
-      category,
-      dpd,
-      majelis,
-      author,
+      category: effectiveCategory,
+      dpd: isKcbiUser ? null : dpd,
+      majelis: isKcbiUser ? null : majelis,
+      author: effectiveAuthor,
       excerpt,
       content,
       image: primaryImage,
@@ -702,7 +867,8 @@ app.post('/api/articles', requireAdminAuth, async (req, res) => {
       isoDate,
       views: 0,
       status: status || 'published',
-      submittedBy: submittedBy || author
+      submittedBy: effectiveSubmittedBy,
+      createdBy: effectiveCreatedBy
     };
 
     // Save to fileDb
@@ -720,7 +886,7 @@ app.post('/api/articles', requireAdminAuth, async (req, res) => {
           [
             id, slug, title, category, dpd, majelis, author, excerpt, content,
             primaryImage, JSON.stringify(newArticle.images), JSON.stringify(hashtags),
-            quote, readTime, dateFormatted, new Date(), newArticle.status
+            quote, readTime, dateFormatted, mysqlDate, newArticle.status
           ]
         );
       }
@@ -729,6 +895,18 @@ app.post('/api/articles', requireAdminAuth, async (req, res) => {
     }
 
     await logActivity(1, author, 'CREATE_ARTICLE', 'ARTICLE', String(id), `Membuat berita baru: ${title}`);
+
+    // Auto-Broadcast ke Media Sosial Resmi jika artikel langsung terbit (published)
+    if (newArticle.status === 'published') {
+      try {
+        const ssCfg = getSocialShareConfig();
+        if (ssCfg.enabled && ssCfg.autoPostOnPublish) {
+          broadcastArticleToSocialMedia(newArticle, { triggeredBy: 'auto_publish' }).catch(err => {
+            console.warn('[Social Share] Gagal auto-broadcast artikel baru:', err.message);
+          });
+        }
+      } catch (e) {}
+    }
 
     res.status(201).json({
       success: true,
@@ -740,11 +918,48 @@ app.post('/api/articles', requireAdminAuth, async (req, res) => {
   }
 });
 
-// PUT: Perbarui Berita (Dilindungi JWT Auth)
+function isArticleOwner(target, user) {
+  if (!target || !user) return false;
+  if (isAdminRole(user)) return true;
+
+  const uname = String(user.username || '').toLowerCase();
+  const isKcbiUser = uname === 'kcbi' || user.role === 'Pengurus KCBI';
+  if (isKcbiUser) {
+    return Boolean(
+      target.createdBy === 'kcbi' ||
+      target.submittedBy === 'kcbi' ||
+      target.submittedByUsername === 'kcbi' ||
+      (target.author && target.author.toLowerCase().includes('kcbi')) ||
+      (target.category && target.category.toUpperCase() === 'KCBI')
+    );
+  }
+
+  const createdBy = String(target.createdBy || '').toLowerCase();
+  const submittedByUser = String(target.submittedByUsername || '').toLowerCase();
+  if ((uname && (createdBy === uname || submittedByUser === uname))) {
+    return true;
+  }
+
+  if (user.role === 'Pengurus DPD' && user.dpdProvince && target.dpd) {
+    return String(target.dpd).toLowerCase() === String(user.dpdProvince).toLowerCase();
+  }
+
+  if (user.role === 'Pengurus Majelis' && target.majelis) {
+    const mTarget = String(target.majelis).toLowerCase();
+    return (
+      (user.majelisCode && mTarget === String(user.majelisCode).toLowerCase()) ||
+      (user.majelisName && mTarget === String(user.majelisName).toLowerCase())
+    );
+  }
+
+  return false;
+}
+
+// PUT: Perbarui Berita (Dilindungi JWT Auth + Ownership)
 app.put('/api/articles/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
+    const rawUpdates = { ...req.body };
 
     const articles = readCollection('articles', []);
     const idx = articles.findIndex(a => String(a.id) === String(id));
@@ -752,6 +967,23 @@ app.put('/api/articles/:id', requireAdminAuth, async (req, res) => {
     if (idx === -1) {
       return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan' });
     }
+
+    if (!isArticleOwner(articles[idx], req.user)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Akses Ditolak: Anda hanya diizinkan mengubah berita yang Anda kelola sendiri.'
+      });
+    }
+
+    const updates = { ...rawUpdates };
+    let resolvedMysqlDate = null;
+    if (updates.publishDate || updates.isoDate || updates.date) {
+      const resolved = resolveServerArticleDate(updates.publishDate || updates.isoDate || updates.date);
+      updates.date = resolved.dateFormatted;
+      updates.isoDate = resolved.isoDate;
+      resolvedMysqlDate = resolved.mysqlDate;
+    }
+    delete updates.publishDate;
 
     articles[idx] = {
       ...articles[idx],
@@ -770,6 +1002,8 @@ app.put('/api/articles/:id', requireAdminAuth, async (req, res) => {
         if (updates.title) { fields.push('title = ?'); params.push(updates.title); }
         if (updates.category) { fields.push('category_name = ?'); params.push(updates.category); }
         if (updates.status) { fields.push('status = ?'); params.push(updates.status); }
+        if (updates.date) { fields.push('published_date = ?'); params.push(updates.date); }
+        if (resolvedMysqlDate) { fields.push('iso_date = ?'); params.push(resolvedMysqlDate); }
         if (fields.length > 0) {
           params.push(id);
           await pool.query(`UPDATE articles SET ${fields.join(', ')} WHERE id = ?`, params);
@@ -778,6 +1012,18 @@ app.put('/api/articles/:id', requireAdminAuth, async (req, res) => {
     } catch (e) {}
 
     await logActivity(1, updates.author || 'Admin', 'UPDATE_ARTICLE', 'ARTICLE', String(id), `Memperbarui berita ID: ${id}`);
+
+    // Auto-Broadcast jika artikel disetujui / diterbitkan (published)
+    if (articles[idx].status === 'published' && updates.status === 'published') {
+      try {
+        const ssCfg = getSocialShareConfig();
+        if (ssCfg.enabled && ssCfg.autoPostOnPublish) {
+          broadcastArticleToSocialMedia(articles[idx], { triggeredBy: 'auto_publish' }).catch(err => {
+            console.warn('[Social Share] Gagal auto-broadcast saat update artikel:', err.message);
+          });
+        }
+      } catch (e) {}
+    }
 
     res.json({
       success: true,
@@ -789,11 +1035,20 @@ app.put('/api/articles/:id', requireAdminAuth, async (req, res) => {
   }
 });
 
-// DELETE: Hapus Berita (Dilindungi JWT Auth)
+// DELETE: Hapus Berita (Dilindungi JWT Auth + Ownership)
 app.delete('/api/articles/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
     let articles = readCollection('articles', []);
+
+    const targetArticle = articles.find(a => String(a.id) === String(id));
+    if (targetArticle && !isArticleOwner(targetArticle, req.user)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Akses Ditolak: Anda tidak diizinkan menghapus berita yang dikelola oleh pengguna lain.'
+      });
+    }
+
     const filtered = articles.filter(a => String(a.id) !== String(id));
     writeCollection('articles', filtered);
 
@@ -828,8 +1083,24 @@ app.post('/api/articles/bulk-delete', requireAdminAuth, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Daftar ID artikel harus disertakan.' });
     }
 
-    const idSet = new Set(ids.map(String));
     let articles = readCollection('articles', []);
+
+    if (!isAdminRole(req.user)) {
+      const unauthorizedIds = ids.filter(id => {
+        const target = articles.find(a => String(a.id) === String(id));
+        if (!target) return false;
+        return !isArticleOwner(target, req.user);
+      });
+
+      if (unauthorizedIds.length > 0) {
+        return res.status(403).json({
+          success: false,
+          error: 'Akses Ditolak: Anda hanya dapat menghapus berita milik Anda sendiri.'
+        });
+      }
+    }
+
+    const idSet = new Set(ids.map(String));
     const initialLen = articles.length;
     articles = articles.filter(a => !idSet.has(String(a.id)));
     writeCollection('articles', articles);
@@ -876,7 +1147,7 @@ app.get('/api/dpd', async (req, res) => {
   }
 });
 
-app.post('/api/dpd', requireAdminAuth, async (req, res) => {
+app.post('/api/dpd', requireSuperAdmin, async (req, res) => {
   try {
     const newDpd = req.body;
     const dpds = readCollection('dpd', []);
@@ -893,7 +1164,7 @@ app.post('/api/dpd', requireAdminAuth, async (req, res) => {
   }
 });
 
-app.post('/api/dpd/import', requireAdminAuth, async (req, res) => {
+app.post('/api/dpd/import', requireSuperAdmin, async (req, res) => {
   try {
     const { items = [], mode = 'replace' } = req.body;
     if (!items.length) {
@@ -919,7 +1190,7 @@ app.post('/api/dpd/import', requireAdminAuth, async (req, res) => {
 });
 
 // DELETE: Hapus Data DPD
-app.delete('/api/dpd/:id', requireAdminAuth, async (req, res) => {
+app.delete('/api/dpd/:id', requireSuperAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     let dpds = readCollection('dpd', []);
@@ -930,6 +1201,114 @@ app.delete('/api/dpd/:id', requireAdminAuth, async (req, res) => {
     res.json({ success: true, message: 'Data DPD berhasil dihapus' });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// -------------------------------------------------------------
+// 5B. DPC KOTA & KABUPATEN (Dewan Pengurus Cabang)
+// -------------------------------------------------------------
+app.get('/api/dpc', (req, res) => {
+  try {
+    const dpcList = readCollection('dpc', []);
+    const cookies = parseCookies(req);
+    let token = cookies['walubi_auth_token'];
+    if (!token && req.headers.authorization?.startsWith('Bearer ')) {
+      token = req.headers.authorization.substring(7).trim();
+    }
+    const decoded = verifyToken(token);
+    const isAdminOrDpd = decoded && (decoded.role === 'Super Administrator' || decoded.role === 'Administrator' || decoded.role === 'Pengurus DPD');
+
+    const sanitizedList = dpcList.map(item => {
+      if (isAdminOrDpd) {
+        return item;
+      }
+      const { password, ...safeItem } = item;
+      return safeItem;
+    });
+
+    res.json({ success: true, count: sanitizedList.length, data: sanitizedList });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/dpc', requireSuperAdmin, (req, res) => {
+  try {
+    const item = req.body;
+    let dpcList = readCollection('dpc', []);
+    const id = item.id || `dpc-${Date.now()}`;
+    const payload = { ...item, id };
+    const existingIdx = dpcList.findIndex(d => String(d.id) === String(id));
+    if (existingIdx >= 0) {
+      dpcList[existingIdx] = { ...dpcList[existingIdx], ...payload };
+    } else {
+      dpcList.unshift(payload);
+    }
+    writeCollection('dpc', dpcList);
+    res.json({ success: true, message: 'Data DPC Kota berhasil disimpan', data: payload });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.delete('/api/dpc/:id', requireSuperAdmin, (req, res) => {
+  try {
+    const { id } = req.params;
+    let dpcList = readCollection('dpc', []);
+    dpcList = dpcList.filter(d => String(d.id) !== String(id));
+    writeCollection('dpc', dpcList);
+    res.json({ success: true, message: 'Data DPC Kota berhasil dihapus' });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// -------------------------------------------------------------
+// 5C. AUTO-POST & INTEGRASI MEDIA SOSIAL RESMI WALUBI
+// -------------------------------------------------------------
+app.get('/api/social-share/config', requireAdminAuth, (req, res) => {
+  try {
+    const config = getMaskedSocialShareConfig();
+    res.json({ success: true, data: config });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/social-share/config', requireAdminAuth, (req, res) => {
+  try {
+    const result = saveSocialShareConfig(req.body);
+    logActivity(1, req.user?.username || 'Admin', 'UPDATE_CONFIG', 'SETTINGS', 'SOCIAL_SHARE', 'Memperbarui konfigurasi integrasi media sosial');
+    res.json({ success: true, message: 'Konfigurasi integrasi media sosial berhasil disimpan', data: result.config });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/social-share/test', requireAdminAuth, async (req, res) => {
+  try {
+    const { platform = 'webhook', customConfig = {} } = req.body;
+    const result = await testPlatformConnectivity(platform, customConfig);
+    res.json({ success: true, platform, result });
+  } catch (err) {
+    res.status(400).json({ success: false, platform: req.body?.platform, error: err.message });
+  }
+});
+
+app.post('/api/social-share/broadcast/:articleId', requireAdminAuth, async (req, res) => {
+  try {
+    const { articleId } = req.params;
+    const articles = readCollection('articles', []);
+    const article = articles.find(a => String(a.id) === String(articleId));
+    if (!article) {
+      return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan' });
+    }
+
+    const broadcastResult = await broadcastArticleToSocialMedia(article, { triggeredBy: 'manual' });
+    logActivity(1, req.user?.username || 'Admin', 'BROADCAST_SOCIAL', 'ARTICLE', String(articleId), `Menyiarkan berita ke media sosial: ${article.title}`);
+    res.json({ success: true, message: 'Proses penyiaran ke media sosial selesai', data: broadcastResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 
@@ -945,7 +1324,7 @@ app.get('/api/majelis', async (req, res) => {
   }
 });
 
-app.put('/api/majelis/:id', requireAdminAuth, async (req, res) => {
+app.put('/api/majelis/:id', requireSuperAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
@@ -963,7 +1342,7 @@ app.put('/api/majelis/:id', requireAdminAuth, async (req, res) => {
 });
 
 // DELETE: Hapus Data Majelis
-app.delete('/api/majelis/:id', requireAdminAuth, async (req, res) => {
+app.delete('/api/majelis/:id', requireSuperAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     let list = readCollection('majelis', []);
@@ -984,7 +1363,7 @@ app.get('/api/site-modules', (req, res) => {
   res.json({ success: true, data: modules });
 });
 
-app.put('/api/site-modules', requireAdminAuth, (req, res) => {
+app.put('/api/site-modules', requireSuperAdmin, (req, res) => {
   const updates = req.body;
   const current = readCollection('site_modules', {});
   const merged = { ...current, ...updates };
@@ -998,7 +1377,7 @@ app.get('/api/menu-titles', (req, res) => {
   res.json({ success: true, data: titles });
 });
 
-app.put('/api/menu-titles', requireAdminAuth, (req, res) => {
+app.put('/api/menu-titles', requireSuperAdmin, (req, res) => {
   const updates = req.body;
   const current = readCollection('menu_titles', {});
   const merged = { ...current, ...updates };
@@ -1021,7 +1400,7 @@ app.get('/api/maintenance', (req, res) => {
   res.json({ success: true, data: maintenance });
 });
 
-app.put('/api/maintenance', requireAdminAuth, (req, res) => {
+app.put('/api/maintenance', requireSuperAdmin, (req, res) => {
   const updates = req.body;
   const current = readCollection('site_maintenance', {});
   const merged = { ...current, ...updates };
@@ -1148,7 +1527,6 @@ async function runNewsSync(triggeredBy = 'Manual') {
 
   try {
     const settings = readCollection('warta_dunia_settings', {});
-    const geminiApiKey = process.env.GEMINI_API_KEY || null;
 
     // Gabungkan existing published + pending sebagai referensi dedup
     const existingPublished = readCollection('world_buddhist_news', []);
@@ -1156,7 +1534,7 @@ async function runNewsSync(triggeredBy = 'Manual') {
     const existingAll = [...existingPublished, ...existingPending];
 
     const maxPerSync = settings.maxPerSync || schedulerState.maxPerSync;
-    const newArticles = await fetchAndTranslateBuddhistNews(geminiApiKey, existingAll);
+    const newArticles = await fetchAndTranslateBuddhistNews(null, existingAll);
 
     let addedCount = 0;
     if (newArticles.length > 0) {
@@ -1265,9 +1643,7 @@ app.get('/api/world-buddhist-news/scheduler-status', (req, res) => {
       maxPerSync:     settings.maxPerSync     || schedulerState.maxPerSync,
       pendingCount:   pending.length,
       publishedCount: published.length,
-      sources:        RSS_SOURCES_INFO,
-      geminiKeySet:   !!(process.env.GEMINI_API_KEY),
-      geminiKeyMasked: readCollection('secure_config', {}).geminiKeyMasked || null
+      sources:        RSS_SOURCES_INFO
     }
   });
 });
@@ -1275,10 +1651,8 @@ app.get('/api/world-buddhist-news/scheduler-status', (req, res) => {
 // ── GET/PUT /api/world-buddhist-news/settings ────────────────────────────────
 app.get('/api/world-buddhist-news/settings', (req, res) => {
   const s = readCollection('warta_dunia_settings', {
-    intervalHours: 6, autoEnabled: true, maxArticles: 30, maxPerSync: 12,
-    geminiKeySet: !!(process.env.GEMINI_API_KEY)
+    intervalHours: 6, autoEnabled: true, maxArticles: 30, maxPerSync: 12
   });
-  s.geminiKeySet = !!(process.env.GEMINI_API_KEY);
   res.json({ success: true, data: s });
 });
 
@@ -1305,7 +1679,7 @@ app.put('/api/world-buddhist-news/settings', requireAdminAuth, (req, res) => {
 });
 
 // ── GET /api/world-buddhist-news/pending ────────────────────────────────────
-app.get('/api/world-buddhist-news/pending', (req, res) => {
+app.get('/api/world-buddhist-news/pending', requireAdminAuth, (req, res) => {
   const pending = readCollection('world_buddhist_news_pending', []);
   res.json({ success: true, data: pending, count: pending.length });
 });
@@ -1511,55 +1885,6 @@ app.get('/api/captcha', (req, res) => {
   res.json({ success: true, data: { id, question } });
 });
 
-// ── POST /api/world-buddhist-news/set-api-key ──────────────────────
-app.post('/api/world-buddhist-news/set-api-key', requireAdminAuth, (req, res) => {
-  const { apiKey, captchaId, captchaAnswer } = req.body || {};
-
-  // Verifikasi captcha
-  const captcha = captchaStore.get(captchaId);
-  if (!captcha) {
-    return res.status(400).json({ success: false, error: 'Captcha kedaluwarsa atau tidak ditemukan. Muat ulang captcha.' });
-  }
-  if (parseInt(captchaAnswer, 10) !== captcha.answer) {
-    captchaStore.delete(captchaId); // single-use; hapus meski salah
-    return res.status(400).json({ success: false, error: 'Jawaban captcha salah. Coba lagi.' });
-  }
-  captchaStore.delete(captchaId); // single-use; hapus setelah sukses
-
-  // Validasi format API key
-  if (!apiKey || !apiKey.trim().startsWith('AIza')) {
-    return res.status(400).json({ success: false, error: 'API Key tidak valid. Harus diawali dengan "AIza...".' });
-  }
-
-  const key = apiKey.trim();
-  const masked = `${key.slice(0, 8)}${'*'.repeat(Math.max(0, key.length - 12))}${key.slice(-4)}`;
-
-  // Simpan ke fileDb (key TIDAK pernah dikembalikan ke frontend dalam plaintext)
-  const secureConfig = readCollection('secure_config', {});
-  secureConfig.geminiApiKey    = key;
-  secureConfig.geminiKeySetAt  = new Date().toISOString();
-  secureConfig.geminiKeyMasked = masked;
-  writeCollection('secure_config', secureConfig);
-
-  // Update env runtime
-  process.env.GEMINI_API_KEY = key;
-
-  logActivity(1, 'Admin', 'SET_GEMINI_API_KEY', 'SETTINGS', 'GLOBAL', 'Gemini API Key diperbarui');
-  res.json({ success: true, message: 'API Key berhasil disimpan!', masked });
-});
-
-// ── DELETE /api/world-buddhist-news/api-key ────────────────────────
-app.delete('/api/world-buddhist-news/api-key', requireAdminAuth, (req, res) => {
-  const secureConfig = readCollection('secure_config', {});
-  delete secureConfig.geminiApiKey;
-  secureConfig.geminiKeySetAt  = null;
-  secureConfig.geminiKeyMasked = null;
-  writeCollection('secure_config', secureConfig);
-  process.env.GEMINI_API_KEY = '';
-  logActivity(1, 'Admin', 'DELETE_GEMINI_API_KEY', 'SETTINGS', 'GLOBAL', 'Gemini API Key dihapus');
-  res.json({ success: true, message: 'API Key berhasil dihapus.' });
-});
-
 // ── Helper Normalisasi & Pencocokan ID Sumber RSS Bawaan ───────────
 function getBuiltinSourceId(name) {
   return 'builtin-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -1627,7 +1952,7 @@ app.get('/api/world-buddhist-news/rss-sources', (req, res) => {
 });
 
 // ── POST /api/world-buddhist-news/rss-sources — tambah sumber (cukup tempel tautan RSS)
-app.post('/api/world-buddhist-news/rss-sources', requireAdminAuth, async (req, res) => {
+app.post('/api/world-buddhist-news/rss-sources', requireSuperAdmin, async (req, res) => {
   const { feedUrl, url, link, name, country, flag, region } = req.body || {};
   const rawTarget = feedUrl || url || link;
 
@@ -1696,7 +2021,7 @@ app.post('/api/world-buddhist-news/rss-sources', requireAdminAuth, async (req, r
 });
 
 // ── POST /api/world-buddhist-news/rss-sources/preview ─────────────
-app.post('/api/world-buddhist-news/rss-sources/preview', requireAdminAuth, async (req, res) => {
+app.post('/api/world-buddhist-news/rss-sources/preview', requireSuperAdmin, async (req, res) => {
   const { feedUrl, url, link } = req.body || {};
   const rawTarget = feedUrl || url || link;
   if (!rawTarget?.trim()) {
@@ -1712,15 +2037,14 @@ app.post('/api/world-buddhist-news/rss-sources/preview', requireAdminAuth, async
 });
 
 // ── POST /api/world-buddhist-news/retranslate-all ───────────────────
-app.post('/api/world-buddhist-news/retranslate-all', requireAdminAuth, async (req, res) => {
+app.post('/api/world-buddhist-news/retranslate-all', requireSuperAdmin, async (req, res) => {
   try {
-    const geminiApiKey = process.env.GEMINI_API_KEY || null;
     const published = readCollection('world_buddhist_news', []);
     const pending = readCollection('world_buddhist_news_pending', []);
 
-    console.log(`[NewsFetcher] Memperbarui terjemahan EYD untuk ${published.length} artikel terbit dan ${pending.length} pending...`);
-    const translatedPublished = await translateAndAnalyzeWithGemini(published, geminiApiKey);
-    const translatedPending = await translateAndAnalyzeWithGemini(pending, geminiApiKey);
+    console.log(`[NewsFetcher] Memperbarui terjemahan EYD (NMT) untuk ${published.length} artikel terbit dan ${pending.length} pending...`);
+    const translatedPublished = await translateAndAnalyzeWithGemini(published, null);
+    const translatedPending = await translateAndAnalyzeWithGemini(pending, null);
 
     writeCollection('world_buddhist_news', translatedPublished);
     writeCollection('world_buddhist_news_pending', translatedPending);
@@ -1754,7 +2078,7 @@ app.post('/api/world-buddhist-news/retranslate-all', requireAdminAuth, async (re
 });
 
 // ── PUT /api/world-buddhist-news/rss-sources/:id — ubah sumber RSS (bawaan & kustom) ────
-app.put('/api/world-buddhist-news/rss-sources/:id', requireAdminAuth, (req, res) => {
+app.put('/api/world-buddhist-news/rss-sources/:id', requireSuperAdmin, (req, res) => {
   const targetId = req.params.id;
   const { name, feedUrl, url, sourceUrl, country, flag, region, isActive } = req.body || {};
 
@@ -1838,7 +2162,7 @@ app.put('/api/world-buddhist-news/rss-sources/:id', requireAdminAuth, (req, res)
 });
 
 // ── POST /api/world-buddhist-news/rss-sources/:id/reset — reset ke setelan awal bawaan ────
-app.post('/api/world-buddhist-news/rss-sources/:id/reset', requireAdminAuth, (req, res) => {
+app.post('/api/world-buddhist-news/rss-sources/:id/reset', requireSuperAdmin, (req, res) => {
   const targetId = req.params.id;
   const matchedBuiltIn = BUDDHIST_RSS_SOURCES.find(s => matchesBuiltinSource(s, targetId));
 
@@ -1881,7 +2205,7 @@ app.post('/api/world-buddhist-news/rss-sources/:id/reset', requireAdminAuth, (re
 });
 
 // ── DELETE /api/world-buddhist-news/rss-sources/:id ───────────────
-app.delete('/api/world-buddhist-news/rss-sources/:id', requireAdminAuth, (req, res) => {
+app.delete('/api/world-buddhist-news/rss-sources/:id', requireSuperAdmin, (req, res) => {
   const targetId = req.params.id;
   const decodedId = decodeURIComponent(targetId);
 
@@ -1919,14 +2243,14 @@ app.delete('/api/world-buddhist-news/rss-sources/:id', requireAdminAuth, (req, r
 });
 
 // ── POST /api/world-buddhist-news/rss-sources/reset-all ───────────
-app.post('/api/world-buddhist-news/rss-sources/reset-all', requireAdminAuth, (req, res) => {
+app.post('/api/world-buddhist-news/rss-sources/reset-all', requireSuperAdmin, (req, res) => {
   writeCollection('rss_sources_overrides', {});
   logActivity(1, 'Admin', 'RESET_ALL_RSS_SOURCES', 'SETTINGS', 'ALL', 'Semua sumber RSS bawaan dikembalikan ke setelan awal default');
   res.json({ success: true, message: 'Semua sumber RSS bawaan berhasil dikembalikan ke setelan awal default.' });
 });
 
 // ── POST /api/world-buddhist-news/purge-all — hapus seluruh sumber RSS & artikel terkait ────
-app.post('/api/world-buddhist-news/purge-all', requireAdminAuth, async (req, res) => {
+app.post('/api/world-buddhist-news/purge-all', requireSuperAdmin, async (req, res) => {
   try {
     // 1. Kosongkan sumber kustom
     writeCollection('custom_rss_sources', []);
@@ -2046,12 +2370,35 @@ app.get('/api/viharas', (req, res) => {
   res.json({ success: true, data });
 });
 
+function matchesMajelisServer(itemMajelis, filterCode) {
+  if (!filterCode || filterCode === 'Semua') return true;
+  if (!itemMajelis) return false;
+  const im = String(itemMajelis).toLowerCase().trim();
+  const fc = String(filterCode).toLowerCase().trim();
+  if (im === fc) return true;
+  if (im.includes(fc) || fc.includes(im)) return true;
+  return false;
+}
+
 app.post('/api/viharas', requireAdminAuth, (req, res) => {
   const item = req.body;
   const list = readCollection('vihara_directory', []);
+  const isMajelis = req.user && req.user.role === 'Pengurus Majelis';
+  const userMajelis = isMajelis ? (req.user.majelisCode || req.user.majelisName) : null;
+
+  if (userMajelis) {
+    item.majelis = userMajelis;
+  }
+
   item.id = item.id || `vih-${Date.now()}`;
   const existingIdx = list.findIndex(v => String(v.id) === String(item.id));
   if (existingIdx >= 0) {
+    if (userMajelis && !matchesMajelisServer(list[existingIdx].majelis, userMajelis)) {
+      return res.status(403).json({
+        success: false,
+        error: `Akses ditolak: Anda hanya berwenang mengubah data vihara naungan Majelis ${userMajelis}.`
+      });
+    }
     list[existingIdx] = { ...list[existingIdx], ...item };
   } else {
     list.unshift(item);
@@ -2063,12 +2410,33 @@ app.post('/api/viharas', requireAdminAuth, (req, res) => {
 app.delete('/api/viharas/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
   let list = readCollection('vihara_directory', []);
+  const isMajelis = req.user && req.user.role === 'Pengurus Majelis';
+  const userMajelis = isMajelis ? (req.user.majelisCode || req.user.majelisName) : null;
+
+  const existing = list.find(v => String(v.id) === String(id));
+  if (existing && userMajelis && !matchesMajelisServer(existing.majelis, userMajelis)) {
+    return res.status(403).json({
+      success: false,
+      error: `Akses ditolak: Anda hanya berwenang menghapus vihara naungan Majelis ${userMajelis}.`
+    });
+  }
+
   list = list.filter(v => String(v.id) !== String(id));
   writeCollection('vihara_directory', list);
   res.json({ success: true, message: 'Data vihara berhasil dihapus' });
 });
 
 app.delete('/api/viharas', requireAdminAuth, (req, res) => {
+  const isMajelis = req.user && req.user.role === 'Pengurus Majelis';
+  const userMajelis = isMajelis ? (req.user.majelisCode || req.user.majelisName) : null;
+
+  if (userMajelis) {
+    let list = readCollection('vihara_directory', []);
+    list = list.filter(v => !matchesMajelisServer(v.majelis, userMajelis));
+    writeCollection('vihara_directory', list);
+    return res.json({ success: true, message: `Seluruh data vihara naungan Majelis ${userMajelis} berhasil dikosongkan.` });
+  }
+
   writeCollection('vihara_directory', []);
   res.json({ success: true, message: 'Seluruh data vihara berhasil dikosongkan' });
 });
@@ -2100,22 +2468,16 @@ app.post('/api/upload', uploadLimiter, requireAdminAuth, express.json({ limit: '
       return res.status(400).json({ success: false, message: validation.error });
     }
 
-    // 2. Simpan melalui Universal Storage Adapter (Local Disk / Cloud Object Storage R2/S3)
+    // 2. Simpan & optimasi melalui Universal Storage Adapter (WebP Pipeline)
     const saved = await storageAdapter.saveFile(buffer, fileName, category, validation.mime || mimeType);
 
-    // Cermin ke dist/uploads jika dist ada (untuk production build)
-    try {
-      const targetSubDir = category === 'pdf' ? 'pdf' : (category === 'leaders' ? 'leaders' : (category === 'audio' ? 'audio' : 'general'));
-      const distDir = path.join(__dirname, '../dist/uploads', targetSubDir);
-      if (fs.existsSync(path.join(__dirname, '../dist'))) {
-        fs.mkdirSync(distDir, { recursive: true });
-        fs.writeFileSync(path.join(distDir, saved.fileName), buffer);
-      }
-    } catch (e) {}
+    const formattedOriginal = (saved.originalSize || buffer.length) > 1024 * 1024
+      ? `${((saved.originalSize || buffer.length) / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.round((saved.originalSize || buffer.length) / 1024)} KB`;
 
-    const formattedSize = buffer.length > 1024 * 1024
-      ? `${(buffer.length / (1024 * 1024)).toFixed(1)} MB`
-      : `${Math.round(buffer.length / 1024)} KB`;
+    const formattedSize = (saved.compressedSize || buffer.length) > 1024 * 1024
+      ? `${((saved.compressedSize || buffer.length) / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.round((saved.compressedSize || buffer.length) / 1024)} KB`;
 
     await logActivity(
       req.user?.id || 1,
@@ -2123,16 +2485,22 @@ app.post('/api/upload', uploadLimiter, requireAdminAuth, express.json({ limit: '
       'UPLOAD_FILE',
       'FILE',
       saved.fileName,
-      `Upload berkas ${category}: ${fileName} (${formattedSize}, driver: ${saved.driver})`
+      `Upload berkas ${category}: ${fileName} (${formattedSize}, WebP: ${saved.isOptimized ? 'Ya, hemat ' + saved.savingsPercent + '%' : 'Tidak'}, driver: ${saved.driver})`
     );
 
     return res.json({
       success: true,
       url: saved.url,
-      fileName: fileName || saved.fileName,
+      fileName: saved.fileName,
+      originalName: fileName,
       fileSize: formattedSize,
+      originalSize: formattedOriginal,
+      savingsPercent: saved.savingsPercent || 0,
+      isOptimized: Boolean(saved.isOptimized),
       driver: saved.driver,
-      message: 'Berkas berhasil diverifikasi dan disimpan.'
+      message: saved.isOptimized 
+        ? `Berkas berhasil dioptimasi ke WebP (hemat ${saved.savingsPercent}%) dan disimpan.`
+        : 'Berkas berhasil diverifikasi dan disimpan.'
     });
   } catch (err) {
     console.error('[Upload API Error]', err);
@@ -2144,7 +2512,7 @@ app.post('/api/upload', uploadLimiter, requireAdminAuth, express.json({ limit: '
 // 7B. ADMIN UTILITIES: BACKUP & MEDIA CLEANUP
 // -------------------------------------------------------------
 // Daftar berkas backup yang tersedia
-app.get('/api/admin/backups', requireAdminAuth, (req, res) => {
+app.get('/api/admin/backups', requireSuperAdmin, (req, res) => {
   try {
     const backupDir = path.join(__dirname, 'backups');
     if (!fs.existsSync(backupDir)) {
@@ -2173,7 +2541,7 @@ app.get('/api/admin/backups', requireAdminAuth, (req, res) => {
 });
 
 // Pemicu Pembuatan Backup Lengkap Seketika (Database + Uploads)
-app.post('/api/admin/backup/create', requireAdminAuth, async (req, res) => {
+app.post('/api/admin/backup/create', requireSuperAdmin, async (req, res) => {
   try {
     const result = await createFullBackup();
     await logActivity(
@@ -2191,7 +2559,7 @@ app.post('/api/admin/backup/create', requireAdminAuth, async (req, res) => {
 });
 
 // Unduh berkas backup tertentu
-app.get('/api/admin/backup/download/:fileName', requireAdminAuth, (req, res) => {
+app.get('/api/admin/backup/download/:fileName', requireSuperAdmin, (req, res) => {
   const safeName = path.basename(req.params.fileName || '');
   const backupPath = path.join(__dirname, 'backups', safeName);
   if (!fs.existsSync(backupPath)) {
@@ -2200,8 +2568,122 @@ app.get('/api/admin/backup/download/:fileName', requireAdminAuth, (req, res) => 
   res.download(backupPath, safeName);
 });
 
+// -------------------------------------------------------------
+// GOOGLE DRIVE AUTOMATED BACKUP ENDPOINTS (dppwalubi@gmail.com)
+// -------------------------------------------------------------
+// Status & Konfigurasi Google Drive Backup
+app.get('/api/admin/backup/gdrive-status', requireSuperAdmin, (req, res) => {
+  try {
+    const config = getGoogleDriveConfig();
+    const logs = getGoogleDriveLogs();
+    const scriptTemplate = getGoogleAppsScriptTemplate();
+    res.json({
+      success: true,
+      config,
+      logs,
+      scriptTemplate
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Simpan Konfigurasi Jadwal & Kunci Google Drive
+app.post('/api/admin/backup/gdrive-config', requireSuperAdmin, async (req, res) => {
+  try {
+    const updated = saveGoogleDriveConfig(req.body || {});
+    await logActivity(
+      req.user?.id || 1,
+      req.user?.username || 'Admin',
+      'UPDATE_GDRIVE_BACKUP_CONFIG',
+      'SETTINGS',
+      'GDRIVE',
+      `Memperbarui konfigurasi backup Google Drive (Target: ${updated.targetEmail}, Status: ${updated.enabled ? 'Aktif' : 'Nonaktif'})`
+    );
+    res.json({
+      success: true,
+      message: `Pengaturan pencadangan otomatis ke Google Drive ${updated.targetEmail} berhasil disimpan!`,
+      config: updated
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Pemicu Sinkronisasi Langsung ke Google Drive Sekarang
+app.post('/api/admin/backup/gdrive-sync', requireSuperAdmin, async (req, res) => {
+  try {
+    const result = await executeGoogleDriveBackup({
+      type: 'manual',
+      user: req.user?.username || 'Admin'
+    });
+    await logActivity(
+      req.user?.id || 1,
+      req.user?.username || 'Admin',
+      'GDRIVE_BACKUP_SYNC',
+      'BACKUP',
+      result.fileName,
+      `Sinkronisasi cadangan ke Google Drive ${result.targetEmail} (${result.sizeMB})`
+    );
+    res.json({
+      success: true,
+      message: `Cadangan sistem (${result.sizeMB}) berhasil disinkronkan ke Google Drive ${result.targetEmail}!`,
+      ...result
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// -------------------------------------------------------------
+// PEMBERITAHUAN PRATAYANG WHATSAPP KURASI ADMIN (KONTRIBUTOR)
+// Penerima: Rusidi, Yoga, Dwipo
+// -------------------------------------------------------------
+app.get('/api/admin/curator-wa-config', requireSuperAdmin, (req, res) => {
+  try {
+    const config = getCuratorWaConfig();
+    res.json({ success: true, config });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/admin/curator-wa-config', requireSuperAdmin, async (req, res) => {
+  try {
+    const updated = saveCuratorWaConfig(req.body || {});
+    await logActivity(
+      req.user?.id || 1,
+      req.user?.username || 'Admin',
+      'UPDATE_CURATOR_WA_CONFIG',
+      'SETTINGS',
+      'NOTIFICATIONS',
+      `Memperbarui nomor WhatsApp kurator berita (${updated.recipients.length} kurator)`
+    );
+    res.json({ success: true, message: 'Pengaturan nomor WhatsApp kurator berhasil disimpan!', config: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/admin/curator-wa-notify', requireAdminAuth, async (req, res) => {
+  try {
+    const { articleId } = req.body;
+    await logActivity(
+      req.user?.id || 1,
+      req.user?.username || 'Admin',
+      'NOTIFY_CURATOR_WA',
+      'ARTICLE',
+      articleId || 'DRAFT',
+      'Meneruskan pratayang berita ke WhatsApp kurator'
+    );
+    res.json({ success: true, message: 'Notifikasi pratayang WhatsApp kurator siap diteruskan.' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // Pindai berkas di public/uploads yang tidak lagi dirujuk di database
-app.get('/api/admin/media/scan-orphaned', requireAdminAuth, (req, res) => {
+app.get('/api/admin/media/scan-orphaned', requireSuperAdmin, (req, res) => {
   try {
     const report = scanOrphanedUploads();
     res.json({ success: true, ...report });
@@ -2211,7 +2693,7 @@ app.get('/api/admin/media/scan-orphaned', requireAdminAuth, (req, res) => {
 });
 
 // Bersihkan berkas yatim yang tidak terpakai
-app.post('/api/admin/media/cleanup-orphaned', requireAdminAuth, async (req, res) => {
+app.post('/api/admin/media/cleanup-orphaned', requireSuperAdmin, async (req, res) => {
   try {
     const { targetFiles = [] } = req.body || {};
     const result = cleanupOrphanedUploads(targetFiles);
@@ -2242,66 +2724,157 @@ function escapeHtml(str = '') {
     .replace(/'/g, '&#039;');
 }
 
+function getRequestOrigin(req) {
+  const host = req.get('host') || 'walubi.or.id';
+  const protocol = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  return `${protocol}://${host}`;
+}
+
+function renderSpaHtmlWithSeo(req, {
+  title,
+  description,
+  canonicalUrl,
+  image,
+  ogType = 'website',
+  robots = null,
+  jsonLd = null,
+  noscriptHtml = ''
+}) {
+  const origin = getRequestOrigin(req);
+  const safeTitle = escapeHtml(title || 'WALUBI - Perwakilan Umat Buddha Indonesia');
+  const safeDesc = escapeHtml(
+    description || 'Portal Resmi DPP WALUBI (Perwakilan Umat Buddha Indonesia) — Warta nasional, direktori 20 DPD & 14 Majelis, direktori vihara, majalah digital, Tipiṭaka, dan informasi Waisak.'
+  );
+  const safeCanonical = escapeHtml(canonicalUrl || `${origin}${req.path || '/'}`);
+  let resolvedImage = image || '/logos/walubi-icon.png';
+  if (!resolvedImage.startsWith('http')) {
+    resolvedImage = `${origin}${resolvedImage.startsWith('/') ? '' : '/'}${resolvedImage}`;
+  }
+  const safeImage = escapeHtml(resolvedImage);
+  const safeType = escapeHtml(ogType);
+
+  const distIndexPath = path.join(__dirname, '../dist/index.html');
+  if (fs.existsSync(distIndexPath)) {
+    let html = fs.readFileSync(distIndexPath, 'utf8');
+
+    const replaceOrInsertHeadTag = (pattern, tagHtml) => {
+      if (pattern.test(html)) {
+        html = html.replace(pattern, () => tagHtml);
+      } else {
+        html = html.replace('</head>', () => `  ${tagHtml}\n  </head>`);
+      }
+    };
+
+    replaceOrInsertHeadTag(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
+    replaceOrInsertHeadTag(/<meta\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${safeDesc}" />`);
+    replaceOrInsertHeadTag(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${safeCanonical}" />`);
+    replaceOrInsertHeadTag(/<meta\s+property=["']og:type["'][^>]*>/i, `<meta property="og:type" content="${safeType}" />`);
+    replaceOrInsertHeadTag(/<meta\s+property=["']og:site_name["'][^>]*>/i, `<meta property="og:site_name" content="DPP WALUBI" />`);
+    replaceOrInsertHeadTag(/<meta\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${safeTitle}" />`);
+    replaceOrInsertHeadTag(/<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${safeDesc}" />`);
+    replaceOrInsertHeadTag(/<meta\s+property=["']og:image["'][^>]*>/i, `<meta property="og:image" content="${safeImage}" />`);
+    replaceOrInsertHeadTag(/<meta\s+property=["']og:url["'][^>]*>/i, `<meta property="og:url" content="${safeCanonical}" />`);
+    replaceOrInsertHeadTag(/<meta\s+name=["']twitter:card["'][^>]*>/i, `<meta name="twitter:card" content="summary_large_image" />`);
+    replaceOrInsertHeadTag(/<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${safeTitle}" />`);
+    replaceOrInsertHeadTag(/<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${safeDesc}" />`);
+    replaceOrInsertHeadTag(/<meta\s+name=["']twitter:image["'][^>]*>/i, `<meta name="twitter:image" content="${safeImage}" />`);
+
+    if (robots) {
+      replaceOrInsertHeadTag(/<meta\s+name=["']robots["'][^>]*>/i, `<meta name="robots" content="${escapeHtml(robots)}" />`);
+    }
+
+    if (jsonLd) {
+      const ldScript = `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/<\/script/gi, '<\\/script')}</script>`;
+      html = html.replace('</head>', () => `  ${ldScript}\n  </head>`);
+    }
+
+    if (noscriptHtml) {
+      html = html.replace('</body>', () => `  <noscript>${noscriptHtml}</noscript>\n  </body>`);
+    }
+
+    return html;
+  }
+
+  return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${safeTitle}</title>
+  <meta name="description" content="${safeDesc}">
+  ${robots ? `<meta name="robots" content="${escapeHtml(robots)}">` : ''}
+  <link rel="canonical" href="${safeCanonical}">
+  <meta property="og:type" content="${safeType}">
+  <meta property="og:site_name" content="DPP WALUBI">
+  <meta property="og:title" content="${safeTitle}">
+  <meta property="og:description" content="${safeDesc}">
+  <meta property="og:image" content="${safeImage}">
+  <meta property="og:url" content="${safeCanonical}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${safeTitle}">
+  <meta name="twitter:description" content="${safeDesc}">
+  <meta name="twitter:image" content="${safeImage}">
+  ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/<\/script/gi, '<\\/script')}</script>` : ''}
+</head>
+<body>
+  ${noscriptHtml || `<main><h1>${safeTitle}</h1><p>${safeDesc}</p></main>`}
+</body>
+</html>`;
+}
+
 app.get(['/berita/:id', '/warta/:id', '/artikel/:id', '/share/berita/:id'], (req, res) => {
   const articleId = String(req.params.id || '').trim();
   const articles = readCollection('articles', []);
   const article = articles.find(a => String(a.id) === articleId);
-
-  const host = req.get('host') || 'walubi.or.id';
-  const protocol = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-  const origin = `${protocol}://${host}`;
+  const origin = getRequestOrigin(req);
 
   if (!article) {
-    return res.redirect('/#/media');
+    return res.redirect(302, '/media');
   }
 
-  const title = escapeHtml(article.title || 'Warta DPP WALUBI');
-  const excerpt = escapeHtml(article.excerpt || article.summary || 'Portal Resmi DPP WALUBI - Wadah Kebersamaan Umat Buddha Indonesia');
+  const rawTitle = article.title || 'Warta DPP WALUBI';
+  const rawExcerpt = article.excerpt || article.summary || 'Portal Resmi DPP WALUBI - Wadah Kebersamaan Umat Buddha Indonesia';
   let image = article.image || (Array.isArray(article.images) && article.images[0]) || '/logos/walubi-icon.png';
   if (!image.startsWith('http')) {
     image = `${origin}${image.startsWith('/') ? '' : '/'}${image}`;
   }
   const canonicalUrl = `${origin}/berita/${encodeURIComponent(article.id)}`;
-  const appRedirectUrl = `/#/berita/${encodeURIComponent(article.id)}`;
 
-  const userAgent = (req.headers['user-agent'] || '').toLowerCase();
-  const isSocialCrawler = /whatsapp|facebookexternalhit|twitterbot|telegrambot|slackbot|linkedinbot|discordbot|bingbot|googlebot/.test(userAgent);
+  const newsArticleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: rawTitle,
+    description: rawExcerpt,
+    image: [image],
+    datePublished: article.date || new Date().toISOString().split('T')[0],
+    author: {
+      '@type': 'Organization',
+      name: article.author || 'Redaksi DPP WALUBI'
+    },
+    publisher: {
+      '@type': 'Organization',
+      '@id': `${origin}/#organization`,
+      name: 'DPP WALUBI (Perwakilan Umat Buddha Indonesia)',
+      logo: {
+        '@type': 'ImageObject',
+        url: `${origin}/logos/walubi-icon.png`
+      }
+    },
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': canonicalUrl
+    }
+  };
 
-  const html = `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title} - DPP WALUBI</title>
-  <meta name="description" content="${excerpt}">
-  
-  <!-- Open Graph Meta Tags (WhatsApp, Facebook, LinkedIn) -->
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="DPP WALUBI">
-  <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${excerpt}">
-  <meta property="og:image" content="${image}">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:url" content="${canonicalUrl}">
-  
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${title}">
-  <meta name="twitter:description" content="${excerpt}">
-  <meta name="twitter:image" content="${image}">
-  
-  <link rel="canonical" href="${canonicalUrl}">
-  <!-- Seamless instant client-side redirect for human browsers -->
-  <meta http-equiv="refresh" content="0;url=${appRedirectUrl}">
-  <script>window.location.replace("${appRedirectUrl}");</script>
-</head>
-<body style="font-family:sans-serif;background:#f8fafc;padding:2rem;text-align:center;color:#334155;">
-  <h2>${title}</h2>
-  <p>${excerpt}</p>
-  <p>Mengalihkan Anda ke portal resmi DPP WALUBI...</p>
-</body>
-</html>`;
+  const html = renderSpaHtmlWithSeo(req, {
+    title: `${rawTitle} - DPP WALUBI`,
+    description: rawExcerpt,
+    canonicalUrl,
+    image,
+    ogType: 'article',
+    jsonLd: newsArticleJsonLd,
+    noscriptHtml: `<article style="font-family:sans-serif;max-width:760px;margin:2rem auto;padding:1rem;"><h1>${escapeHtml(rawTitle)}</h1><p>${escapeHtml(rawExcerpt)}</p><p><a href="${escapeHtml(canonicalUrl)}">Baca selengkapnya di Portal Resmi DPP WALUBI</a></p></article>`
+  });
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.send(html);
@@ -2347,9 +2920,44 @@ app.delete('/api/magazines/:id', requireAdminAuth, (req, res) => {
 // -------------------------------------------------------------
 // BUKU ACARA WAISAK NASIONAL WALUBI ENDPOINTS
 // -------------------------------------------------------------
+function sortWaisakBooksList(list) {
+  if (!Array.isArray(list)) return [];
+  const parseYear = (b) => {
+    if (!b) return 0;
+    const yStr = String(b.year || '').trim();
+    const text = `${yStr} ${b.edition || ''} ${b.title || ''}`;
+    // 1. Patokan utama: Buddhist Era (BE) 25xx BE
+    const beMatch = text.match(/\b(25\d{2})\b/);
+    if (beMatch) {
+      const beVal = parseInt(beMatch[1], 10);
+      if (beVal >= 2500 && beVal <= 2650) {
+        return beVal - 544; // 2570 -> 2026, 2556 -> 2012
+      }
+    }
+    // 2. Masehi 4 digit
+    const m = yStr.match(/\b(19\d{2}|20\d{2})\b/);
+    if (m) return parseInt(m[1], 10);
+    const fallbackM = `${b.title || ''} ${b.month || ''}`.match(/\b(19\d{2}|20\d{2})\b/);
+    if (fallbackM) return parseInt(fallbackM[1], 10);
+    return 0;
+  };
+  return [...list].sort((a, b) => {
+    const yA = parseYear(a);
+    const yB = parseYear(b);
+    if (yA !== yB) return yB - yA;
+    const beA = String(a.edition || a.title || '').match(/\b(25\d{2})\b/);
+    const beB = String(b.edition || b.title || '').match(/\b(25\d{2})\b/);
+    if (beA && beB && beA[1] !== beB[1]) {
+      return parseInt(beB[1], 10) - parseInt(beA[1], 10);
+    }
+    return (a.title || '').localeCompare(b.title || '');
+  });
+}
+
 app.get('/api/waisak-books', (req, res) => {
   const data = readCollection('waisak_books', []);
-  res.json({ success: true, data });
+  const sorted = sortWaisakBooksList(data);
+  res.json({ success: true, data: sorted });
 });
 
 app.post('/api/waisak-books', requireAdminAuth, (req, res) => {
@@ -2369,6 +2977,7 @@ app.post('/api/waisak-books', requireAdminAuth, (req, res) => {
     list.unshift(newBook);
     logActivity(1, 'Admin', 'CREATE_WAISAK_BOOK', 'WAISAK_BOOK', String(bookId), `Menambah buku acara Waisak baru: ${book.title}`);
   }
+  list = sortWaisakBooksList(list);
   writeCollection('waisak_books', list);
   res.json({ success: true, data: newBook });
 });
@@ -3176,22 +3785,171 @@ app.delete('/api/admin/tipitaka/section/:uid', requireAdminAuth, (req, res) => {
   }
 });
 
-// 5. Terjemahkan Bait/Segmen Tunggal secara Realtime (On-Demand NMT)
+// ── 5. TERJEMAHAN TIPIṬAKA OFFLINE / NMT (TANPA AI EKSTERNAL) ──
+function normalizeOfflineTipitakaEngine(engine) {
+  if (engine === 'google-nmt' || engine === 'nmt') return 'google-nmt';
+  if (engine === 'dictionary') return 'dictionary';
+  return 'offline-lexicon';
+}
+
+// 6. Terjemahkan Bait/Segmen Tunggal secara Realtime (Kamus Offline / NMT)
 app.post('/api/admin/tipitaka/translate-segment', requireAdminAuth, async (req, res) => {
-  const { pali, context } = req.body;
+  const { pali, context, engine } = req.body;
   if (!pali || !String(pali).trim()) {
     return res.status(400).json({ error: 'Teks Pāḷi diperlukan untuk diterjemahkan' });
   }
 
   try {
-    const translation = await translatePaliSegment(String(pali).trim(), context || 'Tipiṭaka');
+    const activeEngine = normalizeOfflineTipitakaEngine(engine);
+    let result;
+    try {
+      result = await translatePaliSegmentDetailed(String(pali).trim(), context || 'Tipiṭaka', {
+        engine: activeEngine,
+        bypassCache: false
+      });
+    } catch (apiErr) {
+      console.warn('[Translate Segment Fallback]:', apiErr.message);
+      result = await translatePaliSegmentDetailed(String(pali).trim(), context || 'Tipiṭaka', {
+        engine: 'nmt',
+        bypassCache: false
+      });
+    }
+
     res.json({
       success: true,
       pali: String(pali).trim(),
-      translation: refineTipitakaIndonesian(translation)
+      translation: refineTipitakaIndonesian(result.translation),
+      engineUsed: result.engine
     });
   } catch (err) {
     res.status(500).json({ error: 'Gagal menerjemahkan teks: ' + err.message });
+  }
+});
+
+// 7. Terjemahkan Banyak Bait Sekaligus (Batch Kamus Offline / NMT)
+app.post('/api/admin/tipitaka/translate-batch', requireAdminAuth, async (req, res) => {
+  const { items, context, engine } = req.body;
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ error: 'Daftar item bait Pāḷi diperlukan (array)' });
+  }
+
+  try {
+    const activeEngine = normalizeOfflineTipitakaEngine(engine);
+    const batchItems = items.slice(0, 50);
+
+    const translations = await Promise.all(
+      batchItems.map(async (item) => {
+        try {
+          const resSeg = await translatePaliSegmentDetailed(item.pali, context || 'Tipiṭaka', {
+            engine: activeEngine
+          });
+          return {
+            id: item.id,
+            translation: refineTipitakaIndonesian(resSeg.translation),
+            engineUsed: resSeg.engine
+          };
+        } catch {
+          return {
+            id: item.id,
+            translation: translatePaliTitle(item.pali),
+            engineUsed: 'fallback'
+          };
+        }
+      })
+    );
+
+    res.json({
+      success: true,
+      translations,
+      count: translations.length,
+      engineUsed: activeEngine
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal menerjemahkan batch: ' + err.message });
+  }
+});
+
+// Endpoint Publik Terjemahan Tipiṭaka (Kamus Offline / NMT tanpa AI eksternal)
+app.post('/api/tipitaka/translate-segment', tipitakaAiLimiter, async (req, res) => {
+  const { pali, context, engine } = req.body;
+  if (!pali || !String(pali).trim()) {
+    return res.status(400).json({ error: 'Teks Pāḷi diperlukan untuk diterjemahkan' });
+  }
+
+  try {
+    const activeEngine = normalizeOfflineTipitakaEngine(engine);
+    let result;
+    try {
+      result = await translatePaliSegmentDetailed(String(pali).trim(), context || 'Tipiṭaka', {
+        engine: activeEngine,
+        bypassCache: false
+      });
+    } catch (apiErr) {
+      console.warn('[Translate Segment Fallback]:', apiErr.message);
+      result = await translatePaliSegmentDetailed(String(pali).trim(), context || 'Tipiṭaka', {
+        engine: 'offline-lexicon',
+        bypassCache: false
+      });
+    }
+
+    res.json({
+      success: true,
+      pali: String(pali).trim(),
+      translation: refineTipitakaIndonesian(result.translation),
+      engineUsed: result.engine
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal menerjemahkan teks: ' + err.message });
+  }
+});
+
+app.post('/api/tipitaka/translate-batch', tipitakaAiLimiter, async (req, res) => {
+  const { items, context, engine } = req.body;
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ error: 'Daftar item bait Pāḷi diperlukan (array)' });
+  }
+
+  try {
+    const activeEngine = normalizeOfflineTipitakaEngine(engine);
+    const batchItems = items.slice(0, 50);
+
+    const translations = await Promise.all(
+      batchItems.map(async (item) => {
+        try {
+          const pText = typeof item === 'string' ? item : item.pali;
+          let resSeg;
+          try {
+            resSeg = await translatePaliSegmentDetailed(pText, context || 'Tipiṭaka', {
+              engine: activeEngine
+            });
+          } catch {
+            resSeg = await translatePaliSegmentDetailed(pText, context || 'Tipiṭaka', {
+              engine: 'offline-lexicon'
+            });
+          }
+          return {
+            id: item.id || undefined,
+            translation: refineTipitakaIndonesian(resSeg.translation),
+            engineUsed: resSeg.engine
+          };
+        } catch {
+          return {
+            id: item.id || undefined,
+            translation: translatePaliTitle(typeof item === 'string' ? item : item.pali),
+            engineUsed: 'fallback'
+          };
+        }
+      })
+    );
+
+    res.json({
+      success: true,
+      translations,
+      count: translations.length,
+      engineUsed: activeEngine
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal menerjemahkan batch: ' + err.message });
   }
 });
 
@@ -3451,7 +4209,7 @@ app.get('/api/frontpage', (req, res) => {
   res.json({ success: true, data });
 });
 
-app.put('/api/frontpage', requireAdminAuth, (req, res) => {
+app.put('/api/frontpage', requireSuperAdmin, (req, res) => {
   const updates = req.body;
   const current = readCollection('frontpage_settings', {});
   const merged = { ...current, ...updates };
@@ -3463,7 +4221,7 @@ app.put('/api/frontpage', requireAdminAuth, (req, res) => {
 // -------------------------------------------------------------
 // 10. ASPIRASI & LAYANAN UMAT
 // -------------------------------------------------------------
-app.get('/api/aspirasi', (req, res) => {
+app.get('/api/aspirasi', requireAdminAuth, (req, res) => {
   const list = readCollection('aspirations', []);
   res.json({ success: true, data: list });
 });
@@ -3520,28 +4278,44 @@ app.put('/api/aspirasi/:id/status', requireAdminAuth, (req, res) => {
 });
 
 // -------------------------------------------------------------
-// 11. PASSWORD CHANGE (DPD & MAJELIS - Scrypt Hashed)
+// 11. PASSWORD CHANGE (DPD & MAJELIS - Scrypt Hashed + Anti-IDOR)
 // -------------------------------------------------------------
 app.post('/api/dpd/change-password', requireAdminAuth, (req, res) => {
   const { dpdId, newPassword } = req.body;
-  if (!dpdId || !newPassword || newPassword.length < 6) {
+  const targetId = String(dpdId || '').trim();
+  const isSelfDpd = req.user?.role === 'Pengurus DPD' && (
+    String(req.user.dpdId || '') === targetId ||
+    String(req.user.username || '').toLowerCase() === `dpd_${targetId}`.toLowerCase()
+  );
+  if (!isAdminRole(req.user) && !isSelfDpd) {
+    return res.status(403).json({ success: false, error: 'Akses ditolak. Anda hanya dapat mengubah kata sandi akun DPD Anda sendiri.' });
+  }
+  if (!targetId || !newPassword || newPassword.length < 6) {
     return res.status(400).json({ success: false, error: 'Kata sandi baru minimal 6 karakter.' });
   }
   const accounts = readCollection('dpd_accounts', {});
   const hashedPassword = hashPassword(newPassword);
-  accounts[dpdId] = { ...(accounts[dpdId] || {}), passwordHash: hashedPassword, updatedAt: new Date().toISOString() };
+  accounts[targetId] = { ...(accounts[targetId] || {}), passwordHash: hashedPassword, updatedAt: new Date().toISOString() };
   writeCollection('dpd_accounts', accounts);
   res.json({ success: true, message: 'Kata sandi DPD berhasil diperbarui dengan enkripsi scrypt.' });
 });
 
 app.post('/api/majelis/change-password', requireAdminAuth, (req, res) => {
   const { majelisId, newPassword } = req.body;
-  if (!majelisId || !newPassword || newPassword.length < 6) {
+  const targetId = String(majelisId || '').trim();
+  const isSelfMajelis = req.user?.role === 'Pengurus Majelis' && (
+    String(req.user.majelisId || '') === targetId ||
+    String(req.user.username || '').toLowerCase() === targetId.toLowerCase()
+  );
+  if (!isAdminRole(req.user) && !isSelfMajelis) {
+    return res.status(403).json({ success: false, error: 'Akses ditolak. Anda hanya dapat mengubah kata sandi akun Majelis Anda sendiri.' });
+  }
+  if (!targetId || !newPassword || newPassword.length < 6) {
     return res.status(400).json({ success: false, error: 'Kata sandi baru minimal 6 karakter.' });
   }
   const accounts = readCollection('majelis_accounts', {});
   const hashedPassword = hashPassword(newPassword);
-  accounts[majelisId] = { ...(accounts[majelisId] || {}), passwordHash: hashedPassword, updatedAt: new Date().toISOString() };
+  accounts[targetId] = { ...(accounts[targetId] || {}), passwordHash: hashedPassword, updatedAt: new Date().toISOString() };
   writeCollection('majelis_accounts', accounts);
   res.json({ success: true, message: 'Kata sandi akun Majelis berhasil diperbarui dengan enkripsi scrypt.' });
 });
@@ -3549,8 +4323,8 @@ app.post('/api/majelis/change-password', requireAdminAuth, (req, res) => {
 // -------------------------------------------------------------
 // 12. BACKUP & RESTORE
 // -------------------------------------------------------------
-app.get('/api/backup/export', requireAdminAuth, async (req, res) => {
-  const snapshot = getAllSnapshot();
+app.get('/api/backup/export', requireSuperAdmin, async (req, res) => {
+  const snapshot = getAllSnapshot({ includePrivate: true });
   res.json({
     success: true,
     backup: {
@@ -3565,7 +4339,7 @@ app.get('/api/backup/export', requireAdminAuth, async (req, res) => {
   });
 });
 
-app.post('/api/backup/restore', requireAdminAuth, async (req, res) => {
+app.post('/api/backup/restore', requireSuperAdmin, async (req, res) => {
   try {
     const { backup } = req.body;
     if (!backup || (!backup.data && !backup.tables)) {
@@ -3590,36 +4364,20 @@ app.post('/api/backup/restore', requireAdminAuth, async (req, res) => {
 // -------------------------------------------------------------
 
 app.get('/buku-acara-waisak', (req, res) => {
-  const host = req.get('host') || 'walubi.or.id';
-  const protocol = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-  const origin = `${protocol}://${host}`;
+  const origin = getRequestOrigin(req);
   const title = 'Buku Acara & Panduan Tri Suci Waisak Nasional - WALUBI';
   const excerpt = 'Arsip digital dan 3D Flipbook interaktif buku panduan perayaan Tri Suci Waisak Nasional Candi Agung Borobudur.';
-  const image = `${origin}/logos/walubi-icon.png`;
   const canonicalUrl = `${origin}/buku-acara-waisak`;
-  const appRedirectUrl = `/#/buku-acara-waisak`;
 
-  const html = `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <title>${title}</title>
-  <meta name="description" content="${excerpt}">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="DPP WALUBI">
-  <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${excerpt}">
-  <meta property="og:image" content="${image}">
-  <meta property="og:url" content="${canonicalUrl}">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta http-equiv="refresh" content="0;url=${appRedirectUrl}">
-  <script>window.location.replace("${appRedirectUrl}");</script>
-</head>
-<body>
-  <h2>${title}</h2>
-  <p>${excerpt}</p>
-</body>
-</html>`;
+  const html = renderSpaHtmlWithSeo(req, {
+    title,
+    description: excerpt,
+    canonicalUrl,
+    image: `${origin}/logos/walubi-icon.png`,
+    ogType: 'website',
+    noscriptHtml: `<main><h1>${escapeHtml(title)}</h1><p>${escapeHtml(excerpt)}</p></main>`
+  });
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.send(html);
 });
 
@@ -3627,21 +4385,25 @@ app.get('/buku-acara-waisak', (req, res) => {
 // 14. SEO: ROBOTS.TXT & DYNAMIC XML SITEMAP (Google / Bing Indexing)
 // -------------------------------------------------------------
 app.get('/robots.txt', (req, res) => {
-  const host = req.get('host') || 'walubi.or.id';
-  const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  const origin = getRequestOrigin(req);
   res.type('text/plain');
   res.send(`User-agent: *
 Allow: /
 Allow: /berita/
 Allow: /warta/
+Allow: /artikel/
 Allow: /buku-acara-waisak
 Allow: /majalah
+Allow: /media
+Allow: /tipitaka
+Allow: /dpd
+Allow: /majelis
+Allow: /vihara
 Allow: /uploads/
 Disallow: /api/
 Disallow: /admin
-Disallow: /#/admin
 
-Sitemap: ${proto}://${host}/sitemap.xml
+Sitemap: ${origin}/sitemap.xml
 `);
 });
 
@@ -3657,27 +4419,29 @@ app.get('/sitemap.xml', (req, res) => {
     return res.send(cachedSitemapXml);
   }
 
-  const host = req.get('host') || 'walubi.or.id';
-  const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-  const origin = `${proto}://${host}`;
+  const origin = getRequestOrigin(req);
 
   const articles = readCollection('articles', []);
   const today = new Date().toISOString().split('T')[0];
 
   const staticUrls = [
     { loc: `${origin}/`, priority: '1.0', changefreq: 'daily' },
-    { loc: `${origin}/#/media`, priority: '0.9', changefreq: 'daily' },
-    { loc: `${origin}/#/waisak`, priority: '0.9', changefreq: 'weekly' },
+    { loc: `${origin}/media`, priority: '0.9', changefreq: 'daily' },
+    { loc: `${origin}/waisak`, priority: '0.9', changefreq: 'weekly' },
     { loc: `${origin}/buku-acara-waisak`, priority: '0.85', changefreq: 'weekly' },
-    { loc: `${origin}/#/majalah`, priority: '0.85', changefreq: 'weekly' },
-    { loc: `${origin}/#/tentang/profil`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${origin}/#/tentang/struktur`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${origin}/#/tentang/ad-art`, priority: '0.7', changefreq: 'monthly' },
-    { loc: `${origin}/#/bakti-sosial`, priority: '0.8', changefreq: 'weekly' },
-    { loc: `${origin}/#/majelis`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${origin}/#/dpd`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${origin}/#/agenda`, priority: '0.75', changefreq: 'weekly' },
-    { loc: `${origin}/#/video`, priority: '0.7', changefreq: 'weekly' }
+    { loc: `${origin}/majalah`, priority: '0.85', changefreq: 'weekly' },
+    { loc: `${origin}/tentang/profil`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${origin}/tentang/struktur`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${origin}/tentang/ad-art`, priority: '0.7', changefreq: 'monthly' },
+    { loc: `${origin}/bakti-sosial`, priority: '0.8', changefreq: 'weekly' },
+    { loc: `${origin}/majelis`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${origin}/dpd`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${origin}/vihara`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${origin}/tipitaka`, priority: '0.85', changefreq: 'weekly' },
+    { loc: `${origin}/liturgi`, priority: '0.75', changefreq: 'monthly' },
+    { loc: `${origin}/agenda`, priority: '0.75', changefreq: 'weekly' },
+    { loc: `${origin}/video`, priority: '0.7', changefreq: 'weekly' },
+    { loc: `${origin}/aspirasi`, priority: '0.6', changefreq: 'monthly' }
   ];
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -3694,8 +4458,9 @@ app.get('/sitemap.xml', (req, res) => {
 `;
   }
 
-  // Tambahkan seluruh artikel warta resmi WALUBI (hingga 300 artikel terbaru)
-  for (const art of articles.slice(0, 300)) {
+  // Tambahkan seluruh artikel warta resmi WALUBI yang dipublikasikan (hingga batas standar XML sitemap 50.000)
+  const publishedArticles = articles.filter(a => a.status === 'published' || !a.status);
+  for (const art of publishedArticles.slice(0, 49000)) {
     let artDate = today;
     if (art.date) {
       try {
@@ -3737,7 +4502,7 @@ function runDailyBackupSnapshot() {
 
     // Cadangkan hanya jika hari ini belum pernah dicadangkan
     if (!fs.existsSync(backupFile)) {
-      const snapshot = getAllSnapshot();
+      const snapshot = getAllSnapshot({ includePrivate: true });
       const backupPayload = {
         metadata: {
           createdAt: new Date().toISOString(),
@@ -3749,6 +4514,18 @@ function runDailyBackupSnapshot() {
       };
       fs.writeFileSync(backupFile, JSON.stringify(backupPayload, null, 2), 'utf8');
       console.log(`💾 [Auto-Backup] Berhasil mencadangkan snapshot harian: walubi-backup-${today}.json`);
+
+      // Otomatis sinkronkan juga ke Google Drive dppwalubi@gmail.com jika aktif
+      try {
+        const gdriveCfg = getGoogleDriveConfig();
+        if (gdriveCfg.enabled) {
+          executeGoogleDriveBackup({ type: 'automatic', user: 'Scheduler Harian' })
+            .then(res => console.log(`☁️ [Auto-Backup GDrive] Berhasil dicadangkan ke ${res.targetEmail} (${res.sizeMB})`))
+            .catch(gErr => console.warn(`☁️ [Auto-Backup GDrive Warn] Gagal sinkronisasi otomatis:`, gErr.message));
+        }
+      } catch (gdErr) {
+        console.warn('[Auto-Backup GDrive Error]', gdErr.message);
+      }
     }
 
     // Rotasi: Simpan maksimal 30 hari terakhir, hapus yang lebih tua
@@ -3771,19 +4548,114 @@ function runDailyBackupSnapshot() {
 // -------------------------------------------------------------
 // 16. STATIC FRONTEND SPA SERVING (Production Standalone Mode)
 // -------------------------------------------------------------
+const ROUTE_SEO_META = {
+  '/': {
+    title: 'WALUBI - Perwakilan Umat Buddha Indonesia',
+    description: 'Portal Resmi DPP WALUBI (Perwakilan Umat Buddha Indonesia) — Warta nasional, direktori 20 DPD & 14 Majelis, direktori vihara, majalah digital, Tipiṭaka, dan informasi Waisak.'
+  },
+  '/media': {
+    title: 'Warta & Berita WALUBI - Arsip Lengkap',
+    description: 'Arsip lengkap warta nasional, kegiatan keagamaan, bakti sosial, dan siaran pers resmi DPP WALUBI.'
+  },
+  '/waisak': {
+    title: 'Waisak Nasional 2568 BE / 2026 Borobudur - WALUBI',
+    description: 'Informasi resmi perayaan Tri Suci Waisak Nasional di Candi Agung Borobudur oleh DPP WALUBI.'
+  },
+  '/majalah': {
+    title: 'Majalah & Tabloid Digital - WALUBI',
+    description: 'Arsip majalah dan tabloid digital resmi DPP WALUBI yang dapat dibaca interaktif.'
+  },
+  '/tentang/profil': {
+    title: 'Tentang WALUBI - Profil & Sejarah Organisasi',
+    description: 'Profil resmi, visi, misi, dan sejarah Perwakilan Umat Buddha Indonesia (DPP WALUBI).'
+  },
+  '/tentang/struktur': {
+    title: 'Struktur Kepengurusan DPP WALUBI',
+    description: 'Susunan pengurus harian, dewan pengawas, dan struktur organisasi resmi DPP WALUBI.'
+  },
+  '/tentang/ad-art': {
+    title: 'AD/ART Resmi DPP WALUBI',
+    description: 'Anggaran Dasar dan Anggaran Rumah Tangga Perwakilan Umat Buddha Indonesia (WALUBI).'
+  },
+  '/bakti-sosial': {
+    title: 'Bakti Sosial Kemanusiaan - WALUBI',
+    description: 'Program bakti sosial pengobatan gratis dan aksi kemanusiaan DPP WALUBI untuk masyarakat Indonesia.'
+  },
+  '/majelis': {
+    title: '14 Majelis Anggota - WALUBI',
+    description: 'Daftar resmi 14 Majelis dan Lembaga Keagamaan Buddha anggota DPP WALUBI.'
+  },
+  '/dpd': {
+    title: 'Direktori DPD WALUBI se-Indonesia',
+    description: 'Direktori lengkap Dewan Pengurus Daerah (DPD) WALUBI di seluruh provinsi Indonesia.'
+  },
+  '/vihara': {
+    title: 'Direktori Vihara & Rumah Ibadah Buddha - WALUBI',
+    description: 'Direktori vihara dan cetiya binaan majelis anggota WALUBI di seluruh Indonesia.'
+  },
+  '/tipitaka': {
+    title: 'Kitab Suci Tipiṭaka (Pāḷi - Indonesia) - WALUBI',
+    description: 'Pembaca kitab suci Tipiṭaka interlinear bahasa Pāḷi dan terjemahan Indonesia oleh DPP WALUBI.'
+  },
+  '/liturgi': {
+    title: 'Kalender Liturgis & Hari Raya Buddha - WALUBI',
+    description: 'Kalender hari raya suci umat Buddha dan jadwal liturgis resmi sepanjang tahun.'
+  },
+  '/agenda': {
+    title: 'Kalender Agenda & Kegiatan - WALUBI',
+    description: 'Jadwal resmi agenda keagamaan, musyawarah nasional, rapat kerja, dan kegiatan sosial DPP WALUBI.'
+  },
+  '/video': {
+    title: 'Video Dokumentasi - WALUBI',
+    description: 'Galeri video dokumentasi kegiatan resmi, Waisak Nasional, dan bakti sosial DPP WALUBI.'
+  },
+  '/aspirasi': {
+    title: 'Layanan Aspirasi & Kontak Umat - WALUBI',
+    description: 'Kanal layanan aspirasi, saran, dan komunikasi resmi masyarakat dengan DPP WALUBI.'
+  },
+  '/cari': {
+    title: 'Pencarian Berita & Data - WALUBI',
+    description: 'Cari berita, direktori DPD, 14 Majelis, vihara, dan arsip kegiatan resmi DPP WALUBI.'
+  },
+  '/admin': {
+    title: 'Panel Administrator (CMS) - WALUBI',
+    description: 'Panel manajemen konten portal resmi DPP WALUBI.',
+    robots: 'noindex, nofollow'
+  }
+};
+
 const distPath = path.join(__dirname, '../dist');
 if (fs.existsSync(distPath)) {
-  app.use(express.static(distPath, { maxAge: '1d' }));
+  // Hashed Vite assets can be cached long-term; missing chunks return clean 404 (never HTML)
+  app.use('/assets', express.static(path.join(distPath, 'assets'), {
+    maxAge: '365d',
+    immutable: true
+  }));
+  app.use('/assets', (req, res) => {
+    res.status(404).type('text/plain').send('Asset not found');
+  });
+  app.use(express.static(distPath, {
+    maxAge: '1d',
+    index: false,
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.html') || filePath.endsWith('sw.js')) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      }
+    }
+  }));
 
-  // SPA Catch-all: Layani index.html untuk semua rute navigasi halaman publik
+  // SPA Catch-all: Layani index.html dengan SEO meta & canonical sesuai rute bersih
   app.get('*', (req, res, next) => {
-    // Jangan cegat rute API, uploads, robots, sitemap, atau OpenGraph sharing
+    const hasStaticExtension = /\.(js|mjs|css|map|json|png|jpe?g|webp|svg|gif|ico|woff2?|ttf|pdf|xml|txt)$/i.test(req.path);
     if (
       req.path.startsWith('/api/') ||
+      req.path.startsWith('/assets/') ||
       req.path.startsWith('/uploads/') ||
       req.path.startsWith('/berita/') ||
       req.path.startsWith('/warta/') ||
       req.path.startsWith('/artikel/') ||
+      req.path.startsWith('/share/berita/') ||
+      hasStaticExtension ||
       req.path === '/sitemap.xml' ||
       req.path === '/robots.txt' ||
       req.path === '/buku-acara-waisak'
@@ -3792,7 +4664,19 @@ if (fs.existsSync(distPath)) {
     }
     const indexPath = path.join(distPath, 'index.html');
     if (fs.existsSync(indexPath)) {
-      res.sendFile(indexPath);
+      const origin = getRequestOrigin(req);
+      const cleanPath = req.path === '/' ? '/' : req.path.replace(/\/+$/, '');
+      const meta = ROUTE_SEO_META[cleanPath] || ROUTE_SEO_META['/'];
+      const html = renderSpaHtmlWithSeo(req, {
+        title: meta.title,
+        description: meta.description,
+        canonicalUrl: `${origin}${cleanPath}`,
+        ogType: 'website',
+        robots: meta.robots || null
+      });
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.send(html);
     } else {
       next();
     }

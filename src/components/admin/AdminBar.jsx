@@ -18,6 +18,7 @@ export default function AdminBar({ onOpenDashboard, onNavigateToArticle }) {
 
   const isContributor = currentUser?.role === 'Kontributor Berita';
   const isDpdUser = currentUser?.role === 'Pengurus DPD';
+  const isKcbiUser = currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI';
 
   return (
     <>
@@ -29,7 +30,9 @@ export default function AdminBar({ onOpenDashboard, onNavigateToArticle }) {
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
             <span className="font-bold text-gray-200">
-              {isDpdUser
+              {isKcbiUser
+                ? 'Sesi DPP KCBI Aktif'
+                : isDpdUser
                 ? `Sesi Pengurus DPD ${currentUser?.dpdProvince || ''}`
                 : isContributor
                 ? 'Sesi Kontributor Aktif'
@@ -80,7 +83,7 @@ export default function AdminBar({ onOpenDashboard, onNavigateToArticle }) {
           {/* Right: Quick Controls */}
           <div className="flex items-center gap-2">
             {/* Requirement: Edit Frontpage Live Toggle (for admin) */}
-            {!isDpdUser && (
+            {!isDpdUser && !isKcbiUser && (
               <button
                 onClick={() => setIsLiveEditingFrontpage(!isLiveEditingFrontpage)}
                 className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer ${

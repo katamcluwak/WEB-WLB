@@ -191,7 +191,7 @@ export default function SiteModulesModal({
               type="button"
               onClick={() => {
                 enableAllModules();
-                triggerToast('Semua 10 modul website berhasil diaktifkan (Online)!');
+                triggerToast(`Semua ${normalizedModules.length} modul website berhasil diaktifkan (Online)!`);
               }}
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-2xs"
             >
@@ -201,7 +201,7 @@ export default function SiteModulesModal({
               type="button"
               onClick={() => {
                 disableAllModules();
-                triggerToast('Semua modul telah dinonaktifkan (Offline).');
+                triggerToast(`Semua ${normalizedModules.length} modul telah dinonaktifkan (Offline).`);
               }}
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors cursor-pointer"
             >

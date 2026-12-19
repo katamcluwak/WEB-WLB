@@ -16,24 +16,26 @@ import {
   Users
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
-import { DPD_ACCOUNTS, DPD_DEFAULT_PASSWORD } from '../../data/dpdAccounts';
-import { MAJELIS_ACCOUNTS, MAJELIS_DEFAULT_PASSWORD } from '../../data/majelisAccounts';
-import CaptchaBox from '../common/CaptchaBox';
+import { DPD_ACCOUNTS } from '../../data/dpdAccounts';
+import { MAJELIS_ACCOUNTS } from '../../data/majelisAccounts';
+import CloudflareTurnstile from '../common/CloudflareTurnstile';
 
 export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
-  const { login, majelisAccounts, dpdAccounts } = useAdmin();
+  const { login, majelisAccounts, dpdAccounts, cloudflareSettings } = useAdmin();
   const [loginType, setLoginType] = useState('admin'); // 'admin' | 'dpd' | 'majelis' | 'kontributor'
   const [selectedDpdId, setSelectedDpdId] = useState('sumut');
   const [selectedMajelisId, setSelectedMajelisId] = useState('majubuthi');
   const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('walubi2026');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [captchaInput, setCaptchaInput] = useState('');
-  const [isCaptchaValid, setIsCaptchaValid] = useState(false);
-  const [captchaError, setCaptchaError] = useState('');
+  const [isCloudflareVerified, setIsCloudflareVerified] = useState(false);
+  const [cloudflareError, setCloudflareError] = useState('');
+  const [cloudflareResetKey, setCloudflareResetKey] = useState(0);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  const isCloudflareActive = cloudflareSettings?.enabled !== false && cloudflareSettings?.protectLogin !== false;
 
   if (!isOpen) return null;
 
@@ -44,23 +46,22 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
   const handleTypeChange = (type) => {
     setLoginType(type);
     setError('');
-    setCaptchaError('');
+    setCloudflareError('');
+    setIsCloudflareVerified(false);
+    setCloudflareResetKey(k => k + 1);
+    setPassword('');
     if (type === 'admin') {
       setUsername('admin');
-      setPassword('walubi2026');
     } else if (type === 'kontributor') {
       setUsername('kontributor');
-      setPassword('walubi2026');
     } else if (type === 'dpd') {
-      const dpd = DPD_ACCOUNTS.find(d => d.id === selectedDpdId) || DPD_ACCOUNTS[0];
+      const dpd = (dpdAccounts?.length > 0 ? dpdAccounts : DPD_ACCOUNTS).find(d => d.id === selectedDpdId) || DPD_ACCOUNTS[0];
       setUsername(dpd.username);
-      setPassword(dpd.password);
     } else if (type === 'majelis') {
       const pool = majelisAccounts?.length > 0 ? majelisAccounts : MAJELIS_ACCOUNTS;
       const maj = pool.find(m => m.id === selectedMajelisId) || pool[0];
       setSelectedMajelisId(maj.id);
       setUsername(maj.username || (maj.code || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
-      setPassword(maj.password || MAJELIS_DEFAULT_PASSWORD);
     }
   };
 
@@ -71,7 +72,7 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
     const dpd = pool.find(d => d.id === dpdId);
     if (dpd) {
       setUsername(dpd.username);
-      setPassword(dpd.password);
+      setPassword('');
     }
   };
 
@@ -82,23 +83,18 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
     const maj = pool.find(m => m.id === majId || m.code === majId);
     if (maj) {
       setUsername(maj.username || (maj.code || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
-      setPassword(maj.password || MAJELIS_DEFAULT_PASSWORD);
+      setPassword('');
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setCaptchaError('');
+    setCloudflareError('');
 
-    // Captcha security validation
-    if (!captchaInput.trim()) {
-      setCaptchaError('Mohon isi kode verifikasi captcha.');
-      return;
-    }
-
-    if (!isCaptchaValid) {
-      setCaptchaError('Kode verifikasi captcha tidak cocok. Silakan ulangi.');
+    // Cloudflare Turnstile human verification check
+    if (isCloudflareActive && !isCloudflareVerified) {
+      setCloudflareError('Verifikasi bahwa Anda adalah manusia wajib dicentang.');
       return;
     }
 
@@ -111,17 +107,21 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
         setSuccess(true);
         setTimeout(() => {
           setSuccess(false);
-          setCaptchaInput('');
-          setIsCaptchaValid(false);
+          setIsCloudflareVerified(false);
+          setCloudflareResetKey(k => k + 1);
           onClose();
           if (onLoginSuccess) onLoginSuccess();
         }, 600);
       } else {
         setError(res?.error || 'Login gagal. Silakan periksa kembali kredensial Anda.');
+        setIsCloudflareVerified(false);
+        setCloudflareResetKey(k => k + 1);
       }
     } catch (err) {
       setIsLoading(false);
       setError('Terjadi kendala saat menghubungi server login.');
+      setIsCloudflareVerified(false);
+      setCloudflareResetKey(k => k + 1);
     }
   };
 
@@ -209,6 +209,55 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
 
         {/* Form Body */}
         <div className="p-6 sm:p-7 space-y-4">
+
+          {/* Admin / KCBI Quick Selector when in Admin mode */}
+          {loginType === 'admin' && (
+            <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-2">
+              <label className="block text-xs font-bold text-blue-900 uppercase tracking-wider flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-blue-700" />
+                  Pilih Akun Administrator:
+                </span>
+                <span className="text-[10px] text-blue-600 font-semibold lowercase">klik untuk memilih</span>
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUsername('admin');
+                    setError('');
+                  }}
+                  className={`p-2 rounded-xl text-left border transition-all cursor-pointer ${
+                    username === 'admin'
+                      ? 'bg-white border-blue-600 shadow-xs ring-1 ring-blue-600'
+                      : 'bg-white/80 border-blue-200 hover:bg-white text-gray-700'
+                  }`}
+                >
+                  <p className="text-xs font-bold text-gray-900 flex items-center gap-1">
+                    <span>🛡️ DPP WALUBI</span>
+                  </p>
+                  <p className="text-[10px] text-gray-500 font-mono mt-0.5">user: admin</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUsername('kcbi');
+                    setError('');
+                  }}
+                  className={`p-2 rounded-xl text-left border transition-all cursor-pointer ${
+                    username === 'kcbi'
+                      ? 'bg-white border-amber-600 shadow-xs ring-1 ring-amber-600'
+                      : 'bg-white/80 border-blue-200 hover:bg-white text-gray-700'
+                  }`}
+                >
+                  <p className="text-xs font-bold text-gray-900 flex items-center gap-1">
+                    <span>🎓 DPP KCBI</span>
+                  </p>
+                  <p className="text-[10px] text-gray-500 font-mono mt-0.5">user: kcbi</p>
+                </button>
+              </div>
+            </div>
+          )}
           
           {/* DPD Quick Selector when in DPD mode */}
           {loginType === 'dpd' && (
@@ -292,7 +341,7 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin, kontributor, dpd_sumut, atau majubuthi"
+                  placeholder="admin, kcbi, kontributor, dpd_sumut, atau majubuthi"
                   className="w-full pl-10 pr-3.5 py-2.5 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-all font-mono"
                 />
               </div>
@@ -331,16 +380,18 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
               </div>
             </div>
 
-            {/* Keamanan Captcha Sederhana Anti-Bot */}
-            <CaptchaBox
-              userInput={captchaInput}
-              onChange={(val) => {
-                setCaptchaInput(val);
-                if (captchaError) setCaptchaError('');
-              }}
-              onValidate={(isValid) => setIsCaptchaValid(isValid)}
-              error={captchaError}
-            />
+            {/* Cloudflare Turnstile Human Verification Box */}
+            {isCloudflareActive && (
+              <CloudflareTurnstile
+                onVerify={(isValid) => {
+                  setIsCloudflareVerified(isValid);
+                  if (isValid) setCloudflareError('');
+                }}
+                error={cloudflareError}
+                resetKey={cloudflareResetKey}
+                mode={cloudflareSettings?.mode || 'interactive'}
+              />
+            )}
 
             {/* Submit Button */}
             <button
@@ -366,34 +417,10 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
             </button>
           </form>
 
-          {/* Credential Reference Footer */}
-          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5">
-            <div className="flex items-center gap-1.5 font-bold text-slate-800">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Kredensial Siap Pakai:</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] font-mono">
-              <div className="p-1.5 rounded-lg bg-white border border-slate-200">
-                <span className="block font-sans font-bold text-slate-900">Admin</span>
-                <span className="text-slate-600">user: admin</span>
-                <span className="text-slate-600 block">pass: walubi2026</span>
-              </div>
-              <div className="p-1.5 rounded-lg bg-white border border-slate-200">
-                <span className="block font-sans font-bold text-red-700">{dpdCount} DPD</span>
-                <span className="text-slate-600">user: dpd_[kode]</span>
-                <span className="text-slate-600 block">pass: dpdwalubi2026</span>
-              </div>
-              <div className="p-1.5 rounded-lg bg-white border border-slate-200">
-                <span className="block font-sans font-bold text-amber-700">14 Majelis</span>
-                <span className="text-slate-600">user: [kode]</span>
-                <span className="text-slate-600 block">pass: majelis2026</span>
-              </div>
-              <div className="p-1.5 rounded-lg bg-white border border-slate-200">
-                <span className="block font-sans font-bold text-slate-900">Kontributor</span>
-                <span className="text-slate-600">user: kontributor</span>
-                <span className="text-slate-600 block">pass: walubi2026</span>
-              </div>
-            </div>
+          {/* Security Notice Footer */}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500 flex items-center justify-center gap-2 text-center">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>Sesi terenkripsi & dilindungi sistem keamanan resmi WALUBI</span>
           </div>
 
         </div>

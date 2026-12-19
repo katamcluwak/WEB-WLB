@@ -67,9 +67,10 @@ export default function SocialMediaSidebarWidget() {
       url: 'https://walubi.or.id',
       icon: GlobeIcon,
       badge: 'Portal Web',
-      bgHover: 'hover:bg-gradient-to-r hover:from-cyan-600/30 hover:to-blue-600/30 hover:border-cyan-400/50',
-      iconBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30',
-      dotColor: 'bg-cyan-400'
+      cardHover: 'hover:border-sky-300 hover:bg-sky-50/50',
+      iconStyle: 'bg-sky-100 text-sky-600 border-sky-200',
+      badgeStyle: 'bg-sky-50 text-sky-700 border-sky-200',
+      dotColor: 'bg-sky-500'
     },
     {
       id: 'instagram',
@@ -78,9 +79,10 @@ export default function SocialMediaSidebarWidget() {
       url: igUrl,
       icon: InstagramIcon,
       badge: 'Dokumentasi',
-      bgHover: 'hover:bg-gradient-to-r hover:from-pink-600/30 hover:via-purple-600/30 hover:to-amber-600/30 hover:border-pink-400/50',
-      iconBg: 'bg-gradient-to-tr from-amber-500/20 via-pink-500/20 to-purple-500/20 text-pink-300 border-pink-400/30',
-      dotColor: 'bg-pink-400'
+      cardHover: 'hover:border-rose-300 hover:bg-rose-50/50',
+      iconStyle: 'bg-gradient-to-tr from-amber-100 via-rose-100 to-purple-100 text-rose-600 border-rose-200',
+      badgeStyle: 'bg-rose-50 text-rose-700 border-rose-200',
+      dotColor: 'bg-rose-500'
     },
     {
       id: 'youtube',
@@ -89,8 +91,9 @@ export default function SocialMediaSidebarWidget() {
       url: ytUrl,
       icon: YoutubeIcon,
       badge: 'Siaran Live',
-      bgHover: 'hover:bg-gradient-to-r hover:from-red-600/30 hover:to-rose-600/30 hover:border-red-400/50',
-      iconBg: 'bg-red-500/20 text-red-400 border-red-400/30',
+      cardHover: 'hover:border-red-300 hover:bg-red-50/50',
+      iconStyle: 'bg-red-100 text-red-600 border-red-200',
+      badgeStyle: 'bg-red-50 text-red-700 border-red-200',
       dotColor: 'bg-red-500'
     },
     {
@@ -100,9 +103,10 @@ export default function SocialMediaSidebarWidget() {
       url: 'https://x.com/walubipusat',
       icon: TwitterXIcon,
       badge: 'Kilas Warta',
-      bgHover: 'hover:bg-gradient-to-r hover:from-sky-600/30 hover:to-blue-700/30 hover:border-sky-400/50',
-      iconBg: 'bg-sky-500/20 text-sky-300 border-sky-400/30',
-      dotColor: 'bg-sky-400'
+      cardHover: 'hover:border-slate-400 hover:bg-slate-100/60',
+      iconStyle: 'bg-slate-100 text-slate-800 border-slate-300',
+      badgeStyle: 'bg-slate-100 text-slate-700 border-slate-200',
+      dotColor: 'bg-slate-700'
     },
     {
       id: 'facebook',
@@ -111,9 +115,10 @@ export default function SocialMediaSidebarWidget() {
       url: fbUrl,
       icon: FacebookIcon,
       badge: 'Komunitas',
-      bgHover: 'hover:bg-gradient-to-r hover:from-blue-600/30 hover:to-indigo-600/30 hover:border-blue-400/50',
-      iconBg: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
-      dotColor: 'bg-blue-400'
+      cardHover: 'hover:border-blue-300 hover:bg-blue-50/50',
+      iconStyle: 'bg-blue-100 text-blue-600 border-blue-200',
+      badgeStyle: 'bg-blue-50 text-blue-700 border-blue-200',
+      dotColor: 'bg-blue-600'
     }
   ];
 
@@ -137,41 +142,41 @@ export default function SocialMediaSidebarWidget() {
   };
 
   return (
-    <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0a1838] via-[#0d2358] to-[#07132e] border border-blue-800/60 p-5 shadow-lg relative overflow-hidden text-white group/card">
-      {/* Decorative ambient glowing orbs */}
-      <div className="absolute -top-12 -right-12 w-36 h-36 bg-blue-500/20 rounded-full blur-2xl pointer-events-none animate-pulse" />
-      <div className="absolute -bottom-12 -left-12 w-32 h-32 bg-red-500/15 rounded-full blur-2xl pointer-events-none" />
+    <div className="rounded-3xl bg-gradient-to-br from-white via-slate-50/90 to-amber-50/30 border border-slate-200/90 p-5 sm:p-6 shadow-xl shadow-slate-200/50 relative overflow-hidden text-slate-800 group/card transition-all duration-300">
+      {/* Decorative subtle ambient soft glow */}
+      <div className="absolute -top-12 -right-12 w-44 h-44 bg-gradient-to-br from-amber-200/35 to-red-200/25 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-12 -left-12 w-44 h-44 bg-gradient-to-tr from-sky-200/35 to-blue-200/25 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header Widget */}
-      <div className="relative z-10 pb-3 mb-3 border-b border-white/10 flex items-center justify-between">
+      <div className="relative z-10 pb-3 mb-3.5 border-b border-slate-200/80 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-amber-300 shadow-xs">
-            <Radio className="w-4 h-4 animate-pulse text-amber-300" />
+          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-red-600 to-amber-600 flex items-center justify-center text-white shadow-md shadow-red-600/20">
+            <Radio className="w-4 h-4 animate-pulse text-white" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <span className="text-[10px] font-black uppercase tracking-wider text-blue-200">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                 Saluran Resmi DPP WALUBI
               </span>
             </div>
-            <h3 className="font-extrabold text-sm sm:text-base text-white leading-tight">
+            <h3 className="font-black text-sm sm:text-base text-slate-900 leading-tight">
               Media Sosial & Portal
             </h3>
           </div>
         </div>
 
-        <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 text-[10px] font-bold">
+        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-extrabold shadow-2xs">
           5 Saluran
         </span>
       </div>
 
-      <p className="text-[11px] text-blue-200/80 leading-relaxed mb-3.5 relative z-10">
+      <p className="text-xs text-slate-500 leading-relaxed mb-4 relative z-10">
         Ikuti siaran warta, video siaran langsung, dan dokumentasi resmi DPP WALUBI melalui tautan di bawah ini:
       </p>
 
-      {/* 5 Modern Animated Social Media Buttons */}
-      <div className="space-y-2 relative z-10">
+      {/* 5 Modern Stylish Social Media Channel Cards */}
+      <div className="space-y-2.5 relative z-10">
         {channels.map((item) => {
           const Icon = item.icon;
           const isCopied = copiedId === item.id;
@@ -182,56 +187,53 @@ export default function SocialMediaSidebarWidget() {
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              className={`group/btn relative w-full p-2.5 rounded-xl sm:rounded-2xl bg-white/5 border border-white/10 ${item.bgHover} flex items-center justify-between transition-all duration-300 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-95 shadow-2xs hover:shadow-md cursor-pointer overflow-hidden`}
+              className={`group/btn relative w-full p-2.5 sm:p-3 rounded-2xl bg-white ${item.cardHover} border border-slate-200/90 flex items-center justify-between transition-all duration-300 hover:scale-[1.015] hover:-translate-y-0.5 active:scale-95 shadow-2xs hover:shadow-md cursor-pointer overflow-hidden`}
               title={`Buka ${item.name} (${item.handle})`}
             >
-              {/* Shimmer sweep animation overlay */}
-              <div className="absolute inset-0 -translate-x-full group-hover/btn:translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-700 pointer-events-none" />
-
               <div className="flex items-center gap-3 min-w-0 pr-2">
-                {/* Brand Icon with Glow & subtle rotate on hover */}
+                {/* Brand Icon with Clean Border & Glow */}
                 <div
-                  className={`w-9 h-9 rounded-xl ${item.iconBg} border flex items-center justify-center shrink-0 shadow-xs group-hover/btn:scale-110 group-hover/btn:rotate-6 transition-all duration-300`}
+                  className={`w-9 h-9 rounded-xl ${item.iconStyle} border flex items-center justify-center shrink-0 shadow-2xs group-hover/btn:scale-110 group-hover/btn:rotate-6 transition-all duration-300`}
                 >
-                  <Icon className="w-4 h-4 drop-shadow-xs" />
+                  <Icon className="w-4 h-4" />
                 </div>
 
                 {/* Handle & Name */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-black text-white group-hover/btn:text-amber-200 transition-colors truncate">
+                    <span className="text-xs font-black text-slate-900 group-hover/btn:text-red-700 transition-colors truncate">
                       {item.handle}
                     </span>
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${item.dotColor} shrink-0 opacity-80`}
                     />
                   </div>
-                  <span className="text-[10px] text-blue-200/70 font-medium block truncate">
+                  <span className="text-[11px] text-slate-500 font-medium block truncate">
                     {item.name}
                   </span>
                 </div>
               </div>
 
-              {/* Action pill: Copy or External arrow */}
+              {/* Action pill: Badge, Copy or External Link */}
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-white/10 text-blue-200 border border-white/10 hidden sm:inline group-hover/btn:bg-white/20 transition-colors">
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg ${item.badgeStyle} border hidden sm:inline transition-colors`}>
                   {item.badge}
                 </span>
 
                 <button
                   type="button"
                   onClick={(e) => handleCopyHandle(e, item)}
-                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/25 text-white/70 hover:text-white transition-colors cursor-pointer"
+                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 border border-slate-200/60 transition-colors cursor-pointer"
                   title={`Salin handle ${item.handle}`}
                 >
                   {isCopied ? (
-                    <Check className="w-3 h-3 text-emerald-400" />
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
                   ) : (
-                    <Copy className="w-3 h-3" />
+                    <Copy className="w-3.5 h-3.5" />
                   )}
                 </button>
 
-                <div className="w-7 h-7 rounded-lg bg-white/10 group-hover/btn:bg-white text-white group-hover/btn:text-slate-900 flex items-center justify-center transition-all duration-300 shadow-xs">
+                <div className="w-7 h-7 rounded-xl bg-slate-100 group-hover/btn:bg-red-600 text-slate-600 group-hover/btn:text-white border border-slate-200/60 group-hover/btn:border-red-600 flex items-center justify-center transition-all duration-300 shadow-2xs">
                   <ExternalLink className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
                 </div>
               </div>
@@ -241,12 +243,12 @@ export default function SocialMediaSidebarWidget() {
       </div>
 
       {/* Bottom Footer Info */}
-      <div className="mt-3.5 pt-2.5 border-t border-white/10 flex items-center justify-between text-[10px] text-blue-300/70 relative z-10">
-        <span className="flex items-center gap-1">
-          <Sparkles className="w-3 h-3 text-amber-300" />
+      <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between text-[11px] text-slate-500 relative z-10">
+        <span className="flex items-center gap-1.5 font-medium">
+          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
           <span>Portal & Media Resmi DPP WALUBI</span>
         </span>
-        <span className="font-mono text-amber-300/90 font-bold">walubi.or.id</span>
+        <span className="font-mono text-red-600 font-extrabold hover:underline">walubi.or.id</span>
       </div>
     </div>
   );

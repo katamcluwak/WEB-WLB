@@ -31,7 +31,8 @@ import {
   fetchAdminTipitakaSectionApi,
   updateAdminTipitakaSectionApi,
   resetAdminTipitakaSectionApi,
-  translateTipitakaSegmentApi
+  translateTipitakaSegmentApi,
+  translateTipitakaBatchApi
 } from '../../services/api';
 
 export default function TipitakaLiveEditorModal({
@@ -229,7 +230,7 @@ export default function TipitakaLiveEditorModal({
     }
   };
 
-  // Terjemahkan otomatis seluruh bait yang belum memiliki terjemahan
+  // Terjemahkan otomatis seluruh bait yang belum memiliki terjemahan via Kamus Offline / NMT
   const handleTranslateAll = async () => {
     const untranslated = segments
       .map((seg, idx) => ({ seg, idx }))
@@ -242,7 +243,7 @@ export default function TipitakaLiveEditorModal({
 
     if (
       !window.confirm(
-        `Terjemahkan otomatis ${untranslated.length} bait yang belum memiliki terjemahan menggunakan mesin NMT kanonika?`
+        `Terjemahkan otomatis ${untranslated.length} bait yang belum memiliki terjemahan menggunakan Kamus Offline / NMT?`
       )
     ) {
       return;
@@ -251,20 +252,47 @@ export default function TipitakaLiveEditorModal({
     setIsTranslatingAll(true);
     let successCount = 0;
 
-    for (const item of untranslated) {
-      try {
-        const res = await translateTipitakaSegmentApi(item.seg.pali, titlePali || 'Tipiṭaka');
-        if (res && res.translation) {
-          handleSegmentChange(item.idx, 'indo', res.translation);
-          successCount++;
-        }
-      } catch (e) {
-        console.warn(`Gagal menerjemahkan bait index ${item.idx}:`, e);
-      }
-    }
+    try {
+      const batchItems = untranslated.map((item) => ({
+        id: item.idx,
+        pali: item.seg.pali
+      }));
 
-    setIsTranslatingAll(false);
-    showToast(`Selesai! ${successCount} dari ${untranslated.length} bait berhasil diterjemahkan secara otomatis.`);
+      const batchRes = await translateTipitakaBatchApi(batchItems, titlePali || 'Tipiṭaka');
+
+      if (batchRes && batchRes.success && Array.isArray(batchRes.translations) && batchRes.translations.length > 0) {
+        setSegments((prev) => {
+          const next = [...prev];
+          for (const tr of batchRes.translations) {
+            const idx = Number(tr.id);
+            if (next[idx] && tr.translation) {
+              next[idx] = { ...next[idx], indo: tr.translation };
+              successCount++;
+            }
+          }
+          return next;
+        });
+      } else {
+        // Fallback per bait
+        for (const item of untranslated) {
+          try {
+            const res = await translateTipitakaSegmentApi(item.seg.pali, titlePali || 'Tipiṭaka');
+            if (res && res.translation) {
+              handleSegmentChange(item.idx, 'indo', res.translation);
+              successCount++;
+            }
+          } catch (e) {
+            console.warn(`Gagal menerjemahkan bait index ${item.idx}:`, e);
+          }
+        }
+      }
+
+      showToast(`Selesai! ${successCount} dari ${untranslated.length} bait berhasil diterjemahkan.`);
+    } catch (err) {
+      alert('Gagal menerjemahkan: ' + err.message);
+    } finally {
+      setIsTranslatingAll(false);
+    }
   };
 
   // Simpan materi secara langsung (Live) ke server
@@ -531,10 +559,10 @@ export default function TipitakaLiveEditorModal({
                     className={`px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer transition-all ${
                       isTranslatingAll ? 'opacity-70 cursor-wait' : ''
                     }`}
-                    title="Terjemahkan otomatis bait yang belum memiliki terjemahan dengan mesin NMT"
+                    title="Terjemahkan otomatis bait yang belum memiliki terjemahan dengan Kamus Offline / NMT"
                   >
-                    <Zap className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{isTranslatingAll ? 'Menerjemahkan...' : 'Terjemahkan Otomatis Semua'}</span>
+                    <Languages className="w-3.5 h-3.5 text-amber-300" />
+                    <span>{isTranslatingAll ? 'Menerjemahkan...' : 'Auto-Translate (Kamus/NMT)'}</span>
                   </button>
 
                   <button

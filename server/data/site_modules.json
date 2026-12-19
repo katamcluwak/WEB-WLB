@@ -19,12 +19,10 @@
   },
   "bukuWaisak": {
     "id": "bukuWaisak",
-    "name": "Buku Acara Waisak",
-    "category": "Media Digital",
+    "name": "Buku Panduan & Acara Waisak Borobudur",
+    "category": "Publikasi Waisak",
     "enabled": true,
-    "description": "Publikasi digital buku panduan, rundown prosesi, dan tata ibadah Waisak Nasional Borobudur.",
-    "updatedAt": "2026-11-10T14:30:00.000Z",
-    "updatedBy": "Administrator DPP WALUBI"
+    "description": "E-book resmi tata perayaan, prosesi, himne, dan panduan ziarah Waisak Nasional Borobudur."
   },
   "dpd": {
     "id": "dpd",
@@ -48,9 +46,9 @@
     "id": "aspirasi",
     "name": "Layanan Aspirasi & Pertanyaan Umat",
     "category": "Layanan Umat",
-    "enabled": true,
+    "enabled": false,
     "description": "Kanal komunikasi resmi pengaduan dan aspirasi umat ke pengurus pusat.",
-    "updatedAt": "2026-11-12T14:35:40.141Z",
+    "updatedAt": "2026-11-26T10:20:08.993Z",
     "updatedBy": "Administrator DPP WALUBI"
   },
   "organisasi": {
@@ -101,10 +99,59 @@
   "tipitaka": {
     "id": "tipitaka",
     "name": "Kitab Suci Tipiṭaka (Pāḷi - Indonesia)",
-    "category": "Kitab Suci & Ajaran",
+    "category": "Kitab Suci & Kanonika",
     "enabled": true,
-    "description": "Kanon suci Tipiṭaka lengkap 3 Piṭaka (Vinaya, Sutta, Abhidhamma) dwi-bahasa Pāḷi Chaṭṭha Saṅgāyana dan Bahasa Indonesia baku.",
-    "updatedAt": "2026-11-12T14:20:00.000Z",
+    "description": "Kanon Tipitaka lengkap tiga keranjang (Vinaya, Sutta, Abhidhamma) dwibahasa Pali-Indonesia.",
+    "updatedAt": "2026-11-13T03:58:29.342Z",
     "updatedBy": "Administrator DPP WALUBI"
+  },
+  "vihara": {
+    "id": "vihara",
+    "name": "Direktori Rumah Ibadah & Vihara Majelis",
+    "category": "Direktori Ibadah",
+    "enabled": true,
+    "description": "Database terpadu Candi, Vihara, Klenteng, dan Cetiya se-Indonesia di bawah naungan 14 Majelis WALUBI."
+  },
+  "liturgi": {
+    "id": "liturgi",
+    "name": "Kalender Liturgis Buddhis (.ICS / Google)",
+    "category": "Ibadah & Liturgi",
+    "enabled": true,
+    "description": "Sinkronisasi jadwal Uposatha, purnama, dan peringatan hari suci ke Google Calendar & iCal."
+  },
+  "dhammapadaQuote": {
+    "id": "dhammapadaQuote",
+    "name": "Kutipan Suci Dhammapada Harian",
+    "category": "Kutipan Suci",
+    "enabled": true,
+    "description": "Widget renungan mutiara kebajikan 423 bait Dhammapada rotasi dinamis di halaman depan."
+  },
+  "search": {
+    "id": "search",
+    "name": "Pencarian Cerdas Global",
+    "category": "Mesin Pencari Portal",
+    "enabled": true,
+    "description": "Fitur pencarian pintar seluruh warta, majelis, vihara, naskah suci, dan arsip dokumen portal."
+  },
+  "topTicker": {
+    "id": "topTicker",
+    "name": "Kilas Berita Berjalan & Cuaca (Top Ticker)",
+    "category": "Top Ticker",
+    "enabled": true,
+    "description": "Pita informasi kilas warta berjalan, jam digital nasional, dan penanggalan lunar Buddhis."
+  },
+  "wartaDunia": {
+    "id": "wartaDunia",
+    "name": "Warta Buddhis Dunia & RSS Feed",
+    "category": "Warta Internasional",
+    "enabled": true,
+    "description": "Agregator liputan kegiatan komunitas Buddhis internasional dan sindikasi warta global."
+  },
+  "pwaInstall": {
+    "id": "pwaInstall",
+    "name": "Aplikasi Web Progresif (PWA & Offline)",
+    "category": "PWA & Fitur Offline",
+    "enabled": true,
+    "description": "Banner instalasi aplikasi ke layar utama (homescreen) serta cache data offline service worker."
   }
 }

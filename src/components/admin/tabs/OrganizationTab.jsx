@@ -313,14 +313,25 @@ export default function OrganizationTab({
 
         {editingOrgSection === 'sekretariat' && (
           <div className="space-y-3">
-            <h4 className="font-black text-sm text-gray-900">{organizationContent?.sekretariat?.title}</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {organizationContent?.sekretariat?.staff?.map((stf, i) => (
-                <div key={i} className="p-2.5 bg-white rounded-xl border border-gray-200 flex items-center justify-between">
-                  <span className="font-bold text-gray-900">{stf.name}</span>
-                  <span className="text-[10px] font-semibold text-red-600">{stf.role}</span>
-                </div>
-              ))}
+            <h4 className="font-black text-sm text-gray-900">{organizationContent?.sekretariat?.title || 'Tim Sekretariat Jenderal DPP WALUBI'}</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              {(organizationContent?.sekretariat?.staff || [])
+                .filter(stf => !((stf?.name || '').toLowerCase().includes('sim hoat')))
+                .map((stf, i) => (
+                  <div key={i} className="p-3 bg-white rounded-2xl border border-gray-200 flex items-center gap-3 shadow-2xs">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                      {stf.photo ? (
+                        <img src={stf.photo} alt={stf.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-xs font-black text-gray-500">{stf.name?.slice(0, 2).toUpperCase() || 'ST'}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="font-bold text-gray-900 text-xs block truncate">{stf.name}</span>
+                      <span className="text-[10px] font-semibold text-red-600 block">{stf.role}</span>
+                    </div>
+                  </div>
+                ))}
             </div>
           </div>
         )}

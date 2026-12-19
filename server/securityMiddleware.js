@@ -100,27 +100,26 @@ export function validateUploadFile(buffer, fileName = '') {
     return { valid: true, mime: 'application/pdf', ext: 'pdf' };
   }
 
-  // Fallback untuk file data teks/JSON jika diperlukan
-  if (ext === 'json') {
-    try {
-      JSON.parse(buffer.toString('utf8'));
-      return { valid: true, mime: 'application/json', ext: 'json' };
-    } catch {
-      return { valid: false, error: 'Format berkas JSON tidak valid.' };
-    }
-  }
-
   return { valid: false, error: 'Format berkas tidak diizinkan. Hanya menerima format JPG, PNG, WEBP, GIF, dan PDF resmi.' };
 }
 
+const ADMIN_ROLES = new Set(['Super Administrator', 'Administrator']);
+const CMS_EDITOR_ROLES = new Set([
+  'Super Administrator',
+  'Administrator',
+  'Kontributor Berita',
+  'Pengurus DPD',
+  'Pengurus Majelis',
+  'Pengurus KCBI'
+]);
+
 /**
- * Middleware: Verifikasi Ketat Token JWT Administrator untuk Rute Mutasi (POST, PUT, DELETE)
+ * Ekstrak dan verifikasi user JWT dari Cookie HttpOnly atau header Authorization Bearer
  */
-export function requireAdminAuth(req, res, next) {
+export function extractAndVerifyUser(req) {
   const cookies = parseCookies(req);
   let token = cookies['walubi_auth_token'];
 
-  // Cek juga header Authorization Bearer jika cookie belum dipasang
   if (!token && req.headers.authorization) {
     const authHeader = req.headers.authorization;
     if (authHeader.startsWith('Bearer ')) {
@@ -128,19 +127,30 @@ export function requireAdminAuth(req, res, next) {
     }
   }
 
-  if (token) {
-    const decoded = verifyToken(token);
-    if (decoded && decoded.username) {
-      const role = decoded.role || '';
-      if (role === 'Super Administrator' || role === 'Administrator' || role === 'Kontributor Berita' || role === 'Pengurus DPD' || role === 'Pengurus Majelis') {
-        req.user = decoded;
-        return next();
-      }
-      return res.status(403).json({
-        success: false,
-        error: 'Akses terlarang. Peran akun Anda tidak memiliki hak akses untuk tindakan ini.'
-      });
+  if (!token) return null;
+  const decoded = verifyToken(token);
+  if (!decoded || !decoded.username) return null;
+  return decoded;
+}
+
+export function isAdminRole(user) {
+  return Boolean(user && ADMIN_ROLES.has(user.role));
+}
+
+/**
+ * Middleware: Verifikasi Ketat Token JWT untuk Role Editor/Pengurus CMS
+ */
+export function requireAdminAuth(req, res, next) {
+  const decoded = extractAndVerifyUser(req);
+  if (decoded) {
+    if (CMS_EDITOR_ROLES.has(decoded.role || '')) {
+      req.user = decoded;
+      return next();
     }
+    return res.status(403).json({
+      success: false,
+      error: 'Akses terlarang. Peran akun Anda tidak memiliki hak akses untuk tindakan ini.'
+    });
   }
 
   return res.status(401).json({
@@ -150,31 +160,35 @@ export function requireAdminAuth(req, res, next) {
 }
 
 /**
- * Middleware: Akses DPD atau Administrator
+ * Middleware: Khusus Super Administrator / Administrator (Backup, Config, Akun, Sistem)
  */
-export function requireDpdOrAdminAuth(req, res, next) {
-  const cookies = parseCookies(req);
-  let token = cookies['walubi_auth_token'];
-
-  if (!token && req.headers.authorization) {
-    const authHeader = req.headers.authorization;
-    if (authHeader.startsWith('Bearer ')) {
-      token = authHeader.substring(7).trim();
-    }
-  }
-
-  if (!token) {
-    return res.status(401).json({
-      success: false,
-      error: 'Akses ditolak. Sesi login akun DPD atau Administrator diperlukan.'
-    });
-  }
-
-  const decoded = verifyToken(token);
+export function requireSuperAdmin(req, res, next) {
+  const decoded = extractAndVerifyUser(req);
   if (!decoded) {
     return res.status(401).json({
       success: false,
-      error: 'Token sesi telah kedaluwarsa atau tidak valid.'
+      error: 'Akses ditolak. Sesi administrator tidak ditemukan atau telah berakhir.'
+    });
+  }
+  if (!isAdminRole(decoded)) {
+    return res.status(403).json({
+      success: false,
+      error: 'Akses terlarang. Tindakan administratif ini hanya tersedia untuk Administrator Pusat.'
+    });
+  }
+  req.user = decoded;
+  return next();
+}
+
+/**
+ * Middleware: Akses DPD atau Administrator
+ */
+export function requireDpdOrAdminAuth(req, res, next) {
+  const decoded = extractAndVerifyUser(req);
+  if (!decoded) {
+    return res.status(401).json({
+      success: false,
+      error: 'Akses ditolak. Sesi login akun DPD atau Administrator diperlukan.'
     });
   }
 

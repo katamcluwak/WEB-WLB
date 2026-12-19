@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Building2,
   Trees,
   Search,
   Plus,
+  Upload,
   Edit2,
   Trash2,
   RotateCcw,
@@ -21,12 +22,17 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '../../../context/AdminContext';
 import { OFFICIAL_14_MAJELIS, matchesMajelis } from '../../../data/viharaDirectoryData';
+import ViharaImportModal from '../ViharaImportModal';
 
-export default function ViharasTab({ showToast }) {
+export default function ViharasTab({
+  showToast,
+  isPengurusMajelis: propIsPengurusMajelis,
+  currentUser: propCurrentUser
+}) {
   const {
-    currentUser,
+    currentUser: contextCurrentUser,
     isAdmin,
-    isPengurusMajelis,
+    isPengurusMajelis: contextIsPengurusMajelis,
     viharas = [],
     addVihara,
     updateVihara,
@@ -35,23 +41,37 @@ export default function ViharasTab({ showToast }) {
     resetViharasToDefault
   } = useAdmin();
 
+  const currentUser = propCurrentUser || contextCurrentUser;
+  const isPengurusMajelis = propIsPengurusMajelis ?? contextIsPengurusMajelis ?? (currentUser?.role === 'Pengurus Majelis');
+
+  // Target majelis akun pengurus jika login sebagai Pengurus Majelis
+  const userMajelis = isPengurusMajelis ? (currentUser?.majelisCode || currentUser?.majelisName || '') : null;
+
   // Majelis Filter
   const [selectedMajelis, setSelectedMajelis] = useState(() => {
-    if (isPengurusMajelis && currentUser?.majelisCode) {
-      return currentUser.majelisCode;
+    if (userMajelis) {
+      return userMajelis;
     }
     return 'Semua';
   });
 
+  // Sinkronisasi otomatis saat userMajelis berubah
+  useEffect(() => {
+    if (userMajelis && selectedMajelis !== userMajelis) {
+      setSelectedMajelis(userMajelis);
+    }
+  }, [userMajelis, selectedMajelis]);
+
+  const effectiveMajelis = userMajelis || selectedMajelis;
+
   const [selectedArea, setSelectedArea] = useState('Semua'); // 'Semua' | 'Perkotaan' | 'Pedesaan'
   const [search, setSearch] = useState('');
   const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
   // Form State
-  const defaultMajelis = selectedMajelis !== 'Semua'
-    ? selectedMajelis
-    : (isPengurusMajelis && currentUser?.majelisCode ? currentUser.majelisCode : 'ZFZ Kasogatan');
+  const defaultMajelis = userMajelis || (selectedMajelis !== 'Semua' ? selectedMajelis : 'ZFZ Kasogatan');
 
   const [form, setForm] = useState({
     mandarinName: '',
@@ -87,9 +107,12 @@ export default function ViharasTab({ showToast }) {
   // Vihara yang sesuai dengan filter majelis saat ini
   const majelisFilteredViharas = useMemo(() => {
     const list = Array.isArray(viharas) ? viharas : [];
+    if (userMajelis) {
+      return list.filter(v => matchesMajelis(v.majelis, userMajelis));
+    }
     if (selectedMajelis === 'Semua') return list;
     return list.filter(v => matchesMajelis(v.majelis, selectedMajelis));
-  }, [viharas, selectedMajelis]);
+  }, [viharas, userMajelis, selectedMajelis]);
 
   // Statistik area (Perkotaan & Pedesaan) untuk majelis terpilih
   const areaCounts = useMemo(() => {
@@ -124,12 +147,13 @@ export default function ViharasTab({ showToast }) {
 
   const openAdd = () => {
     setEditingId(null);
+    const targetM = userMajelis || (selectedMajelis !== 'Semua' ? selectedMajelis : defaultMajelis);
     setForm({
       mandarinName: '',
       name: '',
-      tier: selectedMajelis === 'ZFZ Kasogatan' ? 'Leizangsi (雷藏寺)' : 'Vihara',
+      tier: targetM === 'ZFZ Kasogatan' ? 'Leizangsi (雷藏寺)' : 'Vihara',
       type: 'Vihara',
-      majelis: selectedMajelis !== 'Semua' ? selectedMajelis : defaultMajelis,
+      majelis: targetM,
       areaType: 'Perkotaan',
       province: 'DKI Jakarta',
       city: '',
@@ -148,13 +172,17 @@ export default function ViharasTab({ showToast }) {
   };
 
   const openEdit = (v) => {
+    if (userMajelis && !matchesMajelis(v.majelis, userMajelis)) {
+      alert(`Anda hanya memiliki izin mengelola rumah ibadah naungan Majelis ${userMajelis}.`);
+      return;
+    }
     setEditingId(v.id);
     setForm({
       mandarinName: v.mandarinName || '',
       name: v.name || '',
       tier: v.tier || 'Vihara',
       type: v.type || 'Vihara',
-      majelis: v.majelis || 'ZFZ Kasogatan',
+      majelis: userMajelis || v.majelis || 'ZFZ Kasogatan',
       areaType: v.areaType || 'Perkotaan',
       province: v.province || '',
       city: v.city || '',
@@ -195,13 +223,28 @@ export default function ViharasTab({ showToast }) {
 
   const handleSave = (e) => {
     e.preventDefault();
-    if (!form.name || !form.city || !form.majelis) {
-      alert('Mohon isi Nama Vihara, Naungan Majelis, dan Kota/Kabupaten.');
+    if (!form.name || !form.city) {
+      alert('Mohon isi Nama Vihara dan Kota/Kabupaten.');
       return;
+    }
+
+    const finalMajelis = userMajelis || form.majelis;
+    if (!finalMajelis) {
+      alert('Mohon tentukan Naungan Majelis.');
+      return;
+    }
+
+    if (editingId && userMajelis) {
+      const existing = viharas.find(v => v.id === editingId);
+      if (existing && !matchesMajelis(existing.majelis, userMajelis)) {
+        alert(`Anda hanya berwenang mengubah data vihara naungan Majelis ${userMajelis}.`);
+        return;
+      }
     }
 
     const payload = {
       ...form,
+      majelis: finalMajelis,
       coordinates: {
         lat: form.lat ? parseFloat(form.lat) : null,
         lng: form.lng ? parseFloat(form.lng) : null
@@ -213,13 +256,17 @@ export default function ViharasTab({ showToast }) {
       if (showToast) showToast(`Data vihara "${form.name}" berhasil diperbarui!`);
     } else {
       addVihara(payload);
-      if (showToast) showToast(`Vihara baru "${form.name}" berhasil ditambahkan ke Majelis ${form.majelis}!`);
+      if (showToast) showToast(`Vihara baru "${form.name}" berhasil ditambahkan ke Majelis ${finalMajelis}!`);
     }
     setIsEditorOpen(false);
     setEditingId(null);
   };
 
-  const handleDelete = (id, name) => {
+  const handleDelete = (id, name, viharaMajelis) => {
+    if (userMajelis && viharaMajelis && !matchesMajelis(viharaMajelis, userMajelis)) {
+      alert(`Anda hanya berwenang menghapus data vihara naungan Majelis ${userMajelis}.`);
+      return;
+    }
     if (window.confirm(`Yakin ingin menghapus data vihara "${name}"?`)) {
       deleteVihara(id);
       if (showToast) showToast('Vihara berhasil dihapus dari direktori.');
@@ -234,6 +281,15 @@ export default function ViharasTab({ showToast }) {
   };
 
   const handleClear = () => {
+    if (userMajelis) {
+      if (window.confirm(`Yakin ingin mengosongkan seluruh data vihara khusus Majelis Anda (${userMajelis})?`)) {
+        const toDelete = viharas.filter(v => matchesMajelis(v.majelis, userMajelis));
+        toDelete.forEach(v => deleteVihara(v.id));
+        if (showToast) showToast(`Seluruh data vihara naungan Majelis ${userMajelis} berhasil dikosongkan.`);
+      }
+      return;
+    }
+
     if (selectedMajelis === 'Semua') {
       if (window.confirm('PERINGATAN: Kosongkan seluruh data vihara dari SEMUA 14 MAJELIS?')) {
         clearAllViharas();
@@ -249,7 +305,7 @@ export default function ViharasTab({ showToast }) {
     }
   };
 
-  const selectedMajelisObj = OFFICIAL_14_MAJELIS.find(m => m.code === selectedMajelis);
+  const selectedMajelisObj = OFFICIAL_14_MAJELIS.find(m => m.code === (userMajelis || selectedMajelis));
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-6">
@@ -257,56 +313,79 @@ export default function ViharasTab({ showToast }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-900 border border-blue-200 flex items-center gap-1">
-              <Landmark className="w-3 h-3 text-blue-700" />
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border flex items-center gap-1 ${
+              userMajelis ? 'bg-emerald-100 text-emerald-900 border-emerald-200' : 'bg-blue-100 text-blue-900 border-blue-200'
+            }`}>
+              <Landmark className={`w-3 h-3 ${userMajelis ? 'text-emerald-700' : 'text-blue-700'}`} />
               <span>
-                {selectedMajelis === 'Semua'
-                  ? 'Direktori Terintegrasi 14 Majelis WALUBI'
-                  : `Majelis ${selectedMajelis}`}
+                {userMajelis
+                  ? `Majelis ${userMajelis} (Akses Khusus Majelis)`
+                  : (selectedMajelis === 'Semua'
+                    ? 'Direktori Terintegrasi 14 Majelis WALUBI'
+                    : `Majelis ${selectedMajelis}`)}
               </span>
             </span>
             <span className="text-xs text-gray-500 font-semibold">
-              {selectedMajelis === 'Semua'
-                ? `Total ${areaCounts.totalAll} Rumah Ibadah Terdaftar (14 Majelis)`
-                : `${areaCounts.totalCurrent} Rumah Ibadah di Majelis ${selectedMajelis}`}
+              {userMajelis
+                ? `${areaCounts.totalCurrent} Rumah Ibadah Terdaftar di Majelis ${userMajelis}`
+                : (selectedMajelis === 'Semua'
+                  ? `Total ${areaCounts.totalAll} Rumah Ibadah Terdaftar (14 Majelis)`
+                  : `${areaCounts.totalCurrent} Rumah Ibadah di Majelis ${selectedMajelis}`)}
             </span>
           </div>
 
           <h3 className="text-xl font-black text-gray-900 mt-1">
-            Pengaturan Direktori Rumah Ibadah & Vihara Terdekat
+            {userMajelis
+              ? `Direktori Rumah Ibadah & Vihara Majelis ${userMajelis}`
+              : 'Pengaturan Direktori Rumah Ibadah & Vihara Terdekat'}
           </h3>
           <p className="text-xs text-gray-500 mt-0.5">
-            {selectedMajelis === 'Semua'
-              ? 'Kelola data Rumah Ibadah, Vihara, Candi, Klenteng, dan Cetiya di bawah naungan 14 Majelis WALUBI se-Indonesia.'
-              : `Kelola data Rumah Ibadah naungan ${selectedMajelisObj ? selectedMajelisObj.name : selectedMajelis} dengan pemisahan wilayah Perkotaan dan Desa.`}
+            {userMajelis
+              ? `Kelola data Rumah Ibadah, Vihara, dan Cetiya naungan ${selectedMajelisObj ? selectedMajelisObj.name : userMajelis}. Perubahan hanya berlaku untuk majelis Anda.`
+              : (selectedMajelis === 'Semua'
+                ? 'Kelola data Rumah Ibadah, Vihara, Candi, Klenteng, dan Cetiya di bawah naungan 14 Majelis WALUBI se-Indonesia.'
+                : `Kelola data Rumah Ibadah naungan ${selectedMajelisObj ? selectedMajelisObj.name : selectedMajelis} dengan pemisahan wilayah Perkotaan dan Desa.`)}
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap self-start sm:self-center">
           <button
             onClick={openAdd}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+            className={`px-4 py-2 rounded-xl text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer ${
+              userMajelis ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700'
+            }`}
           >
             <Plus className="w-4 h-4" />
             <span>Tambah Vihara</span>
           </button>
 
           <button
-            onClick={handleResetToKasogatanDefault}
-            className="px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-            title="Muat ulang 65 Data Resmi Vihara ZFZ Kasogatan dari berkas resmi"
+            onClick={() => setIsImportModalOpen(true)}
+            className="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+            title="Impor data vihara dari file Excel (.xlsx / .xls), CSV, atau JSON"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Muat 65 Resmi ZFZ</span>
+            <Upload className="w-4 h-4" />
+            <span>Impor Data Vihara</span>
           </button>
+
+          {(!userMajelis || userMajelis === 'ZFZ Kasogatan') && (
+            <button
+              onClick={handleResetToKasogatanDefault}
+              className="px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Muat ulang 65 Data Resmi Vihara ZFZ Kasogatan dari berkas resmi"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Muat 65 Resmi ZFZ</span>
+            </button>
+          )}
 
           <button
             onClick={handleClear}
             className="px-3 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-            title={selectedMajelis === 'Semua' ? 'Kosongkan seluruh data dari semua majelis' : `Kosongkan data khusus ${selectedMajelis}`}
+            title={userMajelis ? `Kosongkan seluruh data khusus Majelis ${userMajelis}` : (selectedMajelis === 'Semua' ? 'Kosongkan seluruh data dari semua majelis' : `Kosongkan data khusus ${selectedMajelis}`)}
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>{selectedMajelis === 'Semua' ? 'Kosongkan Semua' : `Kosongkan ${selectedMajelis}`}</span>
+            <span>{userMajelis ? `Kosongkan Vihara ${userMajelis}` : (selectedMajelis === 'Semua' ? 'Kosongkan Semua' : `Kosongkan ${selectedMajelis}`)}</span>
           </button>
         </div>
       </div>
@@ -315,26 +394,39 @@ export default function ViharasTab({ showToast }) {
       <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 space-y-3">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           {/* Filter Majelis (14 Majelis WALUBI) */}
-          <div className="flex items-center gap-2 flex-1">
-            <label className="text-xs font-bold text-gray-700 whitespace-nowrap flex items-center gap-1">
-              <Landmark className="w-3.5 h-3.5 text-blue-600" />
-              <span>Pilih Majelis:</span>
-            </label>
-            <select
-              value={selectedMajelis}
-              onChange={(e) => setSelectedMajelis(e.target.value)}
-              className="w-full lg:w-96 py-2 px-3 text-xs font-bold bg-white border border-gray-300 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
-            >
-              <option value="Semua">
-                🏛️ Semua 14 Majelis WALUBI ({areaCounts.totalAll} Vihara)
-              </option>
-              {OFFICIAL_14_MAJELIS.map((m) => (
-                <option key={m.code} value={m.code}>
-                  {m.code} — {m.name} ({countsByMajelis[m.code] || 0} Vihara)
+          {userMajelis ? (
+            <div className="flex items-center gap-2 flex-1">
+              <label className="text-xs font-bold text-emerald-800 whitespace-nowrap flex items-center gap-1">
+                <Landmark className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Majelis Anda:</span>
+              </label>
+              <div className="w-full lg:w-96 py-2 px-3 text-xs font-black bg-emerald-50 border border-emerald-300 rounded-xl text-emerald-950 flex items-center justify-between shadow-2xs">
+                <span>{userMajelis} — {selectedMajelisObj?.name || userMajelis}</span>
+                <span className="text-[10px] bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded font-bold">Terkunci (Hak Akses Majelis)</span>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 flex-1">
+              <label className="text-xs font-bold text-gray-700 whitespace-nowrap flex items-center gap-1">
+                <Landmark className="w-3.5 h-3.5 text-blue-600" />
+                <span>Pilih Majelis:</span>
+              </label>
+              <select
+                value={selectedMajelis}
+                onChange={(e) => setSelectedMajelis(e.target.value)}
+                className="w-full lg:w-96 py-2 px-3 text-xs font-bold bg-white border border-gray-300 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
+              >
+                <option value="Semua">
+                  🏛️ Semua 14 Majelis WALUBI ({areaCounts.totalAll} Vihara)
                 </option>
-              ))}
-            </select>
-          </div>
+                {OFFICIAL_14_MAJELIS.map((m) => (
+                  <option key={m.code} value={m.code}>
+                    {m.code} — {m.name} ({countsByMajelis[m.code] || 0} Vihara)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Quick Search */}
           <div className="relative w-full lg:w-80">
@@ -356,7 +448,7 @@ export default function ViharasTab({ showToast }) {
             onClick={() => setSelectedArea('Semua')}
             className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
               selectedArea === 'Semua'
-                ? 'bg-blue-600 text-white shadow-xs'
+                ? (userMajelis ? 'bg-emerald-600 text-white shadow-xs' : 'bg-blue-600 text-white shadow-xs')
                 : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-100'
             }`}
           >
@@ -407,7 +499,9 @@ export default function ViharasTab({ showToast }) {
               <span>{editingId ? 'Edit Data Rumah Ibadah' : 'Tambah Rumah Ibadah / Vihara Baru'}</span>
             </h4>
             <span className="text-xs text-blue-700 font-semibold">
-              Terbuka untuk seluruh 14 Majelis Anggota WALUBI
+              {userMajelis
+                ? `Hak Akses: Khusus Rumah Ibadah Naungan Majelis ${userMajelis}`
+                : 'Terbuka untuk seluruh 14 Majelis Anggota WALUBI'}
             </span>
           </div>
 
@@ -417,18 +511,25 @@ export default function ViharasTab({ showToast }) {
               <label className="block font-bold text-gray-700 mb-1">
                 Naungan Majelis WALUBI *
               </label>
-              <select
-                required
-                value={form.majelis}
-                onChange={(e) => setForm({ ...form, majelis: e.target.value })}
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-black text-amber-950 focus:ring-2 focus:ring-blue-500"
-              >
-                {OFFICIAL_14_MAJELIS.map((m) => (
-                  <option key={m.code} value={m.code}>
-                    {m.code} — {m.name}
-                  </option>
-                ))}
-              </select>
+              {userMajelis ? (
+                <div className="w-full px-3 py-2 bg-emerald-50 border border-emerald-300 rounded-xl text-xs font-black text-emerald-950 flex items-center justify-between">
+                  <span>{userMajelis} — {selectedMajelisObj?.name || userMajelis}</span>
+                  <span className="text-[10px] bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded font-bold">Otomatis Terkunci</span>
+                </div>
+              ) : (
+                <select
+                  required
+                  value={form.majelis}
+                  onChange={(e) => setForm({ ...form, majelis: e.target.value })}
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-black text-amber-950 focus:ring-2 focus:ring-blue-500"
+                >
+                  {OFFICIAL_14_MAJELIS.map((m) => (
+                    <option key={m.code} value={m.code}>
+                      {m.code} — {m.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             {/* Nama Vihara Indonesia */}
@@ -798,28 +899,45 @@ export default function ViharasTab({ showToast }) {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => openEdit(v)}
-                      className="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-blue-50 hover:text-blue-700 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
-                    >
-                      <Edit2 className="w-3 h-3" />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      onClick={() => handleDelete(v.id, v.name)}
-                      className="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50/50 hover:bg-red-100 text-red-600 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Hapus</span>
-                    </button>
-                  </div>
+                  {(!userMajelis || matchesMajelis(v.majelis, userMajelis)) ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => openEdit(v)}
+                        className="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-blue-50 hover:text-blue-700 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                      >
+                        <Edit2 className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        onClick={() => handleDelete(v.id, v.name, v.majelis)}
+                        className="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50/50 hover:bg-red-100 text-red-600 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Hapus</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-gray-400 font-semibold italic px-2 py-0.5 rounded bg-gray-50 border border-gray-200">
+                      Hanya Baca (Majelis Lain)
+                    </span>
+                  )}
                 </div>
               </div>
             );
           })
         )}
       </div>
+
+      {/* Modal Impor Data Vihara */}
+      <ViharaImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onSuccess={(count, mode) => {
+          if (showToast) {
+            showToast(`Berhasil mengimpor ${count} data vihara (${mode === 'append' ? 'ditambahkan' : 'diganti'}).`);
+          }
+        }}
+      />
     </div>
   );
 }

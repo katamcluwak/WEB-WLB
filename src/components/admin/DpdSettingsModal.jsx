@@ -24,6 +24,8 @@ import {
 import { useAdmin } from '../../context/AdminContext';
 import { ALL_INDONESIA_PROVINCES } from '../../data/indonesiaMapData';
 import { uploadFile } from '../../utils/fileUploadHelper';
+import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
+import GoogleDriveIcon from '../common/GoogleDriveIcon';
 import { getLeaderInitials } from '../../pages/DpdPage';
 import CaptchaBox from '../common/CaptchaBox';
 
@@ -438,13 +440,27 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
                       )}
                     </div>
 
-                    <input
-                      type="text"
-                      placeholder="Atau tempel URL foto online (/uploads/... atau https://...)"
-                      value={leaderPhoto}
-                      onChange={(e) => setLeaderPhoto(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs bg-white border border-gray-200 rounded-xl focus:ring-1 focus:ring-red-500 focus:outline-none"
-                    />
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-bold text-gray-500 uppercase">
+                          Tautan Foto (Google Drive / Online URL)
+                        </label>
+                        <span className="text-[10px] text-blue-600 font-semibold flex items-center gap-1">
+                          <GoogleDriveIcon className="w-3 h-3" />
+                          <span>Google Drive</span>
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Contoh: https://drive.google.com/file/d/... atau https://..."
+                        value={leaderPhoto}
+                        onChange={(e) => {
+                          const formatted = formatGoogleDriveDirectImageUrl(e.target.value);
+                          setLeaderPhoto(formatted);
+                        }}
+                        className="w-full px-3 py-1.5 text-xs bg-white border border-gray-200 rounded-xl focus:ring-1 focus:ring-red-500 focus:outline-none font-mono"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

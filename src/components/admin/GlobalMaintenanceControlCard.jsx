@@ -191,7 +191,8 @@ export default function GlobalMaintenanceControlCard({ onShowToast, compact = fa
                 <button
                   type="button"
                   onClick={() => {
-                    window.location.hash = '#/';
+                    window.history.pushState({}, '', '/');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
                   }}
                   className="px-2.5 py-1 text-[11px] font-extrabold text-amber-950 bg-amber-400 hover:bg-amber-300 border border-amber-500 rounded-lg transition-colors flex items-center gap-1 cursor-pointer shadow-2xs"
                   title="Buka halaman beranda untuk melihat Tampilan Pengunjung saat Maintenance Aktif"

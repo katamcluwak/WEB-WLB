@@ -1,7 +1,8 @@
 /**
- * Utilitas Parser & Helper Google Drive untuk Majalah & Media WALUBI
+ * Utilitas Parser & Helper Google Drive untuk Majalah, Media & Upload Gambar WALUBI
  * Mendukung ekstraksi ID berkas Google Drive dari berbagai format link sharing
- * serta pembentukan URL pratinjau embed (/preview), viewer (/view), dan unduhan (/uc?export=download).
+ * serta pembentukan URL pratinjau embed (/preview), viewer (/view), unduhan (/uc?export=download),
+ * dan URL langsung untuk render gambar (lh3.googleusercontent.com / thumbnail).
  */
 
 export function parseGoogleDriveUrl(url) {
@@ -11,7 +12,8 @@ export function parseGoogleDriveUrl(url) {
       fileId: null,
       previewUrl: '',
       viewUrl: '',
-      downloadUrl: ''
+      downloadUrl: '',
+      directImageUrl: ''
     };
   }
 
@@ -23,10 +25,12 @@ export function parseGoogleDriveUrl(url) {
   const matchIdParam = clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
   // Pola 3: /d/([ID])
   const matchDirectD = clean.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  // Pola 4: googleusercontent.com/d/([ID])
+  const matchLh3 = clean.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
 
-  const fileId = matchFileD?.[1] || matchIdParam?.[1] || matchDirectD?.[1] || null;
+  const fileId = matchFileD?.[1] || matchIdParam?.[1] || matchDirectD?.[1] || matchLh3?.[1] || null;
 
-  const isDriveDomain = clean.includes('drive.google.com') || clean.includes('docs.google.com');
+  const isDriveDomain = clean.includes('drive.google.com') || clean.includes('docs.google.com') || clean.includes('googleusercontent.com');
 
   if (fileId && (isDriveDomain || fileId.length >= 25)) {
     return {
@@ -34,7 +38,8 @@ export function parseGoogleDriveUrl(url) {
       fileId,
       previewUrl: `https://drive.google.com/file/d/${fileId}/preview`,
       viewUrl: `https://drive.google.com/file/d/${fileId}/view?usp=sharing`,
-      downloadUrl: `https://drive.google.com/uc?export=download&id=${fileId}`
+      downloadUrl: `https://drive.google.com/uc?export=download&id=${fileId}`,
+      directImageUrl: `https://lh3.googleusercontent.com/d/${fileId}`
     };
   }
 
@@ -43,8 +48,59 @@ export function parseGoogleDriveUrl(url) {
     fileId: null,
     previewUrl: clean,
     viewUrl: clean,
-    downloadUrl: clean
+    downloadUrl: clean,
+    directImageUrl: clean
   };
+}
+
+/**
+ * Ekstraksi File ID dan Pembentukan URL Gambar Langsung Google Drive
+ * Mengonversi link berbagi /file/d/ID/view, open?id=ID, uc?id=ID dsb
+ * menjadi tautan gambar langsung yang dapat dimuat di tag <img> tanpa blokir CORS / cookie.
+ */
+export function parseGoogleDriveImageUrl(url) {
+  if (!url || typeof url !== 'string') {
+    return {
+      isGoogleDrive: false,
+      fileId: null,
+      directUrl: '',
+      thumbnailUrl: '',
+      previewUrl: ''
+    };
+  }
+
+  const clean = url.trim();
+  const parsed = parseGoogleDriveUrl(clean);
+
+  if (parsed.isGoogleDrive && parsed.fileId) {
+    return {
+      isGoogleDrive: true,
+      fileId: parsed.fileId,
+      directUrl: `https://lh3.googleusercontent.com/d/${parsed.fileId}`,
+      thumbnailUrl: `https://drive.google.com/thumbnail?id=${parsed.fileId}&sz=w1600`,
+      previewUrl: parsed.viewUrl
+    };
+  }
+
+  return {
+    isGoogleDrive: false,
+    fileId: null,
+    directUrl: clean,
+    thumbnailUrl: clean,
+    previewUrl: clean
+  };
+}
+
+/**
+ * Otomatis memformat string input menjadi direct image URL jika merupakan link Google Drive
+ */
+export function formatGoogleDriveDirectImageUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const parsed = parseGoogleDriveImageUrl(url);
+  if (parsed.isGoogleDrive && parsed.directUrl) {
+    return parsed.directUrl;
+  }
+  return url.trim();
 }
 
 /**

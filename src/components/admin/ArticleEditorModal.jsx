@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   Clock,
@@ -16,6 +16,10 @@ import {
   generateSmartExcerpt,
   generate5SmartHashtags
 } from '../../context/AdminContext';
+import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
+import { toDateInputValue } from '../../utils/articleDate';
+import GoogleDriveIcon from '../common/GoogleDriveIcon';
+import ArticleDatePickerField from '../common/ArticleDatePickerField';
 
 export default function ArticleEditorModal({
   isOpen,
@@ -46,6 +50,15 @@ export default function ArticleEditorModal({
   handleArticleSubmit,
   showToast
 }) {
+  const [driveOrUrlInput, setDriveOrUrlInput] = useState('');
+  const [publishDate, setPublishDate] = useState(() => toDateInputValue(editingArticle));
+
+  useEffect(() => {
+    if (isOpen) {
+      setPublishDate(toDateInputValue(editingArticle));
+    }
+  }, [isOpen, editingArticle]);
+
   if (!isOpen) return null;
 
   return (
@@ -80,7 +93,7 @@ export default function ArticleEditorModal({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label htmlFor="art-category" className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
                 Kategori Berita
@@ -116,6 +129,14 @@ export default function ArticleEditorModal({
               )}
             </div>
 
+            <ArticleDatePickerField
+              id="art-publish-date"
+              name="publishDate"
+              value={publishDate}
+              onChange={setPublishDate}
+              label="Tanggal Berita"
+            />
+
             <div className="space-y-1.5">
               <label htmlFor="art-author" className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
                 Penulis / Pengarang
@@ -126,7 +147,9 @@ export default function ArticleEditorModal({
                 type="text"
                 defaultValue={
                   editingArticle?.author ||
-                  (isPengurusMajelis
+                  (currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI'
+                    ? 'DPP KCBI (Keluarga Cendekiawan Buddhis Indonesia)'
+                    : isPengurusMajelis
                     ? `${currentUser?.leader || currentUser?.name} (${currentUser?.majelisName || currentUser?.majelisCode})`
                     : isPengurusDpd
                     ? `${currentUser?.leader || 'Pengurus'} (DPD WALUBI ${currentUser?.dpdProvince})`
@@ -265,14 +288,33 @@ export default function ArticleEditorModal({
                 />
               </label>
 
-              <input
-                id="art-image"
-                name="image"
-                type="text"
-                defaultValue={editingArticle?.image || ''}
-                placeholder="Atau masukkan URL thumbnail (https://...)"
-                className="w-full px-3 py-2 text-xs bg-white border border-gray-200 rounded-xl"
-              />
+              {/* Input URL atau Google Drive */}
+              <div className="flex items-center gap-2 flex-1 w-full">
+                <input
+                  id="art-image"
+                  name="image"
+                  type="text"
+                  value={driveOrUrlInput}
+                  onChange={(e) => setDriveOrUrlInput(e.target.value)}
+                  placeholder="Tempel tautan Google Drive (https://drive.google.com/...) atau URL gambar"
+                  className="w-full px-3 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:border-red-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (driveOrUrlInput.trim()) {
+                      const formatted = formatGoogleDriveDirectImageUrl(driveOrUrlInput.trim());
+                      setArticleImages((prev) => [...prev, formatted]);
+                      setDriveOrUrlInput('');
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold shrink-0 cursor-pointer flex items-center gap-1.5 border border-blue-200 transition-colors shadow-2xs"
+                  title="Tambahkan foto dari tautan Google Drive atau direct URL"
+                >
+                  <GoogleDriveIcon className="w-3.5 h-3.5" />
+                  <span>Tambah Foto</span>
+                </button>
+              </div>
             </div>
 
             {/* Uploaded images strip */}
@@ -364,22 +406,8 @@ export default function ArticleEditorModal({
             </div>
           </div>
 
-          {/* Excerpt */}
-          <div className="space-y-1.5">
-            <label htmlFor="art-excerpt" className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
-              Ringkasan Berita (Excerpt Singkat)
-            </label>
-            <textarea
-              id="art-excerpt"
-              name="excerpt"
-              rows={2}
-              required
-              value={articleExcerpt}
-              onChange={(e) => setArticleExcerpt(e.target.value)}
-              placeholder="Ringkasan 1-2 kalimat untuk kartu depan..."
-              className="w-full px-3.5 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600"
-            />
-          </div>
+          {/* Excerpt (Disimpan otomatis di latar belakang tanpa kolom manual) */}
+          <input type="hidden" name="excerpt" value={articleExcerpt} />
 
           {/* Content with Auto Excerpt & 5 Hashtags on Paste */}
           <div className="space-y-1.5">
@@ -396,12 +424,12 @@ export default function ArticleEditorModal({
                   setArticleExcerpt(smartExcerpt);
                   const smartTags = generate5SmartHashtags(articleContent, titleVal, articleCategory, articleDpd, articleMajelis);
                   setArticleHashtags(smartTags);
-                  showToast('✨ Intisari Berita & 5 Hashtag berhasil dibuat otomatis!');
+                  showToast('✨ 5 Hashtag warta berhasil dioptimasi otomatis!');
                 }}
                 className="text-[11px] font-bold text-red-600 hover:text-red-700 flex items-center gap-1 cursor-pointer bg-red-50 hover:bg-red-100 px-2.5 py-0.5 rounded-lg border border-red-200 transition-colors"
               >
                 <Sparkles className="w-3 h-3 text-red-600" />
-                <span>Ambil Intisari Berita & 5 Hashtag</span>
+                <span>Optimasi 5 Hashtag Otomatis</span>
               </button>
             </div>
             <textarea
@@ -418,10 +446,10 @@ export default function ArticleEditorModal({
                   setArticleExcerpt(smartExcerpt);
                   const smartTags = generate5SmartHashtags(pastedText, titleVal, articleCategory, articleDpd, articleMajelis);
                   setArticleHashtags(smartTags);
-                  showToast('✨ Intisari Berita dan 5 Hashtag otomatis berhasil dibuat dari naskah!');
+                  showToast('✨ 5 Hashtag warta otomatis berhasil dioptimasi dari naskah!');
                 }
               }}
-              placeholder="Ketik atau tempel isi berita lengkap di sini... (Ketika ditempel, sistem otomatis membuat Ringkasan & 5 Hashtag)"
+              placeholder="Ketik atau tempel isi berita lengkap di sini..."
               className="w-full px-3.5 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-mono"
             />
           </div>

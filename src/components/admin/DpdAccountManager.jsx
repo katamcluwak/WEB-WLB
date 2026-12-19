@@ -21,7 +21,13 @@ import {
   X,
   Trash2,
   Building2,
-  ArrowRight
+  ArrowRight,
+  Phone,
+  Mail,
+  Award,
+  Calendar,
+  Layers,
+  Filter
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import { DPD_DEFAULT_PASSWORD } from '../../data/dpdAccounts';
@@ -42,12 +48,26 @@ export default function DpdAccountManager() {
     resetDpdAccountPassword,
     addDpdAccount,
     deleteDpdAccount,
-    login
+    login,
+    // DPC State and Handlers
+    dpcList,
+    addDpc,
+    updateDpc,
+    deleteDpc
   } = useAdmin();
 
-  // Search & Filter State
+  // Active View Tab: 'dpd' (Akun DPD Provinsi) or 'dpc' (Kepengurusan DPC Kota/Kabupaten)
+  const [activeTab, setActiveTab] = useState('dpd');
+
+  // Search & Filter State for DPD
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua');
+
+  // Search & Filter State for DPC
+  const [dpcSearch, setDpcSearch] = useState('');
+  const [dpcProvinceFilter, setDpcProvinceFilter] = useState('Semua');
+  const [dpcTypeFilter, setDpcTypeFilter] = useState('Semua');
+  const [dpcStatusFilter, setDpcStatusFilter] = useState('Semua');
 
   // Visible Passwords Set (for eye toggle)
   const [visiblePasswords, setVisiblePasswords] = useState({});
@@ -69,7 +89,7 @@ export default function DpdAccountManager() {
   const [newInstagram, setNewInstagram] = useState('');
   const [newAddress, setNewAddress] = useState('');
 
-  // Form State for Editing
+  // Form State for Editing DPD
   const [editForm, setEditForm] = useState({
     username: '',
     password: '',
@@ -80,7 +100,45 @@ export default function DpdAccountManager() {
     status: 'Aktif'
   });
 
-  // Filtered Accounts
+  // Modal State for DPC (Add / Edit)
+  const [isDpcModalOpen, setIsDpcModalOpen] = useState(false);
+  const [editingDpc, setEditingDpc] = useState(null);
+  const [dpcForm, setDpcForm] = useState({
+    province: 'Sumatera Utara',
+    city: '',
+    type: 'Kota',
+    name: '',
+    leader: '',
+    secretary: '',
+    phone: '',
+    email: '',
+    address: '',
+    period: '2024–2029',
+    skNumber: '',
+    username: '',
+    password: '',
+    status: 'Aktif'
+  });
+
+  // Calculate DPC Count per Province
+  const dpcCountByProvince = useMemo(() => {
+    const counts = {};
+    if (Array.isArray(dpcList)) {
+      dpcList.forEach(item => {
+        const prov = item.province || 'Lainnya';
+        counts[prov] = (counts[prov] || 0) + 1;
+      });
+    }
+    return counts;
+  }, [dpcList]);
+
+  // List of unique provinces from DPD Accounts
+  const provinceOptions = useMemo(() => {
+    const list = Array.isArray(dpdAccounts) ? dpdAccounts : [];
+    return list.map(a => a.province);
+  }, [dpdAccounts]);
+
+  // Filtered DPD Accounts
   const filteredAccounts = useMemo(() => {
     const list = Array.isArray(dpdAccounts) ? dpdAccounts : [];
     return list.filter((acc) => {
@@ -103,6 +161,34 @@ export default function DpdAccountManager() {
     });
   }, [dpdAccounts, searchQuery, statusFilter]);
 
+  // Filtered DPC List
+  const filteredDpcList = useMemo(() => {
+    const list = Array.isArray(dpcList) ? dpcList : [];
+    return list.filter((dpc) => {
+      const q = dpcSearch.toLowerCase();
+      const matchSearch =
+        !q ||
+        (dpc.name && dpc.name.toLowerCase().includes(q)) ||
+        (dpc.city && dpc.city.toLowerCase().includes(q)) ||
+        (dpc.province && dpc.province.toLowerCase().includes(q)) ||
+        (dpc.leader && dpc.leader.toLowerCase().includes(q)) ||
+        (dpc.secretary && dpc.secretary.toLowerCase().includes(q)) ||
+        (dpc.skNumber && dpc.skNumber.toLowerCase().includes(q)) ||
+        (dpc.address && dpc.address.toLowerCase().includes(q));
+
+      const matchProv =
+        dpcProvinceFilter === 'Semua' || dpc.province === dpcProvinceFilter;
+
+      const matchType =
+        dpcTypeFilter === 'Semua' || dpc.type === dpcTypeFilter;
+
+      const matchStatus =
+        dpcStatusFilter === 'Semua' || dpc.status === dpcStatusFilter;
+
+      return matchSearch && matchProv && matchType && matchStatus;
+    });
+  }, [dpcList, dpcSearch, dpcProvinceFilter, dpcTypeFilter, dpcStatusFilter]);
+
   // Toggle Password Visibility
   const togglePasswordVisibility = (id) => {
     setVisiblePasswords((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -122,7 +208,7 @@ Provinsi: DPD WALUBI ${acc.province}
 Pimpinan: ${acc.leader}
 Kantor: ${acc.location}
 
-Tautan Login: https://walubi.or.id/#/admin
+Tautan Login: https://walubi.or.id/admin
 Username: ${acc.username}
 Password: ${acc.password}
 
@@ -133,7 +219,29 @@ _Harap simpan kredensial ini dengan aman dan tidak disebarluaskan._`;
     setTimeout(() => setCopiedInfo(''), 2500);
   };
 
-  // Open Edit Modal
+  // Copy Full DPC Card
+  const handleCopyDpcInfo = (dpc) => {
+    const text = `*INFORMASI KEPENGURUSAN DPC WALUBI*
+Nama: ${dpc.name}
+Wilayah: ${dpc.city} (${dpc.type})
+Naungan: DPD WALUBI Provinsi ${dpc.province}
+Ketua: ${dpc.leader || '-'}
+Sekretaris: ${dpc.secretary || '-'}
+No. HP / WA: ${dpc.phone || '-'}
+Email: ${dpc.email || '-'}
+Alamat: ${dpc.address || '-'}
+Masa Bakti: ${dpc.period || '2024–2029'}
+No. SK: ${dpc.skNumber || '-'}
+Status: ${dpc.status || 'Aktif'}
+Username Login: ${dpc.username || '-'}
+Password: ${dpc.password || '-'}`;
+
+    navigator.clipboard.writeText(text);
+    setCopiedInfo(`Data ${dpc.name}`);
+    setTimeout(() => setCopiedInfo(''), 2500);
+  };
+
+  // Open Edit Modal for DPD
   const openEditModal = (acc) => {
     setEditingAccount(acc);
     setEditForm({
@@ -148,7 +256,7 @@ _Harap simpan kredensial ini dengan aman dan tidak disebarluaskan._`;
     setIsEditModalOpen(true);
   };
 
-  // Save Edit Changes
+  // Save Edit Changes for DPD
   const handleSaveEdit = (e) => {
     e.preventDefault();
     if (!editingAccount) return;
@@ -167,11 +275,25 @@ _Harap simpan kredensial ini dengan aman dan tidak disebarluaskan._`;
     setEditingAccount(null);
   };
 
-  // Quick Reset Password to default
-  const handleQuickResetPassword = (acc) => {
-    if (window.confirm(`Reset kata sandi DPD ${acc.province} ke password standar "${DPD_DEFAULT_PASSWORD}"?`)) {
-      resetDpdAccountPassword(acc.id, DPD_DEFAULT_PASSWORD);
-      setCopiedInfo(`Password DPD ${acc.province} direset ke ${DPD_DEFAULT_PASSWORD}`);
+  // Quick Reset Password to custom for DPD
+  const handleQuickResetPassword = async (acc) => {
+    const tempPass = prompt(`Masukkan kata sandi baru untuk DPD ${acc.province} (minimal 6 karakter):`, `dpd_${acc.id}@2026`);
+    if (tempPass && tempPass.trim().length >= 6) {
+      const pass = tempPass.trim();
+      resetDpdAccountPassword(acc.id, pass);
+      try {
+        const token = localStorage.getItem('walubi_auth_token');
+        await fetch('/api/dpd/change-password', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({ dpdId: acc.id, newPassword: pass })
+        });
+      } catch (e) {}
+      setCopiedInfo(`Password DPD ${acc.province} berhasil diperbarui`);
       setTimeout(() => setCopiedInfo(''), 2500);
     }
   };
@@ -203,7 +325,101 @@ _Harap simpan kredensial ini dengan aman dan tidak disebarluaskan._`;
     setNewAddress('');
   };
 
-  // Export CSV of Credentials
+  // Open Add DPC Modal
+  const openAddDpcModal = (prefillProvince = '') => {
+    setEditingDpc(null);
+    const defaultProv = prefillProvince || (provinceOptions[0] || 'Sumatera Utara');
+    setDpcForm({
+      province: defaultProv,
+      city: '',
+      type: 'Kota',
+      name: '',
+      leader: '',
+      secretary: '',
+      phone: '',
+      email: '',
+      address: '',
+      period: '2024–2029',
+      skNumber: '',
+      username: '',
+      password: '',
+      status: 'Aktif'
+    });
+    setIsDpcModalOpen(true);
+  };
+
+  // Open Edit DPC Modal
+  const openEditDpcModal = (dpc) => {
+    setEditingDpc(dpc);
+    setDpcForm({
+      province: dpc.province || 'DKI Jakarta',
+      city: dpc.city || '',
+      type: dpc.type || 'Kota',
+      name: dpc.name || '',
+      leader: dpc.leader || '',
+      secretary: dpc.secretary || '',
+      phone: dpc.phone || '',
+      email: dpc.email || '',
+      address: dpc.address || '',
+      period: dpc.period || '2024–2029',
+      skNumber: dpc.skNumber || '',
+      username: dpc.username || '',
+      password: dpc.password || '',
+      status: dpc.status || 'Aktif'
+    });
+    setIsDpcModalOpen(true);
+  };
+
+  // Save DPC (Add or Edit)
+  const handleSaveDpc = (e) => {
+    e.preventDefault();
+    if (!dpcForm.city.trim() || !dpcForm.province) {
+      alert('Nama Kota / Kabupaten dan Provinsi DPD wajib diisi!');
+      return;
+    }
+
+    const cleanCity = dpcForm.city.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    const officialName = dpcForm.name.trim() || `DPC WALUBI ${dpcForm.type} ${dpcForm.city.trim()}`;
+    const username = dpcForm.username.trim() || `dpc_${cleanCity}`;
+    const password = dpcForm.password.trim() || `dpc_${cleanCity}@2026`;
+
+    const payload = {
+      ...dpcForm,
+      city: dpcForm.city.trim(),
+      name: officialName,
+      leader: dpcForm.leader.trim(),
+      secretary: dpcForm.secretary.trim(),
+      phone: dpcForm.phone.trim(),
+      email: dpcForm.email.trim(),
+      address: dpcForm.address.trim(),
+      skNumber: dpcForm.skNumber.trim(),
+      username,
+      password
+    };
+
+    if (editingDpc) {
+      updateDpc(editingDpc.id, payload);
+      setCopiedInfo(`Data ${officialName} berhasil diperbarui`);
+    } else {
+      addDpc(payload);
+      setCopiedInfo(`DPC baru "${officialName}" berhasil didaftarkan`);
+    }
+
+    setIsDpcModalOpen(false);
+    setEditingDpc(null);
+    setTimeout(() => setCopiedInfo(''), 3000);
+  };
+
+  // Delete DPC
+  const handleDeleteDpc = (id, name) => {
+    if (window.confirm(`Yakin ingin menghapus kepengurusan "${name}" dari sistem?`)) {
+      deleteDpc(id);
+      setCopiedInfo(`"${name}" berhasil dihapus`);
+      setTimeout(() => setCopiedInfo(''), 2500);
+    }
+  };
+
+  // Export CSV of DPD Credentials
   const handleExportCsv = () => {
     const headers = ['No', 'Provinsi', 'Username', 'Password', 'Ketua_DPD', 'Lokasi', 'Instagram', 'Alamat', 'Status'];
     const rows = (dpdAccounts || []).map((acc, idx) => [
@@ -223,7 +439,35 @@ _Harap simpan kredensial ini dengan aman dan tidak disebarluaskan._`;
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Kredensial_Akun_20_DPD_WALUBI_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `Kredensial_Akun_DPD_WALUBI_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Export CSV of DPC
+  const handleExportDpcCsv = () => {
+    const headers = ['No', 'Nama_DPC', 'Tipe', 'Kota_Kabupaten', 'Provinsi_DPD', 'Ketua', 'Sekretaris', 'Telepon_WA', 'Email', 'No_SK', 'Masa_Bakti', 'Status'];
+    const rows = (dpcList || []).map((item, idx) => [
+      idx + 1,
+      `"${item.name || ''}"`,
+      `"${item.type || 'Kota'}"`,
+      `"${item.city || ''}"`,
+      `"${item.province || ''}"`,
+      `"${item.leader || ''}"`,
+      `"${item.secretary || ''}"`,
+      `"${item.phone || ''}"`,
+      `"${item.email || ''}"`,
+      `"${item.skNumber || ''}"`,
+      `"${item.period || ''}"`,
+      `"${item.status || 'Aktif'}"`
+    ]);
+
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Data_DPC_Kota_Kabupaten_WALUBI_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -244,30 +488,40 @@ _Harap simpan kredensial ini dengan aman dan tidak disebarluaskan._`;
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
-            <Key className="w-6 h-6 text-amber-300" />
-            <span>Manajemen Akun Login {dpdAccounts?.length || 21} DPD se-Indonesia</span>
+            <Building2 className="w-6 h-6 text-amber-300" />
+            <span>Kelola Kepengurusan DPD Provinsi & DPC Kota/Kabupaten</span>
           </h2>
           <p className="text-xs sm:text-sm text-blue-100 max-w-2xl leading-relaxed">
-            Hanya Administrator atau Super Admin yang dapat melihat, mengedit kata sandi, mengatur hak akses, dan mereset kredensial akun Pengurus DPD daerah.
+            Kelola {dpdAccounts?.length || 21} akun DPD Provinsi dan seluruh cabang DPC Kota & Kabupaten se-Indonesia. Tambah kepengurusan baru, perbarui data ketua, nomor SK, dan kredensial login.
           </p>
         </div>
 
+        {/* Primary Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
-            onClick={handleExportCsv}
-            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
-            title="Download seluruh akun sebagai file Excel / CSV"
+            onClick={() => openAddDpcModal()}
+            className="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black transition-all flex items-center gap-1.5 shadow-md hover:shadow-lg cursor-pointer transform active:scale-95"
+            title="Tambah Dewan Pengurus Cabang (DPC) tingkat Kota / Kabupaten baru"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Ekspor Kredensial (.CSV)</span>
+            <Plus className="w-4 h-4 stroke-[3]" />
+            <span>+ Tambah DPC Kota</span>
           </button>
 
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+            className="px-3.5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>+ Tambah Akun DPD</span>
+          </button>
+
+          <button
+            onClick={activeTab === 'dpc' ? handleExportDpcCsv : handleExportCsv}
+            className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer border border-white/20"
+            title="Download CSV"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Ekspor (.CSV)</span>
           </button>
         </div>
       </div>
@@ -276,237 +530,616 @@ _Harap simpan kredensial ini dengan aman dan tidak disebarluaskan._`;
       {copiedInfo && (
         <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2.5 shadow-sm animate-in slide-in-from-top-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{copiedInfo} berhasil disalin ke clipboard!</span>
+          <span>{copiedInfo} berhasil disalin / disimpan!</span>
         </div>
       )}
 
-      {/* 2. Quick Metrics Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
-          <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Total Akun DPD</span>
-          <div className="text-2xl sm:text-3xl font-black text-gray-900">
+      {/* Navigation Switcher: DPD vs DPC */}
+      <div className="flex items-center gap-2 border-b border-gray-200 pb-3">
+        <button
+          onClick={() => setActiveTab('dpd')}
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
+            activeTab === 'dpd'
+              ? 'bg-slate-900 text-white shadow-sm'
+              : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+          }`}
+        >
+          <Building2 className="w-4 h-4 text-amber-400" />
+          <span>Akun DPD Provinsi</span>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            activeTab === 'dpd' ? 'bg-amber-400 text-slate-950' : 'bg-gray-200 text-gray-700'
+          }`}>
             {dpdAccounts?.length || 21}
-          </div>
-          <p className="text-[11px] text-gray-500">Provinsi se-Indonesia</p>
-        </div>
+          </span>
+        </button>
 
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
-          <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Status Aktif</span>
-          <div className="text-2xl sm:text-3xl font-black text-emerald-600">
-            {dpdAccounts?.filter(a => !a.status || !a.status.toLowerCase().includes('nonaktif')).length || 21}
-          </div>
-          <p className="text-[11px] text-emerald-600 font-semibold">Siap digunakan login</p>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
-          <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Password Universal</span>
-          <div className="text-sm sm:text-base font-black font-mono text-amber-700 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200 truncate">
-            {DPD_DEFAULT_PASSWORD}
-          </div>
-          <p className="text-[10px] text-gray-500">Password cadangan semua DPD</p>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
-          <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Otoritas Pengelola</span>
-          <div className="text-sm sm:text-base font-black text-red-600 flex items-center gap-1.5 pt-1">
-            <ShieldCheck className="w-4 h-4 text-red-600" />
-            <span>Admin / Super Admin</span>
-          </div>
-          <p className="text-[10px] text-gray-500">Diproteksi dari user DPD</p>
-        </div>
+        <button
+          onClick={() => setActiveTab('dpc')}
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
+            activeTab === 'dpc'
+              ? 'bg-[#163a83] text-white shadow-sm'
+              : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+          }`}
+        >
+          <Layers className="w-4 h-4 text-amber-300" />
+          <span>Kepengurusan DPC Kota & Kabupaten</span>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            activeTab === 'dpc' ? 'bg-amber-300 text-slate-950' : 'bg-blue-100 text-[#163a83]'
+          }`}>
+            {dpcList?.length || 0} DPC
+          </span>
+        </button>
       </div>
 
-      {/* 3. Search & Filter Bar */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Cari provinsi, ketua, username, kota..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 focus:ring-1 focus:ring-red-600"
-          />
-        </div>
+      {/* =========================================================================
+          VIEW 1: AKUN DPD PROVINSI (21 PROVINSI)
+      ========================================================================= */}
+      {activeTab === 'dpd' && (
+        <div className="space-y-6">
+          {/* Quick Metrics Row for DPD */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Total Akun DPD</span>
+              <div className="text-2xl sm:text-3xl font-black text-gray-900">
+                {dpdAccounts?.length || 21}
+              </div>
+              <p className="text-[11px] text-gray-500">Provinsi se-Indonesia</p>
+            </div>
 
-        {/* Filter Status */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Status:</span>
-          <div className="inline-flex rounded-xl bg-gray-100 p-1 text-xs font-bold">
-            {['Semua', 'Aktif', 'Nonaktif'].map((st) => (
-              <button
-                key={st}
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  statusFilter === st
-                    ? 'bg-white text-gray-900 shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                {st}
-              </button>
-            ))}
+            <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Status Aktif</span>
+              <div className="text-2xl sm:text-3xl font-black text-emerald-600">
+                {dpdAccounts?.filter(a => !a.status || !a.status.toLowerCase().includes('nonaktif')).length || 21}
+              </div>
+              <p className="text-[11px] text-emerald-600 font-semibold">Siap digunakan login</p>
+            </div>
+
+            <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Total DPC Binaan</span>
+              <div className="text-2xl sm:text-3xl font-black text-[#163a83]">
+                {dpcList?.length || 0}
+              </div>
+              <p className="text-[11px] text-blue-600 font-medium">Kota & Kabupaten terdaftar</p>
+            </div>
+
+            <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Keamanan Kredensial</span>
+              <div className="text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200 truncate flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                Enkripsi Hash scrypt
+              </div>
+              <p className="text-[10px] text-gray-500">Kredensial dilindungi di backend</p>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* 4. Accounts Table */}
-      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-600 font-extrabold uppercase tracking-wider">
-              <tr>
-                <th className="py-3.5 px-4 w-12 text-center">No</th>
-                <th className="py-3.5 px-4">Provinsi & Pimpinan DPD</th>
-                <th className="py-3.5 px-4">Username Login</th>
-                <th className="py-3.5 px-4">Kata Sandi (Password)</th>
-                <th className="py-3.5 px-4">Instagram</th>
-                <th className="py-3.5 px-4 text-center">Status</th>
-                <th className="py-3.5 px-4 text-right">Aksi Kelola</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 font-normal">
-              {filteredAccounts.map((acc, index) => {
-                const isPasswordVisible = !!visiblePasswords[acc.id];
-                const isInactive = acc.status && acc.status.toLowerCase().includes('nonaktif');
+          {/* Search & Filter Bar */}
+          <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Cari provinsi, ketua, username, kota..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 focus:ring-1 focus:ring-red-600"
+              />
+            </div>
 
-                return (
-                  <tr key={acc.id} className="hover:bg-slate-50/80 transition-colors">
-                    
-                    {/* No */}
-                    <td className="py-3 px-4 font-mono font-bold text-gray-400 text-center">
-                      #{String(index + 1).padStart(2, '0')}
-                    </td>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Status:</span>
+              <div className="inline-flex rounded-xl bg-gray-100 p-1 text-xs font-bold">
+                {['Semua', 'Aktif', 'Nonaktif'].map((st) => (
+                  <button
+                    key={st}
+                    onClick={() => setStatusFilter(st)}
+                    className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                      statusFilter === st
+                        ? 'bg-white text-gray-900 shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
 
-                    {/* Province & Leader */}
-                    <td className="py-3 px-4">
-                      <div>
-                        <span className="font-black text-sm text-gray-900 block">
-                          DPD {acc.province}
-                        </span>
-                        <div className="flex items-center gap-1.5 text-[11px] text-gray-500 mt-0.5">
-                          <User className="w-3 h-3 text-gray-400 shrink-0" />
-                          <span>Ketua: <strong className="text-gray-700">{acc.leader}</strong></span>
-                          <span>•</span>
-                          <span className="text-gray-400">{acc.location}</span>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Username */}
-                    <td className="py-3 px-4">
-                      <div className="inline-flex items-center gap-1.5 bg-gray-100 px-2.5 py-1 rounded-lg font-mono font-bold text-gray-800">
-                        <span>{acc.username}</span>
-                        <button
-                          onClick={() => handleCopy(acc.username, `Username ${acc.province}`)}
-                          className="text-gray-400 hover:text-gray-700 cursor-pointer"
-                          title="Salin Username"
-                        >
-                          <Copy className="w-3 h-3" />
-                        </button>
-                      </div>
-                    </td>
-
-                    {/* Password with Eye toggle */}
-                    <td className="py-3 px-4">
-                      <div className="inline-flex items-center gap-1.5 bg-amber-50/80 border border-amber-200/60 px-2.5 py-1 rounded-lg font-mono font-bold text-amber-900">
-                        <span>{isPasswordVisible ? acc.password : '••••••••••••'}</span>
-                        <button
-                          onClick={() => togglePasswordVisibility(acc.id)}
-                          className="text-amber-700 hover:text-amber-950 cursor-pointer"
-                          title={isPasswordVisible ? "Sembunyikan Password" : "Lihat Password"}
-                        >
-                          {isPasswordVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                        </button>
-                        <button
-                          onClick={() => handleCopy(acc.password, `Password ${acc.province}`)}
-                          className="text-amber-700 hover:text-amber-950 cursor-pointer"
-                          title="Salin Password"
-                        >
-                          <Copy className="w-3 h-3" />
-                        </button>
-                      </div>
-                    </td>
-
-                    {/* Instagram */}
-                    <td className="py-3 px-4">
-                      <a
-                        href={`https://instagram.com/${(acc.instagram || '').replace('@', '')}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-pink-600 hover:text-pink-700 font-bold"
-                      >
-                        <InstagramIcon className="w-3 h-3" />
-                        <span>{acc.instagram}</span>
-                      </a>
-                    </td>
-
-                    {/* Status */}
-                    <td className="py-3 px-4 text-center">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                        isInactive
-                          ? 'bg-red-100 text-red-700 border border-red-200'
-                          : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                      }`}>
-                        {isInactive ? 'Nonaktif' : 'Aktif'}
-                      </span>
-                    </td>
-
-                    {/* Actions */}
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        
-                        {/* Copy Full Credentials */}
-                        <button
-                          onClick={() => handleCopyFullCredential(acc)}
-                          className="p-1.5 rounded-lg bg-gray-100 hover:bg-emerald-50 text-gray-600 hover:text-emerald-700 transition-colors cursor-pointer"
-                          title="Salin Pesan Kredensial Lengkap untuk DPD"
-                        >
-                          <Share2 className="w-3.5 h-3.5" />
-                        </button>
-
-                        {/* Quick Reset Password */}
-                        <button
-                          onClick={() => handleQuickResetPassword(acc)}
-                          className="p-1.5 rounded-lg bg-gray-100 hover:bg-amber-50 text-gray-600 hover:text-amber-700 transition-colors cursor-pointer"
-                          title={`Reset Password ke default (${DPD_DEFAULT_PASSWORD})`}
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                        </button>
-
-                        {/* Edit Account */}
-                        <button
-                          onClick={() => openEditModal(acc)}
-                          className="p-1.5 rounded-lg bg-gray-100 hover:bg-blue-50 text-gray-600 hover:text-blue-700 transition-colors cursor-pointer"
-                          title="Edit Data Akun & Sandi"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-
-                        {/* Test Login As DPD */}
-                        <button
-                          onClick={async () => {
-                            if (window.confirm(`Masuk ke panel sebagai Pengurus DPD ${acc.province}?`)) {
-                              await login(acc.username, acc.password || `${acc.username}@2026`);
-                            }
-                          }}
-                          className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-black text-white text-[10px] font-bold transition-colors cursor-pointer flex items-center gap-1"
-                          title="Beralih ke Sesi DPD Ini"
-                        >
-                          <span>Masuk</span>
-                          <ArrowRight className="w-2.5 h-2.5" />
-                        </button>
-                      </div>
-                    </td>
-
+          {/* Accounts Table */}
+          <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-600 font-extrabold uppercase tracking-wider">
+                  <tr>
+                    <th className="py-3.5 px-4 w-12 text-center">No</th>
+                    <th className="py-3.5 px-4">Provinsi & Pimpinan DPD</th>
+                    <th className="py-3.5 px-4 text-center">DPC Binaan</th>
+                    <th className="py-3.5 px-4">Username Login</th>
+                    <th className="py-3.5 px-4">Kata Sandi (Password)</th>
+                    <th className="py-3.5 px-4">Instagram</th>
+                    <th className="py-3.5 px-4 text-center">Status</th>
+                    <th className="py-3.5 px-4 text-right">Aksi Kelola</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                </thead>
+                <tbody className="divide-y divide-gray-100 font-normal">
+                  {filteredAccounts.map((acc, index) => {
+                    const isPasswordVisible = !!visiblePasswords[acc.id];
+                    const isInactive = acc.status && acc.status.toLowerCase().includes('nonaktif');
+                    const provinceDpcCount = dpcCountByProvince[acc.province] || 0;
+
+                    return (
+                      <tr key={acc.id} className="hover:bg-slate-50/80 transition-colors">
+                        
+                        {/* No */}
+                        <td className="py-3 px-4 font-mono font-bold text-gray-400 text-center">
+                          #{String(index + 1).padStart(2, '0')}
+                        </td>
+
+                        {/* Province & Leader */}
+                        <td className="py-3 px-4">
+                          <div>
+                            <span className="font-black text-sm text-gray-900 block">
+                              DPD {acc.province}
+                            </span>
+                            <div className="flex items-center gap-1.5 text-[11px] text-gray-500 mt-0.5">
+                              <User className="w-3 h-3 text-gray-400 shrink-0" />
+                              <span>Ketua: <strong className="text-gray-700">{acc.leader}</strong></span>
+                              <span>•</span>
+                              <span className="text-gray-400">{acc.location}</span>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* DPC Binaan Count & Quick Add DPC */}
+                        <td className="py-3 px-4 text-center">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              onClick={() => {
+                                setDpcProvinceFilter(acc.province);
+                                setActiveTab('dpc');
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                                provinceDpcCount > 0
+                                  ? 'bg-blue-50 text-[#163a83] border border-blue-200 hover:bg-blue-100'
+                                  : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                              }`}
+                              title={`Lihat daftar DPC di ${acc.province}`}
+                            >
+                              <span>{provinceDpcCount} DPC</span>
+                            </button>
+                            <button
+                              onClick={() => openAddDpcModal(acc.province)}
+                              className="p-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 transition-colors cursor-pointer"
+                              title={`Tambah DPC Kota/Kabupaten baru di bawah naungan DPD ${acc.province}`}
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+
+                        {/* Username */}
+                        <td className="py-3 px-4">
+                          <div className="inline-flex items-center gap-1.5 bg-gray-100 px-2.5 py-1 rounded-lg font-mono font-bold text-gray-800">
+                            <span>{acc.username}</span>
+                            <button
+                              onClick={() => handleCopy(acc.username, `Username ${acc.province}`)}
+                              className="text-gray-400 hover:text-gray-700 cursor-pointer"
+                              title="Salin Username"
+                            >
+                              <Copy className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </td>
+
+                        {/* Password with Eye toggle */}
+                        <td className="py-3 px-4">
+                          <div className="inline-flex items-center gap-1.5 bg-amber-50/80 border border-amber-200/60 px-2.5 py-1 rounded-lg font-mono font-bold text-amber-900">
+                            <span>{isPasswordVisible ? acc.password : '••••••••••••'}</span>
+                            <button
+                              onClick={() => togglePasswordVisibility(acc.id)}
+                              className="text-amber-700 hover:text-amber-950 cursor-pointer"
+                              title={isPasswordVisible ? "Sembunyikan Password" : "Lihat Password"}
+                            >
+                              {isPasswordVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                            </button>
+                            <button
+                              onClick={() => handleCopy(acc.password, `Password ${acc.province}`)}
+                              className="text-amber-700 hover:text-amber-950 cursor-pointer"
+                              title="Salin Password"
+                            >
+                              <Copy className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </td>
+
+                        {/* Instagram */}
+                        <td className="py-3 px-4">
+                          <a
+                            href={`https://instagram.com/${(acc.instagram || '').replace('@', '')}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-pink-600 hover:text-pink-700 font-bold"
+                          >
+                            <InstagramIcon className="w-3 h-3" />
+                            <span>{acc.instagram}</span>
+                          </a>
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-3 px-4 text-center">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                            isInactive
+                              ? 'bg-red-100 text-red-700 border border-red-200'
+                              : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                          }`}>
+                            {isInactive ? 'Nonaktif' : 'Aktif'}
+                          </span>
+                        </td>
+
+                        {/* Actions */}
+                        <td className="py-3 px-4 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            
+                            {/* Copy Full Credentials */}
+                            <button
+                              onClick={() => handleCopyFullCredential(acc)}
+                              className="p-1.5 rounded-lg bg-gray-100 hover:bg-emerald-50 text-gray-600 hover:text-emerald-700 transition-colors cursor-pointer"
+                              title="Salin Pesan Kredensial Lengkap untuk DPD"
+                            >
+                              <Share2 className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* Quick Reset Password */}
+                            <button
+                              onClick={() => handleQuickResetPassword(acc)}
+                              className="p-1.5 rounded-lg bg-gray-100 hover:bg-amber-50 text-gray-600 hover:text-amber-700 transition-colors cursor-pointer"
+                              title={`Reset Password ke default (${DPD_DEFAULT_PASSWORD})`}
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* Edit Account */}
+                            <button
+                              onClick={() => openEditModal(acc)}
+                              className="p-1.5 rounded-lg bg-gray-100 hover:bg-blue-50 text-gray-600 hover:text-blue-700 transition-colors cursor-pointer"
+                              title="Edit Data Akun & Sandi"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* Test Login As DPD */}
+                            <button
+                              onClick={async () => {
+                                if (window.confirm(`Masuk ke panel sebagai Pengurus DPD ${acc.province}?`)) {
+                                  await login(acc.username, acc.password || `${acc.username}@2026`);
+                                }
+                              }}
+                              className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-black text-white text-[10px] font-bold transition-colors cursor-pointer flex items-center gap-1"
+                              title="Beralih ke Sesi DPD Ini"
+                            >
+                              <span>Masuk</span>
+                              <ArrowRight className="w-2.5 h-2.5" />
+                            </button>
+                          </div>
+                        </td>
+
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* =========================================================================
+          VIEW 2: KEPENGURUSAN DPC KOTA & KABUPATEN
+      ========================================================================= */}
+      {activeTab === 'dpc' && (
+        <div className="space-y-6">
+          {/* Quick Metrics Row for DPC */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Total DPC Terdaftar</span>
+              <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                {dpcList?.length || 0}
+              </div>
+              <p className="text-[11px] text-gray-500">Cabang Kota & Kabupaten</p>
+            </div>
+
+            <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">DPC Kota</span>
+              <div className="text-2xl sm:text-3xl font-black text-[#163a83]">
+                {dpcList?.filter(d => d.type === 'Kota').length || 0}
+              </div>
+              <p className="text-[11px] text-blue-600 font-semibold">Tingkat Kotamadya</p>
+            </div>
+
+            <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">DPC Kabupaten</span>
+              <div className="text-2xl sm:text-3xl font-black text-amber-600">
+                {dpcList?.filter(d => d.type === 'Kabupaten').length || 0}
+              </div>
+              <p className="text-[11px] text-amber-600 font-semibold">Tingkat Kabupaten</p>
+            </div>
+
+            <div className="bg-white p-4.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Status Aktif</span>
+              <div className="text-2xl sm:text-3xl font-black text-emerald-600">
+                {dpcList?.filter(d => !d.status || d.status === 'Aktif').length || 0}
+              </div>
+              <p className="text-[11px] text-emerald-600 font-semibold">SK Sah & Beroperasi</p>
+            </div>
+          </div>
+
+          {/* DPC Search & Filters Bar */}
+          <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+            {/* Search */}
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Cari DPC Kota, Kabupaten, Ketua, Sekretaris, No SK..."
+                value={dpcSearch}
+                onChange={(e) => setDpcSearch(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83] focus:ring-1 focus:ring-[#163a83]"
+              />
+            </div>
+
+            {/* Filter Dropdowns */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {/* Province Filter */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-gray-500 font-bold text-[11px]">DPD:</span>
+                <select
+                  value={dpcProvinceFilter}
+                  onChange={(e) => setDpcProvinceFilter(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-xl bg-gray-100 border border-gray-200 font-bold text-gray-800 focus:outline-hidden"
+                >
+                  <option value="Semua">Semua Provinsi DPD</option>
+                  {provinceOptions.map(p => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Type Filter */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-gray-500 font-bold text-[11px]">Tipe:</span>
+                <select
+                  value={dpcTypeFilter}
+                  onChange={(e) => setDpcTypeFilter(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-xl bg-gray-100 border border-gray-200 font-bold text-gray-800 focus:outline-hidden"
+                >
+                  <option value="Semua">Semua Tipe</option>
+                  <option value="Kota">Kota</option>
+                  <option value="Kabupaten">Kabupaten</option>
+                </select>
+              </div>
+
+              {/* Status Filter */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-gray-500 font-bold text-[11px]">Status:</span>
+                <select
+                  value={dpcStatusFilter}
+                  onChange={(e) => setDpcStatusFilter(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-xl bg-gray-100 border border-gray-200 font-bold text-gray-800 focus:outline-hidden"
+                >
+                  <option value="Semua">Semua Status</option>
+                  <option value="Aktif">Aktif</option>
+                  <option value="Proses Pelantikan">Proses Pelantikan</option>
+                  <option value="Nonaktif">Nonaktif</option>
+                </select>
+              </div>
+
+              {/* Reset filter button */}
+              {(dpcSearch || dpcProvinceFilter !== 'Semua' || dpcTypeFilter !== 'Semua' || dpcStatusFilter !== 'Semua') && (
+                <button
+                  onClick={() => {
+                    setDpcSearch('');
+                    setDpcProvinceFilter('Semua');
+                    setDpcTypeFilter('Semua');
+                    setDpcStatusFilter('Semua');
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-[11px] cursor-pointer"
+                >
+                  Reset Filter
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* DPC Table */}
+          <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-600 font-extrabold uppercase tracking-wider">
+                  <tr>
+                    <th className="py-3.5 px-4 w-12 text-center">No</th>
+                    <th className="py-3.5 px-4">Nama DPC & Wilayah</th>
+                    <th className="py-3.5 px-4">DPD Provinsi Naungan</th>
+                    <th className="py-3.5 px-4">Pimpinan (Ketua & Sekretaris)</th>
+                    <th className="py-3.5 px-4">Kontak & Sekretariat</th>
+                    <th className="py-3.5 px-4">SK & Masa Bakti</th>
+                    <th className="py-3.5 px-4 text-center">Status</th>
+                    <th className="py-3.5 px-4 text-right">Aksi Kelola</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 font-normal">
+                  {filteredDpcList.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="py-12 text-center text-gray-500">
+                        <div className="max-w-xs mx-auto space-y-2">
+                          <Building2 className="w-8 h-8 text-gray-300 mx-auto" />
+                          <p className="font-bold text-gray-700">Belum ada data DPC yang sesuai filter</p>
+                          <p className="text-xs text-gray-400">Tambahkan DPC Kota atau Kabupaten baru dengan tombol di bawah.</p>
+                          <button
+                            onClick={() => openAddDpcModal(dpcProvinceFilter !== 'Semua' ? dpcProvinceFilter : '')}
+                            className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#163a83] text-white font-bold text-xs"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Tambah DPC Sekarang</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredDpcList.map((dpc, index) => {
+                      const isInactive = dpc.status === 'Nonaktif';
+                      const isPending = dpc.status === 'Proses Pelantikan';
+
+                      return (
+                        <tr key={dpc.id || index} className="hover:bg-slate-50/80 transition-colors">
+                          
+                          {/* No */}
+                          <td className="py-3 px-4 font-mono font-bold text-gray-400 text-center">
+                            #{String(index + 1).padStart(2, '0')}
+                          </td>
+
+                          {/* DPC Name & Type */}
+                          <td className="py-3 px-4">
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-black text-sm text-gray-900">
+                                  {dpc.name}
+                                </span>
+                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                                  dpc.type === 'Kota'
+                                    ? 'bg-blue-100 text-blue-800'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}>
+                                  {dpc.type || 'Kota'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1 text-[11px] text-gray-500 mt-0.5">
+                                <MapPin className="w-3 h-3 text-gray-400 shrink-0" />
+                                <span>{dpc.city}</span>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Parent DPD */}
+                          <td className="py-3 px-4">
+                            <span className="font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg inline-block">
+                              DPD {dpc.province}
+                            </span>
+                          </td>
+
+                          {/* Leaders */}
+                          <td className="py-3 px-4">
+                            <div className="space-y-0.5 text-xs">
+                              <div className="flex items-center gap-1.5">
+                                <User className="w-3 h-3 text-blue-600 shrink-0" />
+                                <span className="font-bold text-gray-800">
+                                  {dpc.leader || '-'}
+                                </span>
+                                <span className="text-[10px] text-gray-400">(Ketua)</span>
+                              </div>
+                              {dpc.secretary && (
+                                <div className="text-[11px] text-gray-500 pl-4.5">
+                                  Sekretaris: <span className="text-gray-700">{dpc.secretary}</span>
+                                </div>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* Contact & Address */}
+                          <td className="py-3 px-4">
+                            <div className="space-y-1">
+                              {dpc.phone && (
+                                <div className="flex items-center gap-1 text-[11px] text-gray-600">
+                                  <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
+                                  <a href={`https://wa.me/${dpc.phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className="hover:underline font-mono">
+                                    {dpc.phone}
+                                  </a>
+                                </div>
+                              )}
+                              {dpc.email && (
+                                <div className="flex items-center gap-1 text-[11px] text-gray-600">
+                                  <Mail className="w-3 h-3 text-blue-600 shrink-0" />
+                                  <span className="truncate max-w-[150px]">{dpc.email}</span>
+                                </div>
+                              )}
+                              {dpc.address && (
+                                <p className="text-[10px] text-gray-400 line-clamp-1 max-w-[200px]" title={dpc.address}>
+                                  {dpc.address}
+                                </p>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* Legal / SK */}
+                          <td className="py-3 px-4">
+                            <div className="space-y-0.5">
+                              {dpc.skNumber && (
+                                <div className="font-mono text-[11px] font-bold text-gray-700 flex items-center gap-1">
+                                  <Award className="w-3 h-3 text-amber-500 shrink-0" />
+                                  <span className="truncate max-w-[140px]" title={dpc.skNumber}>{dpc.skNumber}</span>
+                                </div>
+                              )}
+                              <div className="text-[11px] text-gray-500 flex items-center gap-1">
+                                <Calendar className="w-3 h-3 text-gray-400 shrink-0" />
+                                <span>{dpc.period || '2024–2029'}</span>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Status */}
+                          <td className="py-3 px-4 text-center">
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                              isInactive
+                                ? 'bg-red-100 text-red-700 border border-red-200'
+                                : isPending
+                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            }`}>
+                              {dpc.status || 'Aktif'}
+                            </span>
+                          </td>
+
+                          {/* Actions */}
+                          <td className="py-3 px-4 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              {/* Copy Info */}
+                              <button
+                                onClick={() => handleCopyDpcInfo(dpc)}
+                                className="p-1.5 rounded-lg bg-gray-100 hover:bg-emerald-50 text-gray-600 hover:text-emerald-700 transition-colors cursor-pointer"
+                                title="Salin Ringkasan Informasi DPC"
+                              >
+                                <Share2 className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* Edit DPC */}
+                              <button
+                                onClick={() => openEditDpcModal(dpc)}
+                                className="p-1.5 rounded-lg bg-gray-100 hover:bg-blue-50 text-gray-600 hover:text-blue-700 transition-colors cursor-pointer"
+                                title="Edit Data Kepengurusan DPC"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* Delete DPC */}
+                              <button
+                                onClick={() => handleDeleteDpc(dpc.id, dpc.name)}
+                                className="p-1.5 rounded-lg bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-700 transition-colors cursor-pointer"
+                                title="Hapus DPC ini"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ================= MODAL: EDIT AKUN DPD ================= */}
       {isEditModalOpen && editingAccount && (
@@ -803,6 +1436,292 @@ _Harap simpan kredensial ini dengan aman dan tidak disebarluaskan._`;
               </div>
 
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: TAMBAH / EDIT DPC KOTA & KABUPATEN ================= */}
+      {isDpcModalOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 flex flex-col">
+            
+            {/* Modal Header */}
+            <div className="px-6 py-4.5 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-white/10 text-amber-300">
+                  <Building2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base">
+                    {editingDpc ? `Edit DPC ${editingDpc.name}` : 'Tambah DPC Kota / Kabupaten Baru'}
+                  </h3>
+                  <p className="text-xs text-blue-200">
+                    {editingDpc ? 'Perbarui data legalitas, pimpinan, dan kontak cabang' : 'Daftarkan cabang WALUBI tingkat Kota / Kabupaten di bawah naungan DPD'}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsDpcModalOpen(false)}
+                className="p-1 rounded-full hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Form */}
+            <form onSubmit={handleSaveDpc} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+              
+              {/* Row 1: Parent DPD Province & Region Type */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    DPD Provinsi Naungan <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    required
+                    value={dpcForm.province}
+                    onChange={(e) => setDpcForm(prev => ({ ...prev, province: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83] font-bold text-gray-800"
+                  >
+                    {provinceOptions.map(p => (
+                      <option key={p} value={p}>DPD {p}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Tipe Wilayah Cabang <span className="text-red-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDpcForm(prev => ({ ...prev, type: 'Kota' }))}
+                      className={`px-3 py-2 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+                        dpcForm.type === 'Kota'
+                          ? 'bg-blue-50 border-[#163a83] text-[#163a83]'
+                          : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      Kota (Kotamadya)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDpcForm(prev => ({ ...prev, type: 'Kabupaten' }))}
+                      className={`px-3 py-2 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+                        dpcForm.type === 'Kabupaten'
+                          ? 'bg-amber-50 border-amber-600 text-amber-800'
+                          : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      Kabupaten
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 2: City / Regency Name & Custom DPC Name */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Nama {dpcForm.type} <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder={dpcForm.type === 'Kota' ? 'Contoh: Kota Medan / Jakbar' : 'Contoh: Kabupaten Deli Serdang'}
+                    value={dpcForm.city}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDpcForm(prev => ({
+                        ...prev,
+                        city: val,
+                        name: prev.name ? prev.name : `DPC WALUBI ${val}`
+                      }));
+                    }}
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Nama Resmi DPC (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={`DPC WALUBI ${dpcForm.city || dpcForm.type}`}
+                    value={dpcForm.name}
+                    onChange={(e) => setDpcForm(prev => ({ ...prev, name: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83]"
+                  />
+                </div>
+              </div>
+
+              {/* Row 3: Leader & Secretary */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Nama Ketua DPC
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Nama lengkap Ketua DPC"
+                    value={dpcForm.leader}
+                    onChange={(e) => setDpcForm(prev => ({ ...prev, leader: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Nama Sekretaris DPC
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Nama lengkap Sekretaris"
+                    value={dpcForm.secretary}
+                    onChange={(e) => setDpcForm(prev => ({ ...prev, secretary: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83]"
+                  />
+                </div>
+              </div>
+
+              {/* Row 4: Phone/WhatsApp & Email */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Nomor WhatsApp / Telepon
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: 0812-3456-7890"
+                    value={dpcForm.phone}
+                    onChange={(e) => setDpcForm(prev => ({ ...prev, phone: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs font-mono bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Alamat Email Resmi DPC
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="dpc.kota@walubi.or.id"
+                    value={dpcForm.email}
+                    onChange={(e) => setDpcForm(prev => ({ ...prev, email: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83]"
+                  />
+                </div>
+              </div>
+
+              {/* Row 5: Period, SK Number, Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Masa Bakti (Periode)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="2024–2029"
+                    value={dpcForm.period}
+                    onChange={(e) => setDpcForm(prev => ({ ...prev, period: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Nomor Surat Keputusan (SK)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="SK-DPD/XX/DPC-01/2024"
+                    value={dpcForm.skNumber}
+                    onChange={(e) => setDpcForm(prev => ({ ...prev, skNumber: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs font-mono bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Status Kepengurusan
+                  </label>
+                  <select
+                    value={dpcForm.status}
+                    onChange={(e) => setDpcForm(prev => ({ ...prev, status: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83] font-bold text-gray-800"
+                  >
+                    <option value="Aktif">Aktif (Sah & Beroperasi)</option>
+                    <option value="Proses Pelantikan">Proses Pelantikan</option>
+                    <option value="Nonaktif">Nonaktif / Demisioner</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Row 6: Address */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                  Alamat Kantor Sekretariat DPC
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Jl. Thamrin No. 12, Kelurahan..."
+                  value={dpcForm.address}
+                  onChange={(e) => setDpcForm(prev => ({ ...prev, address: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#163a83]"
+                />
+              </div>
+
+              {/* Optional Login Account Credentials */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider block">
+                  Akses Login DPC (Opsional untuk Delegasi Pengurus Cabang)
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-gray-500 uppercase">Username DPC</label>
+                    <input
+                      type="text"
+                      placeholder={`dpc_${(dpcForm.city || 'kota').toLowerCase().replace(/[^a-z0-9]/g, '')}`}
+                      value={dpcForm.username}
+                      onChange={(e) => setDpcForm(prev => ({ ...prev, username: e.target.value }))}
+                      className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-gray-200 rounded-lg focus:outline-hidden"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-gray-500 uppercase">Password DPC</label>
+                    <input
+                      type="text"
+                      placeholder={`dpc_${(dpcForm.city || 'walubi').toLowerCase().replace(/[^a-z0-9]/g, '')}@2026`}
+                      value={dpcForm.password}
+                      onChange={(e) => setDpcForm(prev => ({ ...prev, password: e.target.value }))}
+                      className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-gray-200 rounded-lg focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Actions */}
+              <div className="pt-3 flex items-center justify-end gap-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setIsDpcModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-[#163a83] hover:bg-[#0f2352] text-white text-xs font-black shadow-md cursor-pointer flex items-center gap-1.5"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{editingDpc ? 'Simpan Perubahan DPC' : 'Daftarkan DPC Baru'}</span>
+                </button>
+              </div>
+
+            </form>
+
           </div>
         </div>
       )}

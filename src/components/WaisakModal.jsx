@@ -183,7 +183,7 @@ function DocCard({ doc }) {
 
 export default function WaisakModal({ isOpen, onClose }) {
   const { waisakContent, menuTitles } = useAdmin();
-  const [activeTab, setActiveTab] = useState('prosesi');
+  const [activeTab, setActiveTab] = useState('tema');
 
   const content = waisakContent || DEFAULT_WAISAK_CONTENT;
 
@@ -269,6 +269,16 @@ export default function WaisakModal({ isOpen, onClose }) {
         {/* Tab Buttons */}
         <div className="px-6 bg-gray-50 border-b border-gray-200 flex items-center gap-2 overflow-x-auto py-2.5">
           <button
+            onClick={() => setActiveTab('tema')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === 'tema'
+                ? 'bg-red-600 text-white shadow-xs'
+                : 'text-gray-600 hover:bg-white hover:text-gray-900'
+            }`}
+          >
+            {content.tabTitles?.tema || menuTitles?.waisakTabTema || 'Tema & Makna Waisak'}
+          </button>
+          <button
             onClick={() => setActiveTab('prosesi')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'prosesi'
@@ -287,16 +297,6 @@ export default function WaisakModal({ isOpen, onClose }) {
             }`}
           >
             {content.tabTitles?.streaming || menuTitles?.waisakTabStreaming || 'Live Streaming'}
-          </button>
-          <button
-            onClick={() => setActiveTab('tema')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'tema'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            {content.tabTitles?.tema || menuTitles?.waisakTabTema || 'Tema & Makna Waisak'}
           </button>
 
           {/* Sub-Menu Tambahan Kustom */}

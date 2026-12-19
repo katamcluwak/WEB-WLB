@@ -267,7 +267,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
   };
 
   const handleShare = (item) => {
-    const text = `${item.title} — Warta Buddhis Dunia (DPP WALUBI AI): ${item.source}`;
+    const text = `${item.title} — Warta Buddhis Dunia (DPP WALUBI): ${item.source}`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text);
       setToastMsg('📋 Tautan berita berhasil disalin ke papan klip!');
@@ -457,7 +457,7 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
                 </button>
               </div>
               <p className="text-[11px] text-blue-200/80 leading-relaxed font-normal">
-                💡 <strong>Tips Cepat:</strong> Anda tidak perlu mengetik nama sumber atau negara secara manual. Sistem AI akan mengekstrak judul saluran, deskripsi, tautan web, dan negara asal secara otomatis begitu Anda menempelkan tautan RSS.
+                💡 <strong>Tips Cepat:</strong> Anda tidak perlu mengetik nama sumber atau negara secara manual. Sistem akan mengekstrak judul saluran, deskripsi, tautan web, dan negara asal secara otomatis begitu Anda menempelkan tautan RSS.
               </p>
             </div>
 

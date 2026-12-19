@@ -102,7 +102,7 @@ export default function ArticlePhotoCollage({
   if (allImages.length === 0) return null;
 
   return (
-    <div className="space-y-3.5 my-2">
+    <div className="space-y-3.5 my-2 w-full">
       {/* 1. Header Bar: Info Dokumen & Tombol Lihat Semua Foto */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-0.5 px-1">
         <div className="flex items-center gap-2">
@@ -203,12 +203,12 @@ export default function ArticlePhotoCollage({
         </div>
       ) : (
         /* 3. Mode Kolase Ringkas Proporsional (Harmonious Editorial Collage) */
-        <div>
+        <div className="w-full">
           {/* SINGLE PHOTO */}
           {allImages.length === 1 && (
             <div
               onClick={() => openLightbox(0)}
-              className="group relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-[16/10] max-h-[500px] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-sm hover:shadow-md transition-all border border-gray-200/80 cursor-pointer"
+              className="group relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-sm hover:shadow-md transition-all border border-gray-200/80 cursor-pointer"
             >
               <img
                 src={allImages[0]}
@@ -229,12 +229,12 @@ export default function ArticlePhotoCollage({
 
           {/* 2 PHOTOS */}
           {allImages.length === 2 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 w-full">
               {allImages.map((img, idx) => (
                 <div
                   key={`col-2-${idx}`}
                   onClick={() => openLightbox(idx)}
-                  className="group relative aspect-[4/3] sm:aspect-[16/10] rounded-2xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
+                  className="group relative w-full aspect-[4/3] sm:aspect-[16/10] rounded-2xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
                 >
                   <img
                     src={img}
@@ -254,10 +254,10 @@ export default function ArticlePhotoCollage({
 
           {/* 3 PHOTOS: 1 Lead Top (16:10) + 2 Companion Below (16:10 / 4:3) */}
           {allImages.length === 3 && (
-            <div className="space-y-3.5">
+            <div className="space-y-3.5 w-full">
               <div
                 onClick={() => openLightbox(0)}
-                className="group relative aspect-[16/10] sm:aspect-[16/9] max-h-[440px] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
+                className="group relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
               >
                 <img
                   src={allImages[0]}
@@ -271,7 +271,7 @@ export default function ArticlePhotoCollage({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-2 gap-3.5 w-full">
                 {allImages.slice(1, 3).map((img, idx) => (
                   <div
                     key={`col-3-${idx}`}
@@ -297,10 +297,10 @@ export default function ArticlePhotoCollage({
 
           {/* 4 PHOTOS: 1 Lead Top (16:10) + 3 Companion Below (4:3) */}
           {allImages.length === 4 && (
-            <div className="space-y-3.5">
+            <div className="space-y-3.5 w-full">
               <div
                 onClick={() => openLightbox(0)}
-                className="group relative aspect-[16/10] sm:aspect-[16/9] max-h-[420px] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
+                className="group relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
               >
                 <img
                   src={allImages[0]}
@@ -314,7 +314,7 @@ export default function ArticlePhotoCollage({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 sm:gap-3.5">
+              <div className="grid grid-cols-3 gap-3 sm:gap-3.5 w-full">
                 {allImages.slice(1, 4).map((img, idx) => (
                   <div
                     key={`col-4-${idx}`}
@@ -340,11 +340,11 @@ export default function ArticlePhotoCollage({
 
           {/* 5+ PHOTOS: 1 Proportional Lead Hero + 4 Harmonious Thumbnails Strip */}
           {allImages.length >= 5 && (
-            <div className="space-y-3.5">
+            <div className="space-y-3.5 w-full">
               {/* Main Hero Photo */}
               <div
                 onClick={() => openLightbox(0)}
-                className="group relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-[16/10] max-h-[480px] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-sm hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
+                className="group relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-sm hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
               >
                 <img
                   src={allImages[0]}
@@ -368,7 +368,7 @@ export default function ArticlePhotoCollage({
               </div>
 
               {/* 4 Companion Thumbnails */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5 pt-0.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5 pt-0.5 w-full">
                 {allImages.slice(1, 5).map((img, idx) => {
                   const isLastItem = idx === 3;
                   const remainingCount = allImages.length - 5;

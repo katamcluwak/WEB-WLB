@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { X, Camera, Upload, User, Loader2, Trash2 } from 'lucide-react';
 import { uploadFile } from '../../utils/fileUploadHelper';
+import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
+import GoogleDriveIcon from '../common/GoogleDriveIcon';
 import { getLeaderInitials } from '../../pages/DpdPage';
 
 export default function DpdEditorModal({
@@ -190,13 +192,25 @@ export default function DpdEditorModal({
                   )}
                 </div>
 
-                <div>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-gray-500 uppercase">
+                      Tautan Foto (Google Drive / Online URL)
+                    </span>
+                    <span className="text-[10px] text-blue-600 font-semibold flex items-center gap-1">
+                      <GoogleDriveIcon className="w-3 h-3" />
+                      <span>Google Drive</span>
+                    </span>
+                  </div>
                   <input
                     type="text"
                     value={leaderPhoto}
-                    onChange={(e) => setLeaderPhoto(e.target.value)}
-                    placeholder="Atau masukkan URL gambar (/uploads/leaders/...)"
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-hidden focus:border-red-500"
+                    onChange={(e) => {
+                      const formatted = formatGoogleDriveDirectImageUrl(e.target.value);
+                      setLeaderPhoto(formatted);
+                    }}
+                    placeholder="Contoh: https://drive.google.com/file/d/... atau /uploads/..."
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-hidden focus:border-red-500 font-mono"
                   />
                 </div>
               </div>

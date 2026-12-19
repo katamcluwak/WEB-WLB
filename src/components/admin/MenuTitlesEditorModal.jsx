@@ -629,13 +629,13 @@ export default function MenuTitlesEditorModal({ isOpen, onClose, onSuccess }) {
                 {/* Live Visual Preview matching the exact screenshot */}
                 <div className="p-3 bg-white/90 backdrop-blur-xs rounded-xl border border-amber-200/80 shadow-inner flex flex-wrap items-center gap-2">
                   <span className="px-4 py-2 rounded-full text-xs font-extrabold bg-red-600 text-white shadow-xs">
+                    {form.waisakTabTema || 'Tema & Makna Waisak'}
+                  </span>
+                  <span className="px-4 py-2 rounded-full text-xs font-bold text-gray-700 bg-gray-100 border border-gray-200">
                     {form.waisakTabProsesi || 'Rundown Acara'}
                   </span>
                   <span className="px-4 py-2 rounded-full text-xs font-bold text-gray-700 bg-gray-100 border border-gray-200">
                     {form.waisakTabStreaming || 'Live Streaming'}
-                  </span>
-                  <span className="px-4 py-2 rounded-full text-xs font-bold text-gray-700 bg-gray-100 border border-gray-200">
-                    {form.waisakTabTema || 'Tema & Makna Waisak'}
                   </span>
                 </div>
                 <p className="text-[11px] text-amber-900 leading-relaxed">
@@ -646,7 +646,25 @@ export default function MenuTitlesEditorModal({ isOpen, onClose, onSuccess }) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-gray-700 flex items-center justify-between">
-                    <span>Judul Tab 1: Rundown Acara</span>
+                    <span>Judul Tab 1: Tema & Makna Waisak</span>
+                    <span className="text-[10px] font-mono text-gray-400">waisakTabTema</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={form.waisakTabTema || ''}
+                    onChange={(e) => handleChange('waisakTabTema', e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-bold"
+                    placeholder="Tema & Makna Waisak"
+                    required
+                  />
+                  <p className="text-[10px] text-gray-500">
+                    Tab tema resmi, sub-tema, dan pesan Waisak
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-gray-700 flex items-center justify-between">
+                    <span>Judul Tab 2: Rundown Acara</span>
                     <span className="text-[10px] font-mono text-gray-400">waisakTabProsesi</span>
                   </label>
                   <input
@@ -664,7 +682,7 @@ export default function MenuTitlesEditorModal({ isOpen, onClose, onSuccess }) {
 
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-gray-700 flex items-center justify-between">
-                    <span>Judul Tab 2: Live Streaming</span>
+                    <span>Judul Tab 3: Live Streaming</span>
                     <span className="text-[10px] font-mono text-gray-400">waisakTabStreaming</span>
                   </label>
                   <input
@@ -677,24 +695,6 @@ export default function MenuTitlesEditorModal({ isOpen, onClose, onSuccess }) {
                   />
                   <p className="text-[10px] text-gray-500">
                     Tab siaran langsung YouTube detik-detik Waisak
-                  </p>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-700 flex items-center justify-between">
-                    <span>Judul Tab 3: Tema & Makna Waisak</span>
-                    <span className="text-[10px] font-mono text-gray-400">waisakTabTema</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={form.waisakTabTema || ''}
-                    onChange={(e) => handleChange('waisakTabTema', e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-bold"
-                    placeholder="Tema & Makna Waisak"
-                    required
-                  />
-                  <p className="text-[10px] text-gray-500">
-                    Tab tema resmi, sub-tema, dan pesan Waisak
                   </p>
                 </div>
               </div>

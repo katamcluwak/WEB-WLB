@@ -212,9 +212,13 @@ export default function DhammapadaQuoteWidget({ onNavigate }) {
   return (
     <div className={`relative overflow-hidden rounded-3xl ${currentTheme.cardBg} shadow-sm hover:shadow-md transition-all duration-500 p-5 sm:p-6 lg:p-7`}>
       
-      {/* Ornamen Latar Belakang Dharma Wheel */}
-      <div className="absolute right-[-25px] top-[-25px] w-48 h-48 opacity-[0.06] pointer-events-none select-none flex items-center justify-center">
-        <div className={`w-full h-full rounded-full border-8 border-dashed ${currentTheme.wheelBorder} animate-[spin_180s_linear_infinite]`} />
+      {/* Ornamen Latar Belakang Roda Dhamma (Dharmachakra Emas Transparan 15% Berputar Lembut) */}
+      <div className="absolute -right-8 -top-8 w-52 h-52 sm:w-64 sm:h-64 opacity-15 pointer-events-none select-none flex items-center justify-center overflow-hidden">
+        <img
+          src="/images/dharma-wheel-gold.png"
+          alt="Roda Dhamma"
+          className="w-full h-full object-contain animate-[spin_120s_linear_infinite]"
+        />
       </div>
 
       <div className="relative z-10 space-y-4">

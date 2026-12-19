@@ -478,9 +478,9 @@ export default function WaisakEditorModal({
         <div className="bg-gray-100 p-2 border-b border-gray-200 flex items-center justify-between gap-1.5 overflow-x-auto scrollbar-none">
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
             {[
+              { id: 'tema', label: tabTitles.tema || 'Tema & Makna Waisak' },
               { id: 'prosesi', label: tabTitles.prosesi || 'Rundown Acara' },
-              { id: 'streaming', label: tabTitles.streaming || 'Live Streaming' },
-              { id: 'tema', label: tabTitles.tema || 'Tema & Makna Waisak' }
+              { id: 'streaming', label: tabTitles.streaming || 'Live Streaming' }
             ].map((t) => (
               <button
                 key={t.id}
@@ -579,13 +579,13 @@ export default function WaisakEditorModal({
                 {/* Visual Live Preview of the buttons */}
                 <div className="p-3 bg-white/90 backdrop-blur-xs rounded-xl border border-amber-200/80 shadow-inner flex flex-wrap items-center gap-2">
                   <span className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-red-600 text-white shadow-xs">
+                    {tabTitles.tema || 'Tema & Makna Waisak'}
+                  </span>
+                  <span className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 border border-gray-200">
                     {tabTitles.prosesi || 'Rundown Acara'}
                   </span>
                   <span className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 border border-gray-200">
                     {tabTitles.streaming || 'Live Streaming'}
-                  </span>
-                  <span className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 border border-gray-200">
-                    {tabTitles.tema || 'Tema & Makna Waisak'}
                   </span>
                   {customTabs.map((ct) => (
                     <span

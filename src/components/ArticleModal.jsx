@@ -144,16 +144,9 @@ export default function ArticleModal({ article, onClose, onSelectArticle, allArt
             </div>
           )}
 
-          {/* Excerpt Lead */}
-          {article.excerpt && (
-            <p className="text-base sm:text-lg text-gray-700 font-semibold leading-relaxed border-l-4 border-red-600 pl-4 py-1 italic bg-red-50/50 rounded-r-lg">
-              {article.excerpt}
-            </p>
-          )}
-
           {/* Full Article Content */}
           <div
-            className="prose prose-lg max-w-none text-gray-800 leading-relaxed space-y-4 font-normal"
+            className="article-content article-body prose prose-lg max-w-none text-gray-800 leading-relaxed space-y-4 font-normal"
             dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.content || `<p>${article.excerpt}</p>`) }}
           />
 

@@ -113,7 +113,7 @@ export default function SidebarBannerEditorModal({ isOpen, onClose }) {
               onChange={(imgUrl) => setForm(p => ({ ...p, image: imgUrl }))}
               label="Materi Gambar Banner (Rasio Portrait 4:5 / Poster)"
               helpText="Pilih file gambar poster (JPG, PNG, WebP) atau masukkan tautan URL. Disarankan rasio portrait 4:5."
-              placeholder="/images/sidebar-banner-pahlawan-2026.jpg"
+              placeholder="/images/sidebar-banner-pahlawan-2026.webp"
             />
           </div>
 
@@ -155,7 +155,7 @@ export default function SidebarBannerEditorModal({ isOpen, onClose }) {
               type="text"
               value={form.linkUrl || ''}
               onChange={e => setForm(p => ({ ...p, linkUrl: e.target.value }))}
-              placeholder="https://... atau #/berita/... (Kosongkan untuk Lightbox Zoom)"
+              placeholder="https://... atau /berita/... (Kosongkan untuk Lightbox Zoom)"
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
             />
             <p className="text-[10px] text-gray-400">

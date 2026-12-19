@@ -26,10 +26,16 @@ import {
   AlertCircle,
   Layers,
   Home,
-  Edit3
+  Edit3,
+  Languages,
+  RotateCcw,
+  Zap,
+  CheckCircle2,
+  PenTool
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import TipitakaLiveEditorModal from '../components/admin/TipitakaLiveEditorModal';
+import TipitakaManualTranslateModal from '../components/TipitakaManualTranslateModal';
 import {
   STRATA_LIST,
   COLLECTION_METADATA,
@@ -38,7 +44,39 @@ import {
   POPULAR_RECOMMENDED_TEXTS
 } from '../data/tipitakaCatalogData';
 import { TIPITAKA_CORE_TEXTS } from '../data/tipitakaCoreTexts';
-import { fetchTipitakaSettingsApi } from '../services/api';
+import {
+  fetchTipitakaSettingsApi,
+  translateTipitakaPublicSegmentApi,
+  translateTipitakaPublicBatchApi
+} from '../services/api';
+
+// Kamus & Glosarium Istilah Pāḷi Cepat untuk Umat & Pembaca
+const PALI_DICTIONARY = [
+  { term: 'Anicca', pali: 'Anicca', category: 'Tilakkhaṇa', meaning: 'Ketidaktetapan, perubahan terus-menerus, tidak kekal fana.' },
+  { term: 'Dukkha', pali: 'Dukkha', category: 'Tilakkhaṇa', meaning: 'Ketidakpuasan, penderitaan, kesukaran batin dan jasmani yang tak terelakkan dalam lingkaran samsara.' },
+  { term: 'Anattā', pali: 'Anattā', category: 'Tilakkhaṇa', meaning: 'Tanpa aku yang kekal, tiada inti diri permanen yang berdiri sendiri.' },
+  { term: 'Nibbāna', pali: 'Nibbāna', category: 'Tujuan Tertinggi', meaning: 'Padamnya api keserakahan (lobha), kebencian (dosa), dan kegelapan batin (moha); kebebasan mutlak dari samsara.' },
+  { term: 'Mettā', pali: 'Mettā', category: 'Brahmavihāra', meaning: 'Cinta kasih murni dan tulus kepada semua makhluk hidup tanpa diskriminasi.' },
+  { term: 'Karuṇā', pali: 'Karuṇā', category: 'Brahmavihāra', meaning: 'Welas asih, empati luhur untuk menolong dan meringankan penderitaan makhluk lain.' },
+  { term: 'Muditā', pali: 'Muditā', category: 'Brahmavihāra', meaning: 'Simpati sukacita, turut berbahagia atas kebahagiaan serta keberhasilan sesama.' },
+  { term: 'Upekkhā', pali: 'Upekkhā', category: 'Brahmavihāra', meaning: 'Ketenangan batin, keseimbangan pikiran yang kokoh, tidak memihak dan tidak terombang-ambing.' },
+  { term: 'Sīla', pali: 'Sīla', category: 'Trisikkha', meaning: 'Kemoralan, kebajikan tindakan jasmani, ucapan benar, dan disiplin etika Buddhis.' },
+  { term: 'Samādhi', pali: 'Samādhi', category: 'Trisikkha', meaning: 'Pemusatan pikiran, konsentrasi hening dan jernih menuju ketenangan batin mendalam.' },
+  { term: 'Paññā', pali: 'Paññā', category: 'Trisikkha', meaning: 'Kebijaksanaan luhur, pemahaman langsung terhadap hakikat fenomena kehidupan apa adanya.' },
+  { term: 'Magga', pali: 'Magga', category: 'Ariyasacca', meaning: 'Jalan spiritual, khususnya Jalan Mulia Berunsur Delapan (Ariya Aṭṭhaṅgika Magga).' },
+  { term: 'Phala', pali: 'Phala', category: 'Ariyasacca', meaning: 'Buah pencapaian spiritual atau hasil perbuatan batin.' },
+  { term: 'Kamma', pali: 'Kamma', category: 'Hukum Alam', meaning: 'Perbuatan yang didasari kehendak atau niat batin (cetanā), berakibat karma baik atau buruk.' },
+  { term: 'Vipāka', pali: 'Vipāka', category: 'Hukum Alam', meaning: 'Buah atau akibat wajar dari kamma (perbuatan) di masa lalu atau masa kini.' },
+  { term: 'Dhamma', pali: 'Dhamma', category: 'Tiratana', meaning: 'Ajaran Sang Buddha, kebenaran mutlak, hukum kodrat kosmis, realitas hakiki.' },
+  { term: 'Saṅgha', pali: 'Saṅgha', category: 'Tiratana', meaning: 'Pasamuwan persaudaraan para bhikkhu dan murid suci Sang Buddha.' },
+  { term: 'Bhikkhu', pali: 'Bhikkhu', category: 'Saṅgha', meaning: 'Anggota monastik pria dalam Saṅgha yang melatih kedisiplinan Vinaya.' },
+  { term: 'Cetanā', pali: 'Cetanā', category: 'Cetasika', meaning: 'Kehendak batiniah, faktor mental niat yang menjadi motor penggerak setiap perbuatan.' },
+  { term: 'Appamāda', pali: 'Appamāda', category: 'Praktik', meaning: 'Kewaspadaan batin, ketekunan suci, tidak lengah dalam mengikis kekotoran batin.' },
+  { term: 'Satipaṭṭhāna', pali: 'Satipaṭṭhāna', category: 'Meditasi', meaning: 'Empat landasan perhatian penuh (tubuh, perasaan, kesadaran, dan fenomena batin).' },
+  { term: 'Khandha', pali: 'Pañcakkhandha', category: 'Analisis Diri', meaning: 'Lima kelompok unsur kehidupan: Rūpa (jasmani), Vedanā (perasaan), Saññā (persepsi), Saṅkhāra (bentukan batin), Viññāṇa (kesadaran).' },
+  { term: 'Cattāri Ariyasaccāni', pali: 'Cattāri Ariyasaccāni', category: 'Inti Ajaran', meaning: 'Empat Kebenaran Mulia: Dukkha, Samudaya (asal mula), Nirodha (lenyapnya), Magga (jalan menuju lenyapnya dukkha).' },
+  { term: 'Paṭiccasamuppāda', pali: 'Paṭiccasamuppāda', category: 'Hukum Alam', meaning: 'Hukum sebab-akibat yang saling bergantungan (Dependent Origination).' }
+];
 
 const getCollectionIcon = (iconName) => {
   switch (iconName) {
@@ -65,9 +103,16 @@ const getCollectionIcon = (iconName) => {
 
 export default function TipitakaPage({ onNavigate, params = {} }) {
   const { currentUser, isAuthenticated } = useAdmin();
-  const isAdmin = Boolean(
+  const isSuperAdmin = Boolean(
     isAuthenticated && (
       currentUser?.role === 'Super Administrator' ||
+      currentUser?.isSuperAdmin ||
+      currentUser?.username === 'admin'
+    )
+  );
+  const isAdmin = Boolean(
+    isAuthenticated && (
+      isSuperAdmin ||
       currentUser?.role === 'Administrator' ||
       currentUser?.role === 'Tim Media WALUBI'
     )
@@ -126,6 +171,65 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
   });
   const [copiedId, setCopiedId] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+
+  // Menu Terjemahan Sekali Klik & Kamus Pāḷi State
+  const [isTranslationMenuOpen, setIsTranslationMenuOpen] = useState(false);
+  const [isDictionaryModalOpen, setIsDictionaryModalOpen] = useState(false);
+  const [dictSearch, setDictSearch] = useState('');
+  const [translatingVerseId, setTranslatingVerseId] = useState(null);
+  const [isBatchTranslating, setIsBatchTranslating] = useState(false);
+  const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
+  const translationMenuRef = useRef(null);
+
+  // Menu Terjemahan Manual & Studio State
+  const [isManualTranslateMenuOpen, setIsManualTranslateMenuOpen] = useState(false);
+  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
+  const [manualModalVerseIdx, setManualModalVerseIdx] = useState(0);
+  const [isInlineEditMode, setIsInlineEditMode] = useState(false);
+  const [inlineEditingVerseId, setInlineEditingVerseId] = useState(null);
+  const [inlineEditText, setInlineEditText] = useState('');
+  const manualTranslateMenuRef = useRef(null);
+
+  // Pilihan Mesin Penerjemah Pāḷi (Tanpa AI eksternal): 'offline-lexicon' | 'google-nmt'
+  const [selectedTranslationEngine, setSelectedTranslationEngine] = useState(() => {
+    const saved = localStorage.getItem('tipitaka_selected_engine');
+    return saved === 'google-nmt' ? 'google-nmt' : 'offline-lexicon';
+  });
+
+  // Simpanan Terjemahan AI Pengguna per Bab & Bait
+  const [userAiTranslations, setUserAiTranslations] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('tipitaka_user_ai_translations') || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tipitaka_user_ai_translations', JSON.stringify(userAiTranslations));
+    } catch (e) {
+      console.warn('Could not persist AI translations:', e);
+    }
+  }, [userAiTranslations]);
+
+  // Tutup menu terjemahan & manual saat klik di luar
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (translationMenuRef.current && !translationMenuRef.current.contains(e.target)) {
+        setIsTranslationMenuOpen(false);
+      }
+      if (manualTranslateMenuRef.current && !manualTranslateMenuRef.current.contains(e.target)) {
+        setIsManualTranslateMenuOpen(false);
+      }
+    };
+    if (isTranslationMenuOpen || isManualTranslateMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isTranslationMenuOpen, isManualTranslateMenuOpen]);
 
   // Remote / On-Demand Sutta Central State
   const [remoteLoading, setRemoteLoading] = useState(false);
@@ -427,19 +531,240 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
     return null;
   }, [selectedChapterId, currentChapterMeta, customRevisionsMap, remoteSuttaData]);
 
-  // Filtered Verses by search query
+  // Key identifikasi unik bab aktif untuk simpanan terjemahan
+  const activeChapterKey = currentChapterMeta?.uid || selectedChapterId;
+
+  // Cek apakah ada bait dalam bab ini yang telah diterjemahkan dengan AI
+  const hasAiTranslationsInChapter = useMemo(() => {
+    const chapterMap = userAiTranslations[activeChapterKey];
+    if (!chapterMap) return false;
+    return Object.values(chapterMap).some((item) => item.isAiTranslated);
+  }, [userAiTranslations, activeChapterKey]);
+
+  // Cek apakah ada bait dalam bab ini yang telah diterjemahkan secara manual
+  const hasManualTranslationsInChapter = useMemo(() => {
+    const chapterMap = userAiTranslations[activeChapterKey];
+    if (!chapterMap) return false;
+    return Object.values(chapterMap).some((item) => item.isManualTranslated);
+  }, [userAiTranslations, activeChapterKey]);
+
+  // Filtered Verses by search query + Merge AI & Manual Overrides
   const displayedVerses = useMemo(() => {
     if (!activeChapterData || !activeChapterData.segments) return [];
-    if (!verseSearch.trim()) return activeChapterData.segments;
+    const chapterAiMap = userAiTranslations[activeChapterKey] || {};
+
+    const merged = activeChapterData.segments.map((seg, idx) => {
+      const vKey = seg.id || `verse-${idx}`;
+      const aiOverride = chapterAiMap[vKey];
+      if (aiOverride) {
+        return {
+          ...seg,
+          originalIndo: seg.originalIndo || seg.indo,
+          indo: aiOverride.indo,
+          isAiTranslated: Boolean(aiOverride.isAiTranslated && !aiOverride.isManualTranslated),
+          isManualTranslated: Boolean(aiOverride.isManualTranslated),
+          aiEngine: aiOverride.engine
+        };
+      }
+      return seg;
+    });
+
+    if (!verseSearch.trim()) return merged;
     const q = verseSearch.toLowerCase();
-    return activeChapterData.segments.filter(
+    return merged.filter(
       (seg) =>
         (seg.pali && seg.pali.toLowerCase().includes(q)) ||
         (seg.indo && seg.indo.toLowerCase().includes(q)) ||
         (seg.citation && seg.citation.toLowerCase().includes(q)) ||
         String(seg.verseNumber).includes(q)
     );
-  }, [activeChapterData, verseSearch]);
+  }, [activeChapterData, verseSearch, userAiTranslations, activeChapterKey]);
+
+  // Handle Single Verse AI Translate One-Click
+  const handleTranslateVerseOneClick = async (seg, idx) => {
+    const vKey = seg.id || `verse-${idx}`;
+    setTranslatingVerseId(vKey);
+    try {
+      const chapterContext = currentChapterMeta?.titlePali || currentBook?.titlePali || 'Tipitaka Pali Canon';
+      const res = await translateTipitakaPublicSegmentApi(seg.pali, chapterContext, selectedTranslationEngine);
+      if (res && res.success && res.translation) {
+        setUserAiTranslations((prev) => {
+          const chapterMap = prev[activeChapterKey] || {};
+          return {
+            ...prev,
+            [activeChapterKey]: {
+              ...chapterMap,
+              [vKey]: {
+                indo: res.translation,
+                isAiTranslated: true,
+                originalIndo: seg.originalIndo || seg.indo,
+                engine: res.engine || res.engineUsed || selectedTranslationEngine
+              }
+            }
+          };
+        });
+        showToast('Bait berhasil diterjemahkan sekali klik!');
+      } else {
+        showToast(res?.error || 'Gagal menerjemahkan bait. Coba pilih mesin alternatif di menu terjemahan.', 'error');
+      }
+    } catch (err) {
+      showToast('Kendala jaringan saat menerjemahkan bait: ' + err.message, 'error');
+    } finally {
+      setTranslatingVerseId(null);
+    }
+  };
+
+  // Revert Single Verse to Original Translation
+  const handleRevertVerseTranslation = (seg, idx) => {
+    const vKey = seg.id || `verse-${idx}`;
+    setUserAiTranslations((prev) => {
+      const chapterMap = { ...(prev[activeChapterKey] || {}) };
+      delete chapterMap[vKey];
+      return {
+        ...prev,
+        [activeChapterKey]: chapterMap
+      };
+    });
+    showToast('Terjemahan bait dikembalikan ke naskah asli.');
+  };
+
+  // Batch Translate Entire Current Chapter
+  const handleBatchTranslateChapter = async () => {
+    if (!activeChapterData?.segments || activeChapterData.segments.length === 0) {
+      showToast('Tidak ada bait dalam bab ini untuk diterjemahkan.');
+      return;
+    }
+    const segs = activeChapterData.segments;
+    setIsBatchTranslating(true);
+    setBatchProgress({ current: 0, total: segs.length });
+    setIsTranslationMenuOpen(false);
+
+    try {
+      const items = segs.map((s, i) => ({
+        id: s.id || `verse-${i}`,
+        pali: s.pali
+      }));
+      const chapterContext = currentChapterMeta?.titlePali || currentBook?.titlePali || 'Tipitaka Pali Canon';
+
+      const res = await translateTipitakaPublicBatchApi(items, chapterContext, selectedTranslationEngine);
+      const batchList = res?.results || res?.translations;
+      if (res && res.success && Array.isArray(batchList)) {
+        setUserAiTranslations((prev) => {
+          const chapterMap = { ...(prev[activeChapterKey] || {}) };
+          batchList.forEach((r, idx) => {
+            const original = segs[idx]?.originalIndo || segs[idx]?.indo || '';
+            const itemId = r.id || items[idx]?.id;
+            chapterMap[itemId] = {
+              indo: r.translation || r.indo,
+              isAiTranslated: true,
+              originalIndo: original,
+              engine: r.engine || r.engineUsed || selectedTranslationEngine
+            };
+          });
+          return {
+            ...prev,
+            [activeChapterKey]: chapterMap
+          };
+        });
+        showToast(`Sukses! ${batchList.length} bait bab ini berhasil diterjemahkan.`);
+      } else {
+        showToast(res?.error || 'Gagal menerjemahkan seluruh bab.', 'error');
+      }
+    } catch (err) {
+      showToast('Gagal menerjemahkan bab: ' + err.message, 'error');
+    } finally {
+      setIsBatchTranslating(false);
+      setBatchProgress({ current: 0, total: 0 });
+    }
+  };
+
+  // Revert All Translations in Active Chapter
+  const handleRevertAllChapterTranslations = () => {
+    if (!window.confirm('Kembalikan seluruh bait bab ini ke terjemahan naskah aslinya?')) return;
+    setUserAiTranslations((prev) => {
+      const next = { ...prev };
+      delete next[activeChapterKey];
+      return next;
+    });
+    setIsTranslationMenuOpen(false);
+    showToast('Seluruh bait bab ini dikembalikan ke naskah aslinya.');
+  };
+
+  // Simpan Terjemahan Per-Bait (Manual maupun AI)
+  const handleSaveVerseTranslation = ({ chapterKey, verseId, indo, originalIndo, isManualTranslated, engine }) => {
+    setUserAiTranslations((prev) => {
+      const chapterMap = prev[chapterKey] || {};
+      return {
+        ...prev,
+        [chapterKey]: {
+          ...chapterMap,
+          [verseId]: {
+            indo,
+            originalIndo,
+            isManualTranslated: Boolean(isManualTranslated),
+            isAiTranslated: Boolean(!isManualTranslated),
+            engine: engine || 'manual',
+            updatedAt: new Date().toISOString()
+          }
+        }
+      };
+    });
+  };
+
+  // Pulihkan hanya terjemahan manual dalam bab ini
+  const handleRevertManualTranslations = () => {
+    if (!window.confirm('Pulihkan semua terjemahan manual bab ini ke naskah asli?')) return;
+    setUserAiTranslations((prev) => {
+      const chapterMap = { ...(prev[activeChapterKey] || {}) };
+      Object.keys(chapterMap).forEach((k) => {
+        if (chapterMap[k].isManualTranslated) {
+          delete chapterMap[k];
+        }
+      });
+      return {
+        ...prev,
+        [activeChapterKey]: chapterMap
+      };
+    });
+    showToast('Terjemahan manual bab ini dikembalikan ke naskah asli.');
+  };
+
+  // Salin seluruh naskah dan terjemahan bab ini dalam format rapi
+  const handleCopyFullChapterText = () => {
+    if (!displayedVerses || displayedVerses.length === 0) return;
+    const headerTitle = `${currentChapterMeta?.titlePali || currentBook?.titlePali || ''} — ${currentChapterMeta?.titleId || currentBook?.titleId || ''}`.trim();
+    const content = displayedVerses
+      .map((v, i) => {
+        const num = v.verseNumber || i + 1;
+        const cit = v.citation ? `[${v.citation}]` : `[Bait ${num}]`;
+        return `${cit}\nPāḷi: ${v.pali || '-'}\nIndonesia: ${v.indo || '-'}\n`;
+      })
+      .join('\n');
+    const fullText = `=== ${headerTitle} ===\n\n${content}\n— Disajikan oleh DPP WALUBI`;
+    navigator.clipboard.writeText(fullText);
+    showToast('Seluruh bait dan terjemahan bab ini berhasil disalin ke papan klip!');
+  };
+
+  // Simpan hasil inline edit bait
+  const handleSaveInlineEdit = (seg, idx) => {
+    const vKey = seg.id || `verse-${idx}`;
+    const trimmed = inlineEditText.trim();
+    if (!trimmed) {
+      showToast('Teks terjemahan tidak boleh kosong.', 'error');
+      return;
+    }
+    handleSaveVerseTranslation({
+      chapterKey: activeChapterKey,
+      verseId: vKey,
+      indo: trimmed,
+      originalIndo: seg.originalIndo || seg.indo,
+      isManualTranslated: true,
+      engine: 'manual'
+    });
+    setInlineEditingVerseId(null);
+    setInlineEditText('');
+    showToast(`Bait ${seg.verseNumber || idx + 1} berhasil disimpan.`);
+  };
 
   // Copy Verse Function
   const handleCopyVerse = (seg) => {
@@ -666,7 +991,7 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
       </div>
 
       {/* 2. PIṬAKA / KOLEKSI LEVEL 2 PILLS BAR (Matching Abhidhamma Piṭaka Pill) */}
-      <div className="sticky top-20 z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-gray-200 dark:border-zinc-800 shadow-xs">
+      <div className="sticky top-[57px] sm:top-[61px] lg:top-[107px] z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-gray-200 dark:border-zinc-800 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between overflow-x-auto py-2.5 gap-2 scrollbar-none">
             <div className="flex items-center gap-2">
@@ -940,16 +1265,275 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                       {currentChapterMeta?.titlePali || selectedChapterId}
                     </span>
                   </div>
-                  <h2 className="text-lg sm:text-xl font-black tracking-tight text-gray-900 dark:text-gray-100">
+                  <h1 className="text-lg sm:text-xl font-black tracking-tight text-gray-900 dark:text-gray-100">
                     {currentChapterMeta?.titleId || currentBook?.titleId}
-                  </h2>
+                  </h1>
                 </div>
 
-                {/* Sutta / Chapter Badge & Admin Live Edit Button */}
-                <div className="flex items-center gap-2 shrink-0">
+                {/* Sutta / Chapter Badge, One-Click Translation Menu & Admin Live Edit Button */}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                     {displayedVerses.length} Bait / Segmen
                   </span>
+
+                  {/* One-Click Translation Menu Dropdown Trigger (Khusus Super Admin) */}
+                  {isSuperAdmin && (
+                    <div className="relative" ref={translationMenuRef}>
+                    <button
+                      type="button"
+                      onClick={() => setIsTranslationMenuOpen(!isTranslationMenuOpen)}
+                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer transform hover:-translate-y-0.5"
+                      title="Buka Menu Terjemahan Sekali Klik & Kamus Pāḷi"
+                    >
+                      <Languages className="w-3.5 h-3.5 text-amber-200" />
+                      <span>Terjemahan Sekali Klik</span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isTranslationMenuOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {/* Dropdown Menu */}
+                    {isTranslationMenuOpen && (
+                      <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-zinc-900 border border-amber-200 dark:border-zinc-700 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150 text-slate-800 dark:text-gray-100 space-y-3">
+                        <div className="flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 pb-2">
+                          <div className="flex items-center gap-2">
+                            <Zap className="w-4 h-4 text-amber-600" />
+                            <span className="font-black text-xs uppercase tracking-wider text-slate-900 dark:text-white">
+                              Terjemahan Cerdas Sekali Klik
+                            </span>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-800">
+                            AI Ready
+                          </span>
+                        </div>
+
+                        {/* Mode Tampilan Cepat (1-Click Switch) */}
+                        <div className="space-y-1.5">
+                          <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                            Pilihan Mode Tampilan:
+                          </div>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDisplayMode('interlinear');
+                                setIsTranslationMenuOpen(false);
+                              }}
+                              className={`px-2 py-2 rounded-xl text-[11px] font-bold text-center transition-all cursor-pointer ${
+                                displayMode === 'interlinear'
+                                  ? 'bg-amber-600 text-white shadow-xs'
+                                  : 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200'
+                              }`}
+                            >
+                              ⚡ Dwi-Bahasa
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDisplayMode('indo');
+                                setIsTranslationMenuOpen(false);
+                              }}
+                              className={`px-2 py-2 rounded-xl text-[11px] font-bold text-center transition-all cursor-pointer ${
+                                displayMode === 'indo'
+                                  ? 'bg-amber-600 text-white shadow-xs'
+                                  : 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200'
+                              }`}
+                            >
+                              🇮🇩 Hanya ID
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDisplayMode('pali');
+                                setIsTranslationMenuOpen(false);
+                              }}
+                              className={`px-2 py-2 rounded-xl text-[11px] font-bold text-center transition-all cursor-pointer ${
+                                displayMode === 'pali'
+                                  ? 'bg-amber-600 text-white shadow-xs'
+                                  : 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200'
+                              }`}
+                            >
+                              📜 Hanya Pāḷi
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Mesin Penerjemah Pāḷi (Engine Selector) */}
+                        <div className="space-y-1.5 pt-1 border-t border-gray-100 dark:border-zinc-800">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                              Mesin Penerjemah:
+                            </span>
+                            <span className="text-[10px] font-extrabold text-amber-600 dark:text-amber-400">
+                              {selectedTranslationEngine === 'google-nmt' ? '🌐 Google NMT' : '📖 Kamus Offline'}
+                            </span>
+                          </div>
+                          <select
+                            value={selectedTranslationEngine}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setSelectedTranslationEngine(val);
+                              localStorage.setItem('tipitaka_selected_engine', val);
+                              showToast(`Mesin terjemahan diubah ke: ${e.target.options[e.target.selectedIndex].text}`);
+                            }}
+                            className="w-full px-2.5 py-2 rounded-xl text-xs font-semibold bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-slate-800 dark:text-gray-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                          >
+                            <option value="offline-lexicon">📖 Kamus Pāḷi Offline (100% Bebas Kuota)</option>
+                            <option value="google-nmt">🌐 Google Web NMT (Penerjemah Web)</option>
+                          </select>
+                        </div>
+
+                        {/* Batch Translate Option */}
+                        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-black text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                              Terjemahkan Bab Ini (Kamus/NMT)
+                            </span>
+                            <span className="text-[10px] text-amber-700 font-bold">Sekali Klik</span>
+                          </div>
+                          <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80 leading-relaxed">
+                            Menerjemahkan seluruh bait bab ini ke Bahasa Indonesia menggunakan Kamus Pāḷi Offline / NMT secara otomatis.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleBatchTranslateChapter}
+                            disabled={isBatchTranslating}
+                            className="w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                          >
+                            {isBatchTranslating ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                            {isBatchTranslating ? 'Sedang Menerjemahkan...' : '✨ Terjemahkan Seluruh Bab Ini'}
+                          </button>
+
+                          {hasAiTranslationsInChapter && (
+                            <button
+                              type="button"
+                              onClick={handleRevertAllChapterTranslations}
+                              className="w-full py-1.5 px-3 rounded-lg bg-white dark:bg-zinc-800 hover:bg-gray-100 text-slate-700 dark:text-gray-300 font-bold text-[11px] border border-gray-200 dark:border-zinc-700 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <RotateCcw className="w-3 h-3 text-gray-500" />
+                              <span>Kembalikan ke Terjemahan Bawaan</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Instant Dictionary Button */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsTranslationMenuOpen(false);
+                            setIsDictionaryModalOpen(true);
+                          }}
+                          className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-800 dark:text-gray-200 font-bold text-xs transition-all flex items-center justify-between cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <BookOpen className="w-4 h-4 text-amber-600" />
+                            <span>Buka Kamus & Glosarium Pāḷi Instan</span>
+                          </div>
+                          <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  )}
+
+                  {/* Menu Terjemahan Manual Dropdown (Khusus Super Admin) */}
+                  {isSuperAdmin && (
+                    <div className="relative" ref={manualTranslateMenuRef}>
+                    <button
+                      type="button"
+                      onClick={() => setIsManualTranslateMenuOpen(!isManualTranslateMenuOpen)}
+                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-black text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer transform hover:-translate-y-0.5"
+                      title="Buka Menu Terjemahan Manual & Editor Kanon"
+                    >
+                      <PenTool className="w-3.5 h-3.5 text-emerald-200" />
+                      <span>Terjemahan Manual</span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isManualTranslateMenuOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {/* Dropdown Menu Terjemahan Manual */}
+                    {isManualTranslateMenuOpen && (
+                      <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-zinc-900 border border-emerald-300 dark:border-zinc-700 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150 text-slate-800 dark:text-gray-100 space-y-3">
+                        <div className="flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 pb-2">
+                          <div className="flex items-center gap-2">
+                            <PenTool className="w-4 h-4 text-emerald-600" />
+                            <span className="font-black text-xs uppercase tracking-wider text-slate-900 dark:text-white">
+                              Menu Terjemahan Manual
+                            </span>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-800">
+                            Presisi & Teliti
+                          </span>
+                        </div>
+
+                        {/* Studio Manual Translation Button */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsManualTranslateMenuOpen(false);
+                            setManualModalVerseIdx(0);
+                            setIsManualModalOpen(true);
+                          }}
+                          className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-black text-xs shadow-sm transition-all flex items-center justify-between cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Edit3 className="w-4 h-4" />
+                            <span>Buka Studio Terjemahan Manual</span>
+                          </div>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+
+                        {/* Mode Edit Langsung (Inline Editing) */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextState = !isInlineEditMode;
+                            setIsInlineEditMode(nextState);
+                            setIsManualTranslateMenuOpen(false);
+                            showToast(nextState ? 'Mode edit langsung aktif! Klik bait untuk mulai mengedit terjemahan.' : 'Mode edit langsung dinonaktifkan.');
+                          }}
+                          className={`w-full py-2.5 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between cursor-pointer ${
+                            isInlineEditMode
+                              ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200'
+                              : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-gray-200 dark:border-zinc-700'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <CheckCircle2 className={`w-4 h-4 ${isInlineEditMode ? 'text-amber-600' : 'text-slate-400'}`} />
+                            <span>Mode Edit Langsung di Halaman</span>
+                          </div>
+                          <span className="text-[10px] font-black uppercase">{isInlineEditMode ? 'Aktif' : 'Nonaktif'}</span>
+                        </button>
+
+                        {/* Salin Seluruh Naskah Bab */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleCopyFullChapterText();
+                            setIsManualTranslateMenuOpen(false);
+                          }}
+                          className="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-gray-200 font-bold text-xs transition-all flex items-center gap-2 cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5 text-slate-500" />
+                          <span>Salin Naskah & Terjemahan Bab Ini</span>
+                        </button>
+
+                        {/* Pulihkan Terjemahan Manual Bab Ini */}
+                        {hasManualTranslationsInChapter && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleRevertManualTranslations();
+                              setIsManualTranslateMenuOpen(false);
+                            }}
+                            className="w-full py-1.5 px-3 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-300 font-bold text-[11px] border border-red-200 dark:border-red-900/50 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3 text-red-500" />
+                            <span>Pulihkan Terjemahan Manual Bab Ini</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  )}
 
                   {isAdmin && (
                     <button
@@ -967,6 +1551,19 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                   )}
                 </div>
               </div>
+
+              {/* Progress Banner Saat Menerjemahkan Bab dengan AI */}
+              {isBatchTranslating && (
+                <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center justify-between gap-3 animate-pulse">
+                  <div className="flex items-center gap-2">
+                    <RefreshCw className="w-4 h-4 animate-spin text-amber-600 shrink-0" />
+                    <span>Menerjemahkan seluruh bait bab ini dengan AI secara otomatis...</span>
+                  </div>
+                  <span className="font-mono text-[11px] bg-amber-500/20 px-2.5 py-0.5 rounded-full shrink-0">
+                    {batchProgress.total > 0 ? `${batchProgress.total} Bait Diproses` : 'Sedang Menghubungi Server...'}
+                  </span>
+                </div>
+              )}
 
               {/* Row 2: Reading Mode, Font Size, & Theme Switchers */}
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
@@ -1230,6 +1827,55 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                               <Share2 className="w-4 h-4" />
                             </button>
 
+                            {/* Tombol Terjemahan Bait (Khusus Super Admin) */}
+                            {isSuperAdmin && (
+                              <>
+                                {/* One-Click AI Translate Verse Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleTranslateVerseOneClick(seg, idx)}
+                                  disabled={translatingVerseId === (seg.id || `verse-${idx}`)}
+                                  className="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                                  title={seg.isAiTranslated ? 'Terjemahkan ulang bait ini dengan AI' : 'Terjemahkan bait ini sekali klik dengan AI'}
+                                >
+                                  {translatingVerseId === (seg.id || `verse-${idx}`) ? (
+                                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-600" />
+                                  ) : (
+                                    <Sparkles className={`w-4 h-4 ${seg.isAiTranslated ? 'text-amber-600' : ''}`} />
+                                  )}
+                                </button>
+
+                                {/* Manual Translate / Edit Single Verse Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setManualModalVerseIdx(idx);
+                                    setIsManualModalOpen(true);
+                                  }}
+                                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                                    seg.isManualTranslated
+                                      ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-400 font-bold'
+                                      : 'text-gray-400 hover:text-emerald-600 hover:bg-black/5 dark:hover:bg-white/10'
+                                  }`}
+                                  title="Terjemahkan atau edit bait ini secara manual"
+                                >
+                                  <PenTool className="w-4 h-4" />
+                                </button>
+
+                                {/* Revert Single Verse if AI or Manual Translated */}
+                                {(seg.isAiTranslated || seg.isManualTranslated) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRevertVerseTranslation(seg, idx)}
+                                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                                    title="Kembalikan bait ke naskah asli"
+                                  >
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </>
+                            )}
+
                             {/* Admin Live Edit Verse */}
                             {isAdmin && (
                               <button
@@ -1239,7 +1885,7 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                                   setIsLiveEditorOpen(true);
                                 }}
                                 className="p-1.5 rounded-lg text-amber-700 hover:text-amber-950 hover:bg-amber-100/80 dark:text-amber-400 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
-                                title="Edit materi bait ini secara live"
+                                title="Edit materi bait ini secara live (Admin)"
                               >
                                 <Edit3 className="w-4 h-4" />
                               </button>
@@ -1276,16 +1922,68 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                           )}
 
                           {/* 2. Lower Block: Indonesian Translation */}
-                          {(displayMode === 'interlinear' || displayMode === 'indo') && seg.indo && (
+                          {(displayMode === 'interlinear' || displayMode === 'indo') && (
                             <div className="space-y-1">
-                              {displayMode === 'indo' && (
-                                <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                                  Bahasa Indonesia
+                              <div className="flex items-center justify-between">
+                                {displayMode === 'indo' && (
+                                  <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                    Bahasa Indonesia
+                                  </div>
+                                )}
+                                {seg.isManualTranslated && (
+                                  <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-300/80 dark:border-emerald-800 inline-flex items-center gap-1">
+                                    <PenTool className="w-3 h-3" />
+                                    Terjemahan Manual
+                                  </span>
+                                )}
+                              </div>
+
+                              {inlineEditingVerseId === (seg.id || `verse-${idx}`) ? (
+                                <div className="space-y-2 pt-1 animate-in fade-in duration-150">
+                                  <textarea
+                                    value={inlineEditText}
+                                    onChange={(e) => setInlineEditText(e.target.value)}
+                                    rows={3}
+                                    className="w-full p-3 rounded-xl text-sm border-2 border-emerald-500 bg-white dark:bg-zinc-800 text-slate-900 dark:text-gray-100 focus:outline-hidden"
+                                    autoFocus
+                                  />
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveInlineEdit(seg, idx)}
+                                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                      Simpan
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setInlineEditingVerseId(null);
+                                        setInlineEditText('');
+                                      }}
+                                      className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-gray-200 font-bold text-xs cursor-pointer"
+                                    >
+                                      Batal
+                                    </button>
+                                  </div>
                                 </div>
+                              ) : (
+                                <p
+                                  onClick={() => {
+                                    if (isInlineEditMode) {
+                                      setInlineEditingVerseId(seg.id || `verse-${idx}`);
+                                      setInlineEditText(seg.indo || '');
+                                    }
+                                  }}
+                                  className={`font-medium ${fontStyles.indo} ${themeStyles.indoText} ${
+                                    isInlineEditMode ? 'cursor-pointer hover:bg-emerald-500/10 p-1.5 rounded-lg transition-colors border border-dashed border-emerald-400/40' : ''
+                                  }`}
+                                  title={isInlineEditMode ? 'Klik untuk mengedit terjemahan bait ini' : ''}
+                                >
+                                  {seg.indo}
+                                </p>
                               )}
-                              <p className={`font-medium ${fontStyles.indo} ${themeStyles.indoText}`}>
-                                {seg.indo}
-                              </p>
                             </div>
                           )}
                         </div>
@@ -1340,6 +2038,122 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
           setToastMessage('Naskah berhasil di-reset ke versi kanon standar.');
         }}
       />
+      {/* MODAL KAMUS & GLOSARIUM PĀḶI INSTAN */}
+      {isDictionaryModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-amber-200 dark:border-zinc-800 overflow-hidden">
+            {/* Header */}
+            <div className="p-5 border-b border-gray-100 dark:border-zinc-800 flex items-center justify-between bg-gradient-to-r from-amber-50 to-orange-50 dark:from-zinc-900 dark:to-zinc-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-amber-600 text-white flex items-center justify-center shadow-md">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-gray-900 dark:text-gray-100">
+                    Kamus & Glosarium Istilah Pāḷi Instan
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Penjelasan makna istilah kanonik Tipiṭaka ke Bahasa Indonesia
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDictionaryModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-gray-200 dark:bg-zinc-700 hover:bg-gray-300 dark:hover:bg-zinc-600 flex items-center justify-center text-gray-600 dark:text-gray-300 font-bold text-sm cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+
+            {/* Search Bar */}
+            <div className="p-4 border-b border-gray-100 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-800/50">
+              <div className="relative">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={dictSearch}
+                  onChange={(e) => setDictSearch(e.target.value)}
+                  placeholder="Ketik kata Pāḷi atau arti (contoh: anicca, mettā, kamma, dukkha)..."
+                  className="w-full pl-9 pr-9 py-2.5 rounded-xl text-xs border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-gray-800 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                  autoFocus
+                />
+                {dictSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setDictSearch('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-gray-600 font-bold"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Terms List */}
+            <div className="p-4 overflow-y-auto space-y-3 flex-1">
+              {PALI_DICTIONARY.filter((item) => {
+                if (!dictSearch.trim()) return true;
+                const q = dictSearch.toLowerCase();
+                return (
+                  item.term.toLowerCase().includes(q) ||
+                  item.pali.toLowerCase().includes(q) ||
+                  item.meaning.toLowerCase().includes(q) ||
+                  item.category.toLowerCase().includes(q)
+                );
+              }).map((item, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-2xl bg-gray-50/80 dark:bg-zinc-800/60 border border-gray-100 dark:border-zinc-700/80 hover:border-amber-300 dark:hover:border-amber-700 transition-all space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-serif font-black text-sm text-amber-800 dark:text-amber-400 tracking-wide">
+                      {item.term}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-zinc-700 text-amber-900 dark:text-amber-300">
+                      {item.category}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
+                    {item.meaning}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t border-gray-100 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-900 flex items-center justify-between">
+              <span className="text-[11px] text-gray-500">
+                Total {PALI_DICTIONARY.length} Istilah Kanonika Tersedia Instan
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsDictionaryModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs cursor-pointer shadow-xs transition-all"
+              >
+                Selesai Membaca
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* STUDIO TERJEMAHAN MANUAL MODAL (SUPER ADMIN ONLY) */}
+      {isSuperAdmin && (
+        <TipitakaManualTranslateModal
+          isOpen={isManualModalOpen}
+          onClose={() => setIsManualModalOpen(false)}
+          chapterTitlePali={currentChapterMeta?.titlePali || currentBook?.titlePali || ''}
+          chapterTitleId={currentChapterMeta?.titleId || currentBook?.titleId || ''}
+          chapterKey={activeChapterKey}
+          verses={activeChapterData?.segments || []}
+          initialVerseIndex={manualModalVerseIdx}
+          userAiTranslations={userAiTranslations}
+          onSaveVerseTranslation={handleSaveVerseTranslation}
+          isAdmin={isAdmin}
+          showToast={showToast}
+        />
+      )}
     </div>
   );
 }

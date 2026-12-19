@@ -22,6 +22,8 @@ import {
   AlignJustify
 } from 'lucide-react';
 import { compressImage } from '../../utils/imageCompressor';
+import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
+import GoogleDriveIcon from './GoogleDriveIcon';
 
 export default function RichTextEditor({
   value = '',

@@ -20,7 +20,6 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   BookOpen,
   Shield,
-  Brain,
   Sparkles,
   Settings,
   RefreshCw,
@@ -34,7 +33,6 @@ import {
   Moon,
   Coffee,
   Check,
-  Zap,
   Globe,
   Sliders,
   AlertCircle,
@@ -52,7 +50,8 @@ import {
   Eye,
   ArrowRight,
   X,
-  Languages
+  Languages,
+  Cpu
 } from 'lucide-react';
 import { useAdmin, normalizeSiteModules } from '../../../context/AdminContext';
 import {
@@ -68,7 +67,8 @@ import {
   updateAdminTipitakaSectionApi,
   createAdminTipitakaSectionApi,
   resetAdminTipitakaSectionApi,
-  translateTipitakaSegmentApi
+  translateTipitakaSegmentApi,
+  translateTipitakaBatchApi
 } from '../../../services/api';
 
 export default function TipitakaTab({ currentUser, onNavigate }) {
@@ -115,6 +115,7 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
   const [editTitleId, setEditTitleId] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editSegments, setEditSegments] = useState([]);
+  const [translationEngine, setTranslationEngine] = useState('offline-lexicon');
 
   // Modal Posting Bab / Naskah Baru
   const [isNewSectionModalOpen, setIsNewSectionModalOpen] = useState(false);
@@ -307,7 +308,7 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
     }
   };
 
-  // On-demand translation for a single segment
+  // On-demand translation for a single segment (menggunakan Kamus Offline / NMT)
   const handleTranslateSingleSegment = async (idx) => {
     const seg = editSegments[idx];
     if (!seg || !seg.pali.trim()) {
@@ -316,10 +317,15 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
     }
     setTranslatingSegmentIdx(idx);
     try {
-      const res = await translateTipitakaSegmentApi(seg.pali, editTitlePali || 'Tipiṭaka');
+      const res = await translateTipitakaSegmentApi(
+        seg.pali,
+        editTitlePali || 'Tipiṭaka',
+        translationEngine
+      );
       if (res && res.translation) {
         handleSegmentChange(idx, 'indo', res.translation);
-        showToast(`Bait #${idx + 1} berhasil diterjemahkan!`);
+        const engineLabel = res.engineUsed === 'google-nmt' ? 'Google Web NMT' : 'Kamus Offline Pāḷi';
+        showToast(`Bait #${idx + 1} berhasil diterjemahkan via ${engineLabel}!`);
       } else {
         alert(res?.error || 'Gagal menerjemahkan bait.');
       }
@@ -330,7 +336,7 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
     }
   };
 
-  // Auto-translate all untranslated segments in batch
+  // Auto-translate all untranslated segments in batch (menggunakan Kamus Offline / NMT)
   const handleTranslateAllUntranslated = async () => {
     const untranslatedIndices = editSegments
       .map((s, idx) => ({ s, idx }))
@@ -341,27 +347,63 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
       return;
     }
 
-    if (!window.confirm(`Terjemahkan otomatis ${untranslatedIndices.length} bait yang belum memiliki terjemahan menggunakan mesin NMT?`)) {
+    const engineName = translationEngine === 'google-nmt' ? 'Google Web NMT' : 'Kamus Offline WALUBI';
+
+    if (!window.confirm(`Terjemahkan otomatis ${untranslatedIndices.length} bait yang belum memiliki terjemahan menggunakan ${engineName}?`)) {
       return;
     }
 
     setIsTranslatingAll(true);
     let successCount = 0;
 
-    for (const item of untranslatedIndices) {
-      try {
-        const res = await translateTipitakaSegmentApi(item.s.pali, editTitlePali);
-        if (res && res.translation) {
-          handleSegmentChange(item.idx, 'indo', res.translation);
-          successCount++;
-        }
-      } catch (e) {
-        // continue
-      }
-    }
+    try {
+      const batchItems = untranslatedIndices.map((item) => ({
+        id: item.idx,
+        pali: item.s.pali
+      }));
 
-    setIsTranslatingAll(false);
-    showToast(`Berhasil menerjemahkan ${successCount} dari ${untranslatedIndices.length} bait secara otomatis!`);
+      const batchRes = await translateTipitakaBatchApi(
+        batchItems,
+        editTitlePali || 'Tipiṭaka',
+        translationEngine
+      );
+
+      if (batchRes && batchRes.success && Array.isArray(batchRes.translations) && batchRes.translations.length > 0) {
+        setEditSegments((prev) => {
+          const next = [...prev];
+          for (const tr of batchRes.translations) {
+            const idx = Number(tr.id);
+            if (next[idx] && tr.translation) {
+              next[idx] = { ...next[idx], indo: tr.translation };
+              successCount++;
+            }
+          }
+          return next;
+        });
+      } else {
+        for (const item of untranslatedIndices) {
+          try {
+            const res = await translateTipitakaSegmentApi(
+              item.s.pali,
+              editTitlePali,
+              translationEngine
+            );
+            if (res && res.translation) {
+              handleSegmentChange(item.idx, 'indo', res.translation);
+              successCount++;
+            }
+          } catch (e) {
+            // continue
+          }
+        }
+      }
+
+      showToast(`Berhasil menerjemahkan ${successCount} dari ${untranslatedIndices.length} bait via ${engineName}!`);
+    } catch (err) {
+      alert('Gagal menerjemahkan: ' + err.message);
+    } finally {
+      setIsTranslatingAll(false);
+    }
   };
 
   // -------------------------------------------------------------
@@ -657,7 +699,76 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
       </div>
 
       {/* ========================================================= */}
-      {/* 3. PUSAT REVISI & POSTING ISI NASKAH TIPITAKA (EDITOR)     */}
+      {/* 3. MESIN TERJEMAHAN TIPIṬAKA (KAMUS OFFLINE & NMT)        */}
+      {/* ========================================================= */}
+      <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div className="flex items-start gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
+              <Languages className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800">
+                  Kamus & NMT Lokal
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                  100% Tanpa API Key Eksternal
+                </span>
+              </div>
+              <h3 className="text-base font-black text-slate-900 mt-1">
+                Mesin Terjemahan Pāḷi Offline & NMT Bawaan
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Menggunakan leksikon morfologi kanonika Theravāda WALUBI dan terjemahan NMT standar tanpa bergantung pada API AI eksternal.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            onClick={() => setTranslationEngine('offline-lexicon')}
+            className={`p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+              translationEngine === 'offline-lexicon'
+                ? 'border-emerald-600 bg-emerald-50/40 shadow-xs'
+                : 'border-slate-200 hover:border-slate-300 bg-white'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-1.5">
+              <h4 className="text-xs font-black text-slate-900">📖 Kamus Offline WALUBI (Leksikon Pāḷi)</h4>
+              <span className="text-[10px] font-bold text-emerald-700">
+                {translationEngine === 'offline-lexicon' ? 'Aktif' : 'Pilih'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              Menerjemahkan istilah Dhamma dan struktur kalimat Pāḷi menggunakan basis data kamus lokal WALUBI-Canon-Lexicon.
+            </p>
+          </div>
+
+          <div
+            onClick={() => setTranslationEngine('google-nmt')}
+            className={`p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+              translationEngine === 'google-nmt'
+                ? 'border-emerald-600 bg-emerald-50/40 shadow-xs'
+                : 'border-slate-200 hover:border-slate-300 bg-white'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-1.5">
+              <h4 className="text-xs font-black text-slate-900">🌐 Mesin NMT Standar (Non-LLM)</h4>
+              <span className="text-[10px] font-bold text-emerald-700">
+                {translationEngine === 'google-nmt' ? 'Aktif' : 'Pilih'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              Menggunakan penerjemah mesin otomatis non-AI dengan penyelarasan istilah Dhamma Indonesia baku.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================= */}
+      {/* 4. PUSAT REVISI & POSTING ISI NASKAH TIPITAKA (EDITOR)     */}
       {/* ========================================================= */}
       <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-6">
         
@@ -866,11 +977,13 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
                   type="button"
                   onClick={handleTranslateAllUntranslated}
                   disabled={isTranslatingAll}
-                  className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                  title="Terjemahkan seluruh segmen yang belum terjemah via Google NMT"
+                  className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                  title={`Terjemahkan seluruh segmen yang belum terjemah via ${translationEngine === 'google-nmt' ? 'Google Web NMT' : 'Kamus Offline'}`}
                 >
-                  <Zap className={`w-3.5 h-3.5 text-indigo-600 ${isTranslatingAll ? 'animate-bounce' : ''}`} />
-                  <span>{isTranslatingAll ? 'Menerjemahkan...' : 'Auto-Translate Semua'}</span>
+                  <Languages className={`w-3.5 h-3.5 text-emerald-700 ${isTranslatingAll ? 'animate-bounce' : ''}`} />
+                  <span>
+                    {isTranslatingAll ? 'Menerjemahkan...' : 'Auto-Translate (Kamus/NMT)'}
+                  </span>
                 </button>
 
                 {sectionData?.isCustomRevision && (
@@ -939,11 +1052,13 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
                             type="button"
                             onClick={() => handleTranslateSingleSegment(actualIdx)}
                             disabled={translatingSegmentIdx === actualIdx}
-                            className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
-                            title="Terjemahkan teks Pāḷi bait ini menggunakan NMT"
+                            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                            title={`Terjemahkan teks Pāḷi bait ini via ${translationEngine === 'google-nmt' ? 'Google Web NMT' : 'Kamus Offline'}`}
                           >
-                            <Zap className="w-3 h-3" />
-                            <span>{translatingSegmentIdx === actualIdx ? 'Menerjemahkan...' : 'Terjemahkan Baris'}</span>
+                            <Languages className="w-3 h-3" />
+                            <span>
+                              {translatingSegmentIdx === actualIdx ? 'Menerjemahkan...' : 'Terjemahkan Baris'}
+                            </span>
                           </button>
 
                           <button

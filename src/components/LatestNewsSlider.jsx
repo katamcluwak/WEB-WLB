@@ -68,6 +68,9 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
             <img
               src={art.image}
               alt={art.title}
+              loading={idx === 0 ? "eager" : "lazy"}
+              fetchPriority={idx === 0 ? "high" : "low"}
+              decoding="async"
               className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               onError={(e) => {
                 e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop";
@@ -192,6 +195,8 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
               <img
                 src={art.image}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 className="w-8 h-8 rounded-lg object-cover shrink-0"
                 onError={(e) => {
                   e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=150&auto=format&fit=crop";

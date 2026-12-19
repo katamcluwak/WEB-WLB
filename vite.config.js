@@ -110,11 +110,23 @@ export default defineConfig({
           if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/scheduler')) {
             return 'vendor-react';
           }
+          if (id.includes('src/data/articlesContentData')) {
+            return 'data-articles-content';
+          }
+          if (id.includes('src/data/tipitakaCatalogData')) {
+            return 'data-tipitaka-catalog';
+          }
+          if (id.includes('src/data/tipitakaCoreTexts')) {
+            return 'data-tipitaka-core';
+          }
           if (id.includes('src/data/walubiData')) {
             return 'data-walubi';
           }
-          if (id.includes('src/data/youtubeVideosData') || id.includes('src/data/indonesiaMapData')) {
-            return 'data-media-map';
+          if (id.includes('src/data/youtubeVideosData')) {
+            return 'data-youtube-videos';
+          }
+          if (id.includes('src/data/indonesiaMapData')) {
+            return 'data-map';
           }
         }
       }

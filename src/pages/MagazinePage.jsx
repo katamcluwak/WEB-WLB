@@ -95,7 +95,7 @@ export default function MagazinePage({ onNavigate }) {
   }, [activeMagazines, selectedYear, searchQuery]);
 
   const handleCopyLink = (mag) => {
-    const shareUrl = `${window.location.origin}/#/majalah`;
+    const shareUrl = `${window.location.origin}/majalah`;
     navigator.clipboard.writeText(shareUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

@@ -1,6 +1,45 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'walubi_dpp_portal_super_secure_jwt_key_2026_dharma';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+/**
+ * Mengambil atau menginisialisasi JWT Secret berkekuatan tinggi secara persisten
+ * Mencegah pemalsuan token (token forgery) dan tidak bergantung pada hardcoded secret
+ */
+function getOrGenerateJwtSecret() {
+  if (process.env.JWT_SECRET && process.env.JWT_SECRET.trim().length > 16) {
+    return process.env.JWT_SECRET.trim();
+  }
+
+  // Ambil dari secure_config.json agar sesi login tetap valid saat server restart
+  const secureConfigPath = path.join(__dirname, 'data/secure_config.json');
+  try {
+    if (fs.existsSync(secureConfigPath)) {
+      const content = JSON.parse(fs.readFileSync(secureConfigPath, 'utf8'));
+      if (content.jwtSecret && typeof content.jwtSecret === 'string' && content.jwtSecret.length >= 32) {
+        return content.jwtSecret;
+      }
+      // Inisialisasi rahasia acak 64-karakter dengan entropi tinggi
+      const newSecret = crypto.randomBytes(32).toString('hex');
+      content.jwtSecret = newSecret;
+      content.jwtSecretGeneratedAt = new Date().toISOString();
+      fs.writeFileSync(secureConfigPath, JSON.stringify(content, null, 2), 'utf8');
+      console.log('🔒 [SECURITY] Kunci rahasia JWT unik berhasil dibuat dan diamankan.');
+      return newSecret;
+    }
+  } catch (err) {
+    console.warn('⚠️ Gagal mengakses secure_config.json untuk jwtSecret:', err.message);
+  }
+
+  // Fallback acak runtime
+  return crypto.randomBytes(32).toString('hex');
+}
+
+const JWT_SECRET = getOrGenerateJwtSecret();
 
 /**
  * Standard HS256 JWT Generator

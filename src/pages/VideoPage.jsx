@@ -26,7 +26,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
-import { DEFAULT_VIDEOS_LIST, YOUTUBE_WALUBI_CHANNEL_URL } from '../data/defaultSiteContent';
+import { YOUTUBE_WALUBI_VIDEOS as DEFAULT_VIDEOS_LIST, YOUTUBE_WALUBI_CHANNEL_URL } from '../data/youtubeVideosData';
 import VideoEditorModal from '../components/admin/VideoEditorModal';
 import ScrollReveal from '../components/common/ScrollReveal';
 
@@ -250,141 +250,143 @@ export default function VideoPage({ onNavigate }) {
         </div>
       )}
 
-      {/* 2. Hero Header with Official YouTube Channel Link */}
-      <ScrollReveal direction="up" delay={40}>
-        <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] text-white p-6 sm:p-10 rounded-3xl space-y-6 shadow-xl border border-gray-800 relative overflow-hidden">
-          {/* Glow decoration */}
-          <div className="absolute top-0 right-0 w-96 h-96 bg-red-600/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
+      {/* 2. Hero Header with Official YouTube Channel Link (Khusus Admin / Disembunyikan pada Tampilan Publik) */}
+      {isAdmin && (
+        <ScrollReveal direction="up" delay={40}>
+          <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] text-white p-6 sm:p-10 rounded-3xl space-y-6 shadow-xl border border-gray-800 relative overflow-hidden">
+            {/* Glow decoration */}
+            <div className="absolute top-0 right-0 w-96 h-96 bg-red-600/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
 
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-red-600 text-white flex items-center gap-1.5 shadow-sm">
-                  <Play className="w-3 h-3 fill-current" />
-                  <span>Saluran YouTube Resmi</span>
-                </span>
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/10 text-gray-200 border border-white/10">
-                  {allVideos.length} Koleksi Lengkap
-                </span>
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5 shadow-xs">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                  <span>Auto-Sync YouTube Aktif</span>
-                </span>
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="space-y-3 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-red-600 text-white flex items-center gap-1.5 shadow-sm">
+                    <Play className="w-3 h-3 fill-current" />
+                    <span>Saluran YouTube Resmi</span>
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/10 text-gray-200 border border-white/10">
+                    {allVideos.length} Koleksi Lengkap
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5 shadow-xs">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Auto-Sync YouTube Aktif</span>
+                  </span>
+                </div>
+
+                <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+                  Galeri Video & Siaran Resmi DPP WALUBI
+                </h1>
+
+                <p className="text-xs sm:text-sm text-gray-300 font-normal leading-relaxed">
+                  Arsip audio-visual terlengkap seluruh kegiatan resmi DPP WALUBI yang disinkronkan langsung dari saluran YouTube{' '}
+                  <a
+                    href={YOUTUBE_WALUBI_CHANNEL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-red-400 font-bold hover:underline inline-flex items-center gap-1"
+                  >
+                    @dppwalubi <ExternalLink className="w-3 h-3" />
+                  </a>
+                  : mulai dari Peringatan Tri Suci Waisak Borobudur, Bakti Sosial Pengobatan Massal, Pasamuan Agung, hingga Pesan Tokoh Kebangsaan.
+                </p>
               </div>
 
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
-                Galeri Video & Siaran Resmi DPP WALUBI
-              </h1>
+              <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <button
+                  onClick={handleManualSync}
+                  disabled={videoSyncStatus?.isSyncing}
+                  className={`px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                    videoSyncStatus?.isSyncing ? 'opacity-70 cursor-wait' : ''
+                  }`}
+                  title="Periksa dan sinkronkan video terbaru langsung dari saluran YouTube @dppwalubi"
+                >
+                  <RefreshCw className={`w-4 h-4 text-emerald-400 ${videoSyncStatus?.isSyncing ? 'animate-spin' : ''}`} />
+                  <span>{videoSyncStatus?.isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Video'}</span>
+                </button>
 
-              <p className="text-xs sm:text-sm text-gray-300 font-normal leading-relaxed">
-                Arsip audio-visual terlengkap seluruh kegiatan resmi DPP WALUBI yang disinkronkan langsung dari saluran YouTube{' '}
                 <a
                   href={YOUTUBE_WALUBI_CHANNEL_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-red-400 font-bold hover:underline inline-flex items-center gap-1"
+                  className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5 border border-red-500"
                 >
-                  @dppwalubi <ExternalLink className="w-3 h-3" />
+                  <Video className="w-4 h-4" />
+                  <span>Buka YouTube @dppwalubi</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </a>
-                : mulai dari Peringatan Tri Suci Waisak Borobudur, Bakti Sosial Pengobatan Massal, Pasamuan Agung, hingga Pesan Tokoh Kebangsaan.
-              </p>
+
+                {isAdmin && (
+                  <button
+                    onClick={handleOpenAdd}
+                    className="px-4 py-3 rounded-2xl bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 font-bold text-xs border border-emerald-500/40 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 text-emerald-300" />
+                    <span>+ Tambah Video</span>
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            {/* Quick format filter pills on hero */}
+            <div className="relative z-10 pt-4 border-t border-white/10 flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-gray-400 font-medium mr-1 flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5" /> Format:
+              </span>
               <button
-                onClick={handleManualSync}
-                disabled={videoSyncStatus?.isSyncing}
-                className={`px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                  videoSyncStatus?.isSyncing ? 'opacity-70 cursor-wait' : ''
+                type="button"
+                onClick={() => setSelectedType('all')}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  selectedType === 'all'
+                    ? 'bg-white text-gray-900 shadow-xs'
+                    : 'bg-white/10 text-gray-300 hover:bg-white/20'
                 }`}
-                title="Periksa dan sinkronkan video terbaru langsung dari saluran YouTube @dppwalubi"
               >
-                <RefreshCw className={`w-4 h-4 text-emerald-400 ${videoSyncStatus?.isSyncing ? 'animate-spin' : ''}`} />
-                <span>{videoSyncStatus?.isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Video'}</span>
+                <span>Semua Format</span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20">{typeCounts.all}</span>
               </button>
-
-              <a
-                href={YOUTUBE_WALUBI_CHANNEL_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5 border border-red-500"
+              <button
+                type="button"
+                onClick={() => setSelectedType('video')}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  selectedType === 'video'
+                    ? 'bg-red-600 text-white shadow-xs'
+                    : 'bg-white/10 text-gray-300 hover:bg-white/20'
+                }`}
               >
-                <Video className="w-4 h-4" />
-                <span>Buka YouTube @dppwalubi</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-
-              {isAdmin && (
-                <button
-                  onClick={handleOpenAdd}
-                  className="px-4 py-3 rounded-2xl bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 font-bold text-xs border border-emerald-500/40 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 text-emerald-300" />
-                  <span>+ Tambah Video</span>
-                </button>
-              )}
+                <Film className="w-3 h-3" />
+                <span>Video Liputan</span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20">{typeCounts.video}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedType('stream')}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  selectedType === 'stream'
+                    ? 'bg-rose-600 text-white shadow-xs ring-2 ring-rose-400/30'
+                    : 'bg-white/10 text-gray-300 hover:bg-white/20'
+                }`}
+              >
+                <Radio className="w-3 h-3 text-red-400" />
+                <span>Siaran Langsung (Live)</span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20">{typeCounts.stream}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedType('short')}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  selectedType === 'short'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'bg-white/10 text-gray-300 hover:bg-white/20'
+                }`}
+              >
+                <Zap className="w-3 h-3 text-amber-300" />
+                <span>Shorts</span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20">{typeCounts.short}</span>
+              </button>
             </div>
           </div>
-
-          {/* Quick format filter pills on hero */}
-          <div className="relative z-10 pt-4 border-t border-white/10 flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-gray-400 font-medium mr-1 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5" /> Format:
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedType('all')}
-              className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                selectedType === 'all'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'bg-white/10 text-gray-300 hover:bg-white/20'
-              }`}
-            >
-              <span>Semua Format</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20">{typeCounts.all}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedType('video')}
-              className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                selectedType === 'video'
-                  ? 'bg-red-600 text-white shadow-xs'
-                  : 'bg-white/10 text-gray-300 hover:bg-white/20'
-              }`}
-            >
-              <Film className="w-3 h-3" />
-              <span>Video Liputan</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20">{typeCounts.video}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedType('stream')}
-              className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                selectedType === 'stream'
-                  ? 'bg-rose-600 text-white shadow-xs ring-2 ring-rose-400/30'
-                  : 'bg-white/10 text-gray-300 hover:bg-white/20'
-              }`}
-            >
-              <Radio className="w-3 h-3 text-red-400" />
-              <span>Siaran Langsung (Live)</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20">{typeCounts.stream}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedType('short')}
-              className={`px-3 py-1.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                selectedType === 'short'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'bg-white/10 text-gray-300 hover:bg-white/20'
-              }`}
-            >
-              <Zap className="w-3 h-3 text-amber-300" />
-              <span>Shorts</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20">{typeCounts.short}</span>
-            </button>
-          </div>
-        </div>
-      </ScrollReveal>
+        </ScrollReveal>
+      )}
 
       {/* 3. Main Active Video Player */}
       {currentVideo && (

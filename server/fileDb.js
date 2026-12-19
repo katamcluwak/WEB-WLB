@@ -15,21 +15,23 @@ function getFilePath(collection) {
   return path.join(DATA_DIR, `${collection}.json`);
 }
 
-// In-memory cache for ultra-fast reads & minimal disk churn
+// In-memory cache with mtime invalidation for ultra-fast reads & dynamic freshness
 const cache = {};
 
-export function readCollection(collection, defaultValue = []) {
-  if (cache[collection]) {
-    return cache[collection];
-  }
+export function readCollection(collection, defaultValue = [], forceFresh = false) {
   const file = getFilePath(collection);
   if (!fs.existsSync(file)) {
     return defaultValue;
   }
   try {
+    const stats = fs.statSync(file);
+    const cached = cache[collection];
+    if (!forceFresh && cached && cached._mtime === stats.mtimeMs) {
+      return cached.data;
+    }
     const raw = fs.readFileSync(file, 'utf8');
     const parsed = JSON.parse(raw);
-    cache[collection] = parsed;
+    cache[collection] = { _mtime: stats.mtimeMs, data: parsed };
     return parsed;
   } catch (err) {
     console.error(`[FileDb] Error reading collection "${collection}":`, err.message);
@@ -38,12 +40,24 @@ export function readCollection(collection, defaultValue = []) {
 }
 
 export function writeCollection(collection, data) {
-  cache[collection] = data;
   const file = getFilePath(collection);
+  // Atomic File Write: Tulis ke berkas temporer terlebih dahulu, lalu ganti nama secara atomik
+  // Mencegah berkas menjadi 0-byte atau korup saat server mati atau restart mendadak
+  const tempFile = `${file}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
   try {
-    fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
+    fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(tempFile, file);
+    try {
+      const stats = fs.statSync(file);
+      cache[collection] = { _mtime: stats.mtimeMs, data };
+    } catch {
+      cache[collection] = { _mtime: Date.now(), data };
+    }
     return true;
   } catch (err) {
+    try {
+      if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
+    } catch {}
     console.error(`[FileDb] Error writing collection "${collection}":`, err.message);
     return false;
   }
@@ -125,8 +139,8 @@ export async function initFileDb() {
         dpd: 'Direktori DPD WALUBI se-Indonesia',
         himne: 'Himne Resmi WALUBI',
         sekretariat: 'Kontak & Sekretariat',
-        majelis: '14 Majelis Anggota',
-        media: 'Media & Berita',
+        majelis: 'Majelis',
+        media: 'Media',
         beritaTerbaru: 'Berita Terbaru (Update Terkini)',
         wartaWalubi: 'Warta Walubi (Berita Utama)',
         wartaDpd: 'Warta DPD WALUBI',
@@ -134,9 +148,10 @@ export async function initFileDb() {
         majalah: 'Majalah & Tabloid Digital',
         video: 'Video Dokumentasi',
         arsipBerita: 'Seluruh Arsip Berita',
-        agenda: 'Agenda & Kalender Kegiatan',
-        waisak: 'WAISAK 2026 BOROBUDUR',
-        baksos: 'Bakti Sosial Kemanusiaan',
+        agenda: 'Agenda',
+        baksos: 'Bakti Sosial',
+        tipitaka: 'Tipiṭaka',
+        waisak: 'WAISAK 2026',
         aspirasi: 'Layanan Aspirasi Umat'
       };
       writeCollection('menu_titles', defaultMenuTitles);
@@ -213,10 +228,11 @@ export async function initFileDb() {
   }
 }
 
-// Data synchronization snapshot
-export function getAllSnapshot() {
-  return {
-    articles: readCollection('articles', []),
+// Data synchronization snapshot (eksklusikan data sensitif/privat secara default)
+export function getAllSnapshot({ includePrivate = false } = {}) {
+  const articles = readCollection('articles', []);
+  const snapshot = {
+    articles: includePrivate ? articles : articles.filter(a => a.status === 'published' || !a.status),
     dpd: readCollection('dpd', []),
     majelis: readCollection('majelis', []),
     agendas: readCollection('agendas', []),
@@ -224,7 +240,10 @@ export function getAllSnapshot() {
     videos: readCollection('videos', []),
     siteModules: readCollection('site_modules', {}),
     menuTitles: readCollection('menu_titles', {}),
-    aspirations: readCollection('aspirations', []),
     frontpage: readCollection('frontpage_settings', {})
   };
+  if (includePrivate) {
+    snapshot.aspirations = readCollection('aspirations', []);
+  }
+  return snapshot;
 }

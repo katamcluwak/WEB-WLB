@@ -15,7 +15,6 @@
 
 import fetch from 'node-fetch';
 import { parseStringPromise } from 'xml2js';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 
 // ─── Konfigurasi Sumber RSS Buddhis Internasional Bawaan ──────────────────────
 export const BUDDHIST_RSS_SOURCES = [
@@ -792,20 +791,10 @@ export async function synthesizeIndonesianEYD(item) {
 }
 
 /**
- * Terjemahkan dan buat analisis AI menggunakan Gemini AI (dengan fallback EYD otomatis)
+ * Terjemahkan dan buat ringkasan berita menggunakan mesin NMT & EYD lokal (tanpa AI eksternal)
  */
-export async function translateAndAnalyzeWithGemini(rawItems, apiKey = null) {
-  const activeKey = apiKey || process.env.GEMINI_API_KEY || null;
-
-  let model = null;
-  if (activeKey) {
-    try {
-      const genAI = new GoogleGenerativeAI(activeKey);
-      model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
-    } catch (e) {
-      console.warn('[NewsFetcher] Inisialisasi Gemini gagal:', e.message);
-    }
-  }
+export async function translateAndAnalyzeWithGemini(rawItems, _apiKey = null) {
+  const model = null;
 
   const results = [];
 

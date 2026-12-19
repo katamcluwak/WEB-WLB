@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Play, Eye, MessageSquare, Heart, Bookmark, ArrowRight, Share2, X, Sparkles, ExternalLink } from 'lucide-react';
-import { ARTICLES_DATA } from '../data/walubiData';
+import { ARTICLES_DATA, FEATURED_VIDEO } from '../data/walubiData';
 import { useAdmin } from '../context/AdminContext';
-import { DEFAULT_VIDEOS_LIST } from '../data/defaultSiteContent';
 
 export default function LowerSection({
   articles = [],
@@ -20,9 +19,9 @@ export default function LowerSection({
 
   if (!showVideo && !showBerita) return null;
 
-  // Pool of official videos from Galeri Video & Siaran Resmi DPP WALUBI
-  const pool = Array.isArray(videosList) && videosList.length > 0 ? videosList : DEFAULT_VIDEOS_LIST;
-  const officialFeatured = pool.find(v => v.isFeatured) || pool[0];
+  // Video unggulan resmi DPP WALUBI (dimuat secara on-demand)
+  const pool = Array.isArray(videosList) && videosList.length > 0 ? videosList : [FEATURED_VIDEO];
+  const officialFeatured = pool.find(v => v?.isFeatured) || pool[0] || FEATURED_VIDEO;
 
   // Active Video in Pemutar Video Aktif
   const activeVideo = (video && video.id !== 'video-featured' && video.youtubeId)
@@ -31,12 +30,15 @@ export default function LowerSection({
       ? featuredVideo
       : officialFeatured;
 
-  const youtubeThumbnail = activeVideo?.youtubeId
-    ? `https://img.youtube.com/vi/${activeVideo.youtubeId}/maxresdefault.jpg`
-    : activeVideo?.thumbnail || "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=800&auto=format&fit=crop";
+  // Thumbnail YouTube yang pasti tersedia (hqdefault 480x360 dijamin selalu ada untuk seluruh video YouTube)
+  const youtubeThumbnail = (activeVideo?.thumbnail && !activeVideo.thumbnail.includes('maxresdefault.jpg'))
+    ? activeVideo.thumbnail
+    : activeVideo?.youtubeId
+      ? `https://img.youtube.com/vi/${activeVideo.youtubeId}/hqdefault.jpg`
+      : "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=800&auto=format&fit=crop";
 
   const fallbackThumbnail = activeVideo?.youtubeId
-    ? `https://img.youtube.com/vi/${activeVideo.youtubeId}/hqdefault.jpg`
+    ? `https://img.youtube.com/vi/${activeVideo.youtubeId}/sddefault.jpg`
     : "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=800&auto=format&fit=crop";
 
   const toggleBookmark = (e, id) => {
@@ -122,9 +124,21 @@ export default function LowerSection({
                   <img
                     src={youtubeThumbnail}
                     alt={activeVideo.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    onLoad={(e) => {
+                      // Jika YouTube merespons dengan placeholder abu-abu 120x90 saat 404, alihkan ke hqdefault
+                      if (e.target.naturalWidth === 120 && activeVideo?.youtubeId) {
+                        e.target.src = `https://img.youtube.com/vi/${activeVideo.youtubeId}/hqdefault.jpg`;
+                      }
+                    }}
                     onError={(e) => {
-                      e.target.src = fallbackThumbnail;
+                      if (e.target.src !== fallbackThumbnail) {
+                        e.target.src = fallbackThumbnail;
+                      } else {
+                        e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=800&auto=format&fit=crop";
+                      }
                     }}
                   />
                   <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition-colors"></div>
@@ -249,6 +263,8 @@ export default function LowerSection({
                       <img
                         src={art.image}
                         alt={art.title}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         onError={(e) => {
                           e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=300&auto=format&fit=crop";

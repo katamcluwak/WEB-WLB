@@ -29,7 +29,6 @@ import QuickArticleModal from '../components/admin/QuickArticleModal';
 import AdminLoginModal from '../components/admin/AdminLoginModal';
 import MajelisEditorModal from '../components/admin/MajelisEditorModal';
 import ScrollReveal from '../components/common/ScrollReveal';
-import ViharaDirectoryModal from '../components/common/ViharaDirectoryModal';
 
 function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
   return (
@@ -60,7 +59,6 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
   });
 
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
-  const [isViharaModalOpen, setIsViharaModalOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingMajelis, setEditingMajelis] = useState(null);
@@ -256,7 +254,13 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsViharaModalOpen(true)}
+                  onClick={() => {
+                    if (onNavigate) onNavigate('vihara');
+                    else {
+                      window.history.pushState({}, '', '/vihara');
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
                   title="Buka direktori Vihara & Candi se-Indonesia binaan 14 Majelis"
                 >
@@ -322,7 +326,7 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
 
           {/* Right: Featured Majelis Detail View (lg:col-span-5) */}
           <div className="lg:col-span-5">
-            <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 space-y-6 shadow-xs sticky top-24">
+            <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 space-y-6 shadow-xs sticky top-20 lg:top-28">
               {selectedMajelis ? (
                 <div className="space-y-6">
                   <div className="flex items-center gap-4">
@@ -838,12 +842,6 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
           setToastMessage(msg);
           setTimeout(() => setToastMessage(''), 5000);
         }}
-      />
-
-      {/* Vihara Directory Modal */}
-      <ViharaDirectoryModal
-        isOpen={isViharaModalOpen}
-        onClose={() => setIsViharaModalOpen(false)}
       />
 
     </div>

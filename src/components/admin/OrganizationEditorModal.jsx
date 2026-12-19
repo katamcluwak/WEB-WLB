@@ -21,6 +21,8 @@ import {
 import { useAdmin } from '../../context/AdminContext';
 import { DEFAULT_ORGANIZATION_CONTENT } from '../../data/defaultSiteContent';
 import { uploadFile } from '../../utils/fileUploadHelper';
+import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
+import GoogleDriveIcon from '../common/GoogleDriveIcon';
 import CaptchaBox from '../common/CaptchaBox';
 
 // Helper kompresi gambar client-side (maksimum 600px, JPEG 85%) agar ramah penyimpanan
@@ -222,10 +224,27 @@ export default function OrganizationEditorModal({
 
       // 6. Sekretariat
       const sek = organizationContent.sekretariat || {};
+      let rawStaffList = Array.isArray(sek.staff) && sek.staff.length > 0 ? [...sek.staff] : [...(DEFAULT_ORGANIZATION_CONTENT?.sekretariat?.staff || [])];
+      const hasYoga = rawStaffList.some(s => (s?.name || '').toLowerCase().includes('yoga sunjaya'));
+      if (!hasYoga) {
+        rawStaffList.push({ no: rawStaffList.length + 1, name: "Yoga Sunjaya", role: "Sekretariat", photo: "" });
+      }
+      const mansyurItem = rawStaffList.find(s => (s?.name || '').toLowerCase().includes('mansyur'));
+      if (mansyurItem) {
+        rawStaffList = rawStaffList.filter(s => !((s?.name || '').toLowerCase().includes('mansyur')));
+        rawStaffList.push(mansyurItem);
+      }
+      const staffList = rawStaffList
+        .filter(stf => !((stf?.name || '').toLowerCase().includes('sim hoat')))
+        .map((stf, idx) => ({
+          ...stf,
+          no: idx + 1,
+          photo: stf.photo || (stf.name?.toLowerCase().includes('rusidi') ? '/images/staff/rusidi.png' : '')
+        }));
       setSekretariatData({
         title: sek.title || '',
         subtitle: sek.subtitle || '',
-        staff: Array.isArray(sek.staff) ? [...sek.staff] : []
+        staff: staffList
       });
     }
   }, [organizationContent, isOpen]);
@@ -691,17 +710,24 @@ export default function OrganizationEditorModal({
 
                           {/* Input URL Foto */}
                           <div>
-                            <label className="text-[10px] font-bold text-gray-500 uppercase block">Atau Masukkan Tautan / URL Foto</label>
+                            <div className="flex items-center justify-between">
+                              <label className="text-[10px] font-bold text-gray-500 uppercase block">Atau Masukkan Tautan / URL Foto (Termasuk Google Drive)</label>
+                              <span className="text-[10px] text-blue-600 font-semibold flex items-center gap-1">
+                                <GoogleDriveIcon className="w-3 h-3" />
+                                <span>Support Google Drive</span>
+                              </span>
+                            </div>
                             <input
                               type="text"
-                              placeholder="Contoh: /images/leaders/... atau https://..."
+                              placeholder="Contoh: /images/leaders/... atau https://drive.google.com/file/d/..."
                               value={ldr.photo || ''}
                               onChange={(e) => {
+                                const formatted = formatGoogleDriveDirectImageUrl(e.target.value);
                                 const copy = [...strukturData.leaders];
-                                copy[idx].photo = e.target.value;
+                                copy[idx].photo = formatted;
                                 setStrukturData({ ...strukturData, leaders: copy });
                               }}
-                              className="w-full bg-gray-50 focus:bg-white px-2.5 py-1.5 rounded-xl border border-gray-200 text-xs mt-1 focus:ring-1 focus:ring-red-500 focus:outline-none"
+                              className="w-full bg-gray-50 focus:bg-white px-2.5 py-1.5 rounded-xl border border-gray-200 text-xs mt-1 focus:ring-1 focus:ring-red-500 focus:outline-none font-mono"
                             />
                           </div>
 
@@ -1020,8 +1046,42 @@ export default function OrganizationEditorModal({
 
               <div className="space-y-2">
                 {sekretariatData.staff.map((stf, idx) => (
-                  <div key={idx} className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl border border-gray-200">
-                    <span className="w-6 text-center font-bold text-gray-400">{idx + 1}</span>
+                  <div key={idx} className="flex items-center gap-3 p-2.5 bg-gray-50 rounded-xl border border-gray-200">
+                    <span className="w-6 text-center font-bold text-gray-400 text-xs">{idx + 1}</span>
+
+                    {/* Avatar preview & file upload: 4x6 Portrait */}
+                    <div className="relative group/avatar shrink-0">
+                      <label
+                        className="w-10 aspect-[4/6] rounded-lg border border-gray-300 bg-white flex items-center justify-center overflow-hidden cursor-pointer hover:border-red-400 transition-colors shadow-2xs relative"
+                        title="Upload Pasfoto 4x6 cm"
+                      >
+                        {stf.photo ? (
+                          <img src={stf.photo} alt={stf.name} className="w-full h-full object-cover object-top" />
+                        ) : (
+                          <div className="flex flex-col items-center justify-center">
+                            <User className="w-4 h-4 text-gray-400" />
+                            <span className="text-[8px] text-gray-400 font-bold">4x6</span>
+                          </div>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const dataUrl = await compressImageFile(file, 800, 0.85);
+                            const copy = [...sekretariatData.staff];
+                            copy[idx] = { ...copy[idx], photo: dataUrl || '' };
+                            setSekretariatData({ ...sekretariatData, staff: copy });
+                          }}
+                        />
+                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover/avatar:opacity-100 flex items-center justify-center text-white transition-opacity rounded-lg">
+                          <Camera className="w-3.5 h-3.5" />
+                        </div>
+                      </label>
+                    </div>
+
                     <input
                       type="text"
                       value={stf.name}
@@ -1044,6 +1104,20 @@ export default function OrganizationEditorModal({
                       placeholder="Jabatan"
                       className="w-44 bg-white px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs text-red-600 font-semibold"
                     />
+                    {stf.photo && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const copy = [...sekretariatData.staff];
+                          copy[idx].photo = '';
+                          setSekretariatData({ ...sekretariatData, staff: copy });
+                        }}
+                        className="text-xs text-gray-400 hover:text-red-500 p-1 cursor-pointer"
+                        title="Hapus foto"
+                      >
+                        Hapus Foto
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -1051,6 +1125,7 @@ export default function OrganizationEditorModal({
                         setSekretariatData({ ...sekretariatData, staff: copy });
                       }}
                       className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
+                      title="Hapus staf ini"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

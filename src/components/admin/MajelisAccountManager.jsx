@@ -242,7 +242,17 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
     }
 
     resetMajelisAccountPassword(resetModalAccount.id, newResetPassword);
-    alert(`Kata sandi akun ${resetModalAccount.code} berhasil diperbarui menjadi: ${newResetPassword}`);
+    const token = localStorage.getItem('walubi_auth_token');
+    fetch('/api/majelis/change-password', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ majelisId: resetModalAccount.id, newPassword: newResetPassword })
+    }).catch(() => {});
+    alert(`Kata sandi akun ${resetModalAccount.code} berhasil diperbarui.`);
     setResetModalAccount(null);
     setNewResetPassword('');
     setIsResetCaptchaValid(false);
@@ -286,8 +296,9 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
             <span className="px-3 py-1.5 rounded-xl bg-white/10 font-bold backdrop-blur-md border border-white/10">
               Status: <strong className="text-emerald-300">100% Aktif & Terdaftar</strong>
             </span>
-            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-200 font-bold border border-emerald-400/30">
-              Master Password Fallback: <code className="font-mono text-white">majeliswalubi2026</code>
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-200 font-bold border border-emerald-400/30 flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>Keamanan: Enkripsi Hash scrypt Terlindungi</span>
             </span>
           </div>
         </div>
@@ -763,13 +774,9 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setNewResetPassword('majeliswalubi2026')}
-                  className="text-[10px] text-emerald-600 font-bold hover:underline"
-                >
-                  Gunakan Sandi Default: majeliswalubi2026
-                </button>
+                <span className="text-[10px] text-gray-500">
+                  Gunakan kombinasi huruf dan angka minimal 6 karakter demi keamanan akun majelis.
+                </span>
               </div>
 
               {/* Captcha Security */}

@@ -109,9 +109,11 @@ export default function MagazineModal({ isOpen, onClose, initialMagazine = null 
                     <img
                       src={selectedMag.cover}
                       alt={selectedMag.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-auto object-cover aspect-[3/4]"
                       onError={(e) => {
-                        e.target.src = selectedMag.localCover || "/images/warta-xxiv.png";
+                        e.target.src = selectedMag.localCover || "/images/warta-xxiv.webp";
                       }}
                     />
 
@@ -280,9 +282,10 @@ export default function MagazineModal({ isOpen, onClose, initialMagazine = null 
                       src={mag.cover}
                       alt={mag.title}
                       loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        e.target.src = mag.localCover || "/images/warta-xxiv.png";
+                        e.target.src = mag.localCover || "/images/warta-xxiv.webp";
                       }}
                     />
                     <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-black/70 text-white">

@@ -1,7 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { Upload, Link as LinkIcon, X, Check, Image as ImageIcon, Sparkles, RefreshCw } from 'lucide-react';
+import { Upload, Link as LinkIcon, X, Check, Image as ImageIcon, Sparkles, RefreshCw, ExternalLink } from 'lucide-react';
 import { compressImage, formatFileSize } from '../../utils/imageCompressor';
 import { uploadFile } from '../../utils/fileUploadHelper';
+import { parseGoogleDriveImageUrl, formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
+import GoogleDriveIcon from './GoogleDriveIcon';
 
 export default function ImageUploadInput({
   value,
@@ -10,11 +12,33 @@ export default function ImageUploadInput({
   helpText = "Disarankan orientasi lanskap (16:9 atau 4:3), maks. resolusi 1600px",
   placeholder = "https://example.com/foto.jpg"
 }) {
-  const [mode, setMode] = useState('upload'); // 'upload' | 'url'
+  const [mode, setMode] = useState('upload'); // 'upload' | 'drive' | 'url'
+  const [driveUrlInput, setDriveUrlInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [compressStats, setCompressStats] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef(null);
+
+  const driveInfo = parseGoogleDriveImageUrl(value);
+
+  const handleDriveUrlChange = (val) => {
+    setDriveUrlInput(val);
+    const directUrl = formatGoogleDriveDirectImageUrl(val);
+    if (directUrl && directUrl !== value) {
+      onChange(directUrl);
+      setCompressStats({
+        original: 0,
+        compressed: 0,
+        savings: 0,
+        dimensions: 'Google Drive CDN'
+      });
+    }
+  };
+
+  const handleUrlChange = (val) => {
+    const formatted = formatGoogleDriveDirectImageUrl(val);
+    onChange(formatted);
+  };
 
   const handleFile = async (file) => {
     if (!file) return;
@@ -28,10 +52,12 @@ export default function ImageUploadInput({
 
       // Coba upload berkas ke server fisik (/api/upload) terlebih dahulu
       let finalUrl = null;
+      let serverUploadResult = null;
       try {
         const uploadRes = await uploadFile(file, 'general');
         if (uploadRes && uploadRes.success && uploadRes.url) {
           finalUrl = uploadRes.url;
+          serverUploadResult = uploadRes;
         }
       } catch (uploadErr) {
         console.warn('Gagal unggah langsung ke server, beralih ke kompresi base64:', uploadErr);
@@ -47,11 +73,14 @@ export default function ImageUploadInput({
           dimensions: `${result.width}x${result.height}px`
         });
       } else {
+        const savings = serverUploadResult?.savingsPercent || 0;
         setCompressStats({
           original: file.size,
-          compressed: file.size,
-          savings: 0,
-          dimensions: 'Tersimpan di Server'
+          compressed: serverUploadResult?.compressedSize || file.size,
+          savings: savings,
+          dimensions: serverUploadResult?.isOptimized
+            ? `WebP Otomatis (${savings}% Hemat)`
+            : 'Tersimpan di Server'
         });
       }
 
@@ -95,7 +124,7 @@ export default function ImageUploadInput({
       />
 
       {/* Header & Mode Switcher */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
           <ImageIcon className="w-3.5 h-3.5 text-red-600" />
           <span>{label}</span>
@@ -113,6 +142,16 @@ export default function ImageUploadInput({
           </button>
           <button
             type="button"
+            onClick={() => setMode('drive')}
+            className={`px-2 py-0.5 rounded-md transition-colors cursor-pointer flex items-center gap-1 ${
+              mode === 'drive' ? 'bg-white text-blue-600 shadow-xs' : 'text-gray-500 hover:text-gray-900'
+            }`}
+          >
+            <GoogleDriveIcon className="w-3 h-3" />
+            <span>Google Drive</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setMode('url')}
             className={`px-2 py-0.5 rounded-md transition-colors cursor-pointer flex items-center gap-1 ${
               mode === 'url' ? 'bg-white text-red-600 shadow-xs' : 'text-gray-500 hover:text-gray-900'
@@ -124,6 +163,35 @@ export default function ImageUploadInput({
         </div>
       </div>
 
+      {/* Mode Google Drive jika mode === 'drive' */}
+      {mode === 'drive' && (
+        <div className="p-3 bg-blue-50/60 border border-blue-200/90 rounded-2xl space-y-2">
+          <div className="flex items-center justify-between text-xs text-blue-900 font-bold">
+            <div className="flex items-center gap-1.5">
+              <GoogleDriveIcon className="w-4 h-4 shrink-0" />
+              <span>Tautan Gambar dari Google Drive</span>
+            </div>
+            {driveInfo.isGoogleDrive && (
+              <span className="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">
+                ✓ ID: {driveInfo.fileId?.slice(0, 8)}...
+              </span>
+            )}
+          </div>
+          <div className="relative">
+            <input
+              type="url"
+              value={driveUrlInput || (driveInfo.isGoogleDrive ? value : '')}
+              onChange={(e) => handleDriveUrlChange(e.target.value)}
+              placeholder="Tempel tautan Google Drive (https://drive.google.com/file/d/...)"
+              className="w-full px-3.5 py-2 text-xs bg-white border border-blue-200 rounded-xl focus:bg-white focus:border-blue-500 focus:outline-none transition-colors font-mono"
+            />
+          </div>
+          <p className="text-[10px] text-blue-700/80 leading-relaxed">
+            💡 <strong>Panduan:</strong> Buka file di Google Drive &gt; Klik <strong>Bagikan (Share)</strong> &gt; Ubah akses ke <strong>&quot;Siapa saja yang memiliki link&quot;</strong> &gt; Salin tautan dan tempel di sini. Sistem otomatis mengonversi ke link gambar langsung berkecepatan tinggi.
+          </p>
+        </div>
+      )}
+
       {/* Mode URL Editor jika mode === 'url' */}
       {mode === 'url' && (
         <div className="space-y-1.5">
@@ -131,13 +199,13 @@ export default function ImageUploadInput({
             <input
               type="url"
               value={value || ''}
-              onChange={(e) => onChange(e.target.value)}
+              onChange={(e) => handleUrlChange(e.target.value)}
               placeholder={placeholder}
               className="w-full px-3.5 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-red-500 focus:outline-none transition-colors"
             />
           </div>
           <p className="text-[10px] text-gray-400">
-            Tempelkan alamat tautan gambar langsung (misal: https://.../foto.jpg)
+            Tempelkan alamat tautan gambar langsung (misal: https://.../foto.jpg atau link Google Drive)
           </p>
         </div>
       )}
@@ -175,7 +243,12 @@ export default function ImageUploadInput({
 
             {/* Compression or Dimension Badge */}
             <div className="flex items-center justify-between text-white text-[11px]">
-              {compressStats ? (
+              {driveInfo.isGoogleDrive ? (
+                <div className="flex items-center gap-1.5 bg-blue-900/80 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-blue-400/40 shadow-xs">
+                  <GoogleDriveIcon className="w-3.5 h-3.5" />
+                  <span className="font-bold text-blue-200">Google Drive Terhubung</span>
+                </div>
+              ) : compressStats ? (
                 <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-xs px-2.5 py-1 rounded-lg">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                   <span>

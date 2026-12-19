@@ -178,8 +178,10 @@ export default function SidebarBannerWidget({ onNavigate }) {
       const url = banner.linkUrl.trim();
       if (banner.openInNewTab || url.startsWith('http')) {
         window.open(url, banner.openInNewTab ? '_blank' : '_self', 'noopener,noreferrer');
-      } else if (onNavigate && url.startsWith('#/')) {
-        window.location.hash = url;
+      } else if (url.startsWith('#/') || url.startsWith('/')) {
+        const cleanUrl = url.startsWith('#/') ? url.slice(1) : url;
+        window.history.pushState({}, '', cleanUrl);
+        window.dispatchEvent(new PopStateEvent('popstate'));
       } else {
         window.location.href = url;
       }
@@ -188,7 +190,7 @@ export default function SidebarBannerWidget({ onNavigate }) {
     }
   };
 
-  const bannerImg = banner?.image || '/images/sidebar-banner-pahlawan-2026.jpg';
+  const bannerImg = banner?.image || '/images/sidebar-banner-pahlawan-2026.webp';
 
   return (
     <>
@@ -269,7 +271,7 @@ export default function SidebarBannerWidget({ onNavigate }) {
             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500 ease-out"
             loading="lazy"
             onError={(e) => {
-              e.target.src = '/images/sidebar-banner-pahlawan-2026.jpg';
+              e.target.src = '/images/sidebar-banner-pahlawan-2026.webp';
             }}
           />
 

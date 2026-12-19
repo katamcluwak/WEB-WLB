@@ -12,6 +12,7 @@ import {
   Database,
   Key,
   ShieldCheck,
+  Shield,
   HeartHandshake,
   MessageCircle,
   BookOpen,
@@ -24,7 +25,10 @@ import {
   Users,
   Sparkles,
   CalendarPlus,
-  Scroll
+  Scroll,
+  Share2,
+  ChevronDown,
+  Search
 } from 'lucide-react';
 import {
   useAdmin,
@@ -33,6 +37,9 @@ import {
   generateSmartExcerpt,
   normalizeSiteModules
 } from '../../context/AdminContext';
+import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
+import { formatArticleDatePayload } from '../../utils/articleDate';
+import { getArticleFullContent } from '../../data/articlesContentData';
 
 // Tabs
 import OverviewTab from './tabs/OverviewTab';
@@ -54,6 +61,9 @@ import WartaDuniaTab from './tabs/WartaDuniaTab';
 import LiturgyTab from './tabs/LiturgyTab';
 import ViharasTab from './tabs/ViharasTab';
 import TipitakaTab from './tabs/TipitakaTab';
+import RoleManagerTab from './tabs/RoleManagerTab';
+import CloudflareSettingsTab from './tabs/CloudflareSettingsTab';
+import SocialShareTab from './tabs/SocialShareTab';
 
 // Views & Managers
 import WebsiteReportView from './WebsiteReportView';
@@ -76,6 +86,7 @@ import VideoEditorModal from './VideoEditorModal';
 import MajelisEditorModal from './MajelisEditorModal';
 import MenuTitlesEditorModal from './MenuTitlesEditorModal';
 import SiteModulesModal from './SiteModulesModal';
+import { matchesMajelis } from '../../data/viharaDirectoryData';
 
 export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
   const {
@@ -137,7 +148,8 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
 
   // Role permissions
   const isSuperAdmin = currentUser?.role === 'Super Administrator';
-  const isAdmin = currentUser?.role === 'Administrator' || isSuperAdmin;
+  const isKcbi = currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI';
+  const isAdmin = (currentUser?.role === 'Administrator' || isSuperAdmin) && !isKcbi;
   const isPengurusMajelis = currentUser?.role === 'Pengurus Majelis';
   const isPengurusDpd = currentUser?.role === 'Pengurus DPD';
 
@@ -145,7 +157,9 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     try {
       const savedTab = localStorage.getItem('walubi_admin_active_tab');
       if (savedTab) {
-        if (currentUser?.role === 'Pengurus Majelis') {
+        if (currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI') {
+          return 'articles';
+        } else if (currentUser?.role === 'Pengurus Majelis') {
           const allowedMajelisTabs = ['overview', 'articles', 'majelis', 'viharas'];
           if (allowedMajelisTabs.includes(savedTab)) return savedTab;
         } else if (currentUser?.role === 'Pengurus DPD') {
@@ -156,6 +170,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
         }
       }
     } catch {}
+    if (currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI') return 'articles';
     if (currentUser?.role === 'Pengurus Majelis') return 'overview';
     if (currentUser?.role === 'Pengurus DPD') return 'overview';
     return 'articles';
@@ -172,7 +187,11 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
 
   // Strict RBAC Tab Enforcement
   useEffect(() => {
-    if (isPengurusMajelis) {
+    if (isKcbi) {
+      if (activeTab !== 'articles') {
+        setActiveTab('articles');
+      }
+    } else if (isPengurusMajelis) {
       const allowedMajelisTabs = ['overview', 'articles', 'majelis', 'viharas'];
       if (!allowedMajelisTabs.includes(activeTab)) {
         setActiveTab('overview');
@@ -183,7 +202,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
         setActiveTab('overview');
       }
     }
-  }, [currentUser?.role, isPengurusMajelis, isPengurusDpd, activeTab]);
+  }, [currentUser?.role, isKcbi, isPengurusMajelis, isPengurusDpd, activeTab]);
 
   // Modal States
   const [isMagModalOpen, setIsMagModalOpen] = useState(false);
@@ -240,6 +259,16 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
           alert(`Akses Ditolak: Anda hanya memiliki hak edit atas warta DPD WALUBI ${currentUser?.dpdProvince}.`);
           return;
         }
+      } else if (isKcbi) {
+        const isOwn = art.createdBy === 'kcbi' ||
+                      art.submittedBy === 'kcbi' ||
+                      art.submittedByUsername === 'kcbi' ||
+                      (art.author && art.author.toLowerCase().includes('kcbi')) ||
+                      (art.category && art.category.toUpperCase() === 'KCBI');
+        if (!isOwn) {
+          alert('Akses Ditolak: Akun DPP KCBI tidak berwenang mengedit berita yang dikelola oleh pengguna lain.');
+          return;
+        }
       }
     }
 
@@ -252,6 +281,10 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
       setArticleCategory('Warta DPD Walubi');
       setArticleDpd(currentUser?.dpdProvince || '');
       setArticleMajelis('');
+    } else if (isKcbi) {
+      setArticleCategory('KCBI');
+      setArticleDpd('');
+      setArticleMajelis('');
     } else {
       setArticleCategory(art?.category || 'Warta Walubi');
       setArticleDpd(art?.dpd || '');
@@ -260,7 +293,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     const imgs = art ? (art.images || (art.image ? [art.image] : [])) : [];
     setArticleImages(imgs);
     setArticleHashtags(art?.hashtags || ['#Walubi', '#WartaTerkini']);
-    setArticleContent(art?.content || '');
+    setArticleContent(art?.content || getArticleFullContent(art?.id) || '');
     setArticleExcerpt(art?.excerpt || '');
     setArticleTagInput('');
     setIsArticleModalOpen(true);
@@ -281,6 +314,16 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
         alert('Akses Ditolak: Anda tidak diizinkan menghapus warta milik DPD lain atau DPP.');
         return;
       }
+    } else if (isKcbi) {
+      const isOwn = art.createdBy === 'kcbi' ||
+                    art.submittedBy === 'kcbi' ||
+                    art.submittedByUsername === 'kcbi' ||
+                    (art.author && art.author.toLowerCase().includes('kcbi')) ||
+                    (art.category && art.category.toUpperCase() === 'KCBI');
+      if (!isOwn) {
+        alert('Akses Ditolak: Akun DPP KCBI tidak diizinkan menghapus berita yang dikelola oleh pengguna lain.');
+        return;
+      }
     }
     if (confirm(`Yakin ingin menghapus berita "${art.title}"?`)) {
       deleteArticle(art.id);
@@ -292,10 +335,17 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     if (!Array.isArray(ids) || ids.length === 0) return;
 
     let allowedIds = ids;
-    if (isPengurusMajelis || isPengurusDpd) {
+    if (isPengurusMajelis || isPengurusDpd || isKcbi) {
       allowedIds = ids.filter(id => {
         const art = articles.find(a => String(a.id) === String(id));
         if (!art) return false;
+        if (isKcbi) {
+          return art.createdBy === 'kcbi' ||
+                 art.submittedBy === 'kcbi' ||
+                 art.submittedByUsername === 'kcbi' ||
+                 (art.author && art.author.toLowerCase().includes('kcbi')) ||
+                 (art.category && art.category.toUpperCase() === 'KCBI');
+        }
         if (isPengurusMajelis) {
           return art.majelis === currentUser?.majelisName ||
                  art.majelis === currentUser?.majelisCode ||
@@ -367,6 +417,112 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
   const [isMenuTitlesModalOpen, setIsMenuTitlesModalOpen] = useState(false);
   const [isModulesModalOpen, setIsModulesModalOpen] = useState(false);
 
+  // Article Status Counters (must be declared before adminMenuGroups references pendingArticlesCount)
+  const [articleStatusFilter, setArticleStatusFilter] = useState('Semua');
+  const pendingArticlesCount = (articles || []).filter(a => a.status === 'pending').length;
+  const publishedArticlesCount = (articles || []).filter(a => a.status === 'published' || !a.status).length;
+  const rejectedArticlesCount = (articles || []).filter(a => a.status === 'rejected').length;
+
+  // Concise Sidebar Accordion & Quick Filter State
+  const [adminMenuSearch, setAdminMenuSearch] = useState('');
+  const [openMenuGroups, setOpenMenuGroups] = useState({
+    konten: true,
+    organisasi: false,
+    program: false,
+    sistem: false
+  });
+
+  const adminMenuGroups = [
+    {
+      id: 'konten',
+      label: 'Konten & Media',
+      alertBadge: pendingArticlesCount > 0 ? `${pendingArticlesCount} Pending` : null,
+      items: [
+        { id: 'articles', label: 'Berita & Warta', icon: Newspaper, badge: articles.length, activeClass: 'bg-red-600 text-white' },
+        { id: 'warta-dunia', label: 'Artikel Buddhis', icon: BookOpen, iconClass: 'text-blue-500', badge: 'RSS', badgeClass: 'bg-blue-100 text-blue-900', activeClass: 'bg-blue-700 text-white', visible: isAdmin },
+        { id: 'magazines', label: 'Majalah & Tabloid', icon: BookOpen, iconClass: 'text-amber-500', badge: magazinesList?.length || 15, badgeClass: 'bg-amber-100 text-amber-900', activeClass: 'bg-red-600 text-white' },
+        { id: 'waisak-books', label: 'Buku Waisak', icon: BookMarked, iconClass: 'text-amber-500', badge: waisakBooksList?.length || 5, badgeClass: 'bg-amber-100 text-amber-900', activeClass: 'bg-red-600 text-white' },
+        { id: 'video', label: 'Video', icon: Video, iconClass: 'text-red-500', badge: videosList?.length || 3, activeClass: 'bg-red-600 text-white' },
+        { id: 'agendas', label: 'Agenda', icon: Calendar, badge: agendas.length, activeClass: 'bg-red-600 text-white' },
+        { id: 'liturgy', label: 'Kalender Liturgis', icon: CalendarPlus, iconClass: 'text-amber-500', badge: buddhistEvents.length, badgeClass: 'bg-amber-100 text-amber-900', activeClass: 'bg-amber-600 text-white' },
+        { id: 'tipitaka', label: 'Tipiṭaka', icon: Scroll, iconClass: 'text-amber-500', badge: '3 Piṭaka', badgeClass: 'bg-amber-100 text-amber-900', activeClass: 'bg-amber-600 text-white', visible: isAdmin }
+      ]
+    },
+    {
+      id: 'organisasi',
+      label: 'Organisasi & Akun',
+      items: [
+        { id: 'organization', label: 'Profil Organisasi', icon: Building2, iconClass: 'text-blue-600', activeClass: 'bg-red-600 text-white' },
+        { id: 'majelis', label: '14 Majelis', icon: Users, iconClass: 'text-emerald-600', badge: majelisList?.length || 14, activeClass: 'bg-red-600 text-white' },
+        { id: 'viharas', label: 'Direktori Vihara', icon: Building2, iconClass: 'text-blue-600', badge: viharas.length, badgeClass: 'bg-blue-100 text-blue-900', activeClass: 'bg-blue-600 text-white' },
+        { id: 'dpd', label: 'DPD Provinsi', icon: MapPin, badge: dpdList.length, activeClass: 'bg-red-600 text-white' },
+        { id: 'dpd-accounts', label: 'Akun DPD', icon: Key, iconClass: 'text-amber-500', badge: dpdAccounts?.length || 21, badgeClass: 'bg-amber-100 text-amber-900', activeClass: 'bg-red-600 text-white' },
+        { id: 'majelis-accounts', label: 'Akun Majelis', icon: ShieldCheck, iconClass: 'text-emerald-600', badge: majelisAccounts?.length || 14, badgeClass: 'bg-emerald-100 text-emerald-900', activeClass: 'bg-red-600 text-white' }
+      ]
+    },
+    {
+      id: 'program',
+      label: 'Program & Umat',
+      alertBadge: unreadAspirationsCount > 0 ? `${unreadAspirationsCount} Baru` : null,
+      items: [
+        { id: 'waisak', label: 'Waisak 2026', icon: Sparkles, iconClass: 'text-amber-500 fill-current', activeClass: 'bg-red-600 text-white' },
+        { id: 'baksos', label: 'Bakti Sosial', icon: HeartHandshake, iconClass: 'text-red-500', activeClass: 'bg-red-600 text-white' },
+        {
+          id: 'aspirations',
+          label: 'Aspirasi Umat',
+          icon: MessageCircle,
+          iconClass: 'text-rose-500',
+          badge: unreadAspirationsCount > 0 ? `${unreadAspirationsCount} Baru` : (aspirations?.length || 0),
+          badgeClass: unreadAspirationsCount > 0 ? 'bg-rose-600 text-white animate-pulse' : 'bg-gray-100 text-gray-500',
+          activeClass: 'bg-red-600 text-white'
+        },
+        { id: 'social-share', label: 'Auto-Post Medsos', icon: Share2, iconClass: 'text-rose-600', badge: 'Bot', badgeClass: 'bg-rose-100 text-rose-900', activeClass: 'bg-rose-600 text-white', visible: isAdmin }
+      ]
+    },
+    {
+      id: 'sistem',
+      label: 'Sistem & Keamanan',
+      items: [
+        { id: 'stats', label: 'Statistik Capaian', icon: BarChart3, activeClass: 'bg-red-600 text-white' },
+        {
+          id: 'modules',
+          label: 'Modul On/Off',
+          icon: ToggleLeft,
+          iconClass: 'text-emerald-500',
+          activeClass: 'bg-emerald-700 text-white',
+          visible: isAdmin,
+          onClick: () => {
+            setActiveTab('modules');
+            setIsModulesModalOpen(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        },
+        {
+          id: 'menu-titles-modal',
+          label: 'Judul Menu',
+          icon: Edit3,
+          iconClass: 'text-blue-600',
+          activeClass: 'bg-blue-600 text-white',
+          visible: isAdmin,
+          onClick: () => setIsMenuTitlesModalOpen(true)
+        },
+        { id: 'roles', label: 'Hak Akses (RBAC)', icon: ShieldCheck, iconClass: 'text-purple-600', activeClass: 'bg-purple-700 text-white', visible: isAdmin },
+        { id: 'cloudflare', label: 'Cloudflare', icon: Shield, iconClass: 'text-orange-600', badge: 'Turnstile', badgeClass: 'bg-orange-100 text-orange-900', activeClass: 'bg-orange-600 text-white', visible: isAdmin },
+        { id: 'reports', label: 'Laporan Berkala', icon: FileSpreadsheet, iconClass: 'text-emerald-500', activeClass: 'bg-red-600 text-white', visible: isSuperAdmin },
+        { id: 'backup', label: 'Backup Data', icon: Database, iconClass: 'text-indigo-500', activeClass: 'bg-red-600 text-white' },
+        { id: 'settings', label: 'Pengaturan Situs', icon: Settings, activeClass: 'bg-red-600 text-white' }
+      ]
+    }
+  ];
+
+  // Otomatis buka grup accordion yang berisi activeTab saat ini
+  useEffect(() => {
+    const matchedGroup = adminMenuGroups.find(g => g.items.some(item => item.id === activeTab));
+    if (matchedGroup) {
+      setOpenMenuGroups(prev => (prev[matchedGroup.id] ? prev : { ...prev, [matchedGroup.id]: true }));
+    }
+  }, [activeTab]);
+
   const handleOpenModuleEditor = (moduleId) => {
     switch (moduleId) {
       case 'berita':
@@ -408,6 +564,31 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
       case 'tipitaka':
         setActiveTab('tipitaka');
         break;
+      case 'vihara':
+        setActiveTab('viharas');
+        break;
+      case 'liturgi':
+        setActiveTab('liturgy');
+        break;
+      case 'bukuWaisak':
+        setActiveTab('waisak-books');
+        break;
+      case 'wartaDunia':
+        setActiveTab('warta-dunia');
+        break;
+      case 'dhammapadaQuote':
+        setActiveTab('tipitaka');
+        break;
+      case 'pwaInstall':
+        setActiveTab('settings');
+        break;
+      case 'topTicker':
+        setActiveTab('overview');
+        break;
+      case 'search':
+        if (onNavigate) onNavigate('search');
+        else if (onExitToWebsite) onExitToWebsite();
+        break;
       default:
         break;
     }
@@ -423,12 +604,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     "Wacana"
   ];
 
-  const [articleStatusFilter, setArticleStatusFilter] = useState('Semua');
-  const pendingArticlesCount = articles.filter(a => a.status === 'pending').length;
-  const publishedArticlesCount = articles.filter(a => a.status === 'published' || !a.status).length;
-  const rejectedArticlesCount = articles.filter(a => a.status === 'rejected').length;
-
-  const filteredArticles = articles.filter(art => {
+  const filteredArticles = (articles || []).filter(art => {
     const matchCat = articleCategoryFilter === 'Semua' || art.category === articleCategoryFilter;
     const matchQuery = !articleSearch ||
       art.title.toLowerCase().includes(articleSearch.toLowerCase()) ||
@@ -441,7 +617,8 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
   const handleArticleSubmit = (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
-    const primaryImg = articleImages[0] || formData.get('image') || 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
+    const rawImg = articleImages[0] || formData.get('image') || 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
+    const primaryImg = formatGoogleDriveDirectImageUrl(rawImg);
     const autoRead = calculateReadTime(`${articleContent || formData.get('content')} ${articleExcerpt || formData.get('excerpt')}`);
 
     let selectedCategory = formData.get('category');
@@ -465,14 +642,20 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
       }
     }
 
+    const { date: formattedDate, isoDate: resolvedIsoDate } = formatArticleDatePayload(
+      formData.get('publishDate') || editingArticle?.isoDate || editingArticle?.date
+    );
+
     const data = {
       title: formData.get('title'),
       category: selectedCategory,
       dpd: selectedDpd,
       majelis: selectedMajelis,
       author: selectedAuthor || currentUser?.name || 'Administrator WALUBI',
+      date: formattedDate,
+      isoDate: resolvedIsoDate,
       image: primaryImg,
-      images: articleImages.length > 0 ? articleImages : [primaryImg],
+      images: (articleImages.length > 0 ? articleImages : [primaryImg]).map(formatGoogleDriveDirectImageUrl),
       excerpt: (articleExcerpt || formData.get('excerpt') || '').trim() || generateSmartExcerpt(articleContent || formData.get('content'), formData.get('title'), selectedCategory),
       content: articleContent || formData.get('content'),
       hashtags: articleHashtags,
@@ -591,8 +774,12 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
       <header className="bg-white border-b border-gray-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center p-1.5 shadow-sm">
-              <img src="/logos/walubi-icon.png" alt="WALUBI" className="w-full h-full object-contain filter brightness-0 invert" />
+            <div className="w-11 h-11 flex items-center justify-center shrink-0">
+              <img
+                src="/logos/walubi-icon.png"
+                alt="Logo WALUBI"
+                className="w-11 h-11 object-contain drop-shadow-xs"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -692,8 +879,31 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
           
           {/* Sidebar Menu (3 cols) */}
           <aside className="lg:col-span-3">
-            <nav className="bg-white rounded-2xl border border-gray-200 p-3 space-y-1 shadow-xs sticky top-22">
-              {isPengurusMajelis ? (
+            <nav className="bg-white rounded-2xl border border-gray-200 p-3 space-y-1 shadow-xs sticky top-20 lg:top-28">
+              {isKcbi ? (
+                <>
+                  <div className="pt-1 pb-1 px-3 text-[10px] font-black uppercase tracking-wider text-blue-600">
+                    Menu Khusus DPP KCBI
+                  </div>
+
+                  <button
+                    onClick={() => setActiveTab('articles')}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                      activeTab === 'articles'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Newspaper className="w-4 h-4" />
+                      <span>Warta & Berita KCBI</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'articles' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-900'}`}>
+                      {articles.filter(a => a.createdBy === 'kcbi' || a.submittedBy === 'kcbi' || a.submittedByUsername === 'kcbi' || (a.author && a.author.toLowerCase().includes('kcbi')) || (a.category && a.category.toUpperCase() === 'KCBI')).length}
+                    </span>
+                  </button>
+                </>
+              ) : isPengurusMajelis ? (
                 <>
                   <div className="pt-1 pb-1 px-3 text-[10px] font-black uppercase tracking-wider text-emerald-600">
                     Menu Majelis Anggota
@@ -742,6 +952,23 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
                     </div>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'majelis' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'}`}>
                       14
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab('viharas')}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                      activeTab === 'viharas'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Building2 className={`w-4 h-4 ${activeTab === 'viharas' ? 'text-white' : 'text-emerald-600'}`} />
+                      <span>Direktori Rumah Ibadah & Vihara Majelis</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'viharas' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-900'}`}>
+                      {viharas.filter(v => matchesMajelis(v.majelis, currentUser?.majelisCode || currentUser?.majelisName)).length}
                     </span>
                   </button>
                 </>
@@ -822,440 +1049,115 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
                 </>
               ) : (
                 <>
+                  {/* Filter Cepat Menu */}
+                  <div className="relative mb-2">
+                    <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={adminMenuSearch}
+                      onChange={(e) => setAdminMenuSearch(e.target.value)}
+                      placeholder="Cari menu admin..."
+                      className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-400 transition-all"
+                    />
+                  </div>
+
+                  {/* Ringkasan Utama */}
                   <button
                     onClick={() => setActiveTab('overview')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-3 transition-colors cursor-pointer ${
+                    className={`w-full text-left px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-2.5 transition-colors cursor-pointer ${
                       activeTab === 'overview'
                         ? 'bg-red-600 text-white shadow-xs'
                         : 'text-gray-700 hover:bg-gray-100'
                     }`}
                   >
-                    <LayoutDashboard className="w-4 h-4" />
-                    <span>Ringkasan & Statistik</span>
+                    <LayoutDashboard className="w-4 h-4 shrink-0" />
+                    <span>Ringkasan</span>
                   </button>
 
-                  {/* MEDIA & KONTEN */}
-                  <div className="pt-2 pb-1 px-3 text-[10px] font-black uppercase tracking-wider text-gray-400">
-                    Media & Konten Publikasi
-                  </div>
+                  {/* Grup Menu Accordion Ringkas */}
+                  <div className="space-y-1.5 pt-1">
+                    {adminMenuGroups.map((group) => {
+                      const q = adminMenuSearch.trim().toLowerCase();
+                      const visibleItems = group.items.filter((item) => {
+                        if (item.visible === false) return false;
+                        if (!q) return true;
+                        return item.label.toLowerCase().includes(q) || group.label.toLowerCase().includes(q);
+                      });
 
-                  <button
-                    onClick={() => setActiveTab('articles')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'articles'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Newspaper className="w-4 h-4" />
-                      <span>Kelola Berita & Warta</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'articles' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'}`}>
-                      {articles.length}
-                    </span>
-                  </button>
+                      if (visibleItems.length === 0) return null;
 
-                  <button
-                    onClick={() => setActiveTab('magazines')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'magazines'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <BookOpen className="w-4 h-4 text-amber-500" />
-                      <span>Majalah & Tabloid</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'magazines' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'}`}>
-                      {magazinesList?.length || 15}
-                    </span>
-                  </button>
+                      const hasActive = visibleItems.some(i => i.id === activeTab);
+                      const isExpanded = Boolean(q) || Boolean(openMenuGroups[group.id]);
 
-                  <button
-                    onClick={() => setActiveTab('waisak-books')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'waisak-books'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <BookMarked className="w-4 h-4 text-amber-500" />
-                      <span>Buku Acara Waisak</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'waisak-books' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'}`}>
-                      {waisakBooksList?.length || 5}
-                    </span>
-                  </button>
+                      return (
+                        <div key={group.id} className="rounded-xl border border-gray-100 bg-gray-50/50 overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setOpenMenuGroups(prev => ({ ...prev, [group.id]: !prev[group.id] }))}
+                            className={`w-full px-3 py-2 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
+                              hasActive
+                                ? 'text-red-700 bg-red-50/70'
+                                : 'text-gray-600 hover:bg-gray-100/80'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              <span>{group.label}</span>
+                              {!isExpanded && group.alertBadge && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-600 text-white normal-case tracking-normal">
+                                  {group.alertBadge}
+                                </span>
+                              )}
+                            </span>
+                            <span className="flex items-center gap-1.5 shrink-0">
+                              <span className="text-[10px] font-semibold text-gray-400">{visibleItems.length}</span>
+                              <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                            </span>
+                          </button>
 
-                  <button
-                    onClick={() => setActiveTab('video')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'video'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Video className="w-4 h-4 text-red-500" />
-                      <span>Video Dokumentasi</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'video' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'}`}>
-                      {videosList?.length || 3}
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('agendas')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'agendas'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Calendar className="w-4 h-4" />
-                      <span>Kelola Agenda</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'agendas' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'}`}>
-                      {agendas.length}
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('liturgy')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'liturgy'
-                        ? 'bg-amber-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-amber-50/70 hover:text-amber-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <CalendarPlus className="w-4 h-4 text-amber-500" />
-                      <span>Kalender Liturgis</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      activeTab === 'liturgy' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'
-                    }`}>
-                      {buddhistEvents.length}
-                    </span>
-                  </button>
-
-                  {isAdmin && (
-                    <button
-                      onClick={() => setActiveTab('tipitaka')}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                        activeTab === 'tipitaka'
-                          ? 'bg-amber-600 text-white shadow-xs'
-                          : 'text-gray-700 hover:bg-amber-50/70 hover:text-amber-900'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Scroll className={`w-4 h-4 ${activeTab === 'tipitaka' ? 'text-white' : 'text-amber-500'}`} />
-                        <span>Kitab Suci Tipiṭaka</span>
-                      </div>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        activeTab === 'tipitaka' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'
-                      }`}>
-                        3 Piṭaka
-                      </span>
-                    </button>
-                  )}
-
-                  {/* ORGANISASI & WILAYAH */}
-                  <div className="pt-2 pb-1 px-3 text-[10px] font-black uppercase tracking-wider text-gray-400">
-                    Organisasi & Wilayah
-                  </div>
-
-                  <button
-                    onClick={() => setActiveTab('organization')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-3 transition-colors cursor-pointer ${
-                      activeTab === 'organization'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <Building2 className="w-4 h-4 text-blue-600" />
-                    <span>Tentang Kami (Organisasi)</span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('majelis')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'majelis'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Users className="w-4 h-4 text-emerald-600" />
-                      <span>14 Majelis Anggota</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'majelis' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'}`}>
-                      {majelisList?.length || 14}
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('viharas')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'viharas'
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-blue-50/70 hover:text-blue-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Building2 className={`w-4 h-4 ${activeTab === 'viharas' ? 'text-white' : 'text-blue-600'}`} />
-                      <span>Direktori Vihara Majelis</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      activeTab === 'viharas' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-900'
-                    }`}>
-                      {viharas.length}
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('dpd')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'dpd'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <MapPin className="w-4 h-4" />
-                      <span>Direktori DPD Provinsi</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === 'dpd' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'}`}>
-                      {dpdList.length}
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('dpd-accounts')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'dpd-accounts'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-amber-50/70 hover:text-amber-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Key className="w-4 h-4 text-amber-500" />
-                      <span>Kelola Akun {dpdAccounts?.length || 21} DPD</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      activeTab === 'dpd-accounts' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'
-                    }`}>
-                      {dpdAccounts?.length || 21} Akun
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('majelis-accounts')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'majelis-accounts'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-emerald-50/70 hover:text-emerald-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                      <span>Kelola Akun 14 Majelis</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      activeTab === 'majelis-accounts' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-900'
-                    }`}>
-                      {majelisAccounts?.length || 14} Akun
-                    </span>
-                  </button>
-
-                  {/* PROGRAM NASIONAL & UMAT */}
-                  <div className="pt-2 pb-1 px-3 text-[10px] font-black uppercase tracking-wider text-gray-400">
-                    Program Nasional & Umat
-                  </div>
-
-                  <button
-                    onClick={() => setActiveTab('waisak')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-3 transition-colors cursor-pointer ${
-                      activeTab === 'waisak'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <Sparkles className="w-4 h-4 text-amber-500 fill-current" />
-                    <span>Waisak Nasional 2026</span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('baksos')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-3 transition-colors cursor-pointer ${
-                      activeTab === 'baksos'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <HeartHandshake className="w-4 h-4 text-red-500" />
-                    <span>Bakti Sosial Kemanusiaan</span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('aspirations')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'aspirations'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-rose-50/70 hover:text-rose-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <MessageCircle className="w-4 h-4 text-rose-500" />
-                      <span>Aspirasi & Pesan Umat</span>
-                    </div>
-                    {unreadAspirationsCount > 0 ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white shadow-xs animate-pulse">
-                        {unreadAspirationsCount} Baru
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-gray-400 font-semibold">
-                        {aspirations?.length || 0}
-                      </span>
-                    )}
-                  </button>
-
-                  {/* PENGATURAN SISTEM */}
-                  <div className="pt-2 pb-1 px-3 text-[10px] font-black uppercase tracking-wider text-gray-400">
-                    Pengaturan Sistem
-                  </div>
-
-                  <button
-                    onClick={() => setActiveTab('stats')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-3 transition-colors cursor-pointer ${
-                      activeTab === 'stats'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <BarChart3 className="w-4 h-4" />
-                    <span>Angka Capaian & Statistik</span>
-                  </button>
-
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('modules');
-                        setIsModulesModalOpen(true);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                        activeTab === 'modules'
-                          ? 'bg-emerald-700 text-white shadow-xs'
-                          : 'text-gray-700 hover:bg-gray-100'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <ToggleLeft className={`w-4 h-4 ${activeTab === 'modules' ? 'text-white' : 'text-emerald-500'}`} />
-                        <span>Status Modul On/Off</span>
-                      </div>
-                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                        activeTab === 'modules' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-900'
-                      }`}>
-                        Admin
-                      </span>
-                    </button>
-                  )}
-
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('warta-dunia')}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                        activeTab === 'warta-dunia'
-                          ? 'bg-blue-700 text-white shadow-xs'
-                          : 'text-gray-700 hover:bg-gray-100'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <BookOpen className={`w-4 h-4 ${activeTab === 'warta-dunia' ? 'text-white' : 'text-blue-500'}`} />
-                        <span>Artikel Buddhis</span>
-                      </div>
-                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                        activeTab === 'warta-dunia' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-900'
-                      }`}>
-                        RSS
-                      </span>
-                    </button>
-                  )}
-
-                  {isAdmin && (
-                    <button
-                      onClick={() => setIsMenuTitlesModalOpen(true)}
-                      className="w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-center gap-3">
-                        <Edit3 className="w-4 h-4 text-blue-600" />
-                        <span>Edit Judul Menu</span>
-                      </div>
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-100 text-blue-900">
-                        Admin
-                      </span>
-                    </button>
-                  )}
-
-                  {isSuperAdmin && (
-                    <button
-                      onClick={() => setActiveTab('reports')}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                        activeTab === 'reports'
-                          ? 'bg-red-600 text-white shadow-xs'
-                          : 'text-gray-700 hover:bg-gray-100'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FileSpreadsheet className="w-4 h-4 text-emerald-500" />
-                        <span>Laporan Berkala</span>
-                      </div>
-                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                        activeTab === 'reports' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'
-                      }`}>
-                        Super Admin
-                      </span>
-                    </button>
-                  )}
-
-                  <button
-                    onClick={() => setActiveTab('backup')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      activeTab === 'backup'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-gray-700 hover:bg-indigo-50/70 hover:text-indigo-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Database className="w-4 h-4 text-indigo-500" />
-                      <span>Backup & Pemulihan Data</span>
-                    </div>
-                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                      activeTab === 'backup' ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-900'
-                    }`}>
-                      Aman
-                    </span>
-                  </button>
-
-                  <div className="pt-2 border-t border-gray-200 mt-2">
-                    <button
-                      onClick={() => setActiveTab('settings')}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-3 transition-colors cursor-pointer ${
-                        activeTab === 'settings'
-                          ? 'bg-red-600 text-white shadow-xs'
-                          : 'text-gray-700 hover:bg-gray-100'
-                      }`}
-                    >
-                      <Settings className="w-4 h-4" />
-                      <span>Pengaturan Kontak Situs</span>
-                    </button>
+                          {isExpanded && (
+                            <div className="p-1 space-y-0.5 bg-white">
+                              {visibleItems.map((item) => {
+                                const IconComp = item.icon;
+                                const isActive = activeTab === item.id;
+                                return (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => {
+                                      if (item.onClick) {
+                                        item.onClick();
+                                      } else {
+                                        setActiveTab(item.id);
+                                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                                      }
+                                    }}
+                                    className={`w-full text-left px-3 py-2 rounded-lg font-bold text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                                      isActive
+                                        ? `${item.activeClass || 'bg-red-600 text-white'} shadow-xs`
+                                        : 'text-gray-700 hover:bg-gray-100'
+                                    }`}
+                                  >
+                                    <span className="flex items-center gap-2.5 min-w-0">
+                                      <IconComp className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : (item.iconClass || 'text-gray-500')}`} />
+                                      <span className="truncate">{item.label}</span>
+                                    </span>
+                                    {item.badge !== undefined && item.badge !== null && (
+                                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                        isActive
+                                          ? 'bg-white/20 text-white'
+                                          : (item.badgeClass || 'bg-gray-200 text-gray-700')
+                                      }`}>
+                                        {item.badge}
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </>
               )}
@@ -1372,7 +1274,11 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
             )}
 
             {activeTab === 'viharas' && (
-              <ViharasTab showToast={showToast} />
+              <ViharasTab
+                showToast={showToast}
+                isPengurusMajelis={isPengurusMajelis}
+                currentUser={currentUser}
+              />
             )}
 
             {activeTab === 'waisak' && (
@@ -1440,6 +1346,10 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
                 handleSettingsSave={handleSettingsSave}
                 resetToDefaults={resetToDefaults}
                 showToast={showToast}
+                onOpenCloudflareSettings={() => {
+                  setActiveTab('cloudflare');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
               />
             )}
 
@@ -1499,6 +1409,18 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
                 currentUser={currentUser}
                 onNavigate={onNavigate || onExitToWebsite}
               />
+            )}
+
+            {activeTab === 'roles' && isAdmin && (
+              <RoleManagerTab showToast={showToast} />
+            )}
+
+            {activeTab === 'cloudflare' && isAdmin && (
+              <CloudflareSettingsTab showToast={showToast} />
+            )}
+
+            {activeTab === 'social-share' && isAdmin && (
+              <SocialShareTab showToast={showToast} articles={articles} />
             )}
           </main>
         </div>

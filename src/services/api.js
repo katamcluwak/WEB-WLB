@@ -10,7 +10,7 @@ const API_BASE_URL = '/api';
 /**
  * Helper fetch dengan penyertaan kredensial otentikasi session cookies (HttpOnly)
  */
-async function secureFetch(url, options = {}) {
+export async function secureFetch(url, options = {}) {
   let authHeader = {};
   try {
     const token = localStorage.getItem('walubi_auth_token');
@@ -185,7 +185,7 @@ export async function submitAspirationApi(aspirationData) {
 
 export async function fetchAspirationsApi() {
   try {
-    const res = await fetch(`${API_BASE_URL}/aspirasi`, { signal: AbortSignal.timeout(4000) });
+    const res = await secureFetch(`${API_BASE_URL}/aspirasi`, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) return null;
     const json = await res.json();
     return json.success ? json.data : null;
@@ -197,7 +197,7 @@ export async function fetchAspirationsApi() {
 // ================= SYNC ALL =================
 export async function syncAllApi() {
   try {
-    const res = await fetch(`${API_BASE_URL}/sync/all`, { signal: AbortSignal.timeout(5000) });
+    const res = await secureFetch(`${API_BASE_URL}/sync/all`, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) return null;
     const json = await res.json();
     return json.success ? json.data : null;
@@ -407,7 +407,7 @@ export async function updateWartaDuniaSettingsApi(settings) {
 // ── Antrian Pending ───────────────────────────────────────────────────────
 export async function fetchPendingBuddhistNewsApi() {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/pending`, { signal: AbortSignal.timeout(4000) });
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/pending`, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) return null;
     const json = await res.json();
     return json.success ? json.data : null;
@@ -477,29 +477,6 @@ export async function deletePendingBuddhistNewsApi(id) {
 export async function getCaptchaApi() {
   try {
     const res = await fetch(`${API_BASE_URL}/captcha`);
-    return await res.json();
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-}
-
-// ── Gemini API Key Management ─────────────────────────────────────────────────
-export async function setGeminiApiKeyApi(apiKey, captchaId, captchaAnswer) {
-  try {
-    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/set-api-key`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey, captchaId, captchaAnswer })
-    });
-    return await res.json();
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-}
-
-export async function deleteGeminiApiKeyApi() {
-  try {
-    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/api-key`, { method: 'DELETE' });
     return await res.json();
   } catch (err) {
     return { success: false, error: err.message };
@@ -728,15 +705,180 @@ export async function resetAdminTipitakaSectionApi(uid) {
   }
 }
 
-export async function translateTipitakaSegmentApi(pali, context = '') {
+export async function translateTipitakaSegmentApi(pali, context = '', engine = '', model = '') {
   try {
     const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/translate-segment`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pali, context })
+      body: JSON.stringify({ pali, context, engine, model })
     });
     return await res.json();
   } catch (err) {
     return { success: false, error: err.message };
   }
 }
+
+export async function translateTipitakaBatchApi(items, context = '', engine = '', model = '') {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/translate-batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items, context, engine, model })
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+// Terjemahan Sekali Klik Publik untuk Tipiṭaka (Kamus Offline & NMT)
+export async function translateTipitakaPublicSegmentApi(pali, context = '', engine = '', model = '') {
+  try {
+    const res = await fetch(`${API_BASE_URL}/tipitaka/translate-segment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pali, context, engine, model })
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function translateTipitakaPublicBatchApi(items, context = '', engine = '', model = '') {
+  try {
+    const res = await fetch(`${API_BASE_URL}/tipitaka/translate-batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items, context, engine, model })
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+// -------------------------------------------------------------
+// GOOGLE DRIVE AUTOMATED BACKUP APIs (dppwalubi@gmail.com)
+// -------------------------------------------------------------
+export async function fetchGoogleDriveBackupStatusApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/backup/gdrive-status`);
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function saveGoogleDriveBackupConfigApi(config) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/backup/gdrive-config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function triggerGoogleDriveBackupSyncApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/backup/gdrive-sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+// -------------------------------------------------------------
+// PEMBERITAHUAN PRATAYANG WHATSAPP KURASI ADMIN
+// Penerima: Rusidi, Yoga, Dwipo
+// -------------------------------------------------------------
+export async function fetchCuratorWaConfigApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/curator-wa-config`);
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function saveCuratorWaConfigApi(config) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/curator-wa-config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function notifyCuratorWaApi(payload) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/curator-wa-notify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+// ================= AUTO-POST & SOCIAL SHARE API =================
+export async function fetchSocialShareConfigApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/social-share/config`);
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function saveSocialShareConfigApi(config) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/social-share/config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function testSocialShareConnectionApi(platform, customConfig = {}) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/social-share/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ platform, customConfig })
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function broadcastArticleApi(articleId) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/social-share/broadcast/${articleId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+

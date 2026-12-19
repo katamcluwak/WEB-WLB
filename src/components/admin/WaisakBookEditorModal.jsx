@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import CaptchaBox from '../common/CaptchaBox';
-import { parseGoogleDriveUrl } from '../../utils/googleDrive';
+import { parseGoogleDriveUrl, formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
 import { extractPdfCover, persistExtractedCoverToServer } from '../../utils/pdfCoverHelper';
 
 export default function WaisakBookEditorModal({
@@ -46,15 +46,17 @@ export default function WaisakBookEditorModal({
   const [description, setDescription] = useState('');
   const [buttonText, setButtonText] = useState('Buka Buku Acara');
 
-  // Auto PDF Cover Extraction state
+  // Auto PDF Cover & Metadata Auto-Fill state
   const [isExtractingCover, setIsExtractingCover] = useState(false);
   const [extractedInfo, setExtractedInfo] = useState(null);
+  const [autoFillMessage, setAutoFillMessage] = useState('');
   const [showCustomUpload, setShowCustomUpload] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Cover upload state (for optional manual override)
   const fileInputRef = useRef(null);
-  const [coverMode, setCoverMode] = useState('upload'); // 'upload' | 'url'
+  const [coverMode, setCoverMode] = useState('upload'); // 'upload' | 'drive' | 'url'
+  const [driveCoverUrl, setDriveCoverUrl] = useState('');
   const [coverFileName, setCoverFileName] = useState('');
   const [coverFileSize, setCoverFileSize] = useState('');
 
@@ -62,22 +64,38 @@ export default function WaisakBookEditorModal({
   const [isCaptchaValid, setIsCaptchaValid] = useState(true);
   const [captchaError, setCaptchaError] = useState('');
 
-  // Fungsi Ekstraksi Sampul Otomatis dari Lembar 1 PDF
-  const handleAutoExtractCover = async (targetPdfUrl, force = false) => {
+  // Fungsi Ekstraksi Sampul Otomatis & Auto-Fill Kolom dari Lembar 1 PDF
+  const handleAutoExtractCover = async (targetPdfUrl, force = false, triggerAutoFill = false) => {
     if (!targetPdfUrl || (!targetPdfUrl.startsWith('http://') && !targetPdfUrl.startsWith('https://') && !targetPdfUrl.startsWith('/uploads/'))) {
       return;
     }
     setIsExtractingCover(true);
     try {
       const res = await extractPdfCover(targetPdfUrl, { maxWidth: 640 });
-      if (res && res.success && res.coverDataUrl) {
-        setCover(res.coverDataUrl);
+      if (res && res.success) {
+        if (res.coverDataUrl) {
+          setCover(res.coverDataUrl);
+        }
         setExtractedInfo({
           success: true,
           numPages: res.numPages
         });
         if (res.numPages) {
           setPages(res.numPages);
+        }
+
+        // Otomatis mengisi semua kolom / field yang diperlukan dari hasil analisis dokumen PDF
+        if (triggerAutoFill && res.autoFillData) {
+          const d = res.autoFillData;
+          if (d.title) setTitle(d.title);
+          if (d.edition) setEdition(d.edition);
+          if (d.year) setYear(d.year);
+          if (d.month) setMonth(d.month);
+          if (d.location) setLocation(d.location);
+          if (d.pages) setPages(d.pages);
+          if (d.badge) setBadge(d.badge);
+          if (d.theme) setTheme(d.theme);
+          setAutoFillMessage(`✨ Berhasil mengisi otomatis seluruh field (Judul, Edisi, Tahun, Bulan, Halaman, Tema & Lokasi) dari dokumen PDF.`);
         }
       }
     } catch (err) {
@@ -208,7 +226,7 @@ export default function WaisakBookEditorModal({
       pdfUrl: pdfUrl.trim(),
       platform,
       pages: Number(pages) || 64,
-      badge: badge.trim(),
+      badge: '',
       location: location.trim(),
       theme: theme.trim(),
       description: description.trim(),
@@ -297,14 +315,17 @@ export default function WaisakBookEditorModal({
               <select
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-gray-50/50"
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-gray-50/50 font-bold text-gray-900"
               >
-                <option value="2026">2026 (2570 BE)</option>
-                <option value="2025">2025 (2569 BE)</option>
-                <option value="2024">2024 (2568 BE)</option>
-                <option value="2023">2023 (2567 BE)</option>
-                <option value="2022">2022 (2566 BE)</option>
+                {[2030, 2029, 2028, 2027, 2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015].map((y) => (
+                  <option key={y} value={String(y)}>
+                    {y} ({y + 544} BE)
+                  </option>
+                ))}
                 <option value="Khusus">Edisi Khusus / Pedoman Doa</option>
+                {year && !['2030', '2029', '2028', '2027', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018', '2017', '2016', '2015', 'Khusus'].includes(String(year)) && (
+                  <option value={year}>{year}</option>
+                )}
               </select>
             </div>
 
@@ -336,7 +357,7 @@ export default function WaisakBookEditorModal({
               />
             </div>
 
-            {/* Jumlah Halaman & Badge */}
+            {/* Jumlah Halaman */}
             <div className="space-y-1.5">
               <label className="block text-gray-900 font-bold">
                 Jumlah Halaman
@@ -349,22 +370,6 @@ export default function WaisakBookEditorModal({
                 onChange={(e) => setPages(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-gray-50/50"
               />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-gray-900 font-bold">
-                Badge / Status Edisi
-              </label>
-              <select
-                value={badge}
-                onChange={(e) => setBadge(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-gray-50/50"
-              >
-                <option value="Edisi Terbaru">Edisi Terbaru</option>
-                <option value="Resmi">Resmi</option>
-                <option value="Arsip Resmi">Arsip Resmi</option>
-                <option value="Pedoman Resmi">Pedoman Resmi</option>
-              </select>
             </div>
 
             {/* Tema Waisak */}
@@ -390,7 +395,7 @@ export default function WaisakBookEditorModal({
                 {isExtractingCover && (
                   <span className="text-[11px] text-amber-600 font-bold flex items-center gap-1 animate-pulse">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Mengekstrak sampul lembar 1...</span>
+                    <span>Mengekstrak sampul & membaca data PDF...</span>
                   </span>
                 )}
               </div>
@@ -404,13 +409,21 @@ export default function WaisakBookEditorModal({
                     const val = e.target.value;
                     setPdfUrl(val);
                     if (val.trim()) {
-                      handleAutoExtractCover(val.trim());
+                      handleAutoExtractCover(val.trim(), false, true);
+                    }
+                  }}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData?.getData('text') || '';
+                    if (pasted.trim()) {
+                      setPdfUrl(pasted.trim());
+                      handleAutoExtractCover(pasted.trim(), false, true);
                     }
                   }}
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-gray-50/50 font-mono"
                 />
               </div>
 
+              {/* Status Google Drive */}
               {driveInfo.isGoogleDrive && (
                 <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between text-xs text-blue-900 font-medium">
                   <div className="flex items-center gap-2 truncate">
@@ -425,6 +438,19 @@ export default function WaisakBookEditorModal({
                   >
                     Uji Tautan
                   </a>
+                </div>
+              )}
+
+              {/* Notifikasi Pengisian Otomatis dari Dokumen PDF */}
+              {autoFillMessage && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between gap-2 animate-in slide-in-from-top-1">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{autoFillMessage}</span>
+                  </div>
+                  <span className="text-[10px] text-emerald-600 font-semibold px-2 py-0.5 rounded-full bg-emerald-100">
+                    Auto-Filled
+                  </span>
                 </div>
               )}
             </div>
@@ -442,20 +468,20 @@ export default function WaisakBookEditorModal({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 self-start sm:self-center">
+                <div className="flex items-center gap-2 self-start sm:self-center flex-wrap">
                   <button
                     type="button"
-                    onClick={() => handleAutoExtractCover(pdfUrl, true)}
+                    onClick={() => handleAutoExtractCover(pdfUrl, true, true)}
                     disabled={isExtractingCover || !pdfUrl}
-                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
-                    title="Ekstrak ulang sampul halaman 1 dari berkas PDF"
+                    className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                    title="Ekstrak ulang sampul & isi otomatis semua kolom formulir dari berkas PDF"
                   >
                     {isExtractingCover ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <RefreshCw className="w-3.5 h-3.5" />
+                      <Sparkles className="w-3.5 h-3.5" />
                     )}
-                    <span>Segarkan dari PDF</span>
+                    <span>Segarkan & Isi Otomatis dari PDF</span>
                   </button>
 
                   <button
@@ -533,6 +559,15 @@ export default function WaisakBookEditorModal({
                       </button>
                       <button
                         type="button"
+                        onClick={() => setCoverMode('drive')}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer flex items-center gap-1 ${
+                          coverMode === 'drive' ? 'bg-amber-500 text-white' : 'bg-gray-200 text-gray-700'
+                        }`}
+                      >
+                        <span>Google Drive</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setCoverMode('url')}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                           coverMode === 'url' ? 'bg-amber-500 text-white' : 'bg-gray-200 text-gray-700'
@@ -543,7 +578,7 @@ export default function WaisakBookEditorModal({
                     </div>
                   </div>
 
-                  {coverMode === 'upload' ? (
+                  {coverMode === 'upload' && (
                     <div className="space-y-2">
                       <input
                         type="file"
@@ -575,14 +610,46 @@ export default function WaisakBookEditorModal({
                         </div>
                       )}
                     </div>
-                  ) : (
-                    <input
-                      type="url"
-                      placeholder="https://walubi.or.id/wp-content/.../cover.jpg"
-                      value={cover}
-                      onChange={(e) => setCover(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-amber-500 bg-white font-mono"
-                    />
+                  )}
+
+                  {coverMode === 'drive' && (
+                    <div className="space-y-2">
+                      <div className="relative">
+                        <input
+                          type="url"
+                          placeholder="Tempelkan tautan gambar Google Drive (https://drive.google.com/file/d/...)"
+                          value={driveCoverUrl}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setDriveCoverUrl(raw);
+                            const direct = formatGoogleDriveDirectImageUrl(raw);
+                            if (direct) {
+                              setCover(direct);
+                              setCoverFileName('google-drive-image.jpg');
+                            }
+                          }}
+                          className="w-full px-3.5 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        />
+                      </div>
+                      <p className="text-[10px] text-gray-500">
+                        Pastikan izin file di Google Drive diatur ke: <strong>&quot;Siapa saja yang memiliki link&quot;</strong>.
+                      </p>
+                    </div>
+                  )}
+
+                  {coverMode === 'url' && (
+                    <div className="space-y-1.5">
+                      <input
+                        type="url"
+                        placeholder="https://example.com/sampul.jpg"
+                        value={cover.startsWith('data:') ? '' : cover}
+                        onChange={(e) => {
+                          const direct = formatGoogleDriveDirectImageUrl(e.target.value);
+                          setCover(direct);
+                        }}
+                        className="w-full px-3.5 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      />
+                    </div>
                   )}
                 </div>
               )}

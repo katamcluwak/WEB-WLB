@@ -11,13 +11,13 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100vw;
   }
 
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100vw;
   }
 
@@ -49,79 +49,193 @@
     box-shadow: none !important;
   }
 
-  /* Requirement: Tata Letak Gambar Artikel & Kolase Berita Rapi & Proporsional */
+  /* =========================================================
+     Requirement: Tata Letak Gambar & Galeri Foto Artikel Rapi, Proporsional & Sejajar Kolom
+     ========================================================= */
+
+  /* Pointer & interaktivitas gambar isi artikel */
   .prose img,
-  .article-content img {
+  .article-content img,
+  .article-body img {
     cursor: pointer;
     border-radius: 1rem;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
   }
 
+  .prose img:hover,
+  .article-content img:hover,
+  .article-body img:hover {
+    transform: scale(1.015);
+  }
+
+  /* 1. Galeri Multi-Foto WordPress (.wp-block-gallery) disusun sebagai Grid Rapi & Sempurna */
   .prose .wp-block-gallery,
   .prose .wp-block-gallery.is-layout-flex,
-  .article-content .wp-block-gallery {
+  .article-content .wp-block-gallery,
+  .article-content .wp-block-gallery.is-layout-flex,
+  .article-body .wp-block-gallery,
+  .article-body .wp-block-gallery.is-layout-flex {
     display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 1.25rem !important;
-    margin: 2rem 0 !important;
+    margin: 2.25rem 0 !important;
     padding: 0 !important;
     list-style: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
   }
 
+  @media (max-width: 640px) {
+    .prose .wp-block-gallery,
+    .prose .wp-block-gallery.is-layout-flex,
+    .article-content .wp-block-gallery,
+    .article-body .wp-block-gallery {
+      grid-template-columns: 1fr !important;
+      gap: 1rem !important;
+    }
+  }
+
+  /* Jika jumlah foto ganjil (misal 3 atau 1), foto pertama dibuat membentang proporsional penuh */
+  .prose .wp-block-gallery:has(> figure:nth-last-child(1):first-child) > figure,
+  .article-content .wp-block-gallery:has(> figure:nth-last-child(1):first-child) > figure,
+  .article-body .wp-block-gallery:has(> figure:nth-last-child(1):first-child) > figure {
+    grid-column: span 2 !important;
+    aspect-ratio: 16 / 9 !important;
+  }
+
+  .prose .wp-block-gallery:has(> figure:nth-last-child(3):first-child) > figure:first-child,
+  .article-content .wp-block-gallery:has(> figure:nth-last-child(3):first-child) > figure:first-child,
+  .article-body .wp-block-gallery:has(> figure:nth-last-child(3):first-child) > figure:first-child {
+    grid-column: span 2 !important;
+    aspect-ratio: 16 / 9 !important;
+  }
+
+  /* Figure dalam galeri: ukuran seragam, rapi, dan proporsional */
   .prose .wp-block-gallery figure,
   .prose .wp-block-gallery .wp-block-image,
-  .article-content .wp-block-gallery figure {
+  .article-content .wp-block-gallery figure,
+  .article-content .wp-block-gallery .wp-block-image,
+  .article-body .wp-block-gallery figure,
+  .article-body .wp-block-gallery .wp-block-image {
     margin: 0 !important;
-    border-radius: 1rem !important;
-    overflow: hidden !important;
-    background-color: #0f172a;
-    aspect-ratio: 4 / 3 !important;
-    position: relative !important;
-  }
-
-  .prose .wp-block-gallery img,
-  .article-content .wp-block-gallery img {
     width: 100% !important;
     height: 100% !important;
+    aspect-ratio: 16 / 10 !important;
+    border-radius: 1.25rem !important;
+    overflow: hidden !important;
+    background-color: #f1f5f9 !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.08) !important;
+    position: relative !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Foto dalam galeri: mengisi ruang figure secara seragam */
+  .prose .wp-block-gallery img,
+  .prose .wp-block-gallery .wp-block-image img,
+  .article-content .wp-block-gallery img,
+  .article-content .wp-block-gallery .wp-block-image img,
+  .article-body .wp-block-gallery img,
+  .article-body .wp-block-gallery .wp-block-image img {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    max-width: 100% !important;
     object-fit: cover !important;
     object-position: center !important;
-    border-radius: 1rem !important;
-    box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.08) !important;
+    border-radius: 1.25rem !important;
+    display: block !important;
+    box-shadow: none !important;
+    margin: 0 !important;
     transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
   }
 
-  .prose .wp-block-gallery img:hover,
-  .article-content .wp-block-gallery img:hover {
-    transform: scale(1.03) !important;
+  .prose .wp-block-gallery figure:hover img,
+  .article-content .wp-block-gallery figure:hover img,
+  .article-body .wp-block-gallery figure:hover img {
+    transform: scale(1.04) !important;
   }
 
-  .prose .wp-block-image,
-  .article-content .wp-block-image {
-    margin: 2rem auto !important;
+  /* 2. Gambar Tunggal Mandiri di Luar Galeri (.wp-block-image tunggal) */
+  .prose > .wp-block-image,
+  .article-content > .wp-block-image,
+  .article-body > .wp-block-image,
+  .prose > figure:not(.wp-block-gallery figure),
+  .article-content > figure:not(.wp-block-gallery figure),
+  .article-body > figure:not(.wp-block-gallery figure) {
+    margin: 2.25rem 0 !important;
     max-width: 100% !important;
+    width: 100% !important;
+    border-radius: 1.25rem !important;
+    overflow: hidden !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.08) !important;
+    background-color: #f8fafc !important;
+    box-sizing: border-box !important;
   }
 
-  .prose .wp-block-image img,
-  .article-content .wp-block-image img {
+  .prose > .wp-block-image img,
+  .article-content > .wp-block-image img,
+  .article-body > .wp-block-image img,
+  .prose > figure:not(.wp-block-gallery figure) img,
+  .article-content > figure:not(.wp-block-gallery figure) img,
+  .article-body > figure:not(.wp-block-gallery figure) img {
     margin: 0 auto !important;
-    max-height: 520px !important;
-    width: auto !important;
+    max-height: 540px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    border-radius: 1.25rem !important;
+    display: block !important;
+  }
+
+  /* Standalone image tags without figure wrapper */
+  .prose > img,
+  .article-content > img,
+  .article-body > img,
+  .prose p > img,
+  .article-content p > img,
+  .article-body p > img {
+    margin: 2rem auto !important;
+    max-height: 540px !important;
+    width: 100% !important;
     max-width: 100% !important;
     object-fit: cover !important;
     border-radius: 1.25rem !important;
+    display: block !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  /* Caption teks di bawah foto */
+  .prose figcaption,
+  .article-content figcaption,
+  .article-body figcaption {
+    font-size: 0.8125rem !important;
+    color: #64748b !important;
+    text-align: center !important;
+    padding: 0.6rem 1rem !important;
+    font-style: italic !important;
+    background-color: #f8fafc !important;
+    border-top: 1px solid #f1f5f9 !important;
   }
 
   .prose .wp-block-columns,
-  .article-content .wp-block-columns {
-    display: flex !important;
-    flex-wrap: wrap !important;
+  .article-content .wp-block-columns,
+  .article-body .wp-block-columns {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
     gap: 1.25rem !important;
     margin: 2rem 0 !important;
+    width: 100% !important;
   }
 
   .prose .wp-block-column,
-  .article-content .wp-block-column {
-    flex: 1 1 280px !important;
+  .article-content .wp-block-column,
+  .article-body .wp-block-column {
     min-width: 0 !important;
+    width: 100% !important;
   }
 }
 
@@ -605,4 +719,21 @@
     margin: 8mm;
   }
 }
+
+/* Modern Content-Visibility Optimization for Below-the-Fold Lazy Rendering */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 600px;
+}
+
+.cv-auto-sm {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 250px;
+}
+
+.cv-auto-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 400px;
+}
+
 

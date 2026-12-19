@@ -13,12 +13,20 @@ export function updatePageSEO({
   type = 'article'
 }) {
   const defaultTitle = 'WALUBI - Perwakilan Umat Buddha Indonesia';
-  const defaultDesc = 'Portal Resmi DPP WALUBI - Wadah Kebersamaan Organisasi Umat Buddha Indonesia';
-  const defaultImage = window.location.origin + '/logos/walubi-icon.png';
-  const fullTitle = title ? `${title} | WALUBI` : defaultTitle;
-  const currentUrl = url || window.location.href;
+  const defaultDesc = 'Portal Resmi DPP WALUBI (Perwakilan Umat Buddha Indonesia) — Warta nasional, direktori 20 DPD & 14 Majelis, direktori vihara, majalah digital, Tipiṭaka, dan informasi Waisak.';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://walubi.or.id';
+  const defaultImage = `${origin}/logos/walubi-icon.png`;
+  const fullTitle = title
+    ? (title.toLowerCase().includes('walubi') ? title : `${title} | WALUBI`)
+    : defaultTitle;
+  const cleanBrowserUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}${window.location.pathname}${window.location.search}`
+    : 'https://walubi.or.id/';
+  const currentUrl = (url || cleanBrowserUrl).split('#')[0];
   const finalDesc = description || defaultDesc;
-  const finalImage = image || defaultImage;
+  const finalImage = image
+    ? (image.startsWith('http') ? image : `${origin}${image.startsWith('/') ? '' : '/'}${image}`)
+    : defaultImage;
 
   // 1. Update Document Title
   document.title = fullTitle;
@@ -51,7 +59,7 @@ export function updatePageSEO({
   setMeta('name', 'twitter:description', finalDesc);
   setMeta('name', 'twitter:image', finalImage);
 
-  // 5. Canonical link
+  // 5. Canonical link (always clean non-fragment URL)
   let canonical = document.querySelector('link[rel="canonical"]');
   if (!canonical) {
     canonical = document.createElement('link');
