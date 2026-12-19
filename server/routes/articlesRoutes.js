@@ -245,6 +245,7 @@ export function createArticlesRoutes(ctx) {
       const isDbOk = await testConnection();
 
       let articles = [];
+      let usedMysql = false;
 
       if (isDbOk) {
         try {
@@ -279,6 +280,7 @@ export function createArticlesRoutes(ctx) {
             images: typeof art.images === 'string' ? JSON.parse(art.images) : (art.images || [art.image]),
             hashtags: typeof art.hashtags === 'string' ? JSON.parse(art.hashtags) : (art.hashtags || ['#Walubi'])
           }));
+          usedMysql = true;
         } catch {
           // Fallback to fileDb
           articles = readCollection('articles', []);
@@ -287,24 +289,26 @@ export function createArticlesRoutes(ctx) {
         articles = readCollection('articles', []);
       }
 
-      // Apply filtering in memory (for fileDb or combined)
+      // Apply filtering & pagination in memory only on the FileDB fallback path
       let filtered = [...articles];
-      if (status) {
-        filtered = filtered.filter(a => (a.status || 'published') === status);
-      }
-      if (category && category !== 'Semua') {
-        filtered = filtered.filter(a => a.category === category || (a.category && a.category.includes(category)));
-      }
-      if (search) {
-        const q = search.toLowerCase();
-        filtered = filtered.filter(a =>
-          (a.title && a.title.toLowerCase().includes(q)) ||
-          (a.excerpt && a.excerpt.toLowerCase().includes(q)) ||
-          (a.author && a.author.toLowerCase().includes(q))
-        );
+      if (!usedMysql) {
+        if (status) {
+          filtered = filtered.filter(a => (a.status || 'published') === status);
+        }
+        if (category && category !== 'Semua') {
+          filtered = filtered.filter(a => a.category === category || (a.category && a.category.includes(category)));
+        }
+        if (search) {
+          const q = search.toLowerCase();
+          filtered = filtered.filter(a =>
+            (a.title && a.title.toLowerCase().includes(q)) ||
+            (a.excerpt && a.excerpt.toLowerCase().includes(q)) ||
+            (a.author && a.author.toLowerCase().includes(q))
+          );
+        }
       }
 
-      const paginated = filtered.slice(Number(offset), Number(offset) + Number(limit));
+      const paginated = usedMysql ? filtered : filtered.slice(safeOffset, safeOffset + safeLimit);
 
       res.json({
         success: true,

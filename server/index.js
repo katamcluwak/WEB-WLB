@@ -129,7 +129,9 @@ export async function createApp({ enableSchedulers = false } = {}) {
   app.use(asyncGzipMiddleware());
 
   // Global JSON parser dengan batas aman 2MB untuk mencegah serangan DoS Memory Exhaustion
-  app.use(express.json({ limit: '2mb' }));
+  // Kecualikan /api/upload karena rute tersebut memakai parser 50MB khusus untuk unggahan berkas
+  const json2mb = express.json({ limit: '2mb' });
+  app.use((req, res, next) => (req.path === '/api/upload' ? next() : json2mb(req, res, next)));
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
   // Proteksi Rate Limiting Global pada rute API

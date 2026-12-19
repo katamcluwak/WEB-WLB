@@ -414,19 +414,20 @@ Sitemap: ${origin}/sitemap.xml
 `);
   });
 
-  // Cache In-Memory untuk Sitemap XML (Mencegah Disk I/O DoS)
-  let cachedSitemapXml = null;
-  let cachedSitemapTime = 0;
+  // Cache In-Memory per origin untuk Sitemap XML (Mencegah Disk I/O DoS & cross-origin poisoning)
+  const sitemapCacheByOrigin = new Map();
+  const MAX_SITEMAP_CACHE_ORIGINS = 50;
 
   router.get(['/sitemap.xml', '/api/sitemap.xml'], (req, res) => {
+    const origin = getRequestOrigin(req);
     const now = Date.now();
-    if (cachedSitemapXml && (now - cachedSitemapTime < 3600 * 1000)) {
+    const cached = sitemapCacheByOrigin.get(origin);
+    if (cached && (now - cached.time < 3600 * 1000)) {
       res.header('Content-Type', 'application/xml; charset=utf-8');
       res.header('Cache-Control', 'public, max-age=3600, s-maxage=3600');
-      return res.send(cachedSitemapXml);
+      return res.send(cached.xml);
     }
 
-    const origin = getRequestOrigin(req);
     const articles = readCollection('articles', []);
     const today = new Date().toISOString().split('T')[0];
 
@@ -485,8 +486,11 @@ Sitemap: ${origin}/sitemap.xml
 
     xml += `</urlset>`;
 
-    cachedSitemapXml = xml;
-    cachedSitemapTime = now;
+    if (sitemapCacheByOrigin.size >= MAX_SITEMAP_CACHE_ORIGINS) {
+      const oldestOrigin = sitemapCacheByOrigin.keys().next().value;
+      if (oldestOrigin) sitemapCacheByOrigin.delete(oldestOrigin);
+    }
+    sitemapCacheByOrigin.set(origin, { xml, time: now });
 
     res.header('Content-Type', 'application/xml; charset=utf-8');
     res.header('Cache-Control', 'public, max-age=3600, s-maxage=3600');

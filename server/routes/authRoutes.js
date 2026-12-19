@@ -6,7 +6,7 @@ import { requireAdminAuth, requireSuperAdmin, isAdminRole } from '../securityMid
 import { createChallenge, verifyChallenge } from '../securityChallenge.js';
 
 export const DEFAULT_TURNSTILE_CONFIG = {
-  enabled: true,
+  enabled: false,
   mode: 'interactive',
   difficulty: 'normal',
   protectLogin: true,

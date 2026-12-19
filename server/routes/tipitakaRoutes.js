@@ -27,6 +27,14 @@ const DEFAULT_TIPITAKA_SETTINGS = {
   lastUpdated: new Date().toISOString()
 };
 
+function getActor(req) {
+  const actor = req.user || req.adminUser || {};
+  return {
+    id: actor.id || 1,
+    name: actor.name || actor.username || 'Admin'
+  };
+}
+
 function normalizeOfflineTipitakaEngine(engine) {
   if (engine === 'google-nmt' || engine === 'nmt') return 'google-nmt';
   if (engine === 'dictionary') return 'dictionary';
@@ -472,7 +480,8 @@ export function createTipitakaRoutes(ctx) {
         lastUpdated: new Date().toISOString()
       };
       fs.writeFileSync(TIPITAKA_SETTINGS_FILE, JSON.stringify(updated, null, 2), 'utf-8');
-      logActivity(req.adminUser?.id || 1, req.adminUser?.name || 'Admin', 'UPDATE_TIPITAKA_SETTINGS', 'TIPITAKA', 'settings', 'Memperbarui pengaturan modul Kitab Suci Tipitaka');
+      const actor = getActor(req);
+      logActivity(actor.id, actor.name, 'UPDATE_TIPITAKA_SETTINGS', 'TIPITAKA', 'settings', 'Memperbarui pengaturan modul Kitab Suci Tipitaka');
       res.json({ success: true, settings: updated, message: 'Pengaturan modul Tipiṭaka berhasil diperbarui.' });
     } catch (err) {
       res.status(500).json({ error: 'Gagal menyimpan pengaturan Tipitaka: ' + err.message });
@@ -492,7 +501,8 @@ export function createTipitakaRoutes(ctx) {
           } catch {}
         });
       }
-      logActivity(req.adminUser?.id || 1, req.adminUser?.name || 'Admin', 'CLEAR_TIPITAKA_CACHE', 'TIPITAKA', 'all', `Membersihkan ${deletedCount} berkas cache Tipitaka`);
+      const actor = getActor(req);
+      logActivity(actor.id, actor.name, 'CLEAR_TIPITAKA_CACHE', 'TIPITAKA', 'all', `Membersihkan ${deletedCount} berkas cache Tipitaka`);
       res.json({ success: true, message: `Berhasil membersihkan ${deletedCount} berkas cache Tipiṭaka.` });
     } catch (err) {
       res.status(500).json({ error: 'Gagal membersihkan cache Tipitaka: ' + err.message });
@@ -562,6 +572,7 @@ export function createTipitakaRoutes(ctx) {
         indo: refineTipitakaIndonesian((s.indo || '').trim())
       }));
 
+      const actor = getActor(req);
       const payload = {
         uid: safeUid,
         titlePali: (titlePali || safeUid).trim(),
@@ -571,7 +582,7 @@ export function createTipitakaRoutes(ctx) {
         cachedAt: new Date().toISOString(),
         isCustomRevision: true,
         lastRevisedAt: new Date().toISOString(),
-        lastRevisedBy: req.adminUser?.name || 'Administrator DPP WALUBI',
+        lastRevisedBy: (req.user || req.adminUser)?.name || (req.user || req.adminUser)?.username || 'Administrator DPP WALUBI',
         segments: sanitizedSegments
       };
 
@@ -582,8 +593,8 @@ export function createTipitakaRoutes(ctx) {
       fs.writeFileSync(cacheFile, JSON.stringify(payload, null, 2), 'utf-8');
 
       logActivity(
-        req.adminUser?.id || 1,
-        req.adminUser?.name || 'Admin',
+        actor.id,
+        actor.name,
         'REVISE_TIPITAKA_SECTION',
         'TIPITAKA',
         safeUid,
@@ -627,6 +638,7 @@ export function createTipitakaRoutes(ctx) {
         indo: refineTipitakaIndonesian((s.indo || '').trim())
       }));
 
+      const actor = getActor(req);
       const payload = {
         uid: safeUid,
         titlePali: (titlePali || safeUid).trim(),
@@ -636,7 +648,7 @@ export function createTipitakaRoutes(ctx) {
         cachedAt: new Date().toISOString(),
         isCustomRevision: true,
         createdAt: new Date().toISOString(),
-        createdBy: req.adminUser?.name || 'Administrator DPP WALUBI',
+        createdBy: (req.user || req.adminUser)?.name || (req.user || req.adminUser)?.username || 'Administrator DPP WALUBI',
         segments: sanitizedSegments
       };
 
@@ -645,8 +657,8 @@ export function createTipitakaRoutes(ctx) {
       fs.writeFileSync(cacheFile, JSON.stringify(payload, null, 2), 'utf-8');
 
       logActivity(
-        req.adminUser?.id || 1,
-        req.adminUser?.name || 'Admin',
+        actor.id,
+        actor.name,
         'POST_TIPITAKA_SECTION',
         'TIPITAKA',
         safeUid,
@@ -682,9 +694,10 @@ export function createTipitakaRoutes(ctx) {
         removed = true;
       }
 
+      const actor = getActor(req);
       logActivity(
-        req.adminUser?.id || 1,
-        req.adminUser?.name || 'Admin',
+        actor.id,
+        actor.name,
         'RESET_TIPITAKA_SECTION',
         'TIPITAKA',
         safeUid,
