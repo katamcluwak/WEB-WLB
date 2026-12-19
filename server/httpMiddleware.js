@@ -70,12 +70,15 @@ export function asyncGzipMiddleware() {
           if (typeof payload === 'string' || Buffer.isBuffer(payload)) {
             const buffer = Buffer.isBuffer(payload) ? payload : Buffer.from(payload);
             if (buffer.length > 1024) {
+              if (typeof payload === 'string' && !this.getHeader('Content-Type')) {
+                this.setHeader('Content-Type', 'text/html; charset=utf-8');
+              }
               zlib.gzip(buffer, { level: 6 }, (err, compressed) => {
                 if (this.headersSent || this.writableEnded) {
                   return;
                 }
                 if (err || !compressed) {
-                  originalSend.call(this, body);
+                  originalSend.call(this, payload);
                   return;
                 }
                 this.setHeader('Content-Encoding', 'gzip');

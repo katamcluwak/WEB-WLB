@@ -234,3 +234,66 @@ test('asyncGzipMiddleware compresses payloads > 1024 bytes asynchronously when A
   assert.equal(noGzipRes.sentBody, largePayload);
   assert.equal(noGzipRes.getHeader('Content-Encoding'), undefined);
 });
+
+test('asyncGzipMiddleware preserves text/html charset=utf-8 for string res.send without explicit Content-Type', async () => {
+  const middleware = asyncGzipMiddleware();
+  const largeHtml = `<html><body>${'<p>Walubi Dharma</p>'.repeat(100)}</body></html>`;
+  assert.ok(Buffer.byteLength(largeHtml) > 1024);
+
+  const sentBody = await new Promise((resolve) => {
+    const res = createMockRes((body, r) => {
+      assert.equal(r.getHeader('Content-Type'), 'text/html; charset=utf-8');
+      assert.equal(r.getHeader('Content-Encoding'), 'gzip');
+      resolve(body);
+    });
+
+    middleware({ headers: { 'accept-encoding': 'gzip' } }, res, () => {
+      res.send(largeHtml);
+    });
+  });
+
+  assert.ok(Buffer.isBuffer(sentBody));
+  assert.equal(zlib.gunzipSync(sentBody).toString('utf8'), largeHtml);
+});
+
+test('asyncGzipMiddleware fallback on gzip error passes serialized string for object body and does not re-enter res.send', async (t) => {
+  const middleware = asyncGzipMiddleware();
+  const largeObj = { items: Array.from({ length: 100 }, (_, i) => ({ id: i, title: `Berita ${i}` })) };
+  let sendCalls = 0;
+
+  const gzipMock = t.mock.method(zlib, 'gzip', (_buf, _opts, cb) => {
+    queueMicrotask(() => cb(new Error('Simulated zlib failure')));
+  });
+
+  try {
+    const sentBody = await new Promise((resolve, reject) => {
+      const res = createMockRes((body, r) => {
+        if (typeof body === 'object' && !Buffer.isBuffer(body)) {
+          // Simulate Express 4 originalSend(object) -> this.json(object) -> this.send(jsonString)
+          r.send(JSON.stringify(body));
+          return;
+        }
+        resolve(body);
+      });
+
+      middleware({ headers: { 'accept-encoding': 'gzip' } }, res, () => {
+        const patchedSend = res.send;
+        res.send = function (arg) {
+          sendCalls += 1;
+          if (sendCalls > 1) {
+            reject(new Error('res.send was re-entered during gzip error fallback'));
+            return this;
+          }
+          return patchedSend.call(this, arg);
+        };
+        res.send(largeObj);
+      });
+    });
+
+    assert.equal(sendCalls, 1);
+    assert.equal(typeof sentBody, 'string');
+    assert.deepEqual(JSON.parse(sentBody), largeObj);
+  } finally {
+    gzipMock.mock.restore();
+  }
+});
