@@ -1,7 +1,61 @@
 import pool from './db.js';
-import { readCollection, writeCollection } from './fileDb.js';
+import { readCollection, writeCollection, registerWriteHook } from './fileDb.js';
+
+const MAX_MYSQL_INT32 = 0x7fffffff;
+
+export const SYNCED_COLLECTIONS = [
+  'turnstile_config',
+  'warta_dunia_settings',
+  'frontpage_settings',
+  'dpd_accounts',
+  'majelis_accounts',
+  'dpd',
+  'majelis',
+  'dpc',
+  'agendas',
+  'magazines',
+  'waisak_books',
+  'videos',
+  'aspirations',
+  'liturgy',
+  'viharas',
+  'site_modules',
+  'menu_titles',
+  'site_maintenance',
+  'secure_config'
+];
+const SYNCED_COLLECTION_SET = new Set(SYNCED_COLLECTIONS);
 
 let isMysqlConnected = false;
+let isHookRegistered = false;
+let isHydratingFromMysql = false;
+
+/**
+ * Normalisasi ID artikel agar aman untuk kolom INT (signed 32-bit) di MySQL.
+ * Mengembalikan angka positif jika sudah valid INT32, atau hash deterministik 31-bit positif untuk string seperti wbn-*.
+ */
+export function normalizeArticleIdForMysql(rawId) {
+  if (typeof rawId === 'number' && Number.isSafeInteger(rawId) && rawId > 0 && rawId <= MAX_MYSQL_INT32) {
+    return rawId;
+  }
+  if (typeof rawId === 'string') {
+    const trimmed = rawId.trim();
+    if (/^\d+$/.test(trimmed)) {
+      const parsed = Number(trimmed);
+      if (Number.isSafeInteger(parsed) && parsed > 0 && parsed <= MAX_MYSQL_INT32) {
+        return parsed;
+      }
+    }
+  }
+  const input = rawId === undefined || rawId === null ? '' : String(rawId);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  const positive31 = (hash >>> 0) & MAX_MYSQL_INT32;
+  return positive31 === 0 ? 1 : positive31;
+}
 
 /**
  * Uji koneksi MySQL dan perbarui status
@@ -11,6 +65,10 @@ export async function verifyDatabaseConnection() {
     const conn = await pool.getConnection();
     conn.release();
     isMysqlConnected = true;
+    if (!isHookRegistered) {
+      registerWriteHook(syncCollectionToMysql);
+      isHookRegistered = true;
+    }
     console.log('[DB] ✅ Database Relasional MySQL terhubung dan aktif sebagai Primary Data Store.');
     return true;
   } catch (err) {
@@ -95,7 +153,7 @@ export async function migrateJsonToMysql() {
     // 1. Migrasi Artikel
     const articles = readCollection('articles', []);
     for (const art of articles) {
-      const artId = Number(art.id) || Date.now();
+      const artId = normalizeArticleIdForMysql(art.id);
       await conn.query(`
         INSERT INTO \`articles\` (\`id\`, \`title\`, \`category\`, \`date\`, \`author\`, \`read_time\`, \`image\`, \`excerpt\`, \`content\`, \`status\`, \`is_breaking\`, \`is_trending\`, \`dpd_province\`)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -126,17 +184,10 @@ export async function migrateJsonToMysql() {
       summary.articles++;
     }
 
-    // 2. Migrasi Pengaturan Modul & Menu
-    const collectionsToSettings = [
-      'site_modules',
-      'menu_titles',
-      'site_maintenance',
-      'secure_config'
-    ];
-
-    for (const coll of collectionsToSettings) {
+    // 2. Migrasi seluruh koleksi tersinkronisasi ke tabel site_settings
+    for (const coll of SYNCED_COLLECTIONS) {
       const data = readCollection(coll, null);
-      if (data) {
+      if (data !== null && data !== undefined) {
         await conn.query(`
           INSERT INTO \`site_settings\` (\`key_name\`, \`value_json\`)
           VALUES (?, ?)
@@ -154,6 +205,66 @@ export async function migrateJsonToMysql() {
     await conn.rollback();
     conn.release();
     throw err;
+  }
+}
+
+/**
+ * Sinkronkan satu koleksi FileDB ke tabel site_settings MySQL secara langsung
+ */
+export async function syncCollectionToMysql(collection, data) {
+  if (!isMysqlConnected || isHydratingFromMysql || !SYNCED_COLLECTION_SET.has(collection) || data === undefined) {
+    return false;
+  }
+  try {
+    await pool.query(
+      `INSERT INTO \`site_settings\` (\`key_name\`, \`value_json\`)
+       VALUES (?, ?)
+       ON DUPLICATE KEY UPDATE \`value_json\` = VALUES(\`value_json\`);`,
+      [collection, JSON.stringify(data)]
+    );
+    return true;
+  } catch (err) {
+    console.warn(`[DB Sync] Gagal sinkronisasi "${collection}" ke MySQL:`, err.message);
+    return false;
+  }
+}
+
+/**
+ * Hidrasi koleksi FileDB lokal dari tabel site_settings MySQL bila tersedia
+ */
+export async function hydrateCollectionsFromMysql() {
+  if (!isMysqlConnected || SYNCED_COLLECTIONS.length === 0) {
+    return { hydrated: 0, collections: [] };
+  }
+  try {
+    const placeholders = SYNCED_COLLECTIONS.map(() => '?').join(', ');
+    const [rows] = await pool.query(
+      `SELECT \`key_name\`, \`value_json\` FROM \`site_settings\` WHERE \`key_name\` IN (${placeholders})`,
+      SYNCED_COLLECTIONS
+    );
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return { hydrated: 0, collections: [] };
+    }
+    const hydratedCollections = [];
+    isHydratingFromMysql = true;
+    try {
+      for (const row of rows) {
+        if (!SYNCED_COLLECTION_SET.has(row.key_name) || row.value_json == null) continue;
+        try {
+          const parsed = typeof row.value_json === 'string' ? JSON.parse(row.value_json) : row.value_json;
+          writeCollection(row.key_name, parsed);
+          hydratedCollections.push(row.key_name);
+        } catch (parseErr) {
+          console.warn(`[DB Hydrate] JSON tidak valid untuk "${row.key_name}":`, parseErr.message);
+        }
+      }
+    } finally {
+      isHydratingFromMysql = false;
+    }
+    return { hydrated: hydratedCollections.length, collections: hydratedCollections };
+  } catch (err) {
+    console.warn('[DB Hydrate] Gagal hidrasi koleksi dari MySQL:', err.message);
+    return { hydrated: 0, collections: [] };
   }
 }
 
@@ -200,6 +311,7 @@ export function getDatabaseStatus() {
     isMysqlConnected,
     primaryDriver: isMysqlConnected ? 'MySQL Relational DBMS' : 'Embedded JSON FileDB (Fallback Mode)',
     fallbackActive: !isMysqlConnected,
+    syncedCollectionsCount: SYNCED_COLLECTIONS.length,
     timestamp: new Date().toISOString()
   };
 }

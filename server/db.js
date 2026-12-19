@@ -16,18 +16,58 @@ const pool = mysql.createPool({
   charset: 'utf8mb4'
 });
 
-// Uji koneksi awal
-export async function testConnection() {
-  try {
-    const connection = await pool.getConnection();
-    console.log('✅ Berhasil terhubung ke database MySQL:', process.env.DB_NAME || 'walubi_db');
-    connection.release();
-    return true;
-  } catch (error) {
-    console.error('❌ Gagal terhubung ke database MySQL:', error.message);
-    console.warn('💡 Pastikan MySQL server telah berjalan dan file database/walubi_database.sql telah di-import.');
-    return false;
+const DEFAULT_CONNECTION_CACHE_MS = 15000;
+let cachedConnectionResult = null;
+let cachedConnectionAt = 0;
+let inFlightConnectionCheck = null;
+
+// Uji koneksi awal (dengan cache 15 detik agar gagal dial berulang tidak memblokir /api/health & logActivity)
+export async function testConnection(optionsOrForce = false) {
+  let force = false;
+  let maxAgeMs = DEFAULT_CONNECTION_CACHE_MS;
+
+  if (typeof optionsOrForce === 'boolean') {
+    force = optionsOrForce;
+  } else if (optionsOrForce && typeof optionsOrForce === 'object') {
+    force = Boolean(optionsOrForce.force);
+    if (typeof optionsOrForce.maxAgeMs === 'number' && Number.isFinite(optionsOrForce.maxAgeMs)) {
+      maxAgeMs = Math.max(0, optionsOrForce.maxAgeMs);
+    }
   }
+
+  const now = Date.now();
+  if (!force && cachedConnectionResult !== null && now - cachedConnectionAt < maxAgeMs) {
+    return cachedConnectionResult;
+  }
+
+  if (inFlightConnectionCheck && !force) {
+    return inFlightConnectionCheck;
+  }
+
+  inFlightConnectionCheck = (async () => {
+    try {
+      const connection = await pool.getConnection();
+      if (cachedConnectionResult !== true) {
+        console.log('✅ Berhasil terhubung ke database MySQL:', process.env.DB_NAME || 'walubi_db');
+      }
+      connection.release();
+      cachedConnectionResult = true;
+      cachedConnectionAt = Date.now();
+      return true;
+    } catch (error) {
+      if (cachedConnectionResult !== false) {
+        console.error('❌ Gagal terhubung ke database MySQL:', error.message);
+        console.warn('💡 Pastikan MySQL server telah berjalan dan file database/walubi_database.sql telah di-import.');
+      }
+      cachedConnectionResult = false;
+      cachedConnectionAt = Date.now();
+      return false;
+    } finally {
+      inFlightConnectionCheck = null;
+    }
+  })();
+
+  return inFlightConnectionCheck;
 }
 
 export default pool;

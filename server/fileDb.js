@@ -17,6 +17,30 @@ function getFilePath(collection) {
 
 // In-memory cache with mtime invalidation for ultra-fast reads & dynamic freshness
 const cache = {};
+const writeQueues = new Map();
+const writeHooks = new Set();
+
+export function registerWriteHook(hookFn) {
+  if (typeof hookFn !== 'function') {
+    return () => {};
+  }
+  writeHooks.add(hookFn);
+  return () => {
+    writeHooks.delete(hookFn);
+  };
+}
+
+export async function flushCollectionWrites(collection = null) {
+  if (collection) {
+    while (writeQueues.has(collection)) {
+      await writeQueues.get(collection);
+    }
+    return;
+  }
+  while (writeQueues.size > 0) {
+    await Promise.all(Array.from(writeQueues.values()));
+  }
+}
 
 export function readCollection(collection, defaultValue = [], forceFresh = false) {
   const file = getFilePath(collection);
@@ -43,7 +67,7 @@ export function writeCollection(collection, data) {
   const file = getFilePath(collection);
   // Atomic File Write: Tulis ke berkas temporer terlebih dahulu, lalu ganti nama secara atomik
   // Mencegah berkas menjadi 0-byte atau korup saat server mati atau restart mendadak
-  const tempFile = `${file}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+  const tempFile = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
   try {
     fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf8');
     fs.renameSync(tempFile, file);
@@ -53,6 +77,29 @@ export function writeCollection(collection, data) {
     } catch {
       cache[collection] = { _mtime: Date.now(), data };
     }
+
+    const hooksSnapshot = Array.from(writeHooks);
+    if (hooksSnapshot.length > 0) {
+      const prev = writeQueues.get(collection) || Promise.resolve();
+      const next = prev
+        .catch(() => {})
+        .then(async () => {
+          for (const hook of hooksSnapshot) {
+            try {
+              await hook(collection, data);
+            } catch (hookErr) {
+              console.error(`[FileDb] Write hook error for "${collection}":`, hookErr?.message || hookErr);
+            }
+          }
+        });
+      const tracked = next.finally(() => {
+        if (writeQueues.get(collection) === tracked) {
+          writeQueues.delete(collection);
+        }
+      });
+      writeQueues.set(collection, tracked);
+    }
+
     return true;
   } catch (err) {
     try {
