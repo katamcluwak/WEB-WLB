@@ -40,6 +40,7 @@ import {
 import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
 import { formatArticleDatePayload } from '../../utils/articleDate';
 import { getArticleFullContent } from '../../data/articlesContentData';
+import { resolveValidAdminTab } from './adminTabGuard';
 
 // Tabs
 import OverviewTab from './tabs/OverviewTab';
@@ -154,26 +155,11 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
   const isPengurusDpd = currentUser?.role === 'Pengurus DPD';
 
   const [activeTab, setActiveTab] = useState(() => {
+    let savedTab = null;
     try {
-      const savedTab = localStorage.getItem('walubi_admin_active_tab');
-      if (savedTab) {
-        if (currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI') {
-          return 'articles';
-        } else if (currentUser?.role === 'Pengurus Majelis') {
-          const allowedMajelisTabs = ['overview', 'articles', 'majelis', 'viharas'];
-          if (allowedMajelisTabs.includes(savedTab)) return savedTab;
-        } else if (currentUser?.role === 'Pengurus DPD') {
-          const allowedDpdTabs = ['overview', 'articles', 'dpd'];
-          if (allowedDpdTabs.includes(savedTab)) return savedTab;
-        } else {
-          return savedTab;
-        }
-      }
+      savedTab = localStorage.getItem('walubi_admin_active_tab');
     } catch {}
-    if (currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI') return 'articles';
-    if (currentUser?.role === 'Pengurus Majelis') return 'overview';
-    if (currentUser?.role === 'Pengurus DPD') return 'overview';
-    return 'articles';
+    return resolveValidAdminTab(savedTab, currentUser);
   });
 
   // Persist activeTab di localStorage agar tidak ter-reset saat refresh atau remount
@@ -185,24 +171,13 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     }
   }, [activeTab]);
 
-  // Strict RBAC Tab Enforcement
+  // Strict RBAC & Valid Tab Enforcement
   useEffect(() => {
-    if (isKcbi) {
-      if (activeTab !== 'articles') {
-        setActiveTab('articles');
-      }
-    } else if (isPengurusMajelis) {
-      const allowedMajelisTabs = ['overview', 'articles', 'majelis', 'viharas'];
-      if (!allowedMajelisTabs.includes(activeTab)) {
-        setActiveTab('overview');
-      }
-    } else if (isPengurusDpd) {
-      const allowedDpdTabs = ['overview', 'articles', 'dpd'];
-      if (!allowedDpdTabs.includes(activeTab)) {
-        setActiveTab('overview');
-      }
+    const validTab = resolveValidAdminTab(activeTab, currentUser);
+    if (validTab !== activeTab) {
+      setActiveTab(validTab);
     }
-  }, [currentUser?.role, isKcbi, isPengurusMajelis, isPengurusDpd, activeTab]);
+  }, [currentUser, activeTab]);
 
   // Modal States
   const [isMagModalOpen, setIsMagModalOpen] = useState(false);
@@ -1166,7 +1141,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
 
           {/* Main Content Area (9 cols) */}
           <main className="lg:col-span-9 space-y-6">
-            {activeTab === 'overview' && (
+            {(activeTab === 'overview' || (resolveValidAdminTab(activeTab, currentUser) !== activeTab && (isPengurusMajelis || isPengurusDpd))) && (
               <OverviewTab
                 currentUser={currentUser}
                 isPengurusMajelis={isPengurusMajelis}
@@ -1182,7 +1157,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {activeTab === 'articles' && (
+            {(activeTab === 'articles' || (resolveValidAdminTab(activeTab, currentUser) !== activeTab && !isPengurusMajelis && !isPengurusDpd)) && (
               <ArticlesTab
                 articles={articles}
                 filteredArticles={filteredArticles}

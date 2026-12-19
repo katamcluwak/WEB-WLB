@@ -1,6 +1,6 @@
 // Cloned and structured data from https://walubi.or.id/
 // Generated for modern responsive portal matching exact design specifications
-import { OFFICIAL_DPD_DATA } from './dpdLeaderPhotos';
+import { OFFICIAL_DPD_DATA } from './dpdLeaderPhotos.js';
 
 export const WALUBI_INFO = {
   name: "Perwakilan Umat Buddha Indonesia (WALUBI)",

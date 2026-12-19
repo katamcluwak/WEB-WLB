@@ -69,7 +69,9 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
               src={art.image}
               alt={art.title}
               loading={idx === 0 ? "eager" : "lazy"}
-              fetchPriority={idx === 0 ? "high" : "low"}
+              ref={(img) => {
+                if (img) img.setAttribute('fetchpriority', idx === 0 ? 'high' : 'low');
+              }}
               decoding="async"
               className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               onError={(e) => {
