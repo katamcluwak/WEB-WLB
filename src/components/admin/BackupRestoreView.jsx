@@ -37,7 +37,8 @@ import CaptchaBox from '../common/CaptchaBox';
 import {
   fetchGoogleDriveBackupStatusApi,
   saveGoogleDriveBackupConfigApi,
-  triggerGoogleDriveBackupSyncApi
+  triggerGoogleDriveBackupSyncApi,
+  secureFetch
 } from '../../services/api';
 
 export default function BackupRestoreView({ onToast }) {
@@ -242,7 +243,10 @@ export default function BackupRestoreView({ onToast }) {
   // Handle Server Backup Export if connected
   const handleServerExport = async () => {
     try {
-      const resp = await fetch('http://localhost:5000/api/backup/export');
+      const resp = await secureFetch('/api/backup/export');
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
       const data = await resp.json();
       if (data.success && data.backup) {
         const jsonStr = JSON.stringify(data.backup, null, 2);

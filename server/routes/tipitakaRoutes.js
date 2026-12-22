@@ -209,12 +209,14 @@ export function createTipitakaRoutes(ctx) {
           }
 
           const html = await appRes.text();
-          const m = html.match(/<script type="application\/json" id="ssr-data">([\s\S]*?)<\/script>/);
-          if (!m) {
+          const ssrMarker = 'id="ssr-data">';
+          const startIdx = html.indexOf(ssrMarker);
+          const endIdx = startIdx !== -1 ? html.indexOf('</' + 'script>', startIdx + ssrMarker.length) : -1;
+          if (startIdx === -1 || endIdx === -1) {
             return res.status(502).json({ error: 'Format data tipitaka.app tidak dikenali' });
           }
 
-          const parsed = JSON.parse(m[1]);
+          const parsed = JSON.parse(html.slice(startIdx + ssrMarker.length, endIdx));
           const tKey = 'text|' + JSON.stringify({ key: appKey });
           const textObj = parsed[tKey];
           paras = textObj?.paras || [];
@@ -470,13 +472,31 @@ export function createTipitakaRoutes(ctx) {
     }
   });
 
-  // Endpoint Admin: Memperbarui preferensi pengaturan Tipitaka
+  // Endpoint Admin: Memperbarui preferensi pengaturan Tipitaka (dengan allowlist)
+  const ALLOWED_TIPITAKA_SETTING_KEYS = [
+    'defaultDisplayMode',
+    'defaultFontSize',
+    'defaultTheme',
+    'announcementEnabled',
+    'announcementText',
+    'engine',
+    'paliGlossaryEnabled',
+    'autoPrecachePopular'
+  ];
+
   router.put('/api/admin/tipitaka/settings', requireAdminAuth, (req, res) => {
     try {
       const current = getTipitakaSettings();
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const allowedUpdates = {};
+      for (const key of ALLOWED_TIPITAKA_SETTING_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined) {
+          allowedUpdates[key] = body[key];
+        }
+      }
       const updated = {
         ...current,
-        ...req.body,
+        ...allowedUpdates,
         lastUpdated: new Date().toISOString()
       };
       fs.writeFileSync(TIPITAKA_SETTINGS_FILE, JSON.stringify(updated, null, 2), 'utf-8');

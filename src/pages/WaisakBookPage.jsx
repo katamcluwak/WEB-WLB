@@ -227,7 +227,7 @@ export default function WaisakBookPage({ onNavigate }) {
                   title="Tambah Buku Acara Waisak Baru"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>+ Tambah Buku Acara</span>
+                  <span>Tambah Buku Acara</span>
                 </button>
               </div>
             </div>

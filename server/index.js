@@ -24,6 +24,7 @@ import {
   runDailyBackupSnapshot
 } from './routes/mediaBackupRoutes.js';
 import { createSystemRoutes } from './routes/systemRoutes.js';
+import { runArticleAutoArchive } from './articleArchiveService.js';
 
 dotenv.config();
 
@@ -80,7 +81,7 @@ async function logActivity(userId, username, action, entityType, entityId, detai
 /**
  * Merakit aplikasi Express beserta seluruh middleware dan router domain.
  */
-export async function createApp({ enableSchedulers = false } = {}) {
+export async function createApp({ enableSchedulers = false, emailSender = null } = {}) {
   const app = express();
 
   // Trust Proxy: Membaca IP asli klien secara aman dari reverse-proxy Nginx / Cloudflare
@@ -92,7 +93,8 @@ export async function createApp({ enableSchedulers = false } = {}) {
   const aspirasiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 5, message: 'Batas pengiriman pesan tercapai. Mohon tunggu 15 menit.' });
   const pdfProxyLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 300, message: 'Batas pembacaan dokumen tercapai. Silakan coba 1 menit lagi.' });
   const tipitakaAiLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 20, message: 'Batas permintaan terjemahan otomatis tercapai. Mohon tunggu 1 menit.' });
-  const globalApiLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120, message: 'Terlalu banyak permintaan API. Mohon perlambat lalu lintas Anda.' });
+  const resetRequestLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10, message: 'Terlalu banyak permintaan reset kata sandi. Silakan tunggu 15 menit.' });
+  const globalApiLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 360, message: 'Terlalu banyak permintaan API. Mohon perlambat lalu lintas Anda.' });
 
   // Initialize embedded JSON file database & MySQL relational sync on boot
   await initFileDb();
@@ -134,8 +136,13 @@ export async function createApp({ enableSchedulers = false } = {}) {
   app.use((req, res, next) => (req.path === '/api/upload' ? next() : json2mb(req, res, next)));
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
-  // Proteksi Rate Limiting Global pada rute API
-  app.use('/api', globalApiLimiter);
+  // Proteksi Rate Limiting Global pada rute API (pdf-proxy memiliki limiternya sendiri & /api/health dikecualikan)
+  app.use('/api', (req, res, next) => {
+    if (req.path === '/health' || req.path === '/pdf-proxy') {
+      return next();
+    }
+    return globalApiLimiter(req, res, next);
+  });
 
   // Static uploads serving dengan Cache-Control 7 hari untuk efisiensi bandwidth seluler
   const uploadsDir = path.join(__dirname, '../public/uploads');
@@ -167,8 +174,10 @@ export async function createApp({ enableSchedulers = false } = {}) {
       uploadLimiter,
       aspirasiLimiter,
       pdfProxyLimiter,
-      tipitakaAiLimiter
+      tipitakaAiLimiter,
+      resetRequestLimiter
     },
+    emailSender,
     ...newsScheduler
   };
 
@@ -199,6 +208,16 @@ export async function createApp({ enableSchedulers = false } = {}) {
     newsScheduler.scheduleBootSync();
     runDailyBackupSnapshot(backupsDir);
     setInterval(() => runDailyBackupSnapshot(backupsDir), 6 * 3600 * 1000).unref();
+
+    // Pengarsipan otomatis artikel berita berusia > 2 tahun saat startup & berkala setiap 24 jam
+    runArticleAutoArchive({ years: 2, actor: 'AutoArchiveScheduler', logActivity }).catch((err) => {
+      console.warn('[AutoArchive] Startup archive check warning:', err?.message || err);
+    });
+    setInterval(() => {
+      runArticleAutoArchive({ years: 2, actor: 'AutoArchiveScheduler', logActivity }).catch((err) => {
+        console.warn('[AutoArchive] Scheduled archive check warning:', err?.message || err);
+      });
+    }, 24 * 3600 * 1000).unref();
 
     setTimeout(async () => {
       console.log('🔄 [YouTube Auto-Sync] Memulai pemeriksaan video baru dari @dppwalubi...');

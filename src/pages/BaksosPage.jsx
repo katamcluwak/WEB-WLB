@@ -23,6 +23,8 @@ import {
   Award,
   Info
 } from 'lucide-react';
+
+const ID_NUMBER_FORMATTER = new Intl.NumberFormat('id-ID');
 import { useAdmin } from '../context/AdminContext';
 import { DEFAULT_BAKSOS_CONTENT } from '../data/defaultSiteContent';
 import BaksosEditorModal from '../components/admin/BaksosEditorModal';
@@ -180,7 +182,7 @@ export default function BaksosPage({ onNavigate }) {
               className="px-3.5 py-2 rounded-xl bg-red-50 text-red-700 hover:bg-red-100 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Tambah Misi Baksos</span>
+              <span>Tambah Misi Baksos</span>
             </button>
           )}
         </div>
@@ -236,7 +238,7 @@ export default function BaksosPage({ onNavigate }) {
                 </div>
                 {mission.patients && (
                   <span className="font-mono font-black text-red-600 text-xs">
-                    {new Intl.NumberFormat('id-ID').format(mission.patients)} Pasien
+                    {ID_NUMBER_FORMATTER.format(mission.patients)} Pasien
                   </span>
                 )}
               </div>

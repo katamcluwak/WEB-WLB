@@ -21,20 +21,9 @@ import {
   Sparkles
 } from 'lucide-react';
 import { fetchCuratorWaConfigApi, saveCuratorWaConfigApi, notifyCuratorWaApi } from '../../services/api';
+import { cleanWaNumber } from '../../utils/whatsappHelper';
 
-export function cleanWaNumber(rawPhone) {
-  let num = String(rawPhone || '').replace(/[^0-9]/g, '');
-  if (num.startsWith('620')) {
-    num = '62' + num.slice(3);
-  } else if (num.startsWith('0')) {
-    num = '62' + num.slice(1);
-  } else if (!num.startsWith('62') && num.length > 5) {
-    num = '62' + num;
-  }
-  return num;
-}
-
-export const DEFAULT_CURATORS = [
+const DEFAULT_CURATORS = [
   {
     id: 'curator-rusidi',
     name: 'Rusidi',
@@ -101,36 +90,43 @@ export default function CuratorWhatsAppModal({
 
   // Load config on modal open
   useEffect(() => {
-    if (isOpen) {
-      setActiveTab(initialTab);
-      loadConfig();
-    }
-  }, [isOpen, initialTab]);
+    if (!isOpen) return;
+    let isMounted = true;
+    setActiveTab(initialTab);
 
-  const loadConfig = async () => {
-    setLoading(true);
-    try {
-      const res = await fetchCuratorWaConfigApi();
-      if (res && res.success && res.config) {
-        setWaEnabled(res.config.enabled !== false);
-        setCurators(Array.isArray(res.config.recipients) && res.config.recipients.length > 0 ? res.config.recipients : DEFAULT_CURATORS);
-        setMessageTemplate(res.config.messageTemplate || DEFAULT_TEMPLATE);
-      } else {
-        // Fallback local storage
-        const local = localStorage.getItem('walubi_curator_wa_config');
-        if (local) {
-          const parsed = JSON.parse(local);
-          setWaEnabled(parsed.enabled !== false);
-          setCurators(parsed.recipients || DEFAULT_CURATORS);
-          setMessageTemplate(parsed.messageTemplate || DEFAULT_TEMPLATE);
+    const loadConfig = async () => {
+      setLoading(true);
+      try {
+        const res = await fetchCuratorWaConfigApi();
+        if (!isMounted) return;
+        if (res && res.success && res.config) {
+          setWaEnabled(res.config.enabled !== false);
+          setCurators(Array.isArray(res.config.recipients) && res.config.recipients.length > 0 ? res.config.recipients : DEFAULT_CURATORS);
+          setMessageTemplate(res.config.messageTemplate || DEFAULT_TEMPLATE);
+        } else {
+          // Fallback local storage
+          const local = localStorage.getItem('walubi_curator_wa_config');
+          if (local) {
+            const parsed = JSON.parse(local);
+            setWaEnabled(parsed.enabled !== false);
+            setCurators(parsed.recipients || DEFAULT_CURATORS);
+            setMessageTemplate(parsed.messageTemplate || DEFAULT_TEMPLATE);
+          }
+        }
+      } catch (err) {
+        console.warn('Gagal memuat konfigurasi WA kurator:', err);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
         }
       }
-    } catch (err) {
-      console.warn('Gagal memuat konfigurasi WA kurator:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+
+    loadConfig();
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, initialTab]);
 
   const handleSaveConfig = async () => {
     setSaving(true);

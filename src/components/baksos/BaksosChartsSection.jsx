@@ -23,6 +23,8 @@ import {
   X,
   AlertCircle
 } from 'lucide-react';
+
+const ID_NUMBER_FORMATTER = new Intl.NumberFormat('id-ID');
 import * as XLSX from 'xlsx';
 import { useAdmin } from '../../context/AdminContext';
 import AnimatedCounter from '../common/AnimatedCounter';
@@ -116,7 +118,7 @@ export default function BaksosChartsSection() {
   const [recordToast, setRecordToast] = useState('');
 
   // Format number
-  const fmt = (num) => new Intl.NumberFormat('id-ID').format(num);
+  const fmt = (num) => ID_NUMBER_FORMATTER.format(num);
 
   const handleOpenAddRecord = () => {
     if (!isAdmin) {
@@ -1237,7 +1239,7 @@ export default function BaksosChartsSection() {
                 title="Tambah kegiatan baksos tahun baru untuk langsung ditampilkan ke grafik"
               >
                 <Plus className="w-4 h-4" />
-                <span>+ Tambah Data Kegiatan Baksos</span>
+                <span>Tambah Data Kegiatan Baksos</span>
               </button>
             )}
 

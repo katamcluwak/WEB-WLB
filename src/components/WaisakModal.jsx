@@ -59,6 +59,7 @@ function PdfViewer({ url, title, onClose }) {
         <iframe
           src={url}
           title={title}
+          sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
           className="w-full h-full border-0"
           style={{ minHeight: '100%' }}
         />
@@ -124,6 +125,7 @@ function DocCard({ doc }) {
             <iframe
               src={doc.url}
               title={doc.title}
+              sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
               className="w-full h-full border-0"
             />
           </div>
@@ -411,6 +413,7 @@ export default function WaisakModal({ isOpen, onClose }) {
                     <iframe
                       src={pdfEmbedUrl}
                       title={activeRundownPdf.title || 'Rundown Acara Waisak'}
+                      sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
                       className="w-full h-full border-0"
                       allow="autoplay; fullscreen"
                     />
@@ -435,6 +438,7 @@ export default function WaisakModal({ isOpen, onClose }) {
                 <iframe
                   src="https://www.youtube.com/embed/Hy-5ZIqyXOA?rel=0"
                   title="Waisak Nasional Live Streaming"
+                  sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
                   className="w-full h-full border-0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

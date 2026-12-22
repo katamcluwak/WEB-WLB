@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Calendar, User, Clock, Share2, Bookmark, Check, ArrowRight, Edit3 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { sanitizeArticleHtml } from '../utils/sanitizeHtml';
+import { DEFAULT_ARTICLE_IMAGE, applyImageFallback } from '../utils/defaultImages';
 
 export default function ArticleModal({ article, onClose, onSelectArticle, allArticles = [], onOpenAdminEdit = null }) {
   const { isAuthenticated } = useAdmin();
@@ -137,9 +138,7 @@ export default function ArticleModal({ article, onClose, onSelectArticle, allArt
                 src={article.image}
                 alt={article.title}
                 className="w-full h-full object-cover object-center"
-                onError={(e) => {
-                  e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop";
-                }}
+                onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
               />
             </div>
           )}

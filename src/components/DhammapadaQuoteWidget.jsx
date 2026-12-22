@@ -262,7 +262,7 @@ export default function DhammapadaQuoteWidget({ onNavigate }) {
             <button
               type="button"
               onClick={handleCopyQuote}
-              className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95 ${currentTheme.copyBtn}`}
+              className={`min-h-[40px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95 ${currentTheme.copyBtn}`}
               title="Salin kutipan Pāḷi dan terjemahan"
             >
               {isCopied ? (

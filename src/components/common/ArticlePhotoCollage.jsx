@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { DEFAULT_ARTICLE_IMAGE, applyImageFallback } from '../../utils/defaultImages';
 import {
   Images,
   Maximize2,
@@ -10,21 +11,29 @@ import {
   ExternalLink
 } from 'lucide-react';
 
+const EMPTY_EXTRA_IMAGES = [];
+
 export default function ArticlePhotoCollage({
   primaryImage,
-  extraImages = [],
+  extraImages = EMPTY_EXTRA_IMAGES,
   htmlContent = '',
   articleTitle = 'Warta WALUBI'
 }) {
   // Extract all unique images
   const allImages = useMemo(() => {
+    const seen = new Set();
     const list = [];
-    if (primaryImage) list.push(primaryImage);
+    const addImage = (url) => {
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        list.push(url);
+      }
+    };
+
+    addImage(primaryImage);
 
     if (Array.isArray(extraImages)) {
-      extraImages.forEach((img) => {
-        if (img && !list.includes(img)) list.push(img);
-      });
+      extraImages.forEach(addImage);
     }
 
     // Extract images from htmlContent if present
@@ -32,14 +41,11 @@ export default function ArticlePhotoCollage({
       const imgRegex = /<img[^>]+src=["']([^"']+)["']/gi;
       let match;
       while ((match = imgRegex.exec(htmlContent)) !== null) {
-        const url = match[1];
-        if (url && !list.includes(url)) {
-          list.push(url);
-        }
+        addImage(match[1]);
       }
     }
 
-    return list.filter(Boolean);
+    return list;
   }, [primaryImage, extraImages, htmlContent]);
 
   // Lightbox state & View mode state
@@ -168,10 +174,7 @@ export default function ArticlePhotoCollage({
                   alt={`${articleTitle} - Foto ${idx + 1}`}
                   loading="lazy"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                  onError={(e) => {
-                    e.target.src =
-                      'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
-                  }}
+                  onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
                 />
                 {/* Index badge */}
                 <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-lg bg-black/60 backdrop-blur-xs text-white text-[11px] font-bold shadow-xs">
@@ -215,10 +218,7 @@ export default function ArticlePhotoCollage({
                 alt={articleTitle}
                 loading="lazy"
                 className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
-                onError={(e) => {
-                  e.target.src =
-                    'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
-                }}
+                onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
               />
               <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 text-xs font-semibold shadow-lg">
                 <Maximize2 className="w-3.5 h-3.5" />
@@ -351,10 +351,7 @@ export default function ArticlePhotoCollage({
                   alt={`${articleTitle} - Foto Utama`}
                   loading="lazy"
                   className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
-                  onError={(e) => {
-                    e.target.src =
-                      'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
-                  }}
+                  onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-4">
                   <span className="text-white text-xs font-bold drop-shadow">

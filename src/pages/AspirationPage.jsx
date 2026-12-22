@@ -16,7 +16,8 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
-  RotateCcw
+  RotateCcw,
+  MessageCircle
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { DPD_ACCOUNTS } from '../data/dpdAccounts';
@@ -38,6 +39,7 @@ export default function AspirationPage({ onNavigate }) {
   const [captchaInput, setCaptchaInput] = useState('');
   const [isCaptchaValid, setIsCaptchaValid] = useState(false);
   const [isCloudflareVerified, setIsCloudflareVerified] = useState(false);
+  const [challengePayload, setChallengePayload] = useState(null);
   const [captchaError, setCaptchaError] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -95,7 +97,7 @@ export default function AspirationPage({ onNavigate }) {
     setIsSubmitting(true);
     try {
       if (addAspiration) {
-        await addAspiration({ ...formData, hp_website: honeypot });
+        await addAspiration({ ...formData, hp_website: honeypot, challengePayload });
       }
       const refCode = `ASP-${Date.now().toString().slice(-6)}`;
       setSubmittedRefCode(refCode);
@@ -423,14 +425,15 @@ export default function AspirationPage({ onNavigate }) {
 
                   {isCloudflareActive ? (
                     <CloudflareTurnstile
+                      purpose="aspirasi"
                       siteKey={cloudflareSettings?.siteKey}
                       mode={cloudflareSettings?.mode || 'managed'}
-                      onVerify={(token) => {
-                        setIsCloudflareVerified(true);
-                        setCaptchaError('');
+                      onVerify={(isValid, payload = null) => {
+                        setIsCloudflareVerified(Boolean(isValid));
+                        setChallengePayload(isValid ? payload : null);
+                        if (isValid) setCaptchaError('');
                       }}
-                      onExpire={() => setIsCloudflareVerified(false)}
-                      onError={() => setIsCloudflareVerified(false)}
+                      error={captchaError}
                     />
                   ) : (
                     <CaptchaBox

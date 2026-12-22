@@ -1,10 +1,11 @@
 import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { Check, RotateCw, AlertCircle } from 'lucide-react';
+import { fetchSecurityChallengeApi } from '../../services/api';
+import { solveChallengePow } from '../../utils/powSolver';
 
 /**
  * CloudflareTurnstile.jsx
- * Komponen Verifikasi Interaktif Cloudflare Turnstile resmi untuk menu login WALUBI.
- * Mereplikasi tampilan dan perilaku "Verifikasi bahwa Anda adalah manusia".
+ * Komponen Verifikasi Interaktif lokal berbasis Server-Verified Proof-of-Work (SHA-256).
  */
 const CloudflareTurnstile = forwardRef(function CloudflareTurnstile(
   {
@@ -13,43 +14,61 @@ const CloudflareTurnstile = forwardRef(function CloudflareTurnstile(
     resetKey = 0,
     className = '',
     autoVerify = false,
-    mode = 'interactive'
+    mode = 'interactive',
+    purpose = 'login'
   },
   ref
 ) {
   // Status: 'idle' | 'verifying' | 'success' | 'error'
   const [status, setStatus] = useState('idle');
+  const [localError, setLocalError] = useState('');
 
   // Expose reset method to parent component via ref
   useImperativeHandle(ref, () => ({
     reset: () => {
       setStatus('idle');
-      onVerify(false);
+      setLocalError('');
+      onVerify(false, null);
     },
     verify: () => {
-      setStatus('success');
-      onVerify(true);
+      handleTriggerVerification();
     }
   }));
 
   // Reset status when resetKey changes (e.g. user switches login tab)
   useEffect(() => {
     setStatus('idle');
-    onVerify(false);
+    setLocalError('');
+    onVerify(false, null);
   }, [resetKey]);
 
-  // Handle clicking verification checkbox
-  const handleTriggerVerification = () => {
+  // Handle clicking verification checkbox -> request server challenge & solve PoW
+  const handleTriggerVerification = async () => {
     if (status === 'verifying' || status === 'success') return;
 
     setStatus('verifying');
+    setLocalError('');
 
-    // Human-like verification latency (700ms - 900ms)
-    const delay = Math.floor(Math.random() * 200) + 750;
-    setTimeout(() => {
+    try {
+      const chRes = await fetchSecurityChallengeApi(purpose);
+      if (!chRes?.success || !chRes.data) {
+        setStatus('error');
+        setLocalError(chRes?.error || 'Gagal memuat tantangan keamanan server. Klik untuk coba lagi.');
+        onVerify(false, null);
+        return;
+      }
+
+      const { challengeId, salt, difficultyBits, signature } = chRes.data;
+      const nonce = await solveChallengePow(salt, difficultyBits);
+      const challengePayload = { challengeId, nonce, signature };
+
       setStatus('success');
-      onVerify(true);
-    }, delay);
+      onVerify(true, challengePayload);
+    } catch (err) {
+      setStatus('error');
+      setLocalError(err?.message || 'Verifikasi keamanan gagal. Klik untuk mencoba ulang.');
+      onVerify(false, null);
+    }
   };
 
   // Auto-verify if mode === 'invisible' or autoVerify === true
@@ -66,26 +85,22 @@ const CloudflareTurnstile = forwardRef(function CloudflareTurnstile(
     <div className={`space-y-1.5 ${className}`}>
       {/* Cloudflare Widget Container */}
       <div
-        onClick={handleTriggerVerification}
-        className={`w-full bg-[#fafafa] hover:bg-white border rounded-xl p-3 sm:px-4 sm:py-3 flex items-center justify-between gap-3 shadow-2xs transition-all duration-200 cursor-pointer select-none ${
+        className={`w-full bg-[#fafafa] hover:bg-white border rounded-xl p-3 sm:px-4 sm:py-3 flex items-center justify-between gap-3 shadow-2xs transition-all duration-200 select-none ${
           status === 'success'
             ? 'border-emerald-200 bg-emerald-50/20'
             : error
             ? 'border-rose-300 ring-2 ring-rose-500/10 bg-rose-50/30'
             : 'border-[#d1d5db] hover:border-gray-400'
         }`}
-        role="checkbox"
-        aria-checked={status === 'success'}
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === ' ' || e.key === 'Enter') {
-            e.preventDefault();
-            handleTriggerVerification();
-          }
-        }}
       >
-        {/* Left Side: Checkbox & Human Verification Label */}
-        <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+        {/* Left Side: Clickable Checkbox & Human Verification Label */}
+        <button
+          type="button"
+          onClick={handleTriggerVerification}
+          role="checkbox"
+          aria-checked={status === 'success'}
+          className="flex-1 flex items-center gap-3 sm:gap-3.5 min-w-0 text-left cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500 rounded-md"
+        >
           {/* Custom Checkbox Button */}
           <div
             className={`w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-200 ${
@@ -129,7 +144,7 @@ const CloudflareTurnstile = forwardRef(function CloudflareTurnstile(
               )}
             </span>
           </div>
-        </div>
+        </button>
 
         {/* Right Side: Official Cloudflare Brand Logo & Links */}
         <div className="flex flex-col items-center justify-center text-center shrink-0 pl-2">
@@ -161,10 +176,7 @@ const CloudflareTurnstile = forwardRef(function CloudflareTurnstile(
           </span>
 
           {/* Subtext: "Privasi • Bantuan" */}
-          <div
-            className="flex items-center gap-1 text-[8.5px] sm:text-[9px] text-gray-500 font-medium leading-none mt-1"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="flex items-center gap-1 text-[8.5px] sm:text-[9px] text-gray-500 font-medium leading-none mt-1">
             <a
               href="https://www.cloudflare.com/privacypolicy/"
               target="_blank"
@@ -187,10 +199,10 @@ const CloudflareTurnstile = forwardRef(function CloudflareTurnstile(
       </div>
 
       {/* Validation Error Message */}
-      {error && (
+      {(error || localError) && (
         <div className="flex items-center gap-1.5 text-rose-600 text-xs font-semibold px-1 animate-in fade-in duration-150">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-          <span>{error}</span>
+          <span>{error || localError}</span>
         </div>
       )}
     </div>

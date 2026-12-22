@@ -31,12 +31,17 @@ import {
   CheckSquare,
   Square,
   MessageCircle,
-  Phone
+  Phone,
+  ShieldAlert,
+  Mail
 } from 'lucide-react';
 import { useAdmin, normalizeSiteModules, DEFAULT_SITE_MODULES } from '../../../context/AdminContext';
 import CuratorWhatsAppModal from '../CuratorWhatsAppModal';
+import CredentialRevealModal from '../CredentialRevealModal';
+import MassAccountResetPanel from '../MassAccountResetPanel';
+import EmailRecoverySettingsPanel from '../EmailRecoverySettingsPanel';
 
-export default function RoleManagerTab({ showToast }) {
+export default function RoleManagerTab({ showToast, initialSubTab = null }) {
   const {
     DEFAULT_ROLE_DEFINITIONS,
     DEFAULT_ROLE_PERMISSIONS,
@@ -55,8 +60,14 @@ export default function RoleManagerTab({ showToast }) {
     currentUser
   } = useAdmin();
 
-  // Sub-tabs: 'matrix' | 'users' | 'guide'
-  const [activeSubTab, setActiveSubTab] = useState('matrix');
+  // Sub-tabs: 'matrix' | 'users' | 'guide' | 'reset-all' | 'email-recovery'
+  const [activeSubTab, setActiveSubTab] = useState(initialSubTab || 'matrix');
+
+  React.useEffect(() => {
+    if (initialSubTab) {
+      setActiveSubTab(initialSubTab);
+    }
+  }, [initialSubTab]);
 
   // Search & Filters for Matrix
   const [matrixSearch, setMatrixSearch] = useState('');
@@ -74,6 +85,8 @@ export default function RoleManagerTab({ showToast }) {
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [showPasswordText, setShowPasswordText] = useState(false);
   const [copiedKey, setCopiedKey] = useState(null);
+  const [revealedCredential, setRevealedCredential] = useState(null);
+  const [isAccountActionBusy, setIsAccountActionBusy] = useState(false);
 
   // WhatsApp Curator Preview Modal State
   const [isCuratorWaModalOpen, setIsCuratorWaModalOpen] = useState(false);
@@ -86,7 +99,7 @@ export default function RoleManagerTab({ showToast }) {
     email: '',
     role: 'Kontributor Berita',
     scope: 'Pusat (Nasional)',
-    password: 'walubi2026'
+    password: ''
   });
 
   // Normalized modules list (all 19 modules)
@@ -148,24 +161,25 @@ export default function RoleManagerTab({ showToast }) {
   };
 
   // Submit Add User
-  const handleAddUserSubmit = (e) => {
+  const handleAddUserSubmit = async (e) => {
     e.preventDefault();
     if (!newUserForm.name.trim() || !newUserForm.username.trim()) {
       alert('Nama lengkap dan Username wajib diisi!');
       return;
     }
 
+    setIsAccountActionBusy(true);
     try {
-      addStaffUser({
+      const result = await addStaffUser({
         name: newUserForm.name.trim(),
         username: newUserForm.username.trim(),
         email: newUserForm.email.trim(),
         role: newUserForm.role,
         scope: newUserForm.scope,
-        status: 'active'
+        password: newUserForm.password.trim()
       });
 
-      if (showToast) showToast(`Akun pengguna "${newUserForm.name}" dengan peran ${newUserForm.role} berhasil dibuat!`);
+      if (showToast) showToast(`Akun pengguna "${newUserForm.name}" berhasil didaftarkan di server!`);
       setIsAddUserModalOpen(false);
       setNewUserForm({
         name: '',
@@ -173,22 +187,54 @@ export default function RoleManagerTab({ showToast }) {
         email: '',
         role: 'Kontributor Berita',
         scope: 'Pusat (Nasional)',
-        password: 'walubi2026'
+        password: ''
       });
+      if (result?.temporaryPassword) {
+        setRevealedCredential({
+          label: result.user?.name || newUserForm.name.trim(),
+          username: result.user?.username || newUserForm.username.trim(),
+          role: result.user?.role || newUserForm.role,
+          password: result.temporaryPassword
+        });
+      }
     } catch (err) {
       alert(err.message || 'Gagal menambahkan akun.');
+    } finally {
+      setIsAccountActionBusy(false);
     }
   };
 
   // Submit Password Reset
-  const handlePasswordResetSubmit = (e) => {
+  const handlePasswordResetSubmit = async (e) => {
     e.preventDefault();
     if (!selectedUserForPassword) return;
-    const pwd = newPasswordInput.trim() || 'walubi2026';
-    resetStaffUserPassword(selectedUserForPassword.id, pwd);
-    if (showToast) showToast(`Password untuk pengguna ${selectedUserForPassword.name} berhasil diperbarui!`);
-    setIsResetPasswordModalOpen(false);
-    setSelectedUserForPassword(null);
+    const rawPwd = newPasswordInput.trim();
+    if (rawPwd && rawPwd.length < 6) {
+      alert('Kata sandi baru minimal 6 karakter (atau kosongkan untuk generate acak otomatis).');
+      return;
+    }
+
+    setIsAccountActionBusy(true);
+    try {
+      const res = await resetStaffUserPassword(selectedUserForPassword.id, rawPwd || undefined);
+      if (showToast) showToast(`Kata sandi "${selectedUserForPassword.name}" diperbarui & sesi lama dicabut!`);
+      const targetUser = selectedUserForPassword;
+      setIsResetPasswordModalOpen(false);
+      setSelectedUserForPassword(null);
+      setNewPasswordInput('');
+      if (res?.temporaryPassword) {
+        setRevealedCredential({
+          label: targetUser.name,
+          username: targetUser.username,
+          role: targetUser.role,
+          password: res.temporaryPassword
+        });
+      }
+    } catch (err) {
+      alert(err.message || 'Gagal memperbarui kata sandi akun.');
+    } finally {
+      setIsAccountActionBusy(false);
+    }
   };
 
   return (
@@ -314,6 +360,36 @@ export default function RoleManagerTab({ showToast }) {
           <Shield className="w-4 h-4" />
           <span>Panduan Hak Akses & Wewenang Resmi</span>
         </button>
+
+        {currentUser?.role === 'Super Administrator' && (
+          <>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('reset-all')}
+              className={`py-3 px-4 font-black text-xs sm:text-sm border-b-2 transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+                activeSubTab === 'reset-all'
+                  ? 'border-rose-600 text-rose-700 bg-rose-50/60 rounded-t-xl'
+                  : 'border-transparent text-rose-600 hover:text-rose-800'
+              }`}
+            >
+              <ShieldAlert className="w-4 h-4" />
+              <span>Reset Massal Semua Akun</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('email-recovery')}
+              className={`py-3 px-4 font-black text-xs sm:text-sm border-b-2 transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+                activeSubTab === 'email-recovery'
+                  ? 'border-indigo-600 text-indigo-700 bg-indigo-50/60 rounded-t-xl'
+                  : 'border-transparent text-indigo-600 hover:text-indigo-800'
+              }`}
+            >
+              <Mail className="w-4 h-4" />
+              <span>Pemulihan Email & SMTP</span>
+            </button>
+          </>
+        )}
       </div>
 
       {/* 3. TAB 1: Matriks Izin Modul (RBAC Matrix) */}
@@ -625,10 +701,14 @@ export default function RoleManagerTab({ showToast }) {
                           <select
                             value={user.role}
                             disabled={isRootAdmin}
-                            onChange={(e) => {
+                            onChange={async (e) => {
                               const newRole = e.target.value;
-                              updateStaffUser(user.id, { role: newRole });
-                              if (showToast) showToast(`Peran untuk "${user.name}" berhasil diubah menjadi "${newRole}"!`);
+                              try {
+                                await updateStaffUser(user.id, { role: newRole });
+                                if (showToast) showToast(`Peran untuk "${user.name}" berhasil diubah menjadi "${newRole}"!`);
+                              } catch (err) {
+                                alert(err.message || 'Gagal memperbarui peran akun.');
+                              }
                             }}
                             className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer ${
                               isRootAdmin
@@ -656,14 +736,18 @@ export default function RoleManagerTab({ showToast }) {
                         <button
                           type="button"
                           disabled={isRootAdmin}
-                          onClick={() => {
-                            toggleStaffUserStatus(user.id);
-                            if (showToast) {
-                              showToast(
-                                `Status akun "${user.name}" diubah menjadi ${
-                                  user.status === 'active' ? 'NONAKTIF' : 'AKTIF'
-                                }!`
-                              );
+                          onClick={async () => {
+                            try {
+                              await toggleStaffUserStatus(user.id);
+                              if (showToast) {
+                                showToast(
+                                  `Status akun "${user.name}" diubah menjadi ${
+                                    user.status === 'active' ? 'NONAKTIF' : 'AKTIF'
+                                  }!`
+                                );
+                              }
+                            } catch (err) {
+                              alert(err.message || 'Gagal memperbarui status akun.');
                             }
                           }}
                           className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase transition-all cursor-pointer ${
@@ -682,7 +766,7 @@ export default function RoleManagerTab({ showToast }) {
                             type="button"
                             onClick={() => {
                               setSelectedUserForPassword(user);
-                              setNewPasswordInput('walubi2026');
+                              setNewPasswordInput('');
                               setIsResetPasswordModalOpen(true);
                             }}
                             className="p-1.5 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors cursor-pointer"
@@ -694,10 +778,10 @@ export default function RoleManagerTab({ showToast }) {
                           {!isRootAdmin && (
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={async () => {
                                 if (window.confirm(`Yakin ingin menghapus akun staf "${user.name}" (@${user.username})?`)) {
                                   try {
-                                    deleteStaffUser(user.id);
+                                    await deleteStaffUser(user.id);
                                     if (showToast) showToast(`Akun "${user.name}" berhasil dihapus.`);
                                   } catch (err) {
                                     alert(err.message);
@@ -901,6 +985,16 @@ export default function RoleManagerTab({ showToast }) {
         </div>
       )}
 
+      {/* 5b. TAB 4: Reset Massal Semua Akun (Super Admin Only) */}
+      {activeSubTab === 'reset-all' && currentUser?.role === 'Super Administrator' && (
+        <MassAccountResetPanel showToast={showToast} />
+      )}
+
+      {/* 5c. TAB 5: Pengaturan Pemulihan Email & SMTP Super Admin */}
+      {activeSubTab === 'email-recovery' && currentUser?.role === 'Super Administrator' && (
+        <EmailRecoverySettingsPanel showToast={showToast} />
+      )}
+
       {/* 6. MODAL: Tambah Pengguna Baru */}
       {isAddUserModalOpen && (
         <div className="fixed inset-0 z-[99999] overflow-y-auto bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
@@ -986,6 +1080,20 @@ export default function RoleManagerTab({ showToast }) {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Kata Sandi Awal (Opsional — kosongkan untuk acak otomatis kuat)
+                </label>
+                <input
+                  type="text"
+                  minLength={6}
+                  value={newUserForm.password}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
+                  placeholder="Kosongkan untuk generate kata sandi acak otomatis..."
+                  className="w-full px-3.5 py-2 text-xs font-mono bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                />
+              </div>
+
               <div className="pt-4 border-t border-gray-100 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
@@ -1045,9 +1153,9 @@ export default function RoleManagerTab({ showToast }) {
                 <div className="relative">
                   <input
                     type={showPasswordText ? 'text' : 'password'}
-                    required
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
+                    placeholder="Kosongkan untuk buat acak otomatis kuat..."
                     className="w-full pl-3.5 pr-20 py-2.5 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 font-mono font-bold"
                   />
                   <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -1101,6 +1209,12 @@ export default function RoleManagerTab({ showToast }) {
         onClose={() => setIsCuratorWaModalOpen(false)}
         initialTab={curatorWaModalTab}
         showToast={showToast}
+      />
+
+      {/* 8. MODAL: Tampilkan Kredensial Baru Satu-Kali (Tanpa Plaintext Storage) */}
+      <CredentialRevealModal
+        credential={revealedCredential}
+        onClose={() => setRevealedCredential(null)}
       />
     </div>
   );

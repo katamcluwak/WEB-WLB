@@ -214,7 +214,9 @@ export default function OverviewTab({
             <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
               <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Aspirasi Umat</span>
               <div className="text-3xl font-black text-rose-600">
-                {aspirations.filter(a => (a.target || '').includes(currentUser?.dpdProvince || '___none___')).length}
+                {currentUser?.dpdProvince
+                  ? aspirations.filter(a => String(a.target || '').indexOf(currentUser.dpdProvince) !== -1).length
+                  : 0}
               </div>
               <p className="text-[11px] text-gray-500 font-semibold">Pesan umat daerah</p>
             </div>

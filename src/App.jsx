@@ -271,6 +271,22 @@ function MainApp() {
   } = useAdmin();
 
   const isAdminUser = isAuthenticated && (currentUser?.role === 'Administrator' || currentUser?.role === 'Super Administrator');
+  const [apiSyncError, setApiSyncError] = useState('');
+
+  useEffect(() => {
+    let timerId = null;
+    const handleApiSyncError = (e) => {
+      const msg = e?.detail?.message || 'Gagal menyinkronkan data dengan server.';
+      setApiSyncError(msg);
+      if (timerId) clearTimeout(timerId);
+      timerId = setTimeout(() => setApiSyncError(''), 6000);
+    };
+    window.addEventListener('walubi-api-sync-error', handleApiSyncError);
+    return () => {
+      window.removeEventListener('walubi-api-sync-error', handleApiSyncError);
+      if (timerId) clearTimeout(timerId);
+    };
+  }, []);
 
   // Filter public articles so pending/unvalidated articles are ALWAYS hidden from public views (hero, latest, archive)
   const publicArticles = useMemo(() => {
@@ -710,10 +726,11 @@ function MainApp() {
     );
   }
 
-  // Active article for ArticlePage
+  // Active article for ArticlePage (Option 2: non-published / archived articles only viewable by authenticated CMS users)
+  const viewableArticles = isAuthenticated ? articles : publicArticles;
   const currentArticle =
     route.page === 'article'
-      ? articles.find((a) => String(a.id) === String(route.params?.id)) || articles[0]
+      ? viewableArticles.find((a) => String(a.id) === String(route.params?.id)) || publicArticles[0] || viewableArticles[0]
       : null;
 
   return (
@@ -1088,6 +1105,25 @@ function MainApp() {
           />
         </Suspense>
       </LazySection>
+
+      {/* Global API Sync Error Banner */}
+      {apiSyncError && (
+        <div
+          role="alert"
+          className="fixed top-20 right-4 z-[9998] max-w-sm bg-rose-950 text-white px-4 py-3 rounded-2xl shadow-2xl border border-rose-500/40 flex items-start gap-3 text-xs animate-in fade-in slide-in-from-top-2 duration-200"
+        >
+          <span className="w-2 h-2 rounded-full bg-rose-400 mt-1.5 shrink-0" />
+          <div className="flex-1 font-medium leading-relaxed">{apiSyncError}</div>
+          <button
+            type="button"
+            onClick={() => setApiSyncError('')}
+            className="text-rose-200 hover:text-white font-bold cursor-pointer"
+            aria-label="Tutup peringatan sinkronisasi"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* PWA Floating Install Prompt & Offline Status Banner */}
       <OfflineBanner />

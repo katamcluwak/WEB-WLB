@@ -223,7 +223,7 @@ export default function SocialMediaSidebarWidget() {
                 <button
                   type="button"
                   onClick={(e) => handleCopyHandle(e, item)}
-                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 border border-slate-200/60 transition-colors cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 border border-slate-200/60 flex items-center justify-center transition-colors cursor-pointer"
                   title={`Salin handle ${item.handle}`}
                 >
                   {isCopied ? (

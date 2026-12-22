@@ -39,7 +39,7 @@ import {
 } from '../../context/AdminContext';
 import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
 import { formatArticleDatePayload } from '../../utils/articleDate';
-import { getArticleFullContent } from '../../data/articlesContentData';
+import { loadArticleFullContent } from '../../utils/articleContentLoader';
 import { resolveValidAdminTab } from './adminTabGuard';
 
 // Tabs
@@ -88,6 +88,8 @@ import MajelisEditorModal from './MajelisEditorModal';
 import MenuTitlesEditorModal from './MenuTitlesEditorModal';
 import SiteModulesModal from './SiteModulesModal';
 import { matchesMajelis } from '../../data/viharaDirectoryData';
+import { formatArticleParagraphs } from '../../utils/formatArticleContent';
+import { DEFAULT_ARTICLE_IMAGE } from '../../utils/defaultImages';
 
 export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
   const {
@@ -101,6 +103,9 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     deleteArticle,
     deleteArticlesBulk,
     validateArticle,
+    archiveOldArticles,
+    archiveSingleArticle,
+    restoreArchivedArticle,
     agendas,
     addAgenda,
     updateAgenda,
@@ -144,7 +149,8 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     updateAspirationStatus,
     deleteAspiration,
     buddhistEvents = [],
-    viharas = []
+    viharas = [],
+    changeSelfPassword
   } = useAdmin();
 
   // Role permissions
@@ -161,6 +167,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     } catch {}
     return resolveValidAdminTab(savedTab, currentUser);
   });
+  const [roleSubTabIntent, setRoleSubTabIntent] = useState(null);
 
   const effectiveTab = resolveValidAdminTab(activeTab, currentUser);
 
@@ -269,10 +276,18 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     const imgs = art ? (art.images || (art.image ? [art.image] : [])) : [];
     setArticleImages(imgs);
     setArticleHashtags(art?.hashtags || ['#Walubi', '#WartaTerkini']);
-    setArticleContent(art?.content || getArticleFullContent(art?.id) || '');
+    setArticleContent(art?.content || '');
     setArticleExcerpt(art?.excerpt || '');
     setArticleTagInput('');
     setIsArticleModalOpen(true);
+
+    if (!art?.content && art?.id) {
+      loadArticleFullContent(art.id).then((fullContent) => {
+        if (fullContent) {
+          setArticleContent((prev) => prev || fullContent);
+        }
+      });
+    }
   };
 
   const handleDeleteArticle = (art) => {
@@ -389,6 +404,40 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
     setTimeout(() => setToastMessage(''), 3000);
   };
 
+  // Self-service Change Password Modal state (berlaku untuk semua role login)
+  const [isSelfPwdModalOpen, setIsSelfPwdModalOpen] = useState(false);
+  const [selfPwdForm, setSelfPwdForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [selfPwdError, setSelfPwdError] = useState('');
+  const [isSelfPwdSaving, setIsSelfPwdSaving] = useState(false);
+
+  const handleSelfPasswordSubmit = async (e) => {
+    e.preventDefault();
+    setSelfPwdError('');
+    if (!selfPwdForm.currentPassword || !selfPwdForm.newPassword) {
+      setSelfPwdError('Kata sandi lama dan baru wajib diisi.');
+      return;
+    }
+    if (selfPwdForm.newPassword.trim().length < 6) {
+      setSelfPwdError('Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+    if (selfPwdForm.newPassword !== selfPwdForm.confirmPassword) {
+      setSelfPwdError('Konfirmasi kata sandi baru tidak cocok.');
+      return;
+    }
+    setIsSelfPwdSaving(true);
+    try {
+      await changeSelfPassword(selfPwdForm.currentPassword, selfPwdForm.newPassword.trim());
+      setIsSelfPwdModalOpen(false);
+      setSelfPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      showToast('Kata sandi akun berhasil diperbarui! Sesi perangkat lain otomatis dicabut.');
+    } catch (err) {
+      setSelfPwdError(err?.message || 'Gagal memperbarui kata sandi.');
+    } finally {
+      setIsSelfPwdSaving(false);
+    }
+  };
+
   // Site Modules & Menu Titles Modal States
   const [isMenuTitlesModalOpen, setIsMenuTitlesModalOpen] = useState(false);
   const [isModulesModalOpen, setIsModulesModalOpen] = useState(false);
@@ -398,6 +447,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
   const pendingArticlesCount = (articles || []).filter(a => a.status === 'pending').length;
   const publishedArticlesCount = (articles || []).filter(a => a.status === 'published' || !a.status).length;
   const rejectedArticlesCount = (articles || []).filter(a => a.status === 'rejected').length;
+  const archivedArticlesCount = (articles || []).filter(a => a.status === 'archived').length;
 
   // Concise Sidebar Accordion & Quick Filter State
   const [adminMenuSearch, setAdminMenuSearch] = useState('');
@@ -432,8 +482,8 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
         { id: 'majelis', label: '14 Majelis', icon: Users, iconClass: 'text-emerald-600', badge: majelisList?.length || 14, activeClass: 'bg-red-600 text-white' },
         { id: 'viharas', label: 'Direktori Vihara', icon: Building2, iconClass: 'text-blue-600', badge: viharas.length, badgeClass: 'bg-blue-100 text-blue-900', activeClass: 'bg-blue-600 text-white' },
         { id: 'dpd', label: 'DPD Provinsi', icon: MapPin, badge: dpdList.length, activeClass: 'bg-red-600 text-white' },
-        { id: 'dpd-accounts', label: 'Akun DPD', icon: Key, iconClass: 'text-amber-500', badge: dpdAccounts?.length || 21, badgeClass: 'bg-amber-100 text-amber-900', activeClass: 'bg-red-600 text-white' },
-        { id: 'majelis-accounts', label: 'Akun Majelis', icon: ShieldCheck, iconClass: 'text-emerald-600', badge: majelisAccounts?.length || 14, badgeClass: 'bg-emerald-100 text-emerald-900', activeClass: 'bg-red-600 text-white' }
+        { id: 'dpd-accounts', label: 'Akun DPD', icon: Key, iconClass: 'text-amber-500', badge: dpdAccounts?.length || 21, badgeClass: 'bg-amber-100 text-amber-900', activeClass: 'bg-red-600 text-white', visible: isSuperAdmin },
+        { id: 'majelis-accounts', label: 'Akun Majelis', icon: ShieldCheck, iconClass: 'text-emerald-600', badge: majelisAccounts?.length || 14, badgeClass: 'bg-emerald-100 text-emerald-900', activeClass: 'bg-red-600 text-white', visible: isSuperAdmin }
       ]
     },
     {
@@ -482,11 +532,11 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
           visible: isAdmin,
           onClick: () => setIsMenuTitlesModalOpen(true)
         },
-        { id: 'roles', label: 'Hak Akses (RBAC)', icon: ShieldCheck, iconClass: 'text-purple-600', activeClass: 'bg-purple-700 text-white', visible: isAdmin },
-        { id: 'cloudflare', label: 'Cloudflare', icon: Shield, iconClass: 'text-orange-600', badge: 'Turnstile', badgeClass: 'bg-orange-100 text-orange-900', activeClass: 'bg-orange-600 text-white', visible: isAdmin },
+        { id: 'roles', label: 'Hak Akses & Reset Akun', icon: ShieldCheck, iconClass: 'text-purple-600', activeClass: 'bg-purple-700 text-white', visible: isSuperAdmin },
+        { id: 'cloudflare', label: 'Cloudflare', icon: Shield, iconClass: 'text-orange-600', badge: 'Turnstile', badgeClass: 'bg-orange-100 text-orange-900', activeClass: 'bg-orange-600 text-white', visible: isSuperAdmin },
         { id: 'reports', label: 'Laporan Berkala', icon: FileSpreadsheet, iconClass: 'text-emerald-500', activeClass: 'bg-red-600 text-white', visible: isSuperAdmin },
-        { id: 'backup', label: 'Backup Data', icon: Database, iconClass: 'text-indigo-500', activeClass: 'bg-red-600 text-white' },
-        { id: 'settings', label: 'Pengaturan Situs', icon: Settings, activeClass: 'bg-red-600 text-white' }
+        { id: 'backup', label: 'Backup Data', icon: Database, iconClass: 'text-indigo-500', activeClass: 'bg-red-600 text-white', visible: isSuperAdmin },
+        { id: 'settings', label: 'Pengaturan Situs', icon: Settings, activeClass: 'bg-red-600 text-white', visible: isAdmin }
       ]
     }
   ];
@@ -593,9 +643,11 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
   const handleArticleSubmit = (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
-    const rawImg = articleImages[0] || formData.get('image') || 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
+    const rawImg = articleImages[0] || formData.get('image') || DEFAULT_ARTICLE_IMAGE;
     const primaryImg = formatGoogleDriveDirectImageUrl(rawImg);
-    const autoRead = calculateReadTime(`${articleContent || formData.get('content')} ${articleExcerpt || formData.get('excerpt')}`);
+    const rawContent = articleContent || formData.get('content');
+    const formattedContent = formatArticleParagraphs(rawContent, articleExcerpt || formData.get('excerpt'));
+    const autoRead = calculateReadTime(`${formattedContent} ${articleExcerpt || formData.get('excerpt')}`);
 
     let selectedCategory = formData.get('category');
     let selectedDpd = selectedCategory === 'Warta DPD Walubi' ? (formData.get('dpd') || articleDpd) : '';
@@ -632,10 +684,10 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
       isoDate: resolvedIsoDate,
       image: primaryImg,
       images: (articleImages.length > 0 ? articleImages : [primaryImg]).map(formatGoogleDriveDirectImageUrl),
-      excerpt: (articleExcerpt || formData.get('excerpt') || '').trim() || generateSmartExcerpt(articleContent || formData.get('content'), formData.get('title'), selectedCategory),
-      content: articleContent || formData.get('content'),
+      excerpt: (articleExcerpt || formData.get('excerpt') || '').trim() || generateSmartExcerpt(formattedContent, formData.get('title'), selectedCategory),
+      content: formattedContent,
       hashtags: articleHashtags,
-      quote: extractSmartQuote(articleContent, articleExcerpt),
+      quote: extractSmartQuote(formattedContent, articleExcerpt),
       readTime: autoRead
     };
 
@@ -786,7 +838,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               </button>
             )}
 
-            {isAdmin && (
+            {isSuperAdmin && (
               <button
                 onClick={() => setActiveTab('backup')}
                 className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-indigo-200/60"
@@ -796,6 +848,20 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
                 <span className="hidden sm:inline">Backup Data</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelfPwdError('');
+                setSelfPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+                setIsSelfPwdModalOpen(true);
+              }}
+              className="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-amber-200/70"
+              title="Ubah kata sandi akun saya"
+            >
+              <Key className="w-3.5 h-3.5 text-amber-600" />
+              <span className="hidden md:inline">Ubah Sandi</span>
+            </button>
 
             <button
               onClick={onExitToWebsite}
@@ -1056,6 +1122,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
                       const q = adminMenuSearch.trim().toLowerCase();
                       const visibleItems = group.items.filter((item) => {
                         if (item.visible === false) return false;
+                        if (!item.onClick && resolveValidAdminTab(item.id, currentUser) !== item.id) return false;
                         if (!q) return true;
                         return item.label.toLowerCase().includes(q) || group.label.toLowerCase().includes(q);
                       });
@@ -1172,6 +1239,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
                 publishedArticlesCount={publishedArticlesCount}
                 pendingArticlesCount={pendingArticlesCount}
                 rejectedArticlesCount={rejectedArticlesCount}
+                archivedArticlesCount={archivedArticlesCount}
                 articleSearch={articleSearch}
                 setArticleSearch={setArticleSearch}
                 articleCategoryFilter={articleCategoryFilter}
@@ -1179,6 +1247,9 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
                 categoriesList={categoriesList}
                 openArticleModal={openArticleModal}
                 validateArticle={validateArticle}
+                archiveOldArticles={archiveOldArticles}
+                archiveSingleArticle={archiveSingleArticle}
+                restoreArchivedArticle={restoreArchivedArticle}
                 setHeroSpotlight={setHeroSpotlight}
                 handleDeleteArticle={handleDeleteArticle}
                 handleBulkDeleteArticles={handleBulkDeleteArticles}
@@ -1315,7 +1386,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {effectiveTab === 'settings' && (
+            {effectiveTab === 'settings' && isAdmin && (
               <SettingsTab
                 settingsForm={settingsForm}
                 setSettingsForm={setSettingsForm}
@@ -1326,22 +1397,31 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
                   setActiveTab('cloudflare');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
+                onOpenEmailRecoverySettings={
+                  isSuperAdmin
+                    ? () => {
+                        setRoleSubTabIntent('email-recovery');
+                        setActiveTab('roles');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    : null
+                }
               />
             )}
 
-            {effectiveTab === 'reports' && currentUser?.role === 'Super Administrator' && (
+            {effectiveTab === 'reports' && isSuperAdmin && (
               <WebsiteReportView />
             )}
 
-            {effectiveTab === 'backup' && (
+            {effectiveTab === 'backup' && isSuperAdmin && (
               <BackupRestoreView />
             )}
 
-            {effectiveTab === 'dpd-accounts' && (
+            {effectiveTab === 'dpd-accounts' && isSuperAdmin && (
               <DpdAccountManager />
             )}
 
-            {effectiveTab === 'majelis-accounts' && (
+            {effectiveTab === 'majelis-accounts' && isSuperAdmin && (
               <MajelisAccountManager />
             )}
 
@@ -1387,11 +1467,11 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
               />
             )}
 
-            {effectiveTab === 'roles' && isAdmin && (
-              <RoleManagerTab showToast={showToast} />
+            {effectiveTab === 'roles' && isSuperAdmin && (
+              <RoleManagerTab showToast={showToast} initialSubTab={roleSubTabIntent} />
             )}
 
-            {effectiveTab === 'cloudflare' && isAdmin && (
+            {effectiveTab === 'cloudflare' && isSuperAdmin && (
               <CloudflareSettingsTab showToast={showToast} />
             )}
 
@@ -1531,6 +1611,91 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
         onOpenMenuTitles={() => setIsMenuTitlesModalOpen(true)}
         onSuccess={(msg) => showToast(msg)}
       />
+
+      {/* Self-Service Change Password Modal */}
+      {isSelfPwdModalOpen && (
+        <div className="fixed inset-0 z-[100000] overflow-y-auto bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#163a83] to-[#0f2352] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Key className="w-5 h-5 text-amber-300" />
+                <div>
+                  <h3 className="text-sm font-black">Ubah Kata Sandi Akun Saya</h3>
+                  <p className="text-[11px] text-blue-200">
+                    @{currentUser?.username} ({currentUser?.role})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSelfPwdModalOpen(false)}
+                className="p-1.5 rounded-full hover:bg-white/20 text-white cursor-pointer"
+                aria-label="Tutup modal ubah sandi"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSelfPasswordSubmit} className="p-6 space-y-4 text-xs">
+              <div className="space-y-1">
+                <label className="font-bold text-gray-700 block">Kata Sandi Saat Ini *</label>
+                <input
+                  type="password"
+                  required
+                  value={selfPwdForm.currentPassword}
+                  onChange={(e) => setSelfPwdForm((p) => ({ ...p, currentPassword: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-blue-600"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-gray-700 block">Kata Sandi Baru (Min. 6 Karakter) *</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={selfPwdForm.newPassword}
+                  onChange={(e) => setSelfPwdForm((p) => ({ ...p, newPassword: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-blue-600"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-gray-700 block">Konfirmasi Kata Sandi Baru *</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={selfPwdForm.confirmPassword}
+                  onChange={(e) => setSelfPwdForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-blue-600"
+                />
+              </div>
+
+              {selfPwdError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold">
+                  {selfPwdError}
+                </div>
+              )}
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setIsSelfPwdModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSelfPwdSaving}
+                  className="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white font-black shadow-xs cursor-pointer"
+                >
+                  {isSelfPwdSaving ? 'Menyimpan...' : 'Simpan Sandi Baru'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

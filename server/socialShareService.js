@@ -281,6 +281,20 @@ async function postToWebhook(webhookConfig, payload) {
   return { success: true, message: `Webhook merespons dengan status ${response.status}` };
 }
 
+async function postJsonAndParse(url, bodyPayload, providerLabel) {
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(bodyPayload)
+  });
+  if (!resp.ok) {
+    const errData = await resp.json().catch(() => ({}));
+    const detail = errData?.error?.message || errData?.description || `HTTP ${resp.status}`;
+    throw new Error(`${providerLabel} error: ${detail}`);
+  }
+  return await resp.json();
+}
+
 /**
  * Dispatch posting ke Telegram Channel / Group
  */
@@ -300,17 +314,12 @@ async function postToTelegram(telegramConfig, payload) {
   // Jika ada foto, kirim via sendPhoto
   if (payload.imageUrl && payload.imageUrl.startsWith('http')) {
     const photoUrl = `https://api.telegram.org/bot${botToken}/sendPhoto`;
-    const resp = await fetch(photoUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        photo: payload.imageUrl,
-        caption: captionHtml,
-        parse_mode: 'HTML'
-      })
-    });
-    const resData = await resp.json();
+    const resData = await postJsonAndParse(photoUrl, {
+      chat_id: chatId,
+      photo: payload.imageUrl,
+      caption: captionHtml,
+      parse_mode: 'HTML'
+    }, 'Telegram');
     if (!resData.ok) {
       throw new Error(resData.description || 'Gagal mengirim foto ke Telegram');
     }
@@ -318,17 +327,12 @@ async function postToTelegram(telegramConfig, payload) {
   } else {
     // Fallback teks jika tidak ada foto
     const msgUrl = `https://api.telegram.org/bot${botToken}/sendMessage`;
-    const resp = await fetch(msgUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: captionHtml,
-        parse_mode: 'HTML',
-        disable_web_page_preview: false
-      })
-    });
-    const resData = await resp.json();
+    const resData = await postJsonAndParse(msgUrl, {
+      chat_id: chatId,
+      text: captionHtml,
+      parse_mode: 'HTML',
+      disable_web_page_preview: false
+    }, 'Telegram');
     if (!resData.ok) {
       throw new Error(resData.description || 'Gagal mengirim teks ke Telegram');
     }
@@ -350,16 +354,11 @@ async function postToFacebook(fbConfig, payload) {
   if (payload.imageUrl && payload.imageUrl.startsWith('http')) {
     // Post foto ke feed halaman
     const url = `https://graph.facebook.com/v19.0/${pageId}/photos`;
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        url: payload.imageUrl,
-        caption: payload.fullCaption,
-        access_token: token
-      })
-    });
-    const json = await resp.json();
+    const json = await postJsonAndParse(url, {
+      url: payload.imageUrl,
+      caption: payload.fullCaption,
+      access_token: token
+    }, 'Meta API');
     if (json.error) {
       throw new Error(`Meta API error: ${json.error.message}`);
     }
@@ -367,16 +366,11 @@ async function postToFacebook(fbConfig, payload) {
   } else {
     // Post feed tautan
     const url = `https://graph.facebook.com/v19.0/${pageId}/feed`;
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: payload.fullCaption,
-        link: payload.url,
-        access_token: token
-      })
-    });
-    const json = await resp.json();
+    const json = await postJsonAndParse(url, {
+      message: payload.fullCaption,
+      link: payload.url,
+      access_token: token
+    }, 'Meta API');
     if (json.error) {
       throw new Error(`Meta API error: ${json.error.message}`);
     }
@@ -400,16 +394,11 @@ async function postToInstagram(igConfig, payload) {
 
   // Step 1: Create Container
   const createContainerUrl = `https://graph.facebook.com/v19.0/${igUserId}/media`;
-  const containerResp = await fetch(createContainerUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      image_url: payload.imageUrl,
-      caption: payload.fullCaption,
-      access_token: token
-    })
-  });
-  const containerJson = await containerResp.json();
+  const containerJson = await postJsonAndParse(createContainerUrl, {
+    image_url: payload.imageUrl,
+    caption: payload.fullCaption,
+    access_token: token
+  }, 'IG Container');
   if (containerJson.error) {
     throw new Error(`IG Container error: ${containerJson.error.message}`);
   }
@@ -417,15 +406,10 @@ async function postToInstagram(igConfig, payload) {
 
   // Step 2: Publish Container
   const publishUrl = `https://graph.facebook.com/v19.0/${igUserId}/media_publish`;
-  const publishResp = await fetch(publishUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      creation_id: creationId,
-      access_token: token
-    })
-  });
-  const publishJson = await publishResp.json();
+  const publishJson = await postJsonAndParse(publishUrl, {
+    creation_id: creationId,
+    access_token: token
+  }, 'IG Publish');
   if (publishJson.error) {
     throw new Error(`IG Publish error: ${publishJson.error.message}`);
   }

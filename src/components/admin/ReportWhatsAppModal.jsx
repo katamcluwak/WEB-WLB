@@ -22,24 +22,11 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { fetchCuratorWaConfigApi } from '../../services/api';
+import { cleanWaNumber } from '../../utils/whatsappHelper';
 
-/**
- * Normalisasi nomor WhatsApp ke format internasional 62xxx
- * Menangani kasus 08xxx, +620xxx, dsb.
- */
-export function cleanWaNumber(rawPhone) {
-  let num = String(rawPhone || '').replace(/[^0-9]/g, '');
-  if (num.startsWith('620')) {
-    num = '62' + num.slice(3);
-  } else if (num.startsWith('0')) {
-    num = '62' + num.slice(1);
-  } else if (!num.startsWith('62') && num.length > 5) {
-    num = '62' + num;
-  }
-  return num;
-}
+const EMPTY_LIST = [];
 
-export const DEFAULT_REPORT_RECIPIENTS = [
+const DEFAULT_REPORT_RECIPIENTS = [
   {
     id: 'rep-rusidi',
     name: 'Rusidi',
@@ -75,8 +62,8 @@ export default function ReportWhatsAppModal({
   totalViews = 0,
   totalAgendas = 0,
   totalDpd = 0,
-  categoryStats = [],
-  articles = [],
+  categoryStats = EMPTY_LIST,
+  articles = EMPTY_LIST,
   currentUser = null,
   showToast
 }) {
@@ -95,7 +82,8 @@ export default function ReportWhatsAppModal({
     async function loadConfig() {
       try {
         const res = await fetchCuratorWaConfigApi();
-        if (res && res.success && Array.isArray(res.data?.recipients) && res.data.recipients.length > 0 && isMounted) {
+        if (!isMounted) return;
+        if (res && res.success && Array.isArray(res.data?.recipients) && res.data.recipients.length > 0) {
           const list = res.data.recipients.map(r => ({
             id: r.id || `curator-${r.name}`,
             name: r.name,
@@ -116,17 +104,17 @@ export default function ReportWhatsAppModal({
     return () => { isMounted = false; };
   }, [isOpen]);
 
-  if (!isOpen) return null;
-
-  const authorName = currentUser?.name || 'Super Administrator DPP WALUBI';
-  const authorRole = currentUser?.role || 'Super Administrator';
-
   // Sort top 3 articles by views
   const topArticles = useMemo(() => {
     return [...articles]
       .sort((a, b) => (Number(b.views) || 0) - (Number(a.views) || 0))
       .slice(0, 3);
   }, [articles]);
+
+  if (!isOpen) return null;
+
+  const authorName = currentUser?.name || 'Super Administrator DPP WALUBI';
+  const authorRole = currentUser?.role || 'Super Administrator';
 
   // Generate WhatsApp Message text for specific recipient or general
   const generateMessage = (curatorName = '') => {

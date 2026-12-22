@@ -53,7 +53,7 @@ function buildWbnPortalArticle(article, approvedBy, rawItem = article) {
     content: isBoilerplateText(article.content)
       ? article.content.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '')
       : rawContent,
-    image: article.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
+    image: article.image || '/images/default-dharma-cover.png',
     images: article.image ? [article.image] : [],
     hashtags: article.tags && article.tags.length ? article.tags : ['#ArtikelBuddhis', '#Buddhism', '#Dharma', '#WALUBI'],
     quote: extractSmartQuote(article.content, article.summary || article.excerpt, article.quote, article.title),
@@ -794,12 +794,13 @@ export function createWartaDuniaRoutes(ctx) {
 
       let articles = readCollection('articles', []);
       const initialCount = articles.length;
+      const excludedSourceRegex = /Buddhistdoor Global|Lion's Roar|Tricycle|Dhamma Wheel|Buddhism Now|Plum Village|Buddhist Channel|Situs Buddhis Terpercaya|dharma-records|Open Buddhist University|Buddhist RSS/;
       articles = articles.filter(a =>
         !String(a.id).startsWith('wbn-') &&
         a.category !== 'Warta Dunia' &&
         !a.isWorldNews &&
         a.sourceType !== 'rss' &&
-        !['Buddhistdoor Global', 'Lion\'s Roar', 'Tricycle', 'Dhamma Wheel', 'Buddhism Now', 'Plum Village', 'Buddhist Channel', 'Situs Buddhis Terpercaya', 'dharma-records', 'Open Buddhist University', 'Buddhist RSS'].some(s => (a.source || '').includes(s))
+        !excludedSourceRegex.test(a.source || '')
       );
       writeCollection('articles', articles);
 

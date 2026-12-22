@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
+import { DEFAULT_ARTICLE_IMAGE } from '../../utils/defaultImages';
 
 export default function LazyImage({
   src,
   alt = '',
   className = '',
   aspectRatio = 'aspect-16/10',
-  fallbackSrc = 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=800&auto=format&fit=crop',
+  fallbackSrc = DEFAULT_ARTICLE_IMAGE,
   onClick,
   ...props
 }) {

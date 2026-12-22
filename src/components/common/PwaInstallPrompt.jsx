@@ -29,12 +29,15 @@ export default function PwaInstallPrompt() {
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
 
     // Di iOS Safari, tampilkan prompt setelah 5 detik jika bukan standalone
+    let iosTimer = null;
     if (isIosDevice && !isStandalone) {
-      const timer = setTimeout(() => setShowPrompt(true), 5000);
-      return () => clearTimeout(timer);
+      iosTimer = setTimeout(() => setShowPrompt(true), 5000);
     }
 
-    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+    return () => {
+      clearTimeout(iosTimer);
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+    };
   }, []);
 
   const handleInstallClick = async () => {

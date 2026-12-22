@@ -26,6 +26,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
+import { DEFAULT_ARTICLE_IMAGE, applyImageFallback } from '../utils/defaultImages';
 import { YOUTUBE_WALUBI_VIDEOS as DEFAULT_VIDEOS_LIST, YOUTUBE_WALUBI_CHANNEL_URL } from '../data/youtubeVideosData';
 import VideoEditorModal from '../components/admin/VideoEditorModal';
 import ScrollReveal from '../components/common/ScrollReveal';
@@ -321,7 +322,7 @@ export default function VideoPage({ onNavigate }) {
                     className="px-4 py-3 rounded-2xl bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 font-bold text-xs border border-emerald-500/40 transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Plus className="w-4 h-4 text-emerald-300" />
-                    <span>+ Tambah Video</span>
+                    <span>Tambah Video</span>
                   </button>
                 )}
               </div>
@@ -667,9 +668,7 @@ export default function VideoPage({ onNavigate }) {
                         alt={vid.title}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-95"
-                        onError={(e) => {
-                          e.target.src = 'https://walubi.or.id/wp-content/uploads/2026/09/DSC05056.jpg';
-                        }}
+                        onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
                       />
                       
                       {/* Play Button Overlay */}

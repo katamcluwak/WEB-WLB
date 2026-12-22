@@ -23,6 +23,9 @@ import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
 import { formatArticleDatePayload, getTodayDateInputValue } from '../../utils/articleDate';
 import GoogleDriveIcon from '../common/GoogleDriveIcon';
 import ArticleDatePickerField from '../common/ArticleDatePickerField';
+import { formatArticleParagraphs } from '../../utils/formatArticleContent';
+import { DEFAULT_ARTICLE_IMAGE } from '../../utils/defaultImages';
+import RichTextEditor from '../common/RichTextEditor';
 
 export default function QuickArticleModal({
   isOpen,
@@ -114,8 +117,7 @@ export default function QuickArticleModal({
   }, [initialCategory, initialDpd, initialMajelis, isOpen, isDpdUser, isMajelisUser, currentUser]);
 
   // Requirement: Saat Isi Konten Berita Lengkap ditempel, otomatis buat Ringkasan & 5 Hashtag
-  const handleContentPaste = (e) => {
-    const pastedText = e.clipboardData ? e.clipboardData.getData('text') : '';
+  const handlePastedTextMetadata = (pastedText) => {
     if (pastedText && pastedText.trim().length > 30) {
       // 1. Otomatis ambil Intisari Berita (Excerpt)
       const smartExcerpt = generateSmartExcerpt(pastedText, title, category);
@@ -125,7 +127,7 @@ export default function QuickArticleModal({
       const smartTags = generate5SmartHashtags(pastedText, title, category, selectedDpd, selectedMajelis);
       setHashtags(smartTags);
 
-      setAutoNotice('✨ Berhasil mengambil Intisari Berita & 5 Hashtag dari naskah yang Anda tempel!');
+      setAutoNotice('✨ Paragraf otomatis dirapikan, Intisari Berita & 5 Hashtag dibuat dari naskah yang Anda tempel!');
       setTimeout(() => setAutoNotice(''), 4500);
     }
   };
@@ -217,11 +219,9 @@ export default function QuickArticleModal({
     setCaptchaError('');
     setIsSubmitting(true);
 
-    const primaryImage = images[0] || 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
+    const primaryImage = images[0] || DEFAULT_ARTICLE_IMAGE;
 
-    const formattedContent = content
-      ? (content.startsWith('<') ? content : content.split('\n\n').map(p => `<p>${p}</p>`).join(''))
-      : `<p>${excerpt}</p>`;
+    const formattedContent = formatArticleParagraphs(content, excerpt);
 
     const { date: formattedDate, isoDate: resolvedIsoDate } = formatArticleDatePayload(publishDate);
 
@@ -639,14 +639,12 @@ export default function QuickArticleModal({
                 <span>Otomatis Buat Ringkasan & 5 Hashtag</span>
               </button>
             </div>
-            <textarea
-              rows={6}
-              required
+            <RichTextEditor
               value={content}
-              onChange={(e) => setContent(e.target.value)}
-              onPaste={handleContentPaste}
-              placeholder="Tempel atau ketikkan naskah berita lengkap di sini... (Ketika ditempel, sistem otomatis membuat Ringkasan & 5 Hashtag)"
-              className="w-full px-3.5 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white font-mono leading-relaxed"
+              onChange={setContent}
+              onPasteText={handlePastedTextMetadata}
+              minHeight="220px"
+              placeholder="Tempel atau ketikkan naskah berita lengkap di sini... Tekan Enter untuk paragraf baru; teks yang ditempel otomatis tertata per paragraf."
             />
           </div>
 

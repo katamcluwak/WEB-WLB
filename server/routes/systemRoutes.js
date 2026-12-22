@@ -236,14 +236,24 @@ export function createSystemRoutes(ctx) {
             : "SELECT * FROM articles WHERE status = 'published' OR status IS NULL OR status = '' ORDER BY id DESC LIMIT 200";
           const [rows] = await pool.query(sql);
           if (rows && rows.length > 0) {
+            const safeParseJsonArray = (val, fallback) => {
+              if (Array.isArray(val)) return val;
+              if (typeof val !== 'string' || !val.trim()) return fallback;
+              try {
+                const parsed = JSON.parse(val);
+                return Array.isArray(parsed) ? parsed : fallback;
+              } catch {
+                return fallback;
+              }
+            };
             snapshot.articles = rows.map(art => ({
               ...art,
               category: art.category_name || art.category,
               author: art.author_name || art.author,
               readTime: art.read_time || art.readTime,
               date: art.published_date || art.date,
-              images: typeof art.images === 'string' ? JSON.parse(art.images) : (art.images || [art.image]),
-              hashtags: typeof art.hashtags === 'string' ? JSON.parse(art.hashtags) : (art.hashtags || ['#Walubi'])
+              images: safeParseJsonArray(art.images, art.image ? [art.image] : []),
+              hashtags: safeParseJsonArray(art.hashtags, ['#Walubi'])
             }));
           }
         } catch {
@@ -295,7 +305,7 @@ export function createSystemRoutes(ctx) {
 
       const geoUrl = isLocal ? 'https://ipwho.is/' : `https://ipwho.is/${clientIp}`;
       const geoRes = await fetch(geoUrl, { signal: AbortSignal.timeout(4000) });
-      const geo = await geoRes.json();
+      const geo = geoRes.ok ? await geoRes.json().catch(() => ({})) : {};
 
       const city = geo.city || 'Jakarta';
       const region = geo.region || 'DKI Jakarta';
@@ -305,6 +315,9 @@ export function createSystemRoutes(ctx) {
 
       const meteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code`;
       const meteoRes = await fetch(meteoUrl, { signal: AbortSignal.timeout(4000) });
+      if (!meteoRes.ok) {
+        throw new Error(`Weather upstream HTTP ${meteoRes.status}`);
+      }
       const meteo = await meteoRes.json();
 
       const temp = meteo?.current?.temperature_2m != null ? Math.round(meteo.current.temperature_2m) : 28;

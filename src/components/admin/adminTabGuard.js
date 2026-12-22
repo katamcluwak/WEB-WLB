@@ -1,8 +1,20 @@
 const KCBI_TABS = ['articles'];
 const MAJELIS_TABS = ['overview', 'articles', 'majelis', 'viharas'];
 const DPD_TABS = ['overview', 'articles', 'dpd', 'aspirations'];
+const CONTRIBUTOR_TABS = ['overview', 'articles'];
+const MEDIA_TABS = [
+  'overview',
+  'articles',
+  'warta-dunia',
+  'magazines',
+  'waisak-books',
+  'video',
+  'agendas',
+  'liturgy',
+  'stats'
+];
 
-const GENERAL_TABS = [
+const OPS_ADMIN_TABS = [
   'overview',
   'articles',
   'agendas',
@@ -11,8 +23,6 @@ const GENERAL_TABS = [
   'organization',
   'majelis',
   'dpd',
-  'dpd-accounts',
-  'majelis-accounts',
   'viharas',
   'liturgy',
   'video',
@@ -20,23 +30,24 @@ const GENERAL_TABS = [
   'baksos',
   'aspirations',
   'stats',
-  'backup',
-  'settings'
-];
-
-const ADMIN_ONLY_TABS = [
   'warta-dunia',
   'tipitaka',
   'social-share',
   'modules',
-  'roles',
-  'cloudflare'
+  'settings'
 ];
 
-const SUPER_ADMIN_ONLY_TABS = ['reports'];
+const SUPER_ADMIN_ONLY_TABS = [
+  'dpd-accounts',
+  'majelis-accounts',
+  'roles',
+  'cloudflare',
+  'backup',
+  'reports'
+];
 
 /**
- * Resolves a saved/requested admin tab ID against the user's RBAC role
+ * Resolves a saved/requested admin tab ID against the user's strict RBAC role
  * and the set of valid tabs rendered by AdminDashboard, returning a safe fallback.
  */
 export function resolveValidAdminTab(savedTab, currentUser) {
@@ -45,20 +56,29 @@ export function resolveValidAdminTab(savedTab, currentUser) {
     return KCBI_TABS.includes(savedTab) ? savedTab : 'articles';
   }
 
-  if (currentUser?.role === 'Pengurus Majelis') {
+  const role = currentUser?.role || '';
+
+  if (role === 'Pengurus Majelis') {
     return MAJELIS_TABS.includes(savedTab) ? savedTab : 'overview';
   }
 
-  if (currentUser?.role === 'Pengurus DPD') {
+  if (role === 'Pengurus DPD') {
     return DPD_TABS.includes(savedTab) ? savedTab : 'overview';
   }
 
-  const isSuperAdmin = currentUser?.role === 'Super Administrator';
-  const isAdmin = currentUser?.role === 'Administrator' || isSuperAdmin;
+  if (role === 'Kontributor Berita') {
+    return CONTRIBUTOR_TABS.includes(savedTab) ? savedTab : 'articles';
+  }
+
+  if (role === 'Tim Media WALUBI') {
+    return MEDIA_TABS.includes(savedTab) ? savedTab : 'articles';
+  }
+
+  const isSuperAdmin = role === 'Super Administrator';
+  const isOpsAdmin = role === 'Administrator' || isSuperAdmin;
 
   const allowedTabs = [
-    ...GENERAL_TABS,
-    ...(isAdmin ? ADMIN_ONLY_TABS : []),
+    ...(isOpsAdmin ? OPS_ADMIN_TABS : CONTRIBUTOR_TABS),
     ...(isSuperAdmin ? SUPER_ADMIN_ONLY_TABS : [])
   ];
 

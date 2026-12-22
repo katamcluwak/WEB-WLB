@@ -10,13 +10,13 @@
   "categories": ["news", "religion", "social"],
   "icons": [
     {
-      "src": "/logos/walubi-icon.png",
+      "src": "/logos/walubi-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/logos/walubi-icon.png",
+      "src": "/logos/walubi-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

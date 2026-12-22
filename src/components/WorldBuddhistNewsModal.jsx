@@ -112,9 +112,25 @@ export default function WorldBuddhistNewsModal({ isOpen, onClose }) {
   };
 
   useEffect(() => {
-    if (isRssSettingsOpen) {
-      loadRssSources();
-    }
+    if (!isRssSettingsOpen) return;
+    let isMounted = true;
+    const fetchSources = async () => {
+      setIsLoadingSources(true);
+      try {
+        const data = await fetchAllRssSourcesApi();
+        if (isMounted && Array.isArray(data)) setRssSources(data);
+      } catch {
+        // ignore
+      } finally {
+        if (isMounted) {
+          setIsLoadingSources(false);
+        }
+      }
+    };
+    fetchSources();
+    return () => {
+      isMounted = false;
+    };
   }, [isRssSettingsOpen]);
 
   // Keyboard shortcut escape & body overflow lock

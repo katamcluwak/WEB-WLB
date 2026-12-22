@@ -72,7 +72,7 @@ export default function Footer({
 
   return (
     <footer className="bg-[#f0f2f5] border-t border-gray-200 mt-12 text-gray-700">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-24 lg:pt-16 lg:pb-20">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
           
           {/* Column 1: WALUBI Logo & Brand (lg:col-span-3) */}
@@ -97,7 +97,7 @@ export default function Footer({
                 href={socials.facebook}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-gray-600 transition-all shadow-2xs hover:scale-105"
+                className="min-w-[42px] min-h-[42px] w-[42px] h-[42px] rounded-full bg-white border border-gray-200 hover:border-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-gray-600 transition-colors shadow-2xs hover:scale-105"
                 title={`Facebook: ${socials.facebook}`}
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -108,7 +108,7 @@ export default function Footer({
                 href={socials.youtube}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center text-gray-600 transition-all shadow-2xs hover:scale-105"
+                className="min-w-[42px] min-h-[42px] w-[42px] h-[42px] rounded-full bg-white border border-gray-200 hover:border-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center text-gray-600 transition-colors shadow-2xs hover:scale-105"
                 title={`YouTube: ${socials.youtube}`}
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -119,7 +119,7 @@ export default function Footer({
                 href={socials.instagram}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-pink-600 hover:bg-pink-600 hover:text-white flex items-center justify-center text-gray-600 transition-all shadow-2xs hover:scale-105"
+                className="min-w-[42px] min-h-[42px] w-[42px] h-[42px] rounded-full bg-white border border-gray-200 hover:border-pink-600 hover:bg-pink-600 hover:text-white flex items-center justify-center text-gray-600 transition-colors shadow-2xs hover:scale-105"
                 title={`Instagram: ${socials.instagram}`}
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -132,7 +132,7 @@ export default function Footer({
                 <button
                   type="button"
                   onClick={() => setIsSocialModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold transition-all shadow-2xs hover:scale-105 cursor-pointer ml-1"
+                  className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold transition-colors shadow-2xs hover:scale-105 cursor-pointer ml-1"
                   title="Admin: Edit Tautan Facebook, YouTube, & Instagram"
                 >
                   <Edit3 className="w-3 h-3 text-red-600" />
@@ -389,7 +389,11 @@ export default function Footer({
         </div>
 
         {/* Bottom Copyright & Admin Shortcut */}
-        <div className="pt-8 mt-8 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-3">
+        <div
+          className={`pt-8 mt-8 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-3 sm:pr-20 2xl:pr-0 ${
+            isAuthenticated ? 'sm:pl-44 xl:pl-48 2xl:pl-0' : ''
+          }`}
+        >
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-center sm:text-left">
             <p>© 2026 DPP WALUBI - Perwakilan Umat Buddha Indonesia. All Rights Reserved.</p>
             <span className="hidden sm:inline text-gray-300">•</span>
@@ -406,7 +410,7 @@ export default function Footer({
             {/* Admin entry point */}
             <button
               onClick={handleAdmin}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 transition-colors cursor-pointer"
+              className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 transition-colors cursor-pointer"
               title={isAuthenticated ? "Buka Panel Admin" : "Login Administrator / Pengurus"}
             >
               {isAuthenticated ? (

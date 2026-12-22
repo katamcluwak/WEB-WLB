@@ -369,17 +369,21 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
       );
 
       if (batchRes && batchRes.success && Array.isArray(batchRes.translations) && batchRes.translations.length > 0) {
-        setEditSegments((prev) => {
-          const next = [...prev];
-          for (const tr of batchRes.translations) {
-            const idx = Number(tr.id);
-            if (next[idx] && tr.translation) {
-              next[idx] = { ...next[idx], indo: tr.translation };
-              successCount++;
-            }
+        const translationMap = new Map();
+        for (const tr of batchRes.translations) {
+          const idx = Number(tr.id);
+          if (editSegments[idx] && tr.translation) {
+            translationMap.set(idx, tr.translation);
           }
-          return next;
-        });
+        }
+        successCount = translationMap.size;
+        if (successCount > 0) {
+          setEditSegments((prev) =>
+            prev.map((seg, idx) =>
+              translationMap.has(idx) ? { ...seg, indo: translationMap.get(idx) } : seg
+            )
+          );
+        }
       } else {
         for (const item of untranslatedIndices) {
           try {

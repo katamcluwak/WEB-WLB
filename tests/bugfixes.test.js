@@ -21,6 +21,14 @@ test('resolveValidAdminTab falls back when savedTab is stale like api-settings',
   assert.equal(resolveValidAdminTab('viharas', { role: 'Pengurus Majelis' }), 'viharas');
   assert.equal(resolveValidAdminTab('roles', { role: 'Pengurus Majelis' }), 'overview');
   assert.equal(resolveValidAdminTab('aspirations', { role: 'Pengurus DPD' }), 'aspirations');
+  assert.equal(resolveValidAdminTab('roles', { role: 'Administrator' }), 'articles');
+  assert.equal(resolveValidAdminTab('dpd-accounts', { role: 'Administrator' }), 'articles');
+  assert.equal(resolveValidAdminTab('majelis-accounts', { role: 'Administrator' }), 'articles');
+  assert.equal(resolveValidAdminTab('backup', { role: 'Administrator' }), 'articles');
+  assert.equal(resolveValidAdminTab('cloudflare', { role: 'Administrator' }), 'articles');
+  assert.equal(resolveValidAdminTab('settings', { role: 'Kontributor Berita' }), 'articles');
+  assert.equal(resolveValidAdminTab('dpd-accounts', { role: 'Tim Media WALUBI' }), 'articles');
+  assert.equal(resolveValidAdminTab('video', { role: 'Tim Media WALUBI' }), 'video');
 });
 
 test('AdminDashboard computes effectiveTab once and uses it in main tab rendering', () => {

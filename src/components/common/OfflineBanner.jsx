@@ -11,7 +11,10 @@ export default function OfflineBanner() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
+    let reconnectTimer = null;
+
     const handleOffline = () => {
+      clearTimeout(reconnectTimer);
       setIsOffline(true);
       setShowReconnected(false);
       setIsDismissed(false);
@@ -20,16 +23,17 @@ export default function OfflineBanner() {
     const handleOnline = () => {
       setIsOffline(false);
       setShowReconnected(true);
-      const timer = setTimeout(() => {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
         setShowReconnected(false);
       }, 3500);
-      return () => clearTimeout(timer);
     };
 
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
 
     return () => {
+      clearTimeout(reconnectTimer);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
     };

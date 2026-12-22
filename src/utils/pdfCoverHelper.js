@@ -9,6 +9,9 @@ if (typeof window !== 'undefined' && pdfjsLib?.GlobalWorkerOptions) {
 
 // In-memory cache for extracted covers by pdfUrl
 const coverMemoryCache = new Map();
+const coverErrorCache = new Map();
+const inFlightExtractions = new Map();
+const ERROR_CACHE_TTL_MS = 60 * 1000;
 
 /**
  * Mengonversi URL PDF (Google Drive / Direct / Local) ke URL fetch yang bebas CORS
@@ -44,12 +47,20 @@ export async function extractPdfCover(pdfUrl, { maxWidth = 700, quality = 0.90 }
   if (coverMemoryCache.has(cacheKey)) {
     return coverMemoryCache.get(cacheKey);
   }
+  const recentErr = coverErrorCache.get(cacheKey);
+  if (recentErr && Date.now() < recentErr.expiresAt) {
+    return recentErr.result;
+  }
+  if (inFlightExtractions.has(cacheKey)) {
+    return inFlightExtractions.get(cacheKey);
+  }
 
   const fetchUrl = resolvePdfFetchUrl(pdfUrl);
   if (!fetchUrl) {
     return { success: false, error: 'Gagal memetakan URL PDF.' };
   }
 
+  const taskPromise = (async () => {
   try {
     const loadingTask = pdfjsLib.getDocument({
       url: fetchUrl,
@@ -171,11 +182,19 @@ export async function extractPdfCover(pdfUrl, { maxWidth = 700, quality = 0.90 }
     return result;
   } catch (err) {
     console.warn('[PDF Cover Extractor Error]', err);
-    return {
+    const errResult = {
       success: false,
       error: err.message || 'Gagal mengekstrak sampul PDF'
     };
+    coverErrorCache.set(cacheKey, { result: errResult, expiresAt: Date.now() + ERROR_CACHE_TTL_MS });
+    return errResult;
+  } finally {
+    inFlightExtractions.delete(cacheKey);
   }
+  })();
+
+  inFlightExtractions.set(cacheKey, taskPromise);
+  return taskPromise;
 }
 
 /**

@@ -47,6 +47,7 @@ import OrganizationEditorModal from '../components/admin/OrganizationEditorModal
 import BaganPersonaliaEditorModal from '../components/admin/BaganPersonaliaEditorModal';
 import CaptchaBox from '../components/common/CaptchaBox';
 import ScrollReveal from '../components/common/ScrollReveal';
+import { getLeaderInitials } from '../utils/leaderInitials';
 
 // Helper for Majelis colored badges
 export function getMajelisBadgeClass(majelis = '') {
@@ -67,23 +68,6 @@ export function getMajelisBadgeClass(majelis = '') {
   if (m.includes('PBDNSI')) return 'bg-blue-100 text-blue-900 border-blue-300';
   if (m.includes('FO GUAN SAN')) return 'bg-amber-100 text-amber-900 border-amber-300';
   return 'bg-gray-100 text-gray-700 border-gray-200';
-}
-
-// Ekstraksi inisial terhormat tanpa gelar akademik/keagamaan
-export function getLeaderInitials(name = '') {
-  if (!name) return 'WL';
-  const cleaned = name
-    .replace(/\b(Dr|H\.C|Dra|Drs|S\.Ag|M\.LAP|M\.Sos|M\.Pd|B\.Sc|M\.C\.P|YM|Bhikkhu|Mahathera|S\.E|M\.M|S\.H|M\.Kn|Lama|Rinpoche)\b\.?/gi, '')
-    .replace(/[\(\),\.]/g, ' ')
-    .trim();
-  const words = cleaned.split(/\s+/).filter((w) => w.length > 1);
-  if (words.length >= 2) {
-    return (words[0][0] + words[1][0]).toUpperCase();
-  }
-  if (words.length === 1 && words[0].length >= 2) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-  return 'WL';
 }
 
 export const AVATAR_GRADIENTS = [
@@ -1082,7 +1066,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
 
       {/* 3. Section Tabs */}
       <ScrollReveal direction="up" delay={50}>
-        <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 sm:overflow-x-auto scrollbar-none">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;

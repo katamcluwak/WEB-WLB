@@ -1,4 +1,5 @@
 import { verifyToken, parseCookies } from './jwtHelper.js';
+import { verifyTokenAgainstAccount } from './accountUtils.js';
 
 /**
  * In-Memory Sliding Window Rate Limiter dengan Proteksi Memory Leak & IP Spoofing
@@ -104,9 +105,11 @@ export function validateUploadFile(buffer, fileName = '') {
 }
 
 const ADMIN_ROLES = new Set(['Super Administrator', 'Administrator']);
+const STRICT_SUPER_ADMIN_ROLE = 'Super Administrator';
 const CMS_EDITOR_ROLES = new Set([
   'Super Administrator',
   'Administrator',
+  'Tim Media WALUBI',
   'Kontributor Berita',
   'Pengurus DPD',
   'Pengurus Majelis',
@@ -115,6 +118,7 @@ const CMS_EDITOR_ROLES = new Set([
 
 /**
  * Ekstrak dan verifikasi user JWT dari Cookie HttpOnly atau header Authorization Bearer
+ * Memeriksa status aktif dan tokenVersion terhadap akun tersimpan di server.
  */
 export function extractAndVerifyUser(req) {
   const cookies = parseCookies(req);
@@ -130,11 +134,21 @@ export function extractAndVerifyUser(req) {
   if (!token) return null;
   const decoded = verifyToken(token);
   if (!decoded || !decoded.username) return null;
+
+  const sessionCheck = verifyTokenAgainstAccount(decoded);
+  if (!sessionCheck.valid) {
+    return null;
+  }
+
   return decoded;
 }
 
 export function isAdminRole(user) {
   return Boolean(user && ADMIN_ROLES.has(user.role));
+}
+
+export function isStrictSuperAdmin(user) {
+  return Boolean(user && user.role === STRICT_SUPER_ADMIN_ROLE);
 }
 
 /**
@@ -178,6 +192,66 @@ export function requireSuperAdmin(req, res, next) {
   }
   req.user = decoded;
   return next();
+}
+
+/**
+ * Middleware: Khusus Super Administrator Mutlak (Kelola Akun, Reset Massal, RBAC, Keamanan Sistem)
+ */
+export function requireStrictSuperAdmin(req, res, next) {
+  const decoded = extractAndVerifyUser(req);
+  if (!decoded) {
+    return res.status(401).json({
+      success: false,
+      error: 'Akses ditolak. Sesi Super Administrator tidak ditemukan atau telah berakhir.'
+    });
+  }
+  if (!isStrictSuperAdmin(decoded)) {
+    return res.status(403).json({
+      success: false,
+      error: 'Akses terlarang. Tindakan administratif ini hanya tersedia untuk Super Administrator utama.'
+    });
+  }
+  req.user = decoded;
+  return next();
+}
+
+/**
+ * Middleware: Validator terpusat untuk payload JSON req.body dengan pengecekan tipe, wajib isi, batas panjang, dan enum.
+ * @param {object} body
+ * @param {Record<string, { type?: string, required?: boolean, maxLength?: number, enumValues?: any[] }>} schema
+ * @returns {{ valid: boolean, error?: string, sanitized: Record<string, any> }}
+ */
+export function validateBodyFields(body, schema) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { valid: false, error: 'Payload JSON tidak valid.', sanitized: {} };
+  }
+  const sanitized = {};
+  for (const [key, rule] of Object.entries(schema)) {
+    const val = body[key];
+    if (val === undefined || val === null || val === '') {
+      if (rule.required) {
+        return { valid: false, error: `Kolom "${key}" wajib diisi.`, sanitized: {} };
+      }
+      continue;
+    }
+    if (rule.type === 'string') {
+      if (typeof val !== 'string') {
+        return { valid: false, error: `Kolom "${key}" harus berupa teks.`, sanitized: {} };
+      }
+      if (rule.maxLength && val.length > rule.maxLength) {
+        return { valid: false, error: `Kolom "${key}" melebihi batas maksimal ${rule.maxLength} karakter.`, sanitized: {} };
+      }
+    } else if (rule.type === 'array' && !Array.isArray(val)) {
+      return { valid: false, error: `Kolom "${key}" harus berupa array.`, sanitized: {} };
+    } else if (rule.type === 'boolean' && typeof val !== 'boolean') {
+      return { valid: false, error: `Kolom "${key}" harus berupa boolean.`, sanitized: {} };
+    }
+    if (Array.isArray(rule.enumValues) && !rule.enumValues.includes(val)) {
+      return { valid: false, error: `Nilai kolom "${key}" tidak diizinkan.`, sanitized: {} };
+    }
+    sanitized[key] = val;
+  }
+  return { valid: true, sanitized };
 }
 
 /**

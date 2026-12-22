@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, MapPin, Search, UserCheck, ShieldCheck, Instagram, Map, LayoutGrid } from 'lucide-react';
 import { DPD_DATA } from '../data/walubiData';
-import { getLeaderInitials } from '../pages/DpdPage';
+import { getLeaderInitials } from '../utils/leaderInitials';
 import IndonesiaMap from './common/IndonesiaMap';
 
 function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
@@ -152,7 +152,7 @@ export default function DpdModal({ isOpen, onClose, dpdList = null }) {
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center p-1 text-center select-none relative">
                             <div className="w-8 h-8 rounded-full bg-white/95 shadow-2xs flex items-center justify-center font-black text-xs text-gray-800 border border-white/80 shrink-0">
-                              {getLeaderInitials(dpd.leader)}
+                              {getLeaderInitials(dpd.leader, 'DPD')}
                             </div>
                             <span className="absolute bottom-1 inset-x-1 text-[7px] font-black uppercase text-center tracking-wider py-0.5 rounded-md bg-white/90 backdrop-blur-xs text-red-700 shadow-2xs border border-white/70 truncate">
                               KETUA DPD

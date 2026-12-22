@@ -206,7 +206,7 @@ export default function MagazinePage({ onNavigate }) {
                   title="Tambah Edisi Baru Majalah / Tabloid"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>+ Tambah Edisi Majalah</span>
+                  <span>Tambah Edisi Majalah</span>
                 </button>
               </div>
             </div>

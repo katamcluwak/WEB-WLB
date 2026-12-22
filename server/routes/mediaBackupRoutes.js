@@ -4,7 +4,7 @@ import path from 'path';
 import { Readable } from 'stream';
 import { fileURLToPath } from 'url';
 import { readCollection, writeCollection, getAllSnapshot } from '../fileDb.js';
-import { validateUploadFile, requireAdminAuth, requireSuperAdmin } from '../securityMiddleware.js';
+import { validateUploadFile, requireAdminAuth, requireSuperAdmin, requireStrictSuperAdmin } from '../securityMiddleware.js';
 import { storageAdapter } from '../storageAdapter.js';
 import { scanOrphanedUploads, cleanupOrphanedUploads } from '../mediaCleanupHelper.js';
 import { createFullBackup } from '../../scripts/backup_walubi.js';
@@ -385,7 +385,7 @@ export function createMediaBackupRoutes(ctx) {
   // -------------------------------------------------------------
   // ADMIN BACKUP, GDRIVE, CURATOR WA & MEDIA CLEANUP
   // -------------------------------------------------------------
-  router.get('/api/admin/backups', requireSuperAdmin, (req, res) => {
+  router.get('/api/admin/backups', requireStrictSuperAdmin, (req, res) => {
     try {
       if (!fs.existsSync(backupsDir)) {
         return res.json({ success: true, backups: [] });
@@ -412,7 +412,7 @@ export function createMediaBackupRoutes(ctx) {
     }
   });
 
-  router.post('/api/admin/backup/create', requireSuperAdmin, async (req, res) => {
+  router.post('/api/admin/backup/create', requireStrictSuperAdmin, async (req, res) => {
     try {
       const result = await createFullBackup();
       await logActivity(
@@ -429,7 +429,7 @@ export function createMediaBackupRoutes(ctx) {
     }
   });
 
-  router.get('/api/admin/backup/download/:fileName', requireSuperAdmin, (req, res) => {
+  router.get('/api/admin/backup/download/:fileName', requireStrictSuperAdmin, (req, res) => {
     const safeName = path.basename(req.params.fileName || '');
     const backupPath = path.join(backupsDir, safeName);
     if (!fs.existsSync(backupPath)) {
@@ -438,7 +438,7 @@ export function createMediaBackupRoutes(ctx) {
     res.download(backupPath, safeName);
   });
 
-  router.get('/api/admin/backup/gdrive-status', requireSuperAdmin, (req, res) => {
+  router.get('/api/admin/backup/gdrive-status', requireStrictSuperAdmin, (req, res) => {
     try {
       const config = getGoogleDriveConfig();
       const logs = getGoogleDriveLogs();
@@ -454,7 +454,7 @@ export function createMediaBackupRoutes(ctx) {
     }
   });
 
-  router.post('/api/admin/backup/gdrive-config', requireSuperAdmin, async (req, res) => {
+  router.post('/api/admin/backup/gdrive-config', requireStrictSuperAdmin, async (req, res) => {
     try {
       const updated = saveGoogleDriveConfig(req.body || {});
       await logActivity(
@@ -475,7 +475,7 @@ export function createMediaBackupRoutes(ctx) {
     }
   });
 
-  router.post('/api/admin/backup/gdrive-sync', requireSuperAdmin, async (req, res) => {
+  router.post('/api/admin/backup/gdrive-sync', requireStrictSuperAdmin, async (req, res) => {
     try {
       const result = await executeGoogleDriveBackup({
         type: 'manual',
@@ -785,7 +785,7 @@ export function createMediaBackupRoutes(ctx) {
         return res.status(504).json({ error: 'Permintaan berkas timeout dari server upstream.' });
       }
       console.error('PDF proxy error:', err);
-      res.status(500).json({ error: err.message });
+      res.status(502).json({ error: `Server upstream PDF tidak dapat dijangkau: ${err.message}` });
     }
   });
 
@@ -801,7 +801,7 @@ export function createMediaBackupRoutes(ctx) {
     });
   });
 
-  router.all('/api/videos/sync', async (req, res) => {
+  router.post('/api/videos/sync', requireAdminAuth, async (req, res) => {
     const result = await syncYouTubeChannelVideos(logActivity);
     const currentVideos = readCollection('videos', []);
     res.json({
@@ -844,7 +844,7 @@ export function createMediaBackupRoutes(ctx) {
   // -------------------------------------------------------------
   // BACKUP & RESTORE
   // -------------------------------------------------------------
-  router.get('/api/backup/export', requireSuperAdmin, async (req, res) => {
+  router.get('/api/backup/export', requireStrictSuperAdmin, async (req, res) => {
     const snapshot = getAllSnapshot({ includePrivate: true });
     res.json({
       success: true,
@@ -860,7 +860,7 @@ export function createMediaBackupRoutes(ctx) {
     });
   });
 
-  router.post('/api/backup/restore', requireSuperAdmin, async (req, res) => {
+  router.post('/api/backup/restore', requireStrictSuperAdmin, async (req, res) => {
     try {
       const { backup } = req.body;
       if (!backup || (!backup.data && !backup.tables)) {

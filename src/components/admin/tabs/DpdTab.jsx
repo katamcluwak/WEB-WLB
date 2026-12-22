@@ -1,6 +1,6 @@
 import React from 'react';
 import { Key, FileSpreadsheet, Settings, Plus, User, Trash2, Edit3 } from 'lucide-react';
-import { getLeaderInitials } from '../../../pages/DpdPage';
+import { getLeaderInitials } from '../../../utils/leaderInitials';
 
 export default function DpdTab({
   dpdList,
@@ -85,7 +85,7 @@ export default function DpdTab({
                   />
                 ) : (
                   <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center font-black text-[11px] text-gray-800 shadow-2xs border border-gray-200">
-                    {getLeaderInitials(dpd.leader)}
+                    {getLeaderInitials(dpd.leader, 'DPD')}
                   </div>
                 )}
               </div>

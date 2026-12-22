@@ -8,16 +8,22 @@ export function buildCspHeader(isProduction = false) {
   const scriptSrc = isProduction
     ? "script-src 'self'"
     : "script-src 'self' 'unsafe-inline'";
+  const imgSrc = isProduction
+    ? "img-src 'self' data: blob: https:"
+    : "img-src 'self' data: blob: https: http:";
+  const connectSrc = isProduction
+    ? "connect-src 'self' https: wss:"
+    : "connect-src 'self' https: http: ws: wss:";
 
   return [
     "default-src 'self'",
     scriptSrc,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https: http:",
+    imgSrc,
     "media-src 'self' data: blob: https:",
     "frame-src 'self' https://www.youtube.com https://youtube.com",
-    "connect-src 'self' https: http: ws: wss:"
+    connectSrc
   ].join('; ');
 }
 

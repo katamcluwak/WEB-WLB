@@ -33,7 +33,8 @@ import ShareBar from '../components/common/ShareBar';
 import ScrollReveal from '../components/common/ScrollReveal';
 import { updatePageSEO } from '../utils/seo';
 import { sanitizeArticleHtml } from '../utils/sanitizeHtml';
-import { getArticleFullContent } from '../data/articlesContentData';
+import { formatArticleParagraphs } from '../utils/formatArticleContent';
+import { loadArticleFullContent } from '../utils/articleContentLoader';
 
 export default function ArticlePage({
   article,
@@ -46,29 +47,40 @@ export default function ArticlePage({
   const [bookmarked, setBookmarked] = useState(false);
   const [showOriginalText, setShowOriginalText] = useState(false);
 
-  // Resolusi konten penuh secara on-demand agar initial bundle homepage tetap ultra-ringan
-  const [asyncContent, setAsyncContent] = useState(() => {
-    return article?.content || getArticleFullContent(article?.id) || '';
-  });
+  // Resolusi konten penuh secara on-demand agar initial bundle & halaman baca tetap ultra-ringan
+  const [asyncContent, setAsyncContent] = useState(() => article?.content || '');
 
   useEffect(() => {
+    let isMounted = true;
     if (article?.content) {
       setAsyncContent(article.content);
-    } else {
-      const loaded = getArticleFullContent(article?.id);
+      return () => { isMounted = false; };
+    }
+    if (!article?.id) {
+      setAsyncContent('');
+      return () => { isMounted = false; };
+    }
+
+    setAsyncContent('');
+    loadArticleFullContent(article.id).then((loaded) => {
+      if (!isMounted) return;
       if (loaded) {
         setAsyncContent(loaded);
-      } else if (article?.id) {
+      } else {
         fetch(`/api/articles/${article.id}`)
-          .then(res => res.json())
+          .then(res => (res.ok ? res.json() : null))
           .then(res => {
-            if (res?.data?.content) {
+            if (isMounted && res?.data?.content) {
               setAsyncContent(res.data.content);
             }
           })
           .catch(() => {});
       }
-    }
+    });
+
+    return () => {
+      isMounted = false;
+    };
   }, [article?.id, article?.content]);
 
   const effectiveContent = asyncContent || article?.content || '';
@@ -196,10 +208,10 @@ export default function ArticlePage({
     };
   }, [article?.id]);
 
-  // Clean content HTML (sanitasi XSS ketat dengan DOMPurify)
+  // Clean content HTML (format paragraf + sanitasi XSS ketat dengan DOMPurify)
   const cleanContentHtml = useMemo(() => {
     if (!article) return '';
-    let html = effectiveContent || (cleanExcerpt ? `<p>${cleanExcerpt}</p>` : '');
+    let html = formatArticleParagraphs(effectiveContent, cleanExcerpt);
     if (isBoilerplateText(html)) {
       html = html.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '');
       html = html.replace(/<p[^>]*>.*?warta keagamaan buddha internasional.*?<\/p>/gis, '');
@@ -590,7 +602,7 @@ export default function ArticlePage({
                 );
               }
             }}
-            dangerouslySetInnerHTML={{ __html: cleanContentHtml }}
+            dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(cleanContentHtml) }}
           />
         </div>
       </ScrollReveal>

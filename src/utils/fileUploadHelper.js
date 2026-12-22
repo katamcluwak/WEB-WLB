@@ -191,22 +191,18 @@ export async function uploadFile(file, category = 'general') {
   // Baca berkas sebagai dataURL base64 menggunakan helper anti-ProgressEvent error
   const dataUrl = await readFileAsDataUrl(uploadTargetFile);
 
-  // 1. Coba unggah ke backend /api/upload dengan kredensial & JWT token
+  // 1. Coba unggah ke backend /api/upload dengan kredensial HttpOnly cookie
   try {
-    const token = localStorage.getItem('walubi_auth_token') || '';
     const response = await fetch('/api/upload', {
       method: 'POST',
       credentials: 'include',
       headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-        'X-Walubi-Admin': localStorage.getItem('walubi_auth') === 'true' ? 'true' : 'false'
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
         fileName: uploadTargetFile.name || file.name,
         fileData: dataUrl,
-        category,
-        isAdmin: localStorage.getItem('walubi_auth') === 'true'
+        category
       })
     });
 
@@ -226,14 +222,13 @@ export async function uploadFile(file, category = 'general') {
     console.warn('[Upload] Server upload tidak tersedia, beralih ke IndexedDB offline:', err.message);
   }
 
-  // 2. Fallback jika server tidak merespon: Simpan ke IndexedDB (bebas kuota 5MB)
+  // 2. Fallback jika server tidak merespon: Simpan ke IndexedDB (bebas kuota 5MB) & kembalikan dataUrl agar tidak membocorkan blob URL
   const fileId = `file-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   await saveBlobToIndexedDb(fileId, uploadTargetFile);
-  const blobUrl = URL.createObjectURL(uploadTargetFile);
 
   return {
     success: true,
-    url: blobUrl,
+    url: dataUrl,
     fileName: file.name,
     fileSize: formattedSize,
     isIndexedDb: true,

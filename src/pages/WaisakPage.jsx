@@ -43,7 +43,22 @@ export default function WaisakPage({ onNavigate, params = {} }) {
     waisakBooksList
   } = useAdmin();
 
-  const [activeTab, setActiveTab] = useState(params.tab || 'tema');
+  const normalizeWaisakTab = (tab) => {
+    if (!tab || tab === 'panduan' || tab === 'tab-karya-bakti' || tab === 'tab-lampion') {
+      return 'tema';
+    }
+    return tab;
+  };
+
+  const [activeTab, setActiveTab] = useState(() => normalizeWaisakTab(params.tab));
+  const [prevParamTab, setPrevParamTab] = useState(params.tab);
+  if (params.tab !== prevParamTab) {
+    setPrevParamTab(params.tab);
+    if (params.tab) {
+      const nextTab = normalizeWaisakTab(params.tab);
+      if (nextTab !== activeTab) setActiveTab(nextTab);
+    }
+  }
   const [editorInitialTab, setEditorInitialTab] = useState('tema');
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [toast, setToast] = useState('');
@@ -72,13 +87,6 @@ export default function WaisakPage({ onNavigate, params = {} }) {
     }
   }, [activeBooks]);
 
-  // Sync tab jika params.tab berubah dari navigasi luar
-  useEffect(() => {
-    if (params.tab && params.tab !== activeTab) {
-      setActiveTab(params.tab);
-    }
-  }, [params.tab]);
-
   const handleOpenFlipbook = (book) => {
     setFlipbookPublication(book || selectedBook);
     setIsFlipbookOpen(true);
@@ -93,9 +101,6 @@ export default function WaisakPage({ onNavigate, params = {} }) {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (activeTab === 'panduan' || activeTab === 'tab-karya-bakti' || activeTab === 'tab-lampion') {
-      setActiveTab('tema');
-    }
   }, [activeTab]);
 
   const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
@@ -274,8 +279,8 @@ export default function WaisakPage({ onNavigate, params = {} }) {
 
       {/* 3. Navigation Tabs */}
       <ScrollReveal direction="up" delay={50}>
-        <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 overflow-x-auto scrollbar-none">
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2">
             <button
               onClick={() => setActiveTab('tema')}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
@@ -521,6 +526,7 @@ export default function WaisakPage({ onNavigate, params = {} }) {
                     <iframe
                       src={pdfEmbedUrl}
                       title={activeRundownPdf.title || 'Rundown Acara Waisak'}
+                      sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
                       className="w-full h-full border-0"
                       allow="autoplay; fullscreen"
                     />
@@ -575,6 +581,7 @@ export default function WaisakPage({ onNavigate, params = {} }) {
               <iframe
                 src={`https://www.youtube.com/embed/${content.liveStream?.youtubeId || 'Hy-5ZIqyXOA'}?rel=0`}
                 title="Waisak Nasional Live Streaming"
+                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
                 className="w-full h-full border-0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
@@ -1051,6 +1058,7 @@ export default function WaisakPage({ onNavigate, params = {} }) {
                           <iframe
                             src={`${activeCustomPdf.url}#toolbar=1&navpanes=0&view=FitH`}
                             title={activeCustomPdf.title}
+                            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
                             className="w-full h-full border-0"
                           />
                         </div>

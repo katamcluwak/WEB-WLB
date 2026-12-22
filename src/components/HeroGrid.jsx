@@ -7,8 +7,9 @@ import SocialMediaSidebarWidget from './common/SocialMediaSidebarWidget';
 import SidebarBannerWidget from './common/SidebarBannerWidget';
 import WorldBuddhistNewsModal from './WorldBuddhistNewsModal';
 import ScrollReveal from './common/ScrollReveal';
+import { DEFAULT_ARTICLE_IMAGE } from '../utils/defaultImages';
 
-const FALLBACK_NEWS_IMAGE = 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=600&auto=format&fit=crop';
+const FALLBACK_NEWS_IMAGE = DEFAULT_ARTICLE_IMAGE;
 
 function NewsCategoryBadge({ item, variant = 'secondary' }) {
   const isFeatured = variant === 'featured';
@@ -42,8 +43,10 @@ function NewsCategoryBadge({ item, variant = 'secondary' }) {
   );
 }
 
+const EMPTY_ARTICLES = [];
+
 export default function HeroGrid({
-  articles = [],
+  articles = EMPTY_ARTICLES,
   featuredArticleId = null,
   agendas = null,
   onSelectArticle,
@@ -157,9 +160,15 @@ export default function HeroGrid({
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <h1 className="sr-only">
-        Portal Resmi DPP WALUBI — Perwakilan Umat Buddha Indonesia
-      </h1>
+      <div className="mb-4 pb-3 border-b border-gray-200/80 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-base sm:text-xl font-black tracking-tight text-slate-900">
+          Portal Resmi DPP WALUBI — Perwakilan Umat Buddha Indonesia
+        </h1>
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-100 text-[11px] font-bold">
+          <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" />
+          <span>Informasi &amp; Warta Dharma Nasional</span>
+        </span>
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
         
         {/* ================= LEFT COLUMN (~65% width) ================= */}
@@ -198,7 +207,7 @@ export default function HeroGrid({
 
               <button
                 onClick={() => onOpenNewsArchive && onOpenNewsArchive()}
-                className="text-xs sm:text-sm font-bold text-red-600 hover:text-red-700 inline-flex items-center gap-1.5 group transition-colors cursor-pointer self-start sm:self-center"
+                className="min-h-[40px] sm:min-h-0 text-xs sm:text-sm font-bold text-red-600 hover:text-red-700 inline-flex items-center gap-1.5 group transition-colors cursor-pointer self-start sm:self-center"
               >
                 <span>Lihat Seluruh Arsip ({safeArticles.length}+)</span>
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
@@ -206,14 +215,14 @@ export default function HeroGrid({
             </div>
 
             {/* Category Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto py-3 scrollbar-none border-b border-gray-100">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:overflow-x-auto py-3 scrollbar-none border-b border-gray-100">
               {categories.map((cat) => {
                 const isActive = activeCategory === cat;
                 return (
                   <button
                     key={`cat-${cat}`}
                     onClick={() => setActiveCategory(cat)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
                         ? 'bg-red-600 text-white shadow-xs scale-102'
                         : 'bg-gray-100 hover:bg-gray-200 text-gray-700 hover:text-gray-900'
@@ -231,7 +240,7 @@ export default function HeroGrid({
                 {/* Featured Lead Card */}
                 <article
                   onClick={() => onSelectArticle && onSelectArticle(featuredNews)}
-                  className="group cursor-pointer bg-white rounded-2xl border border-gray-200/90 hover:border-red-200 shadow-xs hover:shadow-md transition-all duration-300 p-4 sm:p-5"
+                  className="group cursor-pointer bg-white rounded-2xl border border-gray-200/90 hover:border-red-200 shadow-xs hover:shadow-md transition-shadow duration-300 p-4 sm:p-5"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
                     {/* Left Featured Thumbnail */}
@@ -302,7 +311,7 @@ export default function HeroGrid({
                       <article
                         key={`latest-${item.id || idx}`}
                         onClick={() => onSelectArticle && onSelectArticle(item)}
-                        className="group flex flex-col justify-between cursor-pointer bg-white rounded-2xl p-4 transition-all duration-300 border border-gray-200/90 hover:border-red-200 shadow-xs hover:shadow-md"
+                        className="group flex flex-col justify-between cursor-pointer bg-white rounded-2xl p-4 transition-shadow duration-300 border border-gray-200/90 hover:border-red-200 shadow-xs hover:shadow-md"
                       >
                         <div>
                           {/* Thumbnail */}
@@ -386,7 +395,7 @@ export default function HeroGrid({
               </div>
               <button
                 onClick={() => onOpenNewsArchive && onOpenNewsArchive()}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer"
+                className="min-h-[40px] sm:min-h-0 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors shadow-xs shrink-0 cursor-pointer"
               >
                 Buka Seluruh Arsip Berita
               </button>
@@ -416,7 +425,7 @@ export default function HeroGrid({
                   </h3>
                   <button
                     onClick={onOpenAgendaModal}
-                    className="text-xs font-bold text-red-600 hover:text-red-700 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 inline-flex items-center px-1 text-xs font-bold text-red-600 hover:text-red-700 cursor-pointer"
                   >
                     Lihat Semua
                   </button>
@@ -454,7 +463,7 @@ export default function HeroGrid({
             <ScrollReveal direction="up" delay={120}>
               <div
                 onClick={onOpenMagazineModal}
-                className="group cursor-pointer rounded-2xl bg-white border border-gray-200 p-5 shadow-xs hover:shadow-md transition-all flex flex-col"
+                className="group cursor-pointer rounded-2xl bg-white border border-gray-200 p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col"
               >
                 {/* Header Judul Blok: Majalah Digital */}
                 <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-gray-100">
@@ -469,7 +478,7 @@ export default function HeroGrid({
                       e.stopPropagation();
                       onOpenMagazineModal();
                     }}
-                    className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-0.5 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 px-1 text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-0.5 cursor-pointer"
                   >
                     <span>Semua Edisi</span>
                     <ChevronRight className="w-3.5 h-3.5" />

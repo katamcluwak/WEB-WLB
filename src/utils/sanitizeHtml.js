@@ -8,6 +8,33 @@ const TRUSTED_IFRAME_HOSTS = new Set([
   'player.vimeo.com'
 ]);
 
+const ALLOWED_STYLE_PROPERTIES = new Set([
+  'text-align',
+  'color',
+  'background-color',
+  'font-weight',
+  'font-style',
+  'text-decoration'
+]);
+
+const UNSAFE_STYLE_VALUE_RE = /url\s*\(|expression\s*\(|javascript:|vbscript:|data:/i;
+
+function sanitizeInlineStyle(rawStyle = '') {
+  if (!rawStyle || typeof rawStyle !== 'string') return '';
+  const safeDeclarations = [];
+  for (const decl of rawStyle.split(';')) {
+    const colonIdx = decl.indexOf(':');
+    if (colonIdx <= 0) continue;
+    const prop = decl.slice(0, colonIdx).trim().toLowerCase();
+    const val = decl.slice(colonIdx + 1).trim();
+    if (!ALLOWED_STYLE_PROPERTIES.has(prop) || !val || UNSAFE_STYLE_VALUE_RE.test(val)) {
+      continue;
+    }
+    safeDeclarations.push(`${prop}: ${val}`);
+  }
+  return safeDeclarations.join('; ');
+}
+
 let hookRegistered = false;
 function ensureSanitizeHooks() {
   if (hookRegistered || typeof DOMPurify?.addHook !== 'function') return;
@@ -23,6 +50,17 @@ function ensureSanitizeHooks() {
         }
       } catch {
         node.parentNode?.removeChild(node);
+      }
+    }
+  });
+
+  DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
+    if (data.attrName === 'style') {
+      const safe = sanitizeInlineStyle(data.attrValue || '');
+      if (!safe) {
+        data.keepAttr = false;
+      } else {
+        data.attrValue = safe;
       }
     }
   });

@@ -63,13 +63,14 @@ export default function MagazineEditorModal({
   const [captchaError, setCaptchaError] = useState('');
 
   // Fungsi Ekstraksi Sampul Otomatis dari Lembar 1 Dokumen PDF & Auto-Fill
-  const handleAutoExtractCover = async (targetPdfUrl, force = false, triggerAutoFill = false) => {
+  const handleAutoExtractCover = async (targetPdfUrl, force = false, triggerAutoFill = false, isActive = () => true) => {
     if (!targetPdfUrl || (!targetPdfUrl.startsWith('http://') && !targetPdfUrl.startsWith('https://') && !targetPdfUrl.startsWith('/uploads/'))) {
       return;
     }
     setIsExtractingCover(true);
     try {
       const res = await extractPdfCover(targetPdfUrl, { maxWidth: 640 });
+      if (!isActive()) return;
       if (res && res.success) {
         if (res.coverDataUrl) {
           setCover(res.coverDataUrl);
@@ -96,11 +97,17 @@ export default function MagazineEditorModal({
     } catch (err) {
       console.warn('Gagal ekstrak sampul otomatis majalah:', err);
     } finally {
-      setIsExtractingCover(false);
+      if (isActive()) {
+        setIsExtractingCover(false);
+      }
     }
   };
 
   useEffect(() => {
+    if (!isOpen) return;
+    let isMounted = true;
+    const isActive = () => isMounted;
+
     if (initialData) {
       setTitle(initialData.title || '');
       setMonth(initialData.month || '');
@@ -124,7 +131,7 @@ export default function MagazineEditorModal({
 
       // Jika ada pdfUrl, otomatis ekstrak sampul real dari lembar 1 PDF
       if (initialData.pdfUrl) {
-        handleAutoExtractCover(initialData.pdfUrl);
+        handleAutoExtractCover(initialData.pdfUrl, false, false, isActive);
       }
     } else {
       setTitle('');
@@ -142,10 +149,14 @@ export default function MagazineEditorModal({
       setCoverMode('upload');
       setCoverFileName('');
       setCoverFileSize('');
-      handleAutoExtractCover(defaultPdf);
+      handleAutoExtractCover(defaultPdf, false, false, isActive);
     }
     setIsCaptchaValid(true);
     setCaptchaError('');
+
+    return () => {
+      isMounted = false;
+    };
   }, [initialData, isOpen]);
 
   if (!isOpen) return null;
@@ -617,7 +628,7 @@ export default function MagazineEditorModal({
                         <div className="flex items-center gap-1.5 truncate">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           <span className="font-bold text-gray-800 truncate">{coverFileName}</span>
-                          {coverFileSize && (
+                          {Boolean(coverFileSize) && (
                             <span className="text-[10px] text-gray-400 font-mono">({coverFileSize})</span>
                           )}
                         </div>

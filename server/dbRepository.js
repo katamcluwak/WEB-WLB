@@ -9,6 +9,9 @@ export const SYNCED_COLLECTIONS = [
   'frontpage_settings',
   'dpd_accounts',
   'majelis_accounts',
+  'admin_credentials',
+  'staff_accounts',
+  'role_permissions',
   'dpd',
   'majelis',
   'dpc',
@@ -22,7 +25,8 @@ export const SYNCED_COLLECTIONS = [
   'site_modules',
   'menu_titles',
   'site_maintenance',
-  'secure_config'
+  'secure_config',
+  'email_config'
 ];
 const SYNCED_COLLECTION_SET = new Set(SYNCED_COLLECTIONS);
 
@@ -236,10 +240,9 @@ export async function hydrateCollectionsFromMysql() {
     return { hydrated: 0, collections: [] };
   }
   try {
-    const placeholders = SYNCED_COLLECTIONS.map(() => '?').join(', ');
     const [rows] = await pool.query(
-      `SELECT \`key_name\`, \`value_json\` FROM \`site_settings\` WHERE \`key_name\` IN (${placeholders})`,
-      SYNCED_COLLECTIONS
+      'SELECT `key_name`, `value_json` FROM `site_settings` WHERE `key_name` IN (?)',
+      [SYNCED_COLLECTIONS]
     );
     if (!Array.isArray(rows) || rows.length === 0) {
       return { hydrated: 0, collections: [] };

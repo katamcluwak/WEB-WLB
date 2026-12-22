@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { BookOpen, Loader2 } from 'lucide-react';
-import { extractPdfCover, resolvePdfFetchUrl } from '../../utils/pdfCoverHelper';
+import { extractPdfCover } from '../../utils/pdfCoverHelper';
+
+// Cache URL PDF yang gagal diekstrak agar tidak memicu retry berulang ke /api/pdf-proxy
+const failedPdfCoverUrls = new Set();
 
 export default function PdfCoverImage({
   pdfUrl,
@@ -24,9 +27,15 @@ export default function PdfCoverImage({
       return;
     }
 
-    // Jika cover saat ini adalah data URL sampul hasil ekstrak, pertahankan
-    if (fallbackCover && fallbackCover.startsWith('data:image/')) {
+    // Jika cover saat ini sudah data URL atau file upload tersimpan di server, pertahankan tanpa proxy ulang
+    if (fallbackCover && (fallbackCover.startsWith('data:image/') || fallbackCover.startsWith('/uploads/'))) {
       setCoverUrl(fallbackCover);
+      return;
+    }
+
+    // Hindari mengulang request ke proxy jika URL ini sudah pernah gagal pada sesi saat ini
+    if (failedPdfCoverUrls.has(pdfUrl)) {
+      setIsExtracting(false);
       return;
     }
 
@@ -34,13 +43,17 @@ export default function PdfCoverImage({
     setIsExtracting(true);
     extractPdfCover(pdfUrl, { maxWidth: 640 })
       .then((res) => {
-        if (!isCancelled && res && res.success && res.coverDataUrl) {
-          setCoverUrl(res.coverDataUrl);
-          setHasExtracted(true);
+        if (!isCancelled) {
+          if (res && res.success && res.coverDataUrl) {
+            setCoverUrl(res.coverDataUrl);
+            setHasExtracted(true);
+          } else {
+            failedPdfCoverUrls.add(pdfUrl);
+          }
         }
       })
-      .catch((err) => {
-        console.warn('Gagal ekstrak sampul otomatis:', err);
+      .catch(() => {
+        failedPdfCoverUrls.add(pdfUrl);
       })
       .finally(() => {
         if (!isCancelled) {

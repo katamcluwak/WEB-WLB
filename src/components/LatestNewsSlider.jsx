@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Sparkles, Clock, Calendar, Flame, Pause, Play, ArrowRight } from 'lucide-react';
 import { ARTICLES_DATA } from '../data/walubiData';
+import { DEFAULT_ARTICLE_IMAGE, applyImageFallback } from '../utils/defaultImages';
 
 export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
   // Always ensure we have valid articles to display with fallback
@@ -48,7 +49,7 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
 
   return (
     <div
-      className="group relative rounded-3xl overflow-hidden bg-gray-950 shadow-md border border-gray-100/50 h-[440px] sm:h-[480px] lg:h-[490px] flex flex-col justify-between p-5 sm:p-6 lg:p-7 select-none transition-all duration-300"
+      className="group relative rounded-3xl overflow-hidden bg-gray-950 shadow-md border border-gray-100/50 h-[440px] sm:h-[480px] lg:h-[490px] flex flex-col justify-between p-5 sm:p-6 lg:p-7 select-none transition-shadow duration-300"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
@@ -74,12 +75,10 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
               }}
               decoding="async"
               className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-              onError={(e) => {
-                e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop";
-              }}
+              onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
             />
             {/* Dark Vignette Overlay for Crisp Contrast */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/30 transition-all duration-300"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/30 transition-opacity duration-300"></div>
           </div>
         ))}
       </div>
@@ -99,7 +98,7 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
             e.stopPropagation();
             setIsPaused(!isPaused);
           }}
-          className="p-1.5 rounded-full bg-black/50 text-white/80 hover:text-white backdrop-blur-md border border-white/10 transition-colors"
+          className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center p-2 rounded-full bg-black/50 text-white/80 hover:text-white backdrop-blur-md border border-white/10 transition-colors cursor-pointer"
           title={isPaused ? "Lanjutkan Slide Otomatis" : "Jeda Slide"}
           aria-label={isPaused ? "Lanjutkan Slide" : "Jeda Slide"}
         >
@@ -110,7 +109,7 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
       {/* Slide Navigation Arrows */}
       <button
         onClick={handlePrev}
-        className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center backdrop-blur-md border border-white/20 transition-all opacity-85 sm:opacity-0 group-hover:opacity-100 hover:scale-110 shadow-lg cursor-pointer"
+        className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-30 min-w-[42px] min-h-[42px] w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center backdrop-blur-md border border-white/20 transition-opacity opacity-85 sm:opacity-0 group-hover:opacity-100 hover:scale-110 shadow-lg cursor-pointer"
         aria-label="Berita Sebelumnya"
       >
         <ChevronLeft className="w-6 h-6" />
@@ -118,7 +117,7 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
 
       <button
         onClick={handleNext}
-        className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center backdrop-blur-md border border-white/20 transition-all opacity-85 sm:opacity-0 group-hover:opacity-100 hover:scale-110 shadow-lg cursor-pointer"
+        className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-30 min-w-[42px] min-h-[42px] w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center backdrop-blur-md border border-white/20 transition-opacity opacity-85 sm:opacity-0 group-hover:opacity-100 hover:scale-110 shadow-lg cursor-pointer"
         aria-label="Berita Selanjutnya"
       >
         <ChevronRight className="w-6 h-6" />
@@ -188,7 +187,7 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
                 e.stopPropagation();
                 setCurrentIndex(idx);
               }}
-              className={`flex items-center gap-2 p-1.5 rounded-xl transition-all text-left cursor-pointer border ${
+              className={`flex items-center gap-2 p-1.5 rounded-xl transition-colors text-left cursor-pointer border ${
                 isActive
                   ? 'bg-red-600/30 border-red-500 shadow-md ring-1 ring-red-400'
                   : 'bg-black/40 border-white/10 hover:bg-white/10 opacity-75 hover:opacity-100'
@@ -196,13 +195,11 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
             >
               <img
                 src={art.image}
-                alt=""
+                alt={art.title || `Berita ${idx + 1}`}
                 loading="lazy"
                 decoding="async"
                 className="w-8 h-8 rounded-lg object-cover shrink-0"
-                onError={(e) => {
-                  e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=150&auto=format&fit=crop";
-                }}
+                onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
               />
               <div className="min-w-0 flex-1">
                 <span className={`text-[10px] font-extrabold uppercase block truncate ${isActive ? 'text-red-300' : 'text-gray-300'}`}>
@@ -218,7 +215,7 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
       </div>
 
       {/* Mobile Indicator Dots */}
-      <div className="relative z-20 flex md:hidden items-center gap-2 pt-3 mt-2 border-t border-white/10">
+      <div className="relative z-20 flex md:hidden items-center gap-1 pt-1 mt-1 border-t border-white/10">
         {sliderArticles.map((art, idx) => {
           const isActive = idx === currentIndex;
           return (
@@ -228,14 +225,18 @@ export default function LatestNewsSlider({ articles = [], onSelectArticle }) {
                 e.stopPropagation();
                 setCurrentIndex(idx);
               }}
-              className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                isActive
-                  ? 'w-8 bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]'
-                  : 'w-3 bg-white/30 hover:bg-white/60'
-              }`}
+              className="min-h-[40px] min-w-[40px] px-1 flex items-center justify-center cursor-pointer"
               title={`Buka Berita ke-${idx + 1}`}
               aria-label={`Slide ${idx + 1}`}
-            />
+            >
+              <span
+                className={`block h-1.5 rounded-full transition-[width,background-color] duration-300 ${
+                  isActive
+                    ? 'w-8 bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]'
+                    : 'w-3 bg-white/30 hover:bg-white/60'
+                }`}
+              />
+            </button>
           );
         })}
       </div>

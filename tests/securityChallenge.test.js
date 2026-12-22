@@ -174,9 +174,11 @@ test('buildCspHeader omits unsafe-eval always and omits unsafe-inline in script-
   assert.ok(prodDirectives['style-src']);
   assert.ok(prodDirectives['font-src']);
   assert.ok(prodDirectives['img-src']);
+  assert.equal(/\bhttp:/.test(prodDirectives['img-src']), false);
   assert.ok(prodDirectives['media-src']);
   assert.ok(prodDirectives['frame-src']);
   assert.ok(prodDirectives['connect-src']);
+  assert.equal(/\bhttp:/.test(prodDirectives['connect-src']), false);
 
   const devCsp = buildCspHeader(false);
   assert.equal(devCsp.includes("'unsafe-eval'"), false);

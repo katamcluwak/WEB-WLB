@@ -30,7 +30,7 @@ import {
   Filter
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
-import { DPD_DEFAULT_PASSWORD } from '../../data/dpdAccounts';
+import CredentialRevealModal from './CredentialRevealModal';
 
 function InstagramIcon({ className = "w-3.5 h-3.5" }) {
   return (
@@ -42,13 +42,11 @@ function InstagramIcon({ className = "w-3.5 h-3.5" }) {
 
 export default function DpdAccountManager() {
   const {
-    currentUser,
     dpdAccounts,
     updateDpdAccount,
     resetDpdAccountPassword,
     addDpdAccount,
-    deleteDpdAccount,
-    login,
+    impersonateAccount,
     // DPC State and Handlers
     dpcList,
     addDpc,
@@ -69,11 +67,9 @@ export default function DpdAccountManager() {
   const [dpcTypeFilter, setDpcTypeFilter] = useState('Semua');
   const [dpcStatusFilter, setDpcStatusFilter] = useState('Semua');
 
-  // Visible Passwords Set (for eye toggle)
-  const [visiblePasswords, setVisiblePasswords] = useState({});
-
-  // Feedback State
+  // Feedback State & One-Time Reveal Modal
   const [copiedInfo, setCopiedInfo] = useState('');
+  const [revealedCredential, setRevealedCredential] = useState(null);
 
   // Modal State for Editing DPD Account
   const [editingAccount, setEditingAccount] = useState(null);
@@ -85,14 +81,13 @@ export default function DpdAccountManager() {
   const [newLocation, setNewLocation] = useState('');
   const [newLeader, setNewLeader] = useState('');
   const [newUsername, setNewUsername] = useState('');
-  const [newPassword, setNewPassword] = useState('dpdwalubi2026');
+  const [newPassword, setNewPassword] = useState('');
   const [newInstagram, setNewInstagram] = useState('');
   const [newAddress, setNewAddress] = useState('');
 
-  // Form State for Editing DPD
+  // Form State for Editing DPD (bebas plaintext password)
   const [editForm, setEditForm] = useState({
     username: '',
-    password: '',
     leader: '',
     location: '',
     address: '',
@@ -189,11 +184,6 @@ export default function DpdAccountManager() {
     });
   }, [dpcList, dpcSearch, dpcProvinceFilter, dpcTypeFilter, dpcStatusFilter]);
 
-  // Toggle Password Visibility
-  const togglePasswordVisibility = (id) => {
-    setVisiblePasswords((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
   // Copy helper
   const handleCopy = (text, label) => {
     navigator.clipboard.writeText(text);
@@ -201,21 +191,20 @@ export default function DpdAccountManager() {
     setTimeout(() => setCopiedInfo(''), 2500);
   };
 
-  // Copy Full Credential Card (for sending via WhatsApp/Email to DPD officials)
+  // Copy Access Metadata (tanpa plaintext password)
   const handleCopyFullCredential = (acc) => {
-    const text = `*KREDENSIAL LOGIN PANEL DPD WALUBI*
+    const portalUrl = typeof window !== 'undefined' ? `${window.location.origin}/admin` : '/admin';
+    const text = `*AKSES LOGIN PANEL DPD WALUBI*
 Provinsi: DPD WALUBI ${acc.province}
 Pimpinan: ${acc.leader}
 Kantor: ${acc.location}
 
-Tautan Login: https://walubi.or.id/admin
+Tautan Login: ${portalUrl}
 Username: ${acc.username}
-Password: ${acc.password}
-
-_Harap simpan kredensial ini dengan aman dan tidak disebarluaskan._`;
+Keamanan: Terenkripsi scrypt (gunakan Reset Sandi bila perlu kata sandi sementara baru)`;
 
     navigator.clipboard.writeText(text);
-    setCopiedInfo(`Format pesan untuk DPD ${acc.province}`);
+    setCopiedInfo(`Format akses untuk DPD ${acc.province}`);
     setTimeout(() => setCopiedInfo(''), 2500);
   };
 
@@ -232,9 +221,7 @@ Email: ${dpc.email || '-'}
 Alamat: ${dpc.address || '-'}
 Masa Bakti: ${dpc.period || '2024–2029'}
 No. SK: ${dpc.skNumber || '-'}
-Status: ${dpc.status || 'Aktif'}
-Username Login: ${dpc.username || '-'}
-Password: ${dpc.password || '-'}`;
+Status: ${dpc.status || 'Aktif'}`;
 
     navigator.clipboard.writeText(text);
     setCopiedInfo(`Data ${dpc.name}`);
@@ -246,7 +233,6 @@ Password: ${dpc.password || '-'}`;
     setEditingAccount(acc);
     setEditForm({
       username: acc.username,
-      password: acc.password,
       leader: acc.leader,
       location: acc.location,
       address: acc.address || '',
@@ -257,17 +243,16 @@ Password: ${dpc.password || '-'}`;
   };
 
   // Save Edit Changes for DPD
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingAccount) return;
 
-    updateDpdAccount(editingAccount.id, {
+    await updateDpdAccount(editingAccount.id, {
       username: editForm.username.trim(),
-      password: editForm.password.trim(),
       leader: editForm.leader.trim(),
       location: editForm.location.trim(),
       address: editForm.address.trim(),
-      instagram: editForm.instagram.trim().startsWith('@') ? editForm.instagram.trim() : `@${editForm.instagram.trim()}`,
+      instagram: editForm.instagram.trim() ? (editForm.instagram.trim().startsWith('@') ? editForm.instagram.trim() : `@${editForm.instagram.trim()}`) : '',
       status: editForm.status === 'Aktif' ? 'Aktif' : 'Nonaktif'
     });
 
@@ -275,54 +260,76 @@ Password: ${dpc.password || '-'}`;
     setEditingAccount(null);
   };
 
-  // Quick Reset Password to custom for DPD
+  // Quick Reset Password for DPD (otomatis acak atau kustom, tampil 1x)
   const handleQuickResetPassword = async (acc) => {
-    const tempPass = prompt(`Masukkan kata sandi baru untuk DPD ${acc.province} (minimal 6 karakter):`, `dpd_${acc.id}@2026`);
-    if (tempPass && tempPass.trim().length >= 6) {
-      const pass = tempPass.trim();
-      resetDpdAccountPassword(acc.id, pass);
-      try {
-        const token = localStorage.getItem('walubi_auth_token');
-        await fetch('/api/dpd/change-password', {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {})
-          },
-          body: JSON.stringify({ dpdId: acc.id, newPassword: pass })
-        });
-      } catch (e) {}
+    const tempPass = prompt(
+      `Masukkan kata sandi baru untuk DPD ${acc.province} (min. 6 karakter), atau biarkan kosong & klik OK untuk generate acak kuat:`,
+      ''
+    );
+    if (tempPass === null) return;
+    const trimmed = tempPass.trim();
+    if (trimmed && trimmed.length < 6) {
+      alert('Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+
+    try {
+      const res = await resetDpdAccountPassword(acc.id, trimmed || undefined);
       setCopiedInfo(`Password DPD ${acc.province} berhasil diperbarui`);
       setTimeout(() => setCopiedInfo(''), 2500);
+      if (res?.temporaryPassword) {
+        setRevealedCredential({
+          label: `DPD WALUBI ${acc.province}`,
+          username: acc.username,
+          role: 'Pengurus DPD',
+          password: res.temporaryPassword
+        });
+      }
+    } catch (err) {
+      alert(err.message || 'Gagal me-reset kata sandi DPD.');
     }
   };
 
   // Save New DPD Account
-  const handleSaveNewAccount = (e) => {
+  const handleSaveNewAccount = async (e) => {
     e.preventDefault();
     if (!newProvince.trim() || !newUsername.trim()) {
       alert('Nama Provinsi dan Username wajib diisi!');
       return;
     }
 
-    addDpdAccount({
-      province: newProvince.trim(),
-      location: newLocation.trim() || 'Ibukota Provinsi',
-      leader: newLeader.trim() || 'Ketua DPD',
-      username: newUsername.trim().toLowerCase(),
-      password: newPassword.trim(),
-      instagram: newInstagram.trim().startsWith('@') ? newInstagram.trim() : `@${newInstagram.trim()}`,
-      address: newAddress.trim(),
-      status: 'Aktif'
-    });
+    try {
+      const res = await addDpdAccount({
+        province: newProvince.trim(),
+        location: newLocation.trim() || 'Ibukota Provinsi',
+        leader: newLeader.trim() || 'Ketua DPD',
+        username: newUsername.trim().toLowerCase(),
+        password: newPassword.trim(),
+        instagram: newInstagram.trim() ? (newInstagram.trim().startsWith('@') ? newInstagram.trim() : `@${newInstagram.trim()}`) : '',
+        address: newAddress.trim(),
+        status: 'Aktif'
+      });
 
-    setIsAddModalOpen(false);
-    setNewProvince('');
-    setNewLocation('');
-    setNewLeader('');
-    setNewUsername('');
-    setNewAddress('');
+      setIsAddModalOpen(false);
+      setNewProvince('');
+      setNewLocation('');
+      setNewLeader('');
+      setNewUsername('');
+      setNewPassword('');
+      setNewInstagram('');
+      setNewAddress('');
+
+      if (res?.temporaryPassword) {
+        setRevealedCredential({
+          label: `DPD WALUBI ${res.account?.province || newProvince.trim()}`,
+          username: res.account?.username || newUsername.trim().toLowerCase(),
+          role: 'Pengurus DPD',
+          password: res.temporaryPassword
+        });
+      }
+    } catch (err) {
+      alert(err.message || 'Gagal mendaftarkan akun DPD.');
+    }
   };
 
   // Open Add DPC Modal
@@ -419,14 +426,14 @@ Password: ${dpc.password || '-'}`;
     }
   };
 
-  // Export CSV of DPD Credentials
+  // Export CSV of DPD Directory & Account Metadata (bebas plaintext password)
   const handleExportCsv = () => {
-    const headers = ['No', 'Provinsi', 'Username', 'Password', 'Ketua_DPD', 'Lokasi', 'Instagram', 'Alamat', 'Status'];
+    const headers = ['No', 'Provinsi', 'Username', 'Keamanan', 'Ketua_DPD', 'Lokasi', 'Instagram', 'Alamat', 'Status'];
     const rows = (dpdAccounts || []).map((acc, idx) => [
       idx + 1,
       `"${acc.province}"`,
       `"${acc.username}"`,
-      `"${acc.password}"`,
+      `"Enkripsi scrypt (v${acc.tokenVersion || 1})"`,
       `"${acc.leader}"`,
       `"${acc.location}"`,
       `"${acc.instagram}"`,
@@ -655,7 +662,7 @@ Password: ${dpc.password || '-'}`;
                     <th className="py-3.5 px-4">Provinsi & Pimpinan DPD</th>
                     <th className="py-3.5 px-4 text-center">DPC Binaan</th>
                     <th className="py-3.5 px-4">Username Login</th>
-                    <th className="py-3.5 px-4">Kata Sandi (Password)</th>
+                    <th className="py-3.5 px-4">Keamanan & Enkripsi</th>
                     <th className="py-3.5 px-4">Instagram</th>
                     <th className="py-3.5 px-4 text-center">Status</th>
                     <th className="py-3.5 px-4 text-right">Aksi Kelola</th>
@@ -663,7 +670,6 @@ Password: ${dpc.password || '-'}`;
                 </thead>
                 <tbody className="divide-y divide-gray-100 font-normal">
                   {filteredAccounts.map((acc, index) => {
-                    const isPasswordVisible = !!visiblePasswords[acc.id];
                     const isInactive = acc.status && acc.status.toLowerCase().includes('nonaktif');
                     const provinceDpcCount = dpcCountByProvince[acc.province] || 0;
 
@@ -731,24 +737,12 @@ Password: ${dpc.password || '-'}`;
                           </div>
                         </td>
 
-                        {/* Password with Eye toggle */}
+                        {/* Security Status & Token Version (tanpa plaintext password) */}
                         <td className="py-3 px-4">
-                          <div className="inline-flex items-center gap-1.5 bg-amber-50/80 border border-amber-200/60 px-2.5 py-1 rounded-lg font-mono font-bold text-amber-900">
-                            <span>{isPasswordVisible ? acc.password : '••••••••••••'}</span>
-                            <button
-                              onClick={() => togglePasswordVisibility(acc.id)}
-                              className="text-amber-700 hover:text-amber-950 cursor-pointer"
-                              title={isPasswordVisible ? "Sembunyikan Password" : "Lihat Password"}
-                            >
-                              {isPasswordVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                            </button>
-                            <button
-                              onClick={() => handleCopy(acc.password, `Password ${acc.province}`)}
-                              className="text-amber-700 hover:text-amber-950 cursor-pointer"
-                              title="Salin Password"
-                            >
-                              <Copy className="w-3 h-3" />
-                            </button>
+                          <div className="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg font-bold text-[10px] text-emerald-800">
+                            <Lock className="w-3 h-3" />
+                            <span>Terenkripsi scrypt</span>
+                            <span className="font-mono text-emerald-700">v{acc.tokenVersion || 1}</span>
                           </div>
                         </td>
 
@@ -793,7 +787,7 @@ Password: ${dpc.password || '-'}`;
                             <button
                               onClick={() => handleQuickResetPassword(acc)}
                               className="p-1.5 rounded-lg bg-gray-100 hover:bg-amber-50 text-gray-600 hover:text-amber-700 transition-colors cursor-pointer"
-                              title={`Reset Password ke default (${DPD_DEFAULT_PASSWORD})`}
+                              title="Atur Ulang Kata Sandi Akun DPD"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                             </button>
@@ -807,15 +801,19 @@ Password: ${dpc.password || '-'}`;
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
 
-                            {/* Test Login As DPD */}
+                            {/* Impersonate / Switch Session (Super Admin) */}
                             <button
                               onClick={async () => {
-                                if (window.confirm(`Masuk ke panel sebagai Pengurus DPD ${acc.province}?`)) {
-                                  await login(acc.username, acc.password || `${acc.username}@2026`);
+                                if (window.confirm(`Beralih sesi ke Pengurus DPD ${acc.province} sebagai Super Administrator?`)) {
+                                  try {
+                                    await impersonateAccount('dpd', acc.id);
+                                  } catch (err) {
+                                    alert(err.message || 'Gagal beralih sesi.');
+                                  }
                                 }
                               }}
                               className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-black text-white text-[10px] font-bold transition-colors cursor-pointer flex items-center gap-1"
-                              title="Beralih ke Sesi DPD Ini"
+                              title="Beralih ke Sesi DPD Ini (Tanpa Plaintext Password)"
                             >
                               <span>Masuk</span>
                               <ArrowRight className="w-2.5 h-2.5" />
@@ -1152,7 +1150,7 @@ Password: ${dpc.password || '-'}`;
                   Edit Akun Login DPD {editingAccount.province}
                 </h3>
                 <p className="text-xs text-blue-200">
-                  Ubah username, password, atau identitas kepengurusan daerah
+                  Ubah username atau identitas kepengurusan daerah (reset sandi lewat tombol Reset)
                 </p>
               </div>
               <button
@@ -1165,33 +1163,18 @@ Password: ${dpc.password || '-'}`;
 
             <form onSubmit={handleSaveEdit} className="p-6 space-y-4">
               
-              {/* Row 1: Username & Password */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
-                    Username Login
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editForm.username}
-                    onChange={(e) => setEditForm(prev => ({ ...prev, username: e.target.value }))}
-                    className="w-full px-3 py-2 text-xs font-mono font-bold bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
-                    Kata Sandi (Password)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editForm.password}
-                    onChange={(e) => setEditForm(prev => ({ ...prev, password: e.target.value }))}
-                    className="w-full px-3 py-2 text-xs font-mono font-bold bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600"
-                  />
-                </div>
+              {/* Row 1: Username */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                  Username Login
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.username}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, username: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs font-mono font-bold bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600"
+                />
               </div>
 
               {/* Row 2: Leader Name & City */}
@@ -1365,11 +1348,12 @@ Password: ${dpc.password || '-'}`;
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
-                    Password Akun <span className="text-red-500">*</span>
+                    Kata Sandi Awal (Opsional)
                   </label>
                   <input
                     type="text"
-                    required
+                    minLength={6}
+                    placeholder="Kosongkan untuk acak otomatis"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="w-full px-3 py-2 text-xs font-mono font-bold bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600"
@@ -1673,10 +1657,10 @@ Password: ${dpc.password || '-'}`;
                 />
               </div>
 
-              {/* Optional Login Account Credentials */}
+              {/* Optional Directory Credential Record */}
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                 <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider block">
-                  Akses Login DPC (Opsional untuk Delegasi Pengurus Cabang)
+                  Catatan Kredensial Administratif DPC (Arsip Direktori — Bukan Login Portal Pusat)
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
@@ -1725,6 +1709,11 @@ Password: ${dpc.password || '-'}`;
           </div>
         </div>
       )}
+
+      <CredentialRevealModal
+        credential={revealedCredential}
+        onClose={() => setRevealedCredential(null)}
+      />
 
     </div>
   );

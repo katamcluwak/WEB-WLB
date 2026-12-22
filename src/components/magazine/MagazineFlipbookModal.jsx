@@ -124,17 +124,15 @@ export default function MagazineFlipbookModal({
   magazine,
   onClose
 }) {
-  if (!isOpen || !magazine) return null;
-
   const [pageUrls, setPageUrls] = useState({});
   const [isPdfLoading, setIsPdfLoading] = useState(true);
   const [pdfLoadProgress, setPdfLoadProgress] = useState(0);
   const [pdfLoadError, setPdfLoadError] = useState(null);
-  const [totalPages, setTotalPages] = useState(magazine.pages || 48);
+  const [totalPages, setTotalPages] = useState(magazine?.pages || 48);
 
-  const driveInfo = useMemo(() => parseGoogleDriveUrl(magazine.pdfUrl), [magazine.pdfUrl]);
-  const isEmbeddable = useMemo(() => canEmbedInIframe(magazine.pdfUrl), [magazine.pdfUrl]);
-  const embedUrl = useMemo(() => getMagazineEmbedUrl(magazine), [magazine]);
+  const driveInfo = useMemo(() => parseGoogleDriveUrl(magazine?.pdfUrl), [magazine?.pdfUrl]);
+  const isEmbeddable = useMemo(() => canEmbedInIframe(magazine?.pdfUrl), [magazine?.pdfUrl]);
+  const embedUrl = useMemo(() => (magazine ? getMagazineEmbedUrl(magazine) : ''), [magazine]);
 
   // View state: 'flipbook3d' (default: Flipbook 3D interaktif animasi tekukan kertas nyata ala FlipHTML5) vs 'file' (Dokumen PDF asli)
   const [activeView, setActiveView] = useState('flipbook3d');
@@ -155,7 +153,8 @@ export default function MagazineFlipbookModal({
     setCurrentPage(1);
     setIframeLoaded(false);
     setPageUrls({});
-  }, [magazine?.id]);
+    setTotalPages(magazine?.pages || 48);
+  }, [magazine?.id, magazine?.pages]);
 
   // Responsive single page vs spread detection
   useEffect(() => {
@@ -169,6 +168,11 @@ export default function MagazineFlipbookModal({
 
   // 1. Ekstraksi dan Render Lembaran Majalah Nyata dari File PDF Tautan (Progressive Streaming)
   useEffect(() => {
+    if (!isOpen || !magazine) {
+      setIsPdfLoading(false);
+      return;
+    }
+
     let isCancelled = false;
     let loadingTask = null;
     const objectUrlsToClean = [];
@@ -288,7 +292,7 @@ export default function MagazineFlipbookModal({
       } catch (e) {}
       objectUrlsToClean.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [magazine?.id, magazine?.pdfUrl]);
+  }, [isOpen, magazine?.id, magazine?.pdfUrl]);
 
   // Turn page handlers with corner peel animation
   const goToNextPage = useCallback(() => {
@@ -316,6 +320,7 @@ export default function MagazineFlipbookModal({
 
   // Keyboard navigation
   useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         onClose();
@@ -337,7 +342,7 @@ export default function MagazineFlipbookModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeView, totalPages, goToNextPage, goToPrevPage, goToPage, onClose]);
+  }, [isOpen, activeView, totalPages, goToNextPage, goToPrevPage, goToPage, onClose]);
 
   // Fullscreen toggle
   const toggleFullscreen = () => {
@@ -363,6 +368,8 @@ export default function MagazineFlipbookModal({
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  if (!isOpen || !magazine) return null;
 
   return (
     <div
@@ -506,6 +513,7 @@ export default function MagazineFlipbookModal({
                 <iframe
                   src={embedUrl}
                   title={`Dokumen PDF ${magazine.title}`}
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
                   className="w-full h-full border-0 absolute inset-0 min-h-[60vh] sm:min-h-[70vh]"
                   onLoad={() => setIframeLoaded(true)}
                   allow="autoplay; fullscreen"

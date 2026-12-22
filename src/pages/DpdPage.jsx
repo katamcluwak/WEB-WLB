@@ -39,6 +39,7 @@ import AdminLoginModal from '../components/admin/AdminLoginModal';
 import DpdSettingsModal from '../components/admin/DpdSettingsModal';
 import IndonesiaMap from '../components/common/IndonesiaMap';
 import ScrollReveal from '../components/common/ScrollReveal';
+import { getLeaderInitials } from '../utils/leaderInitials';
 
 function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
   return (
@@ -46,23 +47,6 @@ function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
       <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
     </svg>
   );
-}
-
-// Ekstraksi inisial ketua DPD secara rapi tanpa gelar
-export function getLeaderInitials(name = '') {
-  if (!name) return 'DPD';
-  const cleaned = name
-    .replace(/\b(Dr|H\.C|Dra|Drs|S\.Ag|M\.LAP|M\.Sos|M\.Pd|B\.Sc|M\.C\.P|YM|Bhikkhu|Mahathera|S\.E|M\.M|S\.H|M\.Kn|Lama|Rinpoche|S\.Kom|Ir)\b\.?/gi, '')
-    .replace(/[\(\),\.]/g, ' ')
-    .trim();
-  const words = cleaned.split(/\s+/).filter((w) => w.length > 1);
-  if (words.length >= 2) {
-    return (words[0][0] + words[1][0]).toUpperCase();
-  }
-  if (words.length === 1 && words[0].length >= 2) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-  return 'DPD';
 }
 
 // Komponen Kolom Foto Ketua DPD WALUBI dengan Sudut Curve Elegan (rounded-2xl)
@@ -77,7 +61,7 @@ export function DpdLeaderPhoto({
 }) {
   const [imgError, setImgError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
-  const initials = getLeaderInitials(name);
+  const initials = getLeaderInitials(name, 'DPD');
   const officialFallback = getOfficialDpdPhoto(province, name);
   const activeSrc = !imgError ? (src || officialFallback) : null;
 
@@ -177,7 +161,7 @@ export function DpdLeaderPhoto({
 }
 
 // Navigasi Klasifikasi Pulau se-Indonesia (Opsi A)
-export const ISLAND_REGIONS = [
+const ISLAND_REGIONS = [
   { id: 'all', name: 'Semua Wilayah' },
   { id: 'sumatera', name: 'Sumatera', filter: (d) => /sumatera|riau|jambi|lampung|babel|bangka/i.test(d.province) },
   { id: 'jawa', name: 'Jawa', filter: (d) => /jawa|jakarta|dki|banten|yogyakarta|diy/i.test(d.province) },
@@ -398,7 +382,7 @@ export default function DpdPage({ onNavigate }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-200">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 space-y-8 animate-in fade-in duration-200">
       
       {/* 1. Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
@@ -553,7 +537,7 @@ export default function DpdPage({ onNavigate }) {
             title="Tambah lokasi DPD provinsi tertentu"
           >
             <Plus className="w-3.5 h-3.5 text-amber-600" />
-            <span>+ Tambah Lokasi DPD</span>
+            <span>Tambah Lokasi DPD</span>
           </button>
 
           <button

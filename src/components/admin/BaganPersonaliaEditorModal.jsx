@@ -64,7 +64,7 @@ export default function BaganPersonaliaEditorModal({
     // Wasekjen list (14 nama)
     const defWasekjen = DEFAULT_ORGANIZATION_CONTENT.struktur.wasekjen || [];
     const currentWasekjen = Array.isArray(s.wasekjen) && s.wasekjen.length > 0 ? s.wasekjen : defWasekjen;
-    setWasekjen(JSON.parse(JSON.stringify(currentWasekjen)));
+    setWasekjen(structuredClone(currentWasekjen));
 
     // Wabendum list
     const defWabendum = [
@@ -72,20 +72,29 @@ export default function BaganPersonaliaEditorModal({
       { id: 'wabendum-2', name: 'Mellyana Handoko (PALPUNG)', majelis: 'PALPUNG' }
     ];
     const currentWabendum = Array.isArray(s.wabendum) && s.wabendum.length > 0 ? s.wabendum : defWabendum;
-    setWabendum(JSON.parse(JSON.stringify(currentWabendum)));
+    setWabendum(structuredClone(currentWabendum));
 
     // Perangkat / Dewan
     if (s.perangkat) {
-      setPerangkat({ ...perangkat, ...s.perangkat });
+      setPerangkat((prev) => ({ ...prev, ...s.perangkat }));
     }
 
     // 12 Bidang
     const defBidang = DEFAULT_ORGANIZATION_CONTENT.struktur.bidang || [];
     const currentBidang = Array.isArray(s.bidang) && s.bidang.length > 0 ? s.bidang : defBidang;
-    setBidang(JSON.parse(JSON.stringify(currentBidang)));
+    setBidang(structuredClone(currentBidang));
 
     setActiveTab(initialTab || 'pimpinan');
   }, [isOpen, organizationContent, initialTab]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -227,6 +236,9 @@ export default function BaganPersonaliaEditorModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="bagan-editor-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-[9999] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
     >
       <div className="bg-white w-full max-w-4xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">

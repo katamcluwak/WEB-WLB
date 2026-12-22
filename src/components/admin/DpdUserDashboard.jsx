@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useAdmin, generateSmartExcerpt, generate5SmartHashtags, calculateReadTime } from '../../context/AdminContext';
 import { DPD_ACCOUNTS, DPD_DEFAULT_PASSWORD } from '../../data/dpdAccounts';
+import { formatArticleParagraphs } from '../../utils/formatArticleContent';
 import ImageUploadInput from '../common/ImageUploadInput';
 import RichTextEditor from '../common/RichTextEditor';
 import CaptchaBox from '../common/CaptchaBox';
@@ -178,7 +179,7 @@ export default function DpdUserDashboard({ onExitToWebsite }) {
 
     setTimeout(() => {
       const finalExcerpt = excerpt.trim() || generateSmartExcerpt(content || title, title, urgency);
-      const finalContent = content.trim() || `<p>${finalExcerpt}</p>`;
+      const finalContent = formatArticleParagraphs(content, finalExcerpt);
 
       const result = addDpdBroadcast({
         title: title.trim(),

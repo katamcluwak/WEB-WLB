@@ -3,7 +3,6 @@ import { X, Camera, Upload, User, Loader2, Trash2 } from 'lucide-react';
 import { uploadFile } from '../../utils/fileUploadHelper';
 import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
 import GoogleDriveIcon from '../common/GoogleDriveIcon';
-import { getLeaderInitials } from '../../pages/DpdPage';
 
 export default function DpdEditorModal({
   isOpen,

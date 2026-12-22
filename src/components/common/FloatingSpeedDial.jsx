@@ -65,7 +65,7 @@ export default function FloatingSpeedDial({ onOpenAspirationModal, onNavigate })
   return (
     <div
       ref={menuRef}
-      className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2.5 pointer-events-auto"
+      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end gap-2.5 pointer-events-auto"
       aria-label="Aksi Cepat & Layanan Bantuan DPP WALUBI"
     >
       {/* 1. Scroll to Top Floating Button (Always accessible when scrolled down) */}

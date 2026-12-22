@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Plus,
   Clock,
@@ -18,7 +18,9 @@ import {
   MessageCircle,
   Sliders,
   Share2,
-  ShieldCheck
+  ShieldCheck,
+  Archive,
+  RotateCcw
 } from 'lucide-react';
 import ArticlePreviewModal from '../ArticlePreviewModal';
 import CuratorWhatsAppModal from '../CuratorWhatsAppModal';
@@ -37,6 +39,7 @@ export default function ArticlesTab({
   publishedArticlesCount,
   pendingArticlesCount,
   rejectedArticlesCount,
+  archivedArticlesCount = 0,
   articleSearch,
   setArticleSearch,
   articleCategoryFilter,
@@ -44,6 +47,9 @@ export default function ArticlesTab({
   categoriesList,
   openArticleModal,
   validateArticle,
+  archiveOldArticles,
+  archiveSingleArticle,
+  restoreArchivedArticle,
   setHeroSpotlight,
   handleDeleteArticle,
   handleBulkDeleteArticles,
@@ -53,8 +59,43 @@ export default function ArticlesTab({
   const [selectedIds, setSelectedIds] = useState([]);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isArchivingOld, setIsArchivingOld] = useState(false);
   const [displayLimit, setDisplayLimit] = useState(50);
   const [broadcastingId, setBroadcastingId] = useState(null);
+
+  const eligibleOverTwoYearsCount = useMemo(() => {
+    const cutoff = new Date();
+    cutoff.setFullYear(cutoff.getFullYear() - 2);
+    const cutoffMs = cutoff.getTime();
+    return (articles || []).filter((art) => {
+      const effStatus = art.status || 'published';
+      if (effStatus !== 'published' || art.skipAutoArchive === true) return false;
+      const ms = Date.parse(art.isoDate || art.createdAt || '');
+      return !Number.isNaN(ms) && ms < cutoffMs;
+    }).length;
+  }, [articles]);
+
+  const handleRunAutoArchive = async () => {
+    if (!archiveOldArticles || isArchivingOld) return;
+    if (!window.confirm(
+      eligibleOverTwoYearsCount > 0
+        ? `Pindahkan ${eligibleOverTwoYearsCount} artikel terbit berusia lebih dari 2 tahun ke Arsip Internal (disembunyikan total dari publik)?`
+        : 'Jalankan pemeriksaan pengarsipan artikel berusia lebih dari 2 tahun sekarang?'
+    )) {
+      return;
+    }
+    setIsArchivingOld(true);
+    try {
+      const res = await archiveOldArticles(2);
+      if (res?.success) {
+        showToast?.(res.message || `${res.archivedCount || 0} artikel berhasil diarsipkan.`);
+      } else {
+        showToast?.(res?.error || 'Gagal menjalankan pengarsipan artikel.', 'error');
+      }
+    } finally {
+      setIsArchivingOld(false);
+    }
+  };
 
   // WhatsApp Curator States
   const [curatorWaArticle, setCuratorWaArticle] = useState(null);
@@ -99,8 +140,9 @@ export default function ArticlesTab({
     : filteredArticles.slice(0, Number(displayLimit));
 
   // Logika centang cepat / bulk selection
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const selectableInView = displayedArticles.filter(canUserDelete);
-  const isAllInViewSelected = selectableInView.length > 0 && selectableInView.every(a => selectedIds.includes(a.id));
+  const isAllInViewSelected = selectableInView.length > 0 && selectableInView.every(a => selectedIdSet.has(a.id));
   const isSomeInViewSelected = selectedIds.length > 0 && !isAllInViewSelected;
 
   const toggleSelectAllInView = () => {
@@ -117,9 +159,15 @@ export default function ArticlesTab({
   };
 
   const toggleSelectOne = (id) => {
-    setSelectedIds(prev =>
-      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
-    );
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return Array.from(next);
+    });
   };
 
   const selectAllFiltered = () => {
@@ -132,7 +180,7 @@ export default function ArticlesTab({
   };
 
   // Daftar objek artikel terpilih untuk pratinjau modal konfirmasi
-  const selectedArticlesList = articles.filter(a => selectedIds.includes(a.id));
+  const selectedArticlesList = articles.filter(a => selectedIdSet.has(a.id));
 
   // Eksekusi penghapusan simultan
   const handleConfirmBulkDelete = async () => {
@@ -305,7 +353,53 @@ export default function ArticlesTab({
           <XCircle className="w-3.5 h-3.5" />
           <span>Ditolak / Revisi ({rejectedArticlesCount})</span>
         </button>
+        <button
+          type="button"
+          onClick={() => setArticleStatusFilter('archived')}
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            articleStatusFilter === 'archived'
+              ? 'bg-slate-800 text-white shadow-xs'
+              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          }`}
+        >
+          <Archive className="w-3.5 h-3.5" />
+          <span>Diarsipkan ({archivedArticlesCount})</span>
+        </button>
       </div>
+
+      {/* Auto-Archive Info & Manual Trigger Banner (Admin Only) */}
+      {isAdmin && !isKcbi && archiveOldArticles && (
+        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-slate-200/80 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+              <Archive className="w-4 h-4" />
+            </div>
+            <div className="text-xs">
+              <p className="font-bold text-slate-900">
+                Pengarsipan Otomatis Artikel &gt; 2 Tahun (Arsip Internal Admin)
+              </p>
+              <p className="text-slate-600 mt-0.5">
+                Artikel terbit lebih dari 2 tahun otomatis masuk ke tab <strong>Diarsipkan</strong> setiap 24 jam dan disembunyikan total dari publik.
+                {eligibleOverTwoYearsCount > 0 && (
+                  <span className="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-200">
+                    {eligibleOverTwoYearsCount} artikel siap arsip
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={isArchivingOld}
+            onClick={handleRunAutoArchive}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <Archive className="w-3.5 h-3.5" />
+            <span>{isArchivingOld ? 'Mengarsipkan...' : 'Arsipkan Artikel > 2 Tahun'}</span>
+          </button>
+        </div>
+      )}
 
       {/* Filters, Search & Limit */}
       <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
@@ -424,7 +518,7 @@ export default function ArticlesTab({
           </thead>
           <tbody className="divide-y divide-gray-100">
             {displayedArticles.map((art, idx) => {
-              const isSelected = selectedIds.includes(art.id);
+              const isSelected = selectedIdSet.has(art.id);
               const isHero = String(art.id) === String(featuredArticleId) || (!featuredArticleId && idx === 0);
               const isOwnMajelisArticle = isPengurusMajelis && (
                 art.majelis === currentUser?.majelisName ||
@@ -527,6 +621,11 @@ export default function ArticlesTab({
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-900 border border-rose-300">
                         <XCircle className="w-3 h-3 text-rose-600" />
                         <span>Ditolak</span>
+                      </span>
+                    ) : artStatus === 'archived' ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-200 text-slate-800 border border-slate-300">
+                        <Archive className="w-3 h-3 text-slate-700" />
+                        <span>Diarsipkan</span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
@@ -664,6 +763,40 @@ export default function ArticlesTab({
                           title="Siarkan ke Media Sosial (Telegram, Meta, Webhook)"
                         >
                           <Share2 className="w-4 h-4" />
+                        </button>
+                      )}
+
+                      {/* Tombol Arsipkan / Pulihkan dari Arsip (Admin Only) */}
+                      {isAdmin && !isKcbi && artStatus === 'published' && archiveSingleArticle && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await archiveSingleArticle(art.id);
+                            if (res?.success) {
+                              showToast?.(`"${art.title.slice(0, 28)}..." dipindahkan ke Arsip Internal.`);
+                            }
+                          }}
+                          className="p-1.5 text-gray-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                          title="Pindahkan ke Arsip Internal (sembunyikan dari publik)"
+                        >
+                          <Archive className="w-4 h-4" />
+                        </button>
+                      )}
+
+                      {isAdmin && !isKcbi && artStatus === 'archived' && restoreArchivedArticle && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await restoreArchivedArticle(art.id);
+                            if (res?.success) {
+                              showToast?.(`"${art.title.slice(0, 28)}..." dipulihkan ke status Terbit.`);
+                            }
+                          }}
+                          className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg font-bold text-[10px] flex items-center gap-1 transition-colors cursor-pointer"
+                          title="Pulihkan kembali ke status Terbit publik"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Pulihkan</span>
                         </button>
                       )}
 

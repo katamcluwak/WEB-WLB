@@ -45,7 +45,7 @@ import { generateViharaDirectoryPdf, exportViharaDirectoryExcel } from '../utils
 import ViharaImportModal from '../components/admin/ViharaImportModal';
 
 // Klasifikasi Wilayah Pulau Nusantara se-Indonesia untuk Direktori Vihara
-export const VIHARA_ISLAND_REGIONS = [
+const VIHARA_ISLAND_REGIONS = [
   { id: 'all', name: 'Semua Wilayah' },
   { id: 'sumatera', name: 'Sumatera', filter: (v) => /sumatera|riau|jambi|lampung|babel|bangka|bengkulu|aceh/i.test(`${v.province || ''} ${v.city || ''} ${v.address || ''}`) },
   { id: 'jawa', name: 'Jawa', filter: (v) => /jawa|jakarta|dki|banten|yogyakarta|diy/i.test(`${v.province || ''} ${v.city || ''} ${v.address || ''}`) },
@@ -1508,6 +1508,7 @@ export default function ViharaPage({ onNavigate, params = {} }) {
             <div className="h-72 sm:h-80 w-full bg-slate-100 relative">
               <iframe
                 title={`Peta Lokasi ${selectedMapVihara.name}`}
+                sandbox="allow-scripts allow-same-origin allow-popups"
                 width="100%"
                 height="100%"
                 className="border-0"

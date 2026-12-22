@@ -26,7 +26,7 @@ import { ALL_INDONESIA_PROVINCES } from '../../data/indonesiaMapData';
 import { uploadFile } from '../../utils/fileUploadHelper';
 import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
 import GoogleDriveIcon from '../common/GoogleDriveIcon';
-import { getLeaderInitials } from '../../pages/DpdPage';
+import { getLeaderInitials } from '../../utils/leaderInitials';
 import CaptchaBox from '../common/CaptchaBox';
 
 function InstagramIcon({ className = "w-3.5 h-3.5" }) {
@@ -611,7 +611,7 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
                             />
                           ) : (
                             <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center font-black text-xs text-gray-800 shadow-2xs border border-gray-200">
-                              {getLeaderInitials(dpd.leader)}
+                              {getLeaderInitials(dpd.leader, 'DPD')}
                             </div>
                           )}
                         </div>

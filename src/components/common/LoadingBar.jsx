@@ -10,15 +10,14 @@ export default function LoadingBar({ triggerKey }) {
 
     const t1 = setTimeout(() => setProgress(65), 100);
     const t2 = setTimeout(() => setProgress(90), 200);
-    const t3 = setTimeout(() => {
-      setProgress(100);
-      setTimeout(() => setLoading(false), 200);
-    }, 350);
+    const t3 = setTimeout(() => setProgress(100), 350);
+    const t4 = setTimeout(() => setLoading(false), 550);
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
+      clearTimeout(t4);
     };
   }, [triggerKey]);
 

@@ -138,7 +138,14 @@ test('API integration suite: health, sitemap, RBAC, security challenge, and auth
     const adminGetRes = await fetch(`${baseUrl}/api/admin/turnstile-config`);
     assert.equal(adminGetRes.status, 401);
 
-    const adminToken = signToken({ username: 'admin', role: 'Super Administrator', name: 'Test Admin' });
+    const adminCreds = readCollection('admin_credentials', {}, true);
+    const adminToken = signToken({
+      username: 'admin',
+      role: 'Super Administrator',
+      name: 'Test Admin',
+      coreKey: 'admin',
+      tokenVersion: Number(adminCreds?.admin?.tokenVersion || 1)
+    });
     const adminPutRes = await fetch(`${baseUrl}/api/admin/turnstile-config`, {
       method: 'PUT',
       headers: {
@@ -418,7 +425,14 @@ test('API integration suite: health, sitemap, RBAC, security challenge, and auth
   });
 
   await t.test('POST /api/upload accepts JSON bodies > 2MB (bypasses global 2MB limit)', async () => {
-    const adminToken = signToken({ username: 'admin', role: 'Super Administrator', name: 'Upload Admin' });
+    const adminCreds = readCollection('admin_credentials', {}, true);
+    const adminToken = signToken({
+      username: 'admin',
+      role: 'Super Administrator',
+      name: 'Upload Admin',
+      coreKey: 'admin',
+      tokenVersion: Number(adminCreds?.admin?.tokenVersion || 1)
+    });
     const largePayload = JSON.stringify({
       fileName: 'oversize-check.txt',
       fileData: 'A'.repeat(2_350_000)

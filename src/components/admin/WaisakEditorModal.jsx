@@ -1179,6 +1179,7 @@ export default function WaisakEditorModal({
                         : liveYoutubeId
                     }?rel=0`}
                     title="Preview Live Streaming"
+                    sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
                     className="w-full h-full border-0"
                     allowFullScreen
                   ></iframe>

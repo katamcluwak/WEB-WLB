@@ -2,9 +2,14 @@ import express from 'express';
 import path from 'path';
 import pool, { testConnection } from '../db.js';
 import { readCollection, writeCollection } from '../fileDb.js';
-import { requireAdminAuth, isAdminRole } from '../securityMiddleware.js';
+import { requireAdminAuth, extractAndVerifyUser, isAdminRole, validateBodyFields } from '../securityMiddleware.js';
 import { broadcastArticleToSocialMedia, getSocialShareConfig } from '../socialShareService.js';
 import { escapeHtml, getRequestOrigin, renderSpaHtmlWithSeo } from './systemRoutes.js';
+import {
+  runArticleAutoArchive,
+  archiveSingleArticle,
+  restoreArchivedArticle
+} from '../articleArchiveService.js';
 
 // Pola kalimat boilerplate yang TIDAK BOLEH dijadikan kutipan intisari berita
 const BOILERPLATE_QUOTE_PATTERNS = [
@@ -237,10 +242,12 @@ export function createArticlesRoutes(ctx) {
   // GET: Ambil daftar berita dengan filter pencarian & kategori
   router.get('/api/articles', async (req, res) => {
     try {
-      const { category, search, status, limit = 150, offset = 0 } = req.query;
+      const { category, search, status, limit = 200, offset = 0 } = req.query;
       // Batas aman pagination untuk mencegah DoS kueri masif
-      const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 200);
+      const safeLimit = Math.min(Math.max(Number(limit) || 200, 1), 200);
       const safeOffset = Math.max(Number(offset) || 0, 0);
+      const caller = extractAndVerifyUser(req);
+      const isCmsCaller = Boolean(caller);
 
       const isDbOk = await testConnection();
 
@@ -252,6 +259,9 @@ export function createArticlesRoutes(ctx) {
           let sql = 'SELECT * FROM articles WHERE 1=1';
           const params = [];
 
+          if (!isCmsCaller) {
+            sql += " AND (status = 'published' OR status IS NULL)";
+          }
           if (status) {
             sql += ' AND status = ?';
             params.push(status);
@@ -289,9 +299,17 @@ export function createArticlesRoutes(ctx) {
         articles = readCollection('articles', []);
       }
 
+      const fileDbArticles = readCollection('articles', []);
+      const hiddenArticleIds = Array.isArray(fileDbArticles)
+        ? fileDbArticles.filter(a => a.status && a.status !== 'published').map(a => String(a.id))
+        : [];
+
       // Apply filtering & pagination in memory only on the FileDB fallback path
       let filtered = [...articles];
       if (!usedMysql) {
+        if (!isCmsCaller) {
+          filtered = filtered.filter(a => (a.status || 'published') === 'published');
+        }
         if (status) {
           filtered = filtered.filter(a => (a.status || 'published') === status);
         }
@@ -314,10 +332,97 @@ export function createArticlesRoutes(ctx) {
         success: true,
         count: paginated.length,
         total: filtered.length,
-        data: paginated
+        data: paginated,
+        ...(isCmsCaller ? {} : { hiddenArticleIds })
       });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET: Pratinjau kandidat pengarsipan artikel (> 2 tahun) khusus Admin
+  router.get('/api/admin/articles/archive-preview', requireAdminAuth, async (req, res) => {
+    if (!isAdminRole(req.user)) {
+      return res.status(403).json({ success: false, error: 'Hanya Administrator Pusat yang dapat mengelola arsip massal.' });
+    }
+    try {
+      const years = Math.min(Math.max(Number(req.query?.years) || 2, 1), 10);
+      const preview = await runArticleAutoArchive({ years, dryRun: true });
+      return res.json({
+        success: true,
+        count: preview.archivedCount,
+        cutoffIso: preview.cutoffIso,
+        candidates: preview.candidates
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // POST: Jalankan pengarsipan massal artikel berusia > 2 tahun
+  router.post('/api/admin/articles/archive-old', requireAdminAuth, async (req, res) => {
+    if (!isAdminRole(req.user)) {
+      return res.status(403).json({ success: false, error: 'Hanya Administrator Pusat yang dapat menjalankan pengarsipan massal.' });
+    }
+    try {
+      const years = Math.min(Math.max(Number(req.body?.years) || 2, 1), 10);
+      const result = await runArticleAutoArchive({
+        years,
+        actor: req.user?.username || 'Admin',
+        logActivity
+      });
+      return res.json({
+        success: true,
+        archivedCount: result.archivedCount,
+        cutoffIso: result.cutoffIso,
+        eligibleIds: result.eligibleIds,
+        message:
+          result.archivedCount > 0
+            ? `${result.archivedCount} artikel berusia > ${years} tahun berhasil dipindahkan ke Arsip Internal.`
+            : `Tidak ada artikel terbit yang berusia > ${years} tahun.`
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // POST: Arsipkan satu artikel secara manual
+  router.post('/api/admin/articles/:id/archive', requireAdminAuth, async (req, res) => {
+    if (!isAdminRole(req.user)) {
+      return res.status(403).json({ success: false, error: 'Hanya Administrator Pusat yang dapat mengarsipkan berita.' });
+    }
+    try {
+      const updated = await archiveSingleArticle(req.params.id, req.user?.username || 'Admin', logActivity);
+      if (!updated) {
+        return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan.' });
+      }
+      return res.json({
+        success: true,
+        message: 'Berita berhasil dipindahkan ke Arsip Internal (tersembunyi dari publik).',
+        data: updated
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // POST: Pulihkan artikel dari Arsip Internal kembali ke Terbit (dengan flag skipAutoArchive)
+  router.post('/api/admin/articles/:id/restore', requireAdminAuth, async (req, res) => {
+    if (!isAdminRole(req.user)) {
+      return res.status(403).json({ success: false, error: 'Hanya Administrator Pusat yang dapat memulihkan berita dari arsip.' });
+    }
+    try {
+      const updated = await restoreArchivedArticle(req.params.id, req.user?.username || 'Admin', logActivity);
+      if (!updated) {
+        return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan.' });
+      }
+      return res.json({
+        success: true,
+        message: 'Berita berhasil dipulihkan kembali ke status Terbit.',
+        data: updated
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, error: error.message });
     }
   });
 
@@ -329,6 +434,11 @@ export function createArticlesRoutes(ctx) {
       const found = articles.find(a => String(a.id) === String(id) || a.slug === id);
 
       if (!found) {
+        return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan' });
+      }
+
+      const isPublished = (found.status || 'published') === 'published';
+      if (!isPublished && !extractAndVerifyUser(req)) {
         return res.status(404).json({ success: false, error: 'Artikel tidak ditemukan' });
       }
 
@@ -345,7 +455,17 @@ export function createArticlesRoutes(ctx) {
   // POST: Tambah Berita Baru (Dilindungi JWT Auth)
   router.post('/api/articles', requireAdminAuth, async (req, res) => {
     try {
+      const validation = validateBodyFields(req.body, {
+        title: { type: 'string', required: true, maxLength: 500 },
+        category: { type: 'string', maxLength: 120 },
+        status: { type: 'string', enumValues: ['published', 'pending', 'rejected'] }
+      });
+      if (!validation.valid) {
+        return res.status(400).json({ success: false, error: validation.error });
+      }
+
       const {
+        id: requestedId = null,
         title,
         category = 'Warta Walubi',
         dpd = null,
@@ -365,11 +485,40 @@ export function createArticlesRoutes(ctx) {
         publishDate = null
       } = req.body;
 
-      const id = Date.now();
+      const articles = readCollection('articles', []);
+      const parsedRequestedId = Number(requestedId);
+      const canUseRequestedId =
+        Number.isSafeInteger(parsedRequestedId) &&
+        parsedRequestedId > 0 &&
+        !articles.some(a => String(a.id) === String(parsedRequestedId));
+      const id = canUseRequestedId ? parsedRequestedId : Date.now();
       const slug = (title || 'berita').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       const { dateFormatted, isoDate, mysqlDate } = resolveServerArticleDate(publishDate || requestedIsoDate || date);
 
-      const primaryImage = image || (images[0] || 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200');
+      const primaryImage = image || (images[0] || '/images/default-article-cover.png');
+
+      const rawContentStr = typeof content === 'string' ? content.trim() : '';
+      const hasBlockHtml = /<\s*(?:p|div|h[1-6]|ul|ol|li|blockquote|figure|section|article|table|hr)\b/i.test(rawContentStr);
+      const formattedContent = !rawContentStr
+        ? (excerpt ? `<p>${escapeHtml(excerpt)}</p>` : '')
+        : hasBlockHtml
+        ? rawContentStr.replace(/<p([^>]*)>([\s\S]*?)<\/p>/gi, (fullMatch, attrs, inner) => {
+            const parts = inner
+              .replace(/(?:<br\s*\/?>\s*){2,}/gi, '\n')
+              .replace(/<br\s*\/?>/gi, '\n')
+              .split(/\r?\n+/)
+              .map(p => p.trim())
+              .filter(Boolean);
+            if (parts.length <= 1) return fullMatch;
+            return parts.map(p => `<p${attrs}>${p}</p>`).join('');
+          })
+        : rawContentStr
+            .replace(/<br\s*\/?>/gi, '\n')
+            .split(/\r?\n+/)
+            .map(p => p.trim())
+            .filter(Boolean)
+            .map(p => `<p>${escapeHtml(p)}</p>`)
+            .join('');
 
       const isKcbiUser = req.user?.username === 'kcbi' || req.user?.role === 'Pengurus KCBI';
       const effectiveCategory = isKcbiUser ? (category || 'KCBI') : category;
@@ -388,11 +537,11 @@ export function createArticlesRoutes(ctx) {
         majelis: isKcbiUser ? null : majelis,
         author: effectiveAuthor,
         excerpt,
-        content,
+        content: formattedContent,
         image: primaryImage,
         images: images.length ? images : [primaryImage],
         hashtags,
-        quote: extractSmartQuote(content, excerpt, quote, title),
+        quote: extractSmartQuote(formattedContent, excerpt, quote, title),
         readTime,
         date: dateFormatted,
         isoDate,
@@ -403,7 +552,6 @@ export function createArticlesRoutes(ctx) {
       };
 
       // Save to fileDb
-      const articles = readCollection('articles', []);
       articles.unshift(newArticle);
       writeCollection('articles', articles);
 
@@ -415,9 +563,9 @@ export function createArticlesRoutes(ctx) {
             `INSERT INTO articles (id, slug, title, category_name, dpd, majelis, author_name, excerpt, content, image, images, hashtags, quote, read_time, published_date, iso_date, status)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
-              id, slug, title, category, dpd, majelis, author, excerpt, content,
+              id, slug, title, effectiveCategory, isKcbiUser ? null : dpd, isKcbiUser ? null : majelis, effectiveAuthor, excerpt, formattedContent,
               primaryImage, JSON.stringify(newArticle.images), JSON.stringify(hashtags),
-              quote, readTime, dateFormatted, mysqlDate, newArticle.status
+              newArticle.quote, readTime, dateFormatted, mysqlDate, newArticle.status
             ]
           );
         }
@@ -449,11 +597,43 @@ export function createArticlesRoutes(ctx) {
     }
   });
 
-  // PUT: Perbarui Berita (Dilindungi JWT Auth + Ownership)
+  // PUT: Perbarui Berita (Dilindungi JWT Auth + Ownership + Field Allowlist)
+  const ALLOWED_ARTICLE_UPDATE_FIELDS = [
+    'title',
+    'slug',
+    'category',
+    'categories',
+    'dpd',
+    'majelis',
+    'author',
+    'excerpt',
+    'content',
+    'image',
+    'images',
+    'hashtags',
+    'quote',
+    'readTime',
+    'date',
+    'isoDate',
+    'publishDate',
+    'isWorldNews',
+    'shortSource',
+    'sourceUrl',
+    'featured',
+    'isPinned',
+    'status'
+  ];
+
   router.put('/api/articles/:id', requireAdminAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const rawUpdates = { ...req.body };
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const rawUpdates = {};
+      for (const key of ALLOWED_ARTICLE_UPDATE_FIELDS) {
+        if (Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined) {
+          rawUpdates[key] = body[key];
+        }
+      }
 
       const articles = readCollection('articles', []);
       const idx = articles.findIndex(a => String(a.id) === String(id));
@@ -467,6 +647,17 @@ export function createArticlesRoutes(ctx) {
           success: false,
           error: 'Akses Ditolak: Anda hanya diizinkan mengubah berita yang Anda kelola sendiri.'
         });
+      }
+
+      // Non-admin/non-KCBI contributors cannot self-approve pending articles
+      const callerRole = req.user?.role;
+      const isPrivilegedPublisher =
+        callerRole === 'Super Administrator' ||
+        callerRole === 'Administrator' ||
+        req.user?.username === 'kcbi' ||
+        callerRole === 'Pengurus KCBI';
+      if (!isPrivilegedPublisher && rawUpdates.status === 'published' && articles[idx].status !== 'published') {
+        rawUpdates.status = articles[idx].status || 'pending';
       }
 
       const updates = { ...rawUpdates };
@@ -487,21 +678,27 @@ export function createArticlesRoutes(ctx) {
 
       writeCollection('articles', articles);
 
-      // Update in MySQL if available
+      // Update in MySQL if available (static parameterized query)
       try {
         const isDbOk = await testConnection();
-        if (isDbOk) {
-          const fields = [];
-          const params = [];
-          if (updates.title) { fields.push('title = ?'); params.push(updates.title); }
-          if (updates.category) { fields.push('category_name = ?'); params.push(updates.category); }
-          if (updates.status) { fields.push('status = ?'); params.push(updates.status); }
-          if (updates.date) { fields.push('published_date = ?'); params.push(updates.date); }
-          if (resolvedMysqlDate) { fields.push('iso_date = ?'); params.push(resolvedMysqlDate); }
-          if (fields.length > 0) {
-            params.push(id);
-            await pool.query(`UPDATE articles SET ${fields.join(', ')} WHERE id = ?`, params);
-          }
+        if (isDbOk && (updates.title || updates.category || updates.status || updates.date || resolvedMysqlDate)) {
+          await pool.query(
+            `UPDATE articles
+             SET title = COALESCE(?, title),
+                 category_name = COALESCE(?, category_name),
+                 status = COALESCE(?, status),
+                 published_date = COALESCE(?, published_date),
+                 iso_date = COALESCE(?, iso_date)
+             WHERE id = ?`,
+            [
+              updates.title || null,
+              updates.category || null,
+              updates.status || null,
+              updates.date || null,
+              resolvedMysqlDate || null,
+              id
+            ]
+          );
         }
       } catch {}
 
@@ -617,8 +814,7 @@ export function createArticlesRoutes(ctx) {
       try {
         const isDbOk = await testConnection();
         if (isDbOk) {
-          const placeholders = ids.map(() => '?').join(',');
-          await pool.query(`DELETE FROM articles WHERE id IN (${placeholders})`, ids);
+          await pool.query('DELETE FROM articles WHERE id IN (?)', [ids]);
         }
       } catch {}
 
@@ -637,6 +833,11 @@ export function createArticlesRoutes(ctx) {
     const origin = getRequestOrigin(req);
 
     if (!article) {
+      return res.redirect(302, '/media');
+    }
+
+    const isPublished = (article.status || 'published') === 'published';
+    if (!isPublished && !extractAndVerifyUser(req)) {
       return res.redirect(302, '/media');
     }
 

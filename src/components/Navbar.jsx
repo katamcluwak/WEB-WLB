@@ -74,13 +74,13 @@ export default function Navbar({
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-xs transition-all">
       {/* Row 1: Brand Identity & Utility Actions */}
-      <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-3 h-14 sm:h-[60px]">
           
           {/* Brand Logo */}
           <button
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2.5 sm:gap-3 group text-left cursor-pointer focus:outline-hidden shrink-0"
+            className="min-h-[40px] flex items-center gap-2.5 sm:gap-3 group text-left cursor-pointer focus:outline-hidden shrink-0"
           >
             <div className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center shrink-0">
               <img
@@ -232,7 +232,7 @@ export default function Navbar({
                   if (onNavigate) onNavigate('search');
                   else if (onOpenSearch) onOpenSearch();
                 }}
-                className="p-2 rounded-xl text-gray-600 hover:text-red-600 hover:bg-red-50/60 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center p-2 rounded-xl text-gray-600 hover:text-red-600 hover:bg-red-50/60 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shrink-0"
                 title="Cari Berita & Data (Cmd+K)"
                 aria-label="Cari Berita & Data"
               >
@@ -254,7 +254,7 @@ export default function Navbar({
                       if (onNavigate) onNavigate('admin');
                       else if (onOpenAdminDashboard) onOpenAdminDashboard();
                     }}
-                    className="px-2.5 sm:px-3 py-1.5 hover:bg-red-100/80 text-red-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2.5 sm:px-3 py-1.5 hover:bg-red-100/80 text-red-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     title="Buka Dashboard Administrator"
                   >
                     <ShieldCheck className="w-4 h-4 text-red-600 shrink-0" />
@@ -264,7 +264,7 @@ export default function Navbar({
                     <button
                       type="button"
                       onClick={() => setAdminQuickDropdown((prev) => !prev)}
-                      className="px-1.5 py-1.5 border-l border-red-200 hover:bg-red-100/80 text-red-700 transition-colors cursor-pointer"
+                      className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-1.5 py-1.5 border-l border-red-200 hover:bg-red-100/80 text-red-700 flex items-center justify-center transition-colors cursor-pointer"
                       title="Menu Cepat Admin (Status Modul & Judul Menu)"
                       aria-label="Menu Cepat Admin"
                     >
@@ -319,7 +319,7 @@ export default function Navbar({
             {/* Mobile Menu Toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg text-gray-700 hover:text-red-600 hover:bg-gray-100 transition-colors cursor-pointer"
+              className="lg:hidden min-w-[40px] min-h-[40px] inline-flex items-center justify-center p-2 rounded-lg text-gray-700 hover:text-red-600 hover:bg-gray-100 transition-colors cursor-pointer"
               aria-label="Buka Menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -330,7 +330,7 @@ export default function Navbar({
 
       {/* Row 2: Dedicated Desktop Navigation Bar */}
       <div className="hidden lg:block border-t border-gray-100/90 bg-slate-50/40">
-        <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex items-center justify-center gap-1 xl:gap-2.5 h-11 uppercase">
             {/* BERANDA */}
             <button

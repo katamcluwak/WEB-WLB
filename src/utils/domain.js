@@ -21,8 +21,9 @@ export function isAdminSubdomain() {
     return true;
   }
 
-  // 2. Deteksi melalui query parameter untuk testing lokal (misal: http://localhost:5173/?admin=true)
-  if (searchParams.get('admin') === 'true' || searchParams.get('admin') === '1') {
+  // 2. Deteksi melalui query parameter HANYA untuk lingkungan development lokal
+  const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+  if (isLocalHost && (searchParams.get('admin') === 'true' || searchParams.get('admin') === '1')) {
     return true;
   }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Clock,
@@ -20,6 +20,7 @@ import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
 import { toDateInputValue } from '../../utils/articleDate';
 import GoogleDriveIcon from '../common/GoogleDriveIcon';
 import ArticleDatePickerField from '../common/ArticleDatePickerField';
+import RichTextEditor from '../common/RichTextEditor';
 
 export default function ArticleEditorModal({
   isOpen,
@@ -52,25 +53,61 @@ export default function ArticleEditorModal({
 }) {
   const [driveOrUrlInput, setDriveOrUrlInput] = useState('');
   const [publishDate, setPublishDate] = useState(() => toDateInputValue(editingArticle));
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+  const initialContentRef = useRef('');
 
   useEffect(() => {
     if (isOpen) {
       setPublishDate(toDateInputValue(editingArticle));
+      setConfirmDiscardOpen(false);
+      initialContentRef.current = editingArticle?.content || '';
     }
   }, [isOpen, editingArticle]);
+
+  const handleRequestClose = () => {
+    const isDirty = (articleContent || '') !== (initialContentRef.current || '');
+    if (isDirty && !confirmDiscardOpen) {
+      setConfirmDiscardOpen(true);
+      return;
+    }
+    setConfirmDiscardOpen(false);
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleRequestClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, articleContent, confirmDiscardOpen]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="art-editor-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleRequestClose();
+      }}
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+    >
       <div className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl overflow-hidden my-6 border border-gray-100 flex flex-col max-h-[92vh]">
         
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-20">
-          <h3 className="text-lg font-black text-gray-900">
+          <h3 id="art-editor-title" className="text-lg font-black text-gray-900">
             {editingArticle?.id ? 'Edit Berita / Warta' : 'Tambah Berita Baru'}
           </h3>
           <button
-            onClick={onClose}
+            type="button"
+            onClick={handleRequestClose}
+            aria-label="Tutup Editor Berita"
             className="p-1.5 text-gray-400 hover:text-gray-900 rounded-full cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -409,11 +446,11 @@ export default function ArticleEditorModal({
           {/* Excerpt (Disimpan otomatis di latar belakang tanpa kolom manual) */}
           <input type="hidden" name="excerpt" value={articleExcerpt} />
 
-          {/* Content with Auto Excerpt & 5 Hashtags on Paste */}
+          {/* Content with Rich WYSIWYG Editor + Auto Paragraph, Excerpt & 5 Hashtags on Paste */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label htmlFor="art-content" className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
-                Isi Konten Berita Lengkap (HTML didukung)
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                Isi Konten Berita Lengkap
               </label>
               <button
                 type="button"
@@ -432,25 +469,22 @@ export default function ArticleEditorModal({
                 <span>Optimasi 5 Hashtag Otomatis</span>
               </button>
             </div>
-            <textarea
-              id="art-content"
+            <RichTextEditor
               name="content"
-              rows={7}
               value={articleContent}
-              onChange={(e) => setArticleContent(e.target.value)}
-              onPaste={(e) => {
-                const pastedText = e.clipboardData ? e.clipboardData.getData('text') : '';
+              onChange={setArticleContent}
+              onPasteText={(pastedText) => {
                 if (pastedText && pastedText.trim().length > 30) {
                   const titleVal = editingArticle?.title || document.getElementById('art-title')?.value || '';
                   const smartExcerpt = generateSmartExcerpt(pastedText, titleVal, articleCategory);
                   setArticleExcerpt(smartExcerpt);
                   const smartTags = generate5SmartHashtags(pastedText, titleVal, articleCategory, articleDpd, articleMajelis);
                   setArticleHashtags(smartTags);
-                  showToast('✨ 5 Hashtag warta otomatis berhasil dioptimasi dari naskah!');
+                  showToast('✨ Paragraf dirapikan & 5 Hashtag warta otomatis dioptimasi!');
                 }
               }}
-              placeholder="Ketik atau tempel isi berita lengkap di sini..."
-              className="w-full px-3.5 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-mono"
+              minHeight="240px"
+              placeholder="Ketik atau tempel naskah berita di sini... Tekan Enter untuk paragraf baru; teks panjang yang ditempel otomatis dirapikan antar paragraf."
             />
           </div>
 
@@ -467,10 +501,35 @@ export default function ArticleEditorModal({
             </div>
           )}
 
+          {confirmDiscardOpen && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-amber-900">Perubahan naskah belum disimpan. Yakin ingin menutup editor?</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDiscardOpen(false)}
+                  className="px-3 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold cursor-pointer"
+                >
+                  Lanjut Mengedit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDiscardOpen(false);
+                    onClose();
+                  }}
+                  className="px-3 py-1 rounded-lg bg-red-600 text-white font-bold cursor-pointer"
+                >
+                  Buang & Tutup
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="pt-4 border-t border-gray-200 flex items-center justify-end gap-3">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleRequestClose}
               className="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl cursor-pointer"
             >
               Batal

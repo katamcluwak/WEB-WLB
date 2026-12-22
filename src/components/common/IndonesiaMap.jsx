@@ -24,8 +24,10 @@ function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
   );
 }
 
+const EMPTY_DPD_LIST = [];
+
 export default function IndonesiaMap({
-  dpdList = [],
+  dpdList = EMPTY_DPD_LIST,
   selectedProvince = '',
   onSelectProvince = null,
   variant = 'banner', // 'banner' (navy blue gradient) | 'card' (white/light) | 'compact'

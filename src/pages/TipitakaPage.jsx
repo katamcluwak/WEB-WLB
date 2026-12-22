@@ -101,7 +101,9 @@ const getCollectionIcon = (iconName) => {
   }
 };
 
-export default function TipitakaPage({ onNavigate, params = {} }) {
+const EMPTY_PARAMS = {};
+
+export default function TipitakaPage({ onNavigate, params = EMPTY_PARAMS }) {
   const { currentUser, isAuthenticated } = useAdmin();
   const isSuperAdmin = Boolean(
     isAuthenticated && (
@@ -308,12 +310,20 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
         if (verseEl) {
           verseEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
           verseEl.classList.add('ring-4', 'ring-amber-500/80', 'ring-offset-2');
-          setTimeout(() => {
-            verseEl.classList.remove('ring-4', 'ring-amber-500/80', 'ring-offset-2');
-          }, 3500);
         }
       }, 450);
-      return () => clearTimeout(timer);
+      const highlightTimer = setTimeout(() => {
+        const verseEl =
+          document.getElementById(`verse-${params.verse}`) ||
+          document.getElementById(`verse-dhp${params.verse}`);
+        if (verseEl) {
+          verseEl.classList.remove('ring-4', 'ring-amber-500/80', 'ring-offset-2');
+        }
+      }, 3950);
+      return () => {
+        clearTimeout(timer);
+        clearTimeout(highlightTimer);
+      };
     }
   }, [params.verse, selectedChapterId]);
 
@@ -915,10 +925,10 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
   }, [fontSize]);
 
   return (
-    <div className={`min-h-screen transition-colors duration-200 ${themeStyles.wrapper}`}>
+    <div className={`min-h-screen transition-colors duration-200 ${readerTheme === 'dark' ? 'dark ' : ''}${themeStyles.wrapper}`}>
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200">
+        <div className="fixed bottom-24 right-4 sm:bottom-24 sm:right-6 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200">
           <div className="bg-gray-950/90 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl border border-gray-800 flex items-center gap-3 text-xs sm:text-sm font-semibold">
             <Check className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{toastMessage}</span>
@@ -944,8 +954,8 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
       {/* 1. STRATA KANONIKA LEVEL 1 NAVBAR (Matching tipitaka.app - Mūla, Aṭṭhakathā, Ṭīkā, Añña) */}
       <div className="bg-[#fcfaf7] dark:bg-zinc-900 border-b border-stone-200/90 dark:border-zinc-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between py-2 overflow-x-auto scrollbar-none">
-            <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between py-2 gap-y-1.5 sm:overflow-x-auto scrollbar-none">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={() => onNavigate && onNavigate('home')}
@@ -993,8 +1003,8 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
       {/* 2. PIṬAKA / KOLEKSI LEVEL 2 PILLS BAR (Matching Abhidhamma Piṭaka Pill) */}
       <div className="sticky top-[57px] sm:top-[61px] lg:top-[107px] z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-gray-200 dark:border-zinc-800 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between overflow-x-auto py-2.5 gap-2 scrollbar-none">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:overflow-x-auto py-2.5 gap-2 scrollbar-none">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
               {activeStratumCollections.map((col) => {
                 const isActive = activePitaka === col.id;
                 const IconComponent = getCollectionIcon(col.icon);
@@ -1254,9 +1264,9 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
             <div className={`p-4 rounded-3xl border shadow-xs space-y-4 ${themeStyles.toolbarBg}`}>
               
               {/* Row 1: Chapter Heading & Summary */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-200/60 dark:border-zinc-700 pb-3">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
+              <div className="flex flex-col md:flex-row md:items-center md:flex-wrap justify-between gap-3 border-b border-gray-200/60 dark:border-zinc-700 pb-3">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[11px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
                       {currentBook?.titlePali}
                     </span>
@@ -1271,7 +1281,7 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                 </div>
 
                 {/* Sutta / Chapter Badge, One-Click Translation Menu & Admin Live Edit Button */}
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 max-w-full">
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                     {displayedVerses.length} Bait / Segmen
                   </span>
@@ -1610,7 +1620,7 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                   
                   {/* Font Size Stepper */}
                   <div className="flex items-center gap-1 bg-black/5 dark:bg-white/10 p-1 rounded-2xl">
-                    <span className="px-2 text-[10px] font-black uppercase text-gray-500">Huruf:</span>
+                    <span className="px-2 text-[10px] font-black uppercase text-gray-700 dark:text-gray-300">Huruf:</span>
                     <button
                       onClick={() => setFontSize('sm')}
                       className={`w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs ${
@@ -1696,7 +1706,7 @@ export default function TipitakaPage({ onNavigate, params = {} }) {
                   value={verseSearch}
                   onChange={(e) => setVerseSearch(e.target.value)}
                   placeholder="Cari kata kunci dalam bab ini (kata Pāḷi atau Indonesia)..."
-                  className="w-full pl-9 pr-8 py-2 rounded-xl text-xs border border-gray-200 dark:border-zinc-700 bg-white/70 dark:bg-zinc-800/80 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl text-xs border border-gray-200 dark:border-zinc-700 bg-white/85 dark:bg-zinc-800/80 text-gray-900 placeholder:text-gray-500 dark:text-gray-100 dark:placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
                 />
                 {verseSearch && (
                   <button

@@ -4,6 +4,7 @@ import { compressImage, formatFileSize } from '../../utils/imageCompressor';
 import { uploadFile } from '../../utils/fileUploadHelper';
 import { parseGoogleDriveImageUrl, formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
 import GoogleDriveIcon from './GoogleDriveIcon';
+import { DEFAULT_ARTICLE_IMAGE, applyImageFallback } from '../../utils/defaultImages';
 
 export default function ImageUploadInput({
   value,
@@ -218,9 +219,7 @@ export default function ImageUploadInput({
               src={value}
               alt="Preview"
               className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-              onError={(e) => {
-                e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=800&auto=format&fit=crop";
-              }}
+              onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
             />
           </div>
 

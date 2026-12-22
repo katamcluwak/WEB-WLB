@@ -1,7 +1,6 @@
 import express from 'express';
 import { readCollection, writeCollection } from '../fileDb.js';
-import { verifyToken, parseCookies } from '../jwtHelper.js';
-import { requireAdminAuth, requireSuperAdmin } from '../securityMiddleware.js';
+import { extractAndVerifyUser, requireAdminAuth, requireSuperAdmin } from '../securityMiddleware.js';
 import { enforceTurnstileChallenge } from './authRoutes.js';
 
 function matchesMajelisServer(itemMajelis, filterCode) {
@@ -12,6 +11,22 @@ function matchesMajelisServer(itemMajelis, filterCode) {
   if (im === fc) return true;
   if (im.includes(fc) || fc.includes(im)) return true;
   return false;
+}
+
+function requireObjectBody(body, requiredAnyKeys = []) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { valid: false, error: 'Payload JSON harus berupa objek yang valid.' };
+  }
+  if (requiredAnyKeys.length > 0) {
+    const hasOne = requiredAnyKeys.some((k) => {
+      const val = body[k];
+      return val !== undefined && val !== null && String(val).trim() !== '';
+    });
+    if (!hasOne) {
+      return { valid: false, error: `Kolom wajib (${requiredAnyKeys.join(' / ')}) tidak boleh kosong.` };
+    }
+  }
+  return { valid: true };
 }
 
 /**
@@ -35,6 +50,10 @@ export function createOrganizationRoutes(ctx) {
 
   router.post('/api/dpd', requireSuperAdmin, async (req, res) => {
     try {
+      const bodyCheck = requireObjectBody(req.body, ['province', 'code']);
+      if (!bodyCheck.valid) {
+        return res.status(400).json({ success: false, error: bodyCheck.error });
+      }
       const newDpd = req.body;
       const dpds = readCollection('dpd', []);
       const idx = dpds.findIndex(d => d.province === newDpd.province || d.code === newDpd.code);
@@ -94,19 +113,12 @@ export function createOrganizationRoutes(ctx) {
   router.get('/api/dpc', (req, res) => {
     try {
       const dpcList = readCollection('dpc', []);
-      const cookies = parseCookies(req);
-      let token = cookies['walubi_auth_token'];
-      if (!token && req.headers.authorization?.startsWith('Bearer ')) {
-        token = req.headers.authorization.substring(7).trim();
-      }
-      const decoded = verifyToken(token);
-      const isAdminOrDpd = decoded && (decoded.role === 'Super Administrator' || decoded.role === 'Administrator' || decoded.role === 'Pengurus DPD');
-
-      const sanitizedList = dpcList.map(item => {
-        if (isAdminOrDpd) {
-          return item;
-        }
-        const { password, ...safeItem } = item;
+      // Selalu verifikasi terhadap status aktif & tokenVersion via extractAndVerifyUser,
+      // serta jangan pernah mengembalikan password plaintext dalam respons GET.
+      extractAndVerifyUser(req);
+      const sanitizedList = (Array.isArray(dpcList) ? dpcList : []).map(item => {
+        if (!item || typeof item !== 'object') return item;
+        const { password, passwordHash, ...safeItem } = item;
         return safeItem;
       });
 
@@ -161,6 +173,10 @@ export function createOrganizationRoutes(ctx) {
 
   router.put('/api/majelis/:id', requireSuperAdmin, async (req, res) => {
     try {
+      const bodyCheck = requireObjectBody(req.body);
+      if (!bodyCheck.valid) {
+        return res.status(400).json({ success: false, error: bodyCheck.error });
+      }
       const { id } = req.params;
       const updates = req.body;
       const list = readCollection('majelis', []);
@@ -198,6 +214,10 @@ export function createOrganizationRoutes(ctx) {
   });
 
   router.put('/api/site-modules', requireSuperAdmin, (req, res) => {
+    const bodyCheck = requireObjectBody(req.body);
+    if (!bodyCheck.valid) {
+      return res.status(400).json({ success: false, error: bodyCheck.error });
+    }
     const updates = req.body;
     const current = readCollection('site_modules', {});
     const merged = { ...current, ...updates };
@@ -212,6 +232,10 @@ export function createOrganizationRoutes(ctx) {
   });
 
   router.put('/api/menu-titles', requireSuperAdmin, (req, res) => {
+    const bodyCheck = requireObjectBody(req.body);
+    if (!bodyCheck.valid) {
+      return res.status(400).json({ success: false, error: bodyCheck.error });
+    }
     const updates = req.body;
     const current = readCollection('menu_titles', {});
     const merged = { ...current, ...updates };
@@ -235,6 +259,10 @@ export function createOrganizationRoutes(ctx) {
   });
 
   router.put('/api/maintenance', requireSuperAdmin, (req, res) => {
+    const bodyCheck = requireObjectBody(req.body);
+    if (!bodyCheck.valid) {
+      return res.status(400).json({ success: false, error: bodyCheck.error });
+    }
     const updates = req.body;
     const current = readCollection('site_maintenance', {});
     const merged = { ...current, ...updates };
@@ -252,7 +280,11 @@ export function createOrganizationRoutes(ctx) {
   });
 
   router.post('/api/agendas', requireAdminAuth, (req, res) => {
-    const item = req.body;
+    const bodyCheck = requireObjectBody(req.body, ['title']);
+    if (!bodyCheck.valid) {
+      return res.status(400).json({ success: false, error: bodyCheck.error });
+    }
+    const item = { ...req.body };
     const list = readCollection('agendas', []);
     item.id = item.id || Date.now();
     list.unshift(item);
@@ -278,7 +310,11 @@ export function createOrganizationRoutes(ctx) {
   });
 
   router.post('/api/liturgy', requireAdminAuth, (req, res) => {
-    const item = req.body;
+    const bodyCheck = requireObjectBody(req.body, ['title', 'name']);
+    if (!bodyCheck.valid) {
+      return res.status(400).json({ success: false, error: bodyCheck.error });
+    }
+    const item = { ...req.body };
     const list = readCollection('buddhist_liturgy', []);
     item.id = item.id || `liturgy-${Date.now()}`;
     const existingIdx = list.findIndex(e => String(e.id) === String(item.id));
@@ -308,7 +344,11 @@ export function createOrganizationRoutes(ctx) {
   });
 
   router.post('/api/viharas', requireAdminAuth, (req, res) => {
-    const item = req.body;
+    const bodyCheck = requireObjectBody(req.body, ['name']);
+    if (!bodyCheck.valid) {
+      return res.status(400).json({ success: false, error: bodyCheck.error });
+    }
+    const item = { ...req.body };
     const list = readCollection('vihara_directory', []);
     const isMajelis = req.user && req.user.role === 'Pengurus Majelis';
     const userMajelis = isMajelis ? (req.user.majelisCode || req.user.majelisName) : null;
@@ -377,6 +417,10 @@ export function createOrganizationRoutes(ctx) {
   });
 
   router.put('/api/frontpage', requireSuperAdmin, (req, res) => {
+    const bodyCheck = requireObjectBody(req.body);
+    if (!bodyCheck.valid) {
+      return res.status(400).json({ success: false, error: bodyCheck.error });
+    }
     const updates = req.body;
     const current = readCollection('frontpage_settings', {});
     const merged = { ...current, ...updates };
@@ -440,6 +484,10 @@ export function createOrganizationRoutes(ctx) {
   });
 
   router.put('/api/aspirasi/:id/status', requireAdminAuth, (req, res) => {
+    const bodyCheck = requireObjectBody(req.body, ['status']);
+    if (!bodyCheck.valid) {
+      return res.status(400).json({ success: false, error: bodyCheck.error });
+    }
     const { id } = req.params;
     const { status } = req.body;
     const list = readCollection('aspirations', []);

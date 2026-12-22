@@ -33,6 +33,7 @@ export default function AspirationModal({ isOpen, onClose }) {
   const [captchaInput, setCaptchaInput] = useState('');
   const [isCaptchaValid, setIsCaptchaValid] = useState(false);
   const [isCloudflareVerified, setIsCloudflareVerified] = useState(false);
+  const [challengePayload, setChallengePayload] = useState(null);
   const [captchaError, setCaptchaError] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -77,7 +78,7 @@ export default function AspirationModal({ isOpen, onClose }) {
     setIsSubmitting(true);
     try {
       if (addAspiration) {
-        await addAspiration({ ...formData, hp_website: honeypot });
+        await addAspiration({ ...formData, hp_website: honeypot, challengePayload });
       }
       setIsSubmitted(true);
     } catch (err) {
@@ -309,8 +310,10 @@ export default function AspirationModal({ isOpen, onClose }) {
               {/* Keamanan Verifikasi Anti-Spam (Cloudflare / CaptchaBox) */}
               {isCloudflareActive ? (
                 <CloudflareTurnstile
-                  onVerify={(isValid) => {
-                    setIsCloudflareVerified(isValid);
+                  purpose="aspirasi"
+                  onVerify={(isValid, payload = null) => {
+                    setIsCloudflareVerified(Boolean(isValid));
+                    setChallengePayload(isValid ? payload : null);
                     if (isValid) setCaptchaError('');
                   }}
                   error={captchaError}

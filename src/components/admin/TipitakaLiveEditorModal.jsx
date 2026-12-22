@@ -70,6 +70,7 @@ export default function TipitakaLiveEditorModal({
   // Muat data bab dari server atau initialData saat modal dibuka
   useEffect(() => {
     if (!isOpen || !sectionUid) return;
+    let isMounted = true;
 
     setErrorMsg('');
     setToast('');
@@ -80,6 +81,7 @@ export default function TipitakaLiveEditorModal({
       setIsLoading(true);
       try {
         const res = await fetchAdminTipitakaSectionApi(sectionUid);
+        if (!isMounted) return;
         if (res && res.data) {
           const d = res.data;
           setTitlePali(d.titlePali || initialData?.titlePali || sectionUid);
@@ -95,6 +97,7 @@ export default function TipitakaLiveEditorModal({
           setErrorMsg(res?.error || `Gagal memuat materi untuk "${sectionUid}".`);
         }
       } catch (err) {
+        if (!isMounted) return;
         if (initialData) {
           setTitlePali(initialData.titlePali || sectionUid);
           setTitleId(initialData.titleId || '');
@@ -104,11 +107,16 @@ export default function TipitakaLiveEditorModal({
           setErrorMsg('Gagal memuat naskah: ' + err.message);
         }
       } finally {
-        setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     };
 
     loadData();
+    return () => {
+      isMounted = false;
+    };
   }, [isOpen, sectionUid]);
 
   // Auto-scroll ke bait target jika ditentukan
@@ -119,10 +127,18 @@ export default function TipitakaLiveEditorModal({
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'center' });
           el.classList.add('ring-2', 'ring-amber-500');
-          setTimeout(() => el.classList.remove('ring-2', 'ring-amber-500'), 3000);
         }
       }, 350);
-      return () => clearTimeout(timer);
+      const highlightTimer = setTimeout(() => {
+        const el = document.getElementById(`editor-segment-${targetVerseIdx}`);
+        if (el) {
+          el.classList.remove('ring-2', 'ring-amber-500');
+        }
+      }, 3350);
+      return () => {
+        clearTimeout(timer);
+        clearTimeout(highlightTimer);
+      };
     }
   }, [isOpen, targetVerseIdx, segments]);
 
@@ -261,17 +277,21 @@ export default function TipitakaLiveEditorModal({
       const batchRes = await translateTipitakaBatchApi(batchItems, titlePali || 'Tipiṭaka');
 
       if (batchRes && batchRes.success && Array.isArray(batchRes.translations) && batchRes.translations.length > 0) {
-        setSegments((prev) => {
-          const next = [...prev];
-          for (const tr of batchRes.translations) {
-            const idx = Number(tr.id);
-            if (next[idx] && tr.translation) {
-              next[idx] = { ...next[idx], indo: tr.translation };
-              successCount++;
-            }
+        const translationMap = new Map();
+        for (const tr of batchRes.translations) {
+          const idx = Number(tr.id);
+          if (segments[idx] && tr.translation) {
+            translationMap.set(idx, tr.translation);
           }
-          return next;
-        });
+        }
+        successCount = translationMap.size;
+        if (successCount > 0) {
+          setSegments((prev) =>
+            prev.map((seg, idx) =>
+              translationMap.has(idx) ? { ...seg, indo: translationMap.get(idx) } : seg
+            )
+          );
+        }
       } else {
         // Fallback per bait
         for (const item of untranslated) {

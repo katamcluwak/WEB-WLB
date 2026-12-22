@@ -20,8 +20,11 @@ server/.env.*
 !server/.env.example
 server/data/secure_config.json
 server/data/admin_credentials.json
+server/data/staff_accounts.json
 server/data/dpd_accounts.json
 server/data/majelis_accounts.json
+server/data/email_config.json
+server/data/superadmin_password_resets.json
 *.pem
 *.key
 *.cert
