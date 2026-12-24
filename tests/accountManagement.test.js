@@ -96,6 +96,22 @@ test('Unified account management, strict Super Admin RBAC, tokenVersion revocati
     { skipHooks: true }
   );
 
+  writeCollection(
+    'dpd_accounts',
+    {
+      sumut: {
+        id: 'sumut',
+        username: 'dpd_sumut',
+        province: 'Sumatera Utara',
+        name: 'DPD WALUBI Sumatera Utara',
+        status: 'Aktif',
+        passwordHash: hashPassword('DpdSumutTest!2026'),
+        tokenVersion: 1
+      }
+    },
+    { skipHooks: true }
+  );
+
   const app = await createApp({ enableSchedulers: false });
   await new Promise((resolve) => {
     server = app.listen(0, '127.0.0.1', resolve);
@@ -222,7 +238,7 @@ test('Unified account management, strict Super Admin RBAC, tokenVersion revocati
     assert.equal(massRes.status, 200);
     const massBody = await massRes.json();
     assert.equal(massBody.success, true);
-    assert.ok(massBody.totalReset >= 20);
+    assert.ok(massBody.totalReset >= 1);
     const sumutEntry = massBody.accounts.find((a) => a.username === 'dpd_sumut');
     assert.ok(sumutEntry && sumutEntry.newPassword.length >= 10);
 

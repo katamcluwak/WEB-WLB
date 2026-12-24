@@ -284,7 +284,11 @@ export function createOrganizationRoutes(ctx) {
     if (!bodyCheck.valid) {
       return res.status(400).json({ success: false, error: bodyCheck.error });
     }
-    const item = { ...req.body };
+    const ALLOWED_AGENDA_FIELDS = ['id', 'title', 'date', 'time', 'location', 'description', 'category', 'status', 'organizer', 'image'];
+    const item = {};
+    for (const key of ALLOWED_AGENDA_FIELDS) {
+      if (req.body[key] !== undefined) item[key] = req.body[key];
+    }
     const list = readCollection('agendas', []);
     item.id = item.id || Date.now();
     list.unshift(item);
@@ -314,7 +318,11 @@ export function createOrganizationRoutes(ctx) {
     if (!bodyCheck.valid) {
       return res.status(400).json({ success: false, error: bodyCheck.error });
     }
-    const item = { ...req.body };
+    const ALLOWED_AGENDA_FIELDS = ['id', 'title', 'date', 'time', 'location', 'description', 'category', 'status', 'organizer', 'image'];
+    const item = {};
+    for (const key of ALLOWED_AGENDA_FIELDS) {
+      if (req.body[key] !== undefined) item[key] = req.body[key];
+    }
     const list = readCollection('buddhist_liturgy', []);
     item.id = item.id || `liturgy-${Date.now()}`;
     const existingIdx = list.findIndex(e => String(e.id) === String(item.id));
@@ -348,7 +356,11 @@ export function createOrganizationRoutes(ctx) {
     if (!bodyCheck.valid) {
       return res.status(400).json({ success: false, error: bodyCheck.error });
     }
-    const item = { ...req.body };
+    const ALLOWED_AGENDA_FIELDS = ['id', 'title', 'date', 'time', 'location', 'description', 'category', 'status', 'organizer', 'image'];
+    const item = {};
+    for (const key of ALLOWED_AGENDA_FIELDS) {
+      if (req.body[key] !== undefined) item[key] = req.body[key];
+    }
     const list = readCollection('vihara_directory', []);
     const isMajelis = req.user && req.user.role === 'Pengurus Majelis';
     const userMajelis = isMajelis ? (req.user.majelisCode || req.user.majelisName) : null;
