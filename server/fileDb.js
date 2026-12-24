@@ -1,10 +1,13 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, 'data');
+const BUNDLED_DATA_DIR = path.resolve(__dirname, 'data');
+const IS_VERCEL = process.env.VERCEL === '1';
+const DATA_DIR = IS_VERCEL ? path.join(os.tmpdir(), 'walubi-data') : BUNDLED_DATA_DIR;
 
 // Ensure data directory exists
 if (!fs.existsSync(DATA_DIR)) {
@@ -12,7 +15,12 @@ if (!fs.existsSync(DATA_DIR)) {
 }
 
 function getFilePath(collection) {
-  return path.join(DATA_DIR, `${collection}.json`);
+  const writePath = path.join(DATA_DIR, `${collection}.json`);
+  if (IS_VERCEL && !fs.existsSync(writePath)) {
+    const bundledPath = path.join(BUNDLED_DATA_DIR, `${collection}.json`);
+    if (fs.existsSync(bundledPath)) return bundledPath;
+  }
+  return writePath;
 }
 
 // In-memory cache with mtime invalidation for ultra-fast reads & dynamic freshness
