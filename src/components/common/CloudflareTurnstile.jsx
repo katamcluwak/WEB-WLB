@@ -199,10 +199,10 @@ const CloudflareTurnstile = forwardRef(function CloudflareTurnstile(
       </div>
 
       {/* Validation Error Message */}
-      {(error || localError) && (
+      {(localError || error) && (
         <div className="flex items-center gap-1.5 text-rose-600 text-xs font-semibold px-1 animate-in fade-in duration-150">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-          <span>{error || localError}</span>
+          <span>{localError || error}</span>
         </div>
       )}
     </div>
