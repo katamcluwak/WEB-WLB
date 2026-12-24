@@ -49,14 +49,18 @@ export function createTipitakaRoutes(ctx) {
   const { logActivity, limiters, serverDir = DEFAULT_SERVER_DIR } = ctx;
 
   const TIPITAKA_CACHE_DIR = path.resolve(serverDir, 'cache', 'tipitaka');
-  if (!fs.existsSync(TIPITAKA_CACHE_DIR)) {
-    fs.mkdirSync(TIPITAKA_CACHE_DIR, { recursive: true });
-  }
+  try {
+    if (!fs.existsSync(TIPITAKA_CACHE_DIR)) {
+      fs.mkdirSync(TIPITAKA_CACHE_DIR, { recursive: true });
+    }
+  } catch {}
 
   const TIPITAKA_CUSTOM_DIR = path.resolve(serverDir, 'data', 'tipitaka_custom_revisions');
-  if (!fs.existsSync(TIPITAKA_CUSTOM_DIR)) {
-    fs.mkdirSync(TIPITAKA_CUSTOM_DIR, { recursive: true });
-  }
+  try {
+    if (!fs.existsSync(TIPITAKA_CUSTOM_DIR)) {
+      fs.mkdirSync(TIPITAKA_CUSTOM_DIR, { recursive: true });
+    }
+  } catch {}
 
   const TIPITAKA_TREE_CACHE_DIR = path.resolve(serverDir, 'cache', 'tipitaka_tree');
   if (!fs.existsSync(TIPITAKA_TREE_CACHE_DIR)) {
