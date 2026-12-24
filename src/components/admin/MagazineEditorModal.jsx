@@ -20,8 +20,9 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import CaptchaBox from '../common/CaptchaBox';
-import { parseGoogleDriveUrl } from '../../utils/googleDrive';
+import { parseGoogleDriveUrl, formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
 import { extractPdfCover, persistExtractedCoverToServer } from '../../utils/pdfCoverHelper';
+import GoogleDriveIcon from '../common/GoogleDriveIcon';
 
 export default function MagazineEditorModal({
   isOpen,
@@ -51,24 +52,29 @@ export default function MagazineEditorModal({
 
   // Cover upload state (optional manual override)
   const fileInputRef = useRef(null);
-  const [coverMode, setCoverMode] = useState('upload'); // 'upload' | 'url'
+  const [coverMode, setCoverMode] = useState('upload'); // 'upload' | 'drive' | 'url'
+  const [driveCoverUrl, setDriveCoverUrl] = useState('');
   const [coverFileName, setCoverFileName] = useState('');
   const [coverFileSize, setCoverFileSize] = useState('');
+  const [autoFillMessage, setAutoFillMessage] = useState('');
 
   // Captcha state (default true for authenticated admin)
   const [isCaptchaValid, setIsCaptchaValid] = useState(true);
   const [captchaError, setCaptchaError] = useState('');
 
-  // Fungsi Ekstraksi Sampul Otomatis dari Lembar 1 Dokumen PDF
-  const handleAutoExtractCover = async (targetPdfUrl, force = false) => {
+  // Fungsi Ekstraksi Sampul Otomatis dari Lembar 1 Dokumen PDF & Auto-Fill
+  const handleAutoExtractCover = async (targetPdfUrl, force = false, triggerAutoFill = false, isActive = () => true) => {
     if (!targetPdfUrl || (!targetPdfUrl.startsWith('http://') && !targetPdfUrl.startsWith('https://') && !targetPdfUrl.startsWith('/uploads/'))) {
       return;
     }
     setIsExtractingCover(true);
     try {
       const res = await extractPdfCover(targetPdfUrl, { maxWidth: 640 });
-      if (res && res.success && res.coverDataUrl) {
-        setCover(res.coverDataUrl);
+      if (!isActive()) return;
+      if (res && res.success) {
+        if (res.coverDataUrl) {
+          setCover(res.coverDataUrl);
+        }
         setExtractedInfo({
           success: true,
           numPages: res.numPages
@@ -76,15 +82,32 @@ export default function MagazineEditorModal({
         if (res.numPages) {
           setPages(res.numPages);
         }
+
+        // Auto-fill dari PDF
+        if (triggerAutoFill && res.autoFillData) {
+          const d = res.autoFillData;
+          if (d.magazineTitle) setTitle(d.magazineTitle);
+          if (d.magazineEdition) setEdition(d.magazineEdition);
+          if (d.year) setYear(d.year);
+          if (d.month) setMonth(d.month);
+          if (d.pages) setPages(d.pages);
+          setAutoFillMessage(`✨ Berhasil mengisi otomatis field majalah (${d.pages} Halaman, Tahun ${d.year}) dari dokumen PDF.`);
+        }
       }
     } catch (err) {
       console.warn('Gagal ekstrak sampul otomatis majalah:', err);
     } finally {
-      setIsExtractingCover(false);
+      if (isActive()) {
+        setIsExtractingCover(false);
+      }
     }
   };
 
   useEffect(() => {
+    if (!isOpen) return;
+    let isMounted = true;
+    const isActive = () => isMounted;
+
     if (initialData) {
       setTitle(initialData.title || '');
       setMonth(initialData.month || '');
@@ -108,7 +131,7 @@ export default function MagazineEditorModal({
 
       // Jika ada pdfUrl, otomatis ekstrak sampul real dari lembar 1 PDF
       if (initialData.pdfUrl) {
-        handleAutoExtractCover(initialData.pdfUrl);
+        handleAutoExtractCover(initialData.pdfUrl, false, false, isActive);
       }
     } else {
       setTitle('');
@@ -126,10 +149,14 @@ export default function MagazineEditorModal({
       setCoverMode('upload');
       setCoverFileName('');
       setCoverFileSize('');
-      handleAutoExtractCover(defaultPdf);
+      handleAutoExtractCover(defaultPdf, false, false, isActive);
     }
     setIsCaptchaValid(true);
     setCaptchaError('');
+
+    return () => {
+      isMounted = false;
+    };
   }, [initialData, isOpen]);
 
   if (!isOpen) return null;
@@ -391,12 +418,35 @@ export default function MagazineEditorModal({
                     setPlatform('Google Drive');
                   }
                   if (val.trim()) {
-                    handleAutoExtractCover(val.trim());
+                    handleAutoExtractCover(val.trim(), false, true);
+                  }
+                }}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData?.getData('text') || '';
+                  if (pasted.trim()) {
+                    setPdfUrl(pasted.trim());
+                    const drive = parseGoogleDriveUrl(pasted.trim());
+                    if (drive.isGoogleDrive) {
+                      setPlatform('Google Drive');
+                    }
+                    handleAutoExtractCover(pasted.trim(), false, true);
                   }
                 }}
                 placeholder="https://drive.google.com/file/d/... atau https://1drv.ms/..."
                 className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-red-600 font-mono text-[11px]"
               />
+
+              {autoFillMessage && (
+                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center justify-between gap-2 animate-in slide-in-from-top-1">
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>{autoFillMessage}</span>
+                  </div>
+                  <span className="text-[9px] text-emerald-600 font-semibold px-2 py-0.5 rounded-full bg-emerald-100">
+                    Auto-Filled
+                  </span>
+                </div>
+              )}
               <p className="text-[10px] text-gray-500 leading-normal">
                 {parseGoogleDriveUrl(pdfUrl).isGoogleDrive ? (
                   <span className="text-emerald-700 font-medium">
@@ -530,6 +580,16 @@ export default function MagazineEditorModal({
                     </button>
                     <button
                       type="button"
+                      onClick={() => setCoverMode('drive')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer flex items-center gap-1 ${
+                        coverMode === 'drive' ? 'bg-amber-500 text-white' : 'bg-gray-200 text-gray-700'
+                      }`}
+                    >
+                      <GoogleDriveIcon className="w-3 h-3" />
+                      <span>Google Drive</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setCoverMode('url')}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                         coverMode === 'url' ? 'bg-amber-500 text-white' : 'bg-gray-200 text-gray-700'
@@ -540,7 +600,7 @@ export default function MagazineEditorModal({
                   </div>
                 </div>
 
-                {coverMode === 'upload' ? (
+                {coverMode === 'upload' && (
                   <div className="space-y-2">
                     <input
                       ref={fileInputRef}
@@ -568,7 +628,7 @@ export default function MagazineEditorModal({
                         <div className="flex items-center gap-1.5 truncate">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           <span className="font-bold text-gray-800 truncate">{coverFileName}</span>
-                          {coverFileSize && (
+                          {Boolean(coverFileSize) && (
                             <span className="text-[10px] text-gray-400 font-mono">({coverFileSize})</span>
                           )}
                         </div>
@@ -588,13 +648,41 @@ export default function MagazineEditorModal({
                       </div>
                     )}
                   </div>
-                ) : (
+                )}
+
+                {coverMode === 'drive' && (
+                  <div className="space-y-2">
+                    <input
+                      type="url"
+                      placeholder="Tempelkan tautan gambar Google Drive (https://drive.google.com/file/d/...)"
+                      value={driveCoverUrl}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setDriveCoverUrl(raw);
+                        const direct = formatGoogleDriveDirectImageUrl(raw);
+                        if (direct) {
+                          setCover(direct);
+                          setCoverFileName('google-drive-image.jpg');
+                        }
+                      }}
+                      className="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-amber-500 font-mono text-[11px]"
+                    />
+                    <p className="text-[10px] text-gray-500">
+                      Pastikan izin file Google Drive diatur ke: <strong>&quot;Siapa saja yang memiliki link&quot;</strong>.
+                    </p>
+                  </div>
+                )}
+
+                {coverMode === 'url' && (
                   <div className="space-y-1.5">
                     <div className="flex gap-2">
                       <input
                         type="url"
                         value={cover}
-                        onChange={(e) => setCover(e.target.value)}
+                        onChange={(e) => {
+                          const direct = formatGoogleDriveDirectImageUrl(e.target.value);
+                          setCover(direct);
+                        }}
                         placeholder="https://walubi.or.id/wp-content/uploads/... atau /images/..."
                         className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-amber-500 font-mono text-[11px]"
                       />

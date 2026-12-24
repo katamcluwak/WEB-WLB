@@ -8,25 +8,26 @@
 const API_BASE_URL = '/api';
 
 /**
- * Helper fetch dengan penyertaan kredensial otentikasi session cookies (HttpOnly)
+ * Memancarkan event global agar UI menampilkan notifikasi bila sinkronisasi ke server gagal.
  */
-async function secureFetch(url, options = {}) {
-  let authHeader = {};
+export function emitApiSyncError(message) {
+  if (typeof window === 'undefined' || !message) return;
   try {
-    const token = localStorage.getItem('walubi_auth_token');
-    if (token) {
-      authHeader['Authorization'] = `Bearer ${token}`;
-    }
-    if (localStorage.getItem('walubi_auth') === 'true') {
-      authHeader['X-Walubi-Admin'] = 'true';
-    }
-  } catch {}
+    window.dispatchEvent(new CustomEvent('walubi-api-sync-error', { detail: { message } }));
+  } catch {
+    // ignore event dispatch errors in non-DOM test environments
+  }
+}
 
+/**
+ * Helper fetch dengan penyertaan kredensial otentikasi session cookies (HttpOnly).
+ * Tidak menyimpan atau membaca token JWT dari localStorage demi keamanan UI.
+ */
+export async function secureFetch(url, options = {}) {
   return fetch(url, {
     ...options,
     credentials: 'include',
     headers: {
-      ...authHeader,
       ...(options.headers || {})
     }
   });
@@ -56,15 +57,51 @@ export async function checkServerHealth() {
 }
 
 // ================= ARTICLES =================
-export async function fetchApiArticles() {
+export async function fetchApiArticlesBundle() {
   try {
-    const res = await fetch(`${API_BASE_URL}/articles`, { signal: AbortSignal.timeout(4000) });
+    const res = await secureFetch(`${API_BASE_URL}/articles`, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) return null;
     const json = await res.json();
-    return json.success ? json.data : null;
+    if (!json?.success) return null;
+    return {
+      articles: Array.isArray(json.data) ? json.data : [],
+      hiddenArticleIds: Array.isArray(json.hiddenArticleIds) ? json.hiddenArticleIds : []
+    };
   } catch {
     return null;
   }
+}
+
+export async function fetchApiArticles() {
+  const bundle = await fetchApiArticlesBundle();
+  return bundle ? bundle.articles : null;
+}
+
+export async function fetchArchivePreviewApi(years = 2) {
+  return requestAccountJson(`${API_BASE_URL}/admin/articles/archive-preview?years=${encodeURIComponent(years)}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' }
+  });
+}
+
+export async function archiveOldArticlesApi(years = 2) {
+  return requestAccountJson(`${API_BASE_URL}/admin/articles/archive-old`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ years })
+  });
+}
+
+export async function archiveArticleApi(id) {
+  return requestAccountJson(`${API_BASE_URL}/admin/articles/${encodeURIComponent(id)}/archive`, {
+    method: 'POST'
+  });
+}
+
+export async function restoreArticleApi(id) {
+  return requestAccountJson(`${API_BASE_URL}/admin/articles/${encodeURIComponent(id)}/restore`, {
+    method: 'POST'
+  });
 }
 
 export async function createApiArticle(articleData) {
@@ -100,10 +137,7 @@ export async function updateApiArticle(id, articleData) {
 export async function deleteApiArticle(id) {
   try {
     const res = await secureFetch(`${API_BASE_URL}/articles/${id}`, {
-      method: 'DELETE',
-      headers: {
-        'X-Walubi-Admin': 'true'
-      }
+      method: 'DELETE'
     });
     return res.ok;
   } catch {
@@ -116,10 +150,9 @@ export async function deleteApiArticlesBulk(ids) {
     const res = await secureFetch(`${API_BASE_URL}/articles/bulk-delete`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'X-Walubi-Admin': 'true'
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ ids, isAdmin: true })
+      body: JSON.stringify({ ids })
     });
     return res.ok;
   } catch {
@@ -175,17 +208,27 @@ export async function submitAspirationApi(aspirationData) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(aspirationData)
     });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json.success ? json.data : null;
-  } catch {
-    return null;
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success) {
+      return {
+        success: false,
+        status: res.status,
+        error: json?.error || 'Gagal mengirim aspirasi ke server.'
+      };
+    }
+    return { success: true, data: json.data };
+  } catch (err) {
+    return {
+      success: false,
+      offline: true,
+      error: err?.message || 'Server tidak dapat dihubungi.'
+    };
   }
 }
 
 export async function fetchAspirationsApi() {
   try {
-    const res = await fetch(`${API_BASE_URL}/aspirasi`, { signal: AbortSignal.timeout(4000) });
+    const res = await secureFetch(`${API_BASE_URL}/aspirasi`, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) return null;
     const json = await res.json();
     return json.success ? json.data : null;
@@ -197,7 +240,7 @@ export async function fetchAspirationsApi() {
 // ================= SYNC ALL =================
 export async function syncAllApi() {
   try {
-    const res = await fetch(`${API_BASE_URL}/sync/all`, { signal: AbortSignal.timeout(5000) });
+    const res = await secureFetch(`${API_BASE_URL}/sync/all`, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) return null;
     const json = await res.json();
     return json.success ? json.data : null;
@@ -407,7 +450,7 @@ export async function updateWartaDuniaSettingsApi(settings) {
 // ── Antrian Pending ───────────────────────────────────────────────────────
 export async function fetchPendingBuddhistNewsApi() {
   try {
-    const res = await fetch(`${API_BASE_URL}/world-buddhist-news/pending`, { signal: AbortSignal.timeout(4000) });
+    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/pending`, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) return null;
     const json = await res.json();
     return json.success ? json.data : null;
@@ -477,29 +520,7 @@ export async function deletePendingBuddhistNewsApi(id) {
 export async function getCaptchaApi() {
   try {
     const res = await fetch(`${API_BASE_URL}/captcha`);
-    return await res.json();
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-}
-
-// ── Gemini API Key Management ─────────────────────────────────────────────────
-export async function setGeminiApiKeyApi(apiKey, captchaId, captchaAnswer) {
-  try {
-    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/set-api-key`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey, captchaId, captchaAnswer })
-    });
-    return await res.json();
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-}
-
-export async function deleteGeminiApiKeyApi() {
-  try {
-    const res = await secureFetch(`${API_BASE_URL}/world-buddhist-news/api-key`, { method: 'DELETE' });
+    if (!res.ok) return { success: false, error: `HTTP ${res.status}` };
     return await res.json();
   } catch (err) {
     return { success: false, error: err.message };
@@ -510,6 +531,7 @@ export async function deleteGeminiApiKeyApi() {
 export async function fetchAllRssSourcesApi() {
   try {
     const res = await fetch(`${API_BASE_URL}/world-buddhist-news/rss-sources`);
+    if (!res.ok) return [];
     const data = await res.json();
     return data.success ? data.data : [];
   } catch (err) {
@@ -728,15 +750,495 @@ export async function resetAdminTipitakaSectionApi(uid) {
   }
 }
 
-export async function translateTipitakaSegmentApi(pali, context = '') {
+export async function translateTipitakaSegmentApi(pali, context = '', engine = '', model = '') {
   try {
     const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/translate-segment`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pali, context })
+      body: JSON.stringify({ pali, context, engine, model })
     });
     return await res.json();
   } catch (err) {
     return { success: false, error: err.message };
   }
 }
+
+export async function translateTipitakaBatchApi(items, context = '', engine = '', model = '') {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/tipitaka/translate-batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items, context, engine, model })
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+// Terjemahan Sekali Klik Publik untuk Tipiṭaka (Kamus Offline & NMT)
+export async function translateTipitakaPublicSegmentApi(pali, context = '', engine = '', model = '') {
+  try {
+    const res = await fetch(`${API_BASE_URL}/tipitaka/translate-segment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pali, context, engine, model })
+    });
+    if (!res.ok) return { success: false, error: `HTTP ${res.status}` };
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function translateTipitakaPublicBatchApi(items, context = '', engine = '', model = '') {
+  try {
+    const res = await fetch(`${API_BASE_URL}/tipitaka/translate-batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items, context, engine, model })
+    });
+    if (!res.ok) return { success: false, error: `HTTP ${res.status}` };
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+// -------------------------------------------------------------
+// GOOGLE DRIVE AUTOMATED BACKUP APIs (dppwalubi@gmail.com)
+// -------------------------------------------------------------
+export async function fetchGoogleDriveBackupStatusApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/backup/gdrive-status`);
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function saveGoogleDriveBackupConfigApi(config) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/backup/gdrive-config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function triggerGoogleDriveBackupSyncApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/backup/gdrive-sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+// -------------------------------------------------------------
+// PEMBERITAHUAN PRATAYANG WHATSAPP KURASI ADMIN
+// Penerima: Rusidi, Yoga, Dwipo
+// -------------------------------------------------------------
+export async function fetchCuratorWaConfigApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/curator-wa-config`);
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function saveCuratorWaConfigApi(config) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/curator-wa-config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function notifyCuratorWaApi(payload) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/curator-wa-notify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+// ================= AUTO-POST & SOCIAL SHARE API =================
+export async function fetchSocialShareConfigApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/social-share/config`);
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function saveSocialShareConfigApi(config) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/social-share/config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function testSocialShareConnectionApi(platform, customConfig = {}) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/social-share/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ platform, customConfig })
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function broadcastArticleApi(articleId) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/social-share/broadcast/${articleId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    return await res.json();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+// ================= LOCAL SECURITY CHALLENGE & TURNSTILE CONFIG =================
+export async function fetchSecurityChallengeApi(purpose = 'login') {
+  try {
+    const safePurpose = purpose === 'aspirasi' ? 'aspirasi' : 'login';
+    const res = await fetch(
+      `${API_BASE_URL}/security/challenge?purpose=${encodeURIComponent(safePurpose)}`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(5000)
+      }
+    );
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      return {
+        success: false,
+        error: errJson?.error || 'Gagal memuat tantangan keamanan dari server.'
+      };
+    }
+    const json = await res.json().catch(() => ({}));
+    if (!json?.success || !json?.data) {
+      return {
+        success: false,
+        error: json?.error || 'Gagal memuat tantangan keamanan dari server.'
+      };
+    }
+    return { success: true, data: json.data };
+  } catch (err) {
+    return {
+      success: false,
+      error: err?.message || 'Tidak dapat terhubung ke server verifikasi keamanan.'
+    };
+  }
+}
+
+export async function fetchPublicTurnstileConfigApi() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/turnstile-config`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.success ? json.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchAdminTurnstileConfigApi() {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/turnstile-config`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.success ? json.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveAdminTurnstileConfigApi(config) {
+  try {
+    const res = await secureFetch(`${API_BASE_URL}/admin/turnstile-config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success) {
+      return {
+        success: false,
+        status: res.status,
+        error: json?.error || 'Gagal menyimpan konfigurasi keamanan ke server.'
+      };
+    }
+    return { success: true, data: json.data, message: json.message };
+  } catch (err) {
+    return {
+      success: false,
+      offline: true,
+      error: err?.message || 'Server tidak dapat dihubungi.'
+    };
+  }
+}
+
+// ================= UNIFIED ACCOUNT & RBAC MANAGEMENT (SUPER ADMIN) =================
+async function requestAccountJson(url, options = {}) {
+  try {
+    const res = await secureFetch(url, options);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success) {
+      return {
+        success: false,
+        status: res.status,
+        error: json?.error || 'Permintaan pengelolaan akun gagal diproses server.'
+      };
+    }
+    return json;
+  } catch (err) {
+    return {
+      success: false,
+      offline: true,
+      error: err?.message || 'Server autentikasi tidak dapat dihubungi.'
+    };
+  }
+}
+
+export async function changeSelfPasswordApi(currentPassword, newPassword) {
+  return requestAccountJson(`${API_BASE_URL}/auth/change-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ currentPassword, newPassword })
+  });
+}
+
+export async function fetchStaffAccountsApi() {
+  return requestAccountJson(`${API_BASE_URL}/admin/staff-accounts`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' }
+  });
+}
+
+export async function createStaffAccountApi(payload) {
+  return requestAccountJson(`${API_BASE_URL}/admin/staff-accounts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function updateStaffAccountApi(id, payload) {
+  return requestAccountJson(`${API_BASE_URL}/admin/staff-accounts/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function resetStaffAccountPasswordApi(id, newPassword) {
+  return requestAccountJson(`${API_BASE_URL}/admin/staff-accounts/${encodeURIComponent(id)}/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ newPassword })
+  });
+}
+
+export async function deleteStaffAccountApi(id) {
+  return requestAccountJson(`${API_BASE_URL}/admin/staff-accounts/${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function fetchRolePermissionsApi() {
+  return requestAccountJson(`${API_BASE_URL}/admin/role-permissions`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' }
+  });
+}
+
+export async function saveRolePermissionsApi(matrix) {
+  return requestAccountJson(`${API_BASE_URL}/admin/role-permissions`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(matrix)
+  });
+}
+
+export async function fetchDpdAccountsApi() {
+  return requestAccountJson(`${API_BASE_URL}/admin/dpd-accounts`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' }
+  });
+}
+
+export async function saveDpdAccountApi(payload, existingId = null) {
+  const url = existingId
+    ? `${API_BASE_URL}/admin/dpd-accounts/${encodeURIComponent(existingId)}`
+    : `${API_BASE_URL}/admin/dpd-accounts`;
+  return requestAccountJson(url, {
+    method: existingId ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function deleteDpdAccountApi(id) {
+  return requestAccountJson(`${API_BASE_URL}/admin/dpd-accounts/${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function fetchMajelisAccountsApi() {
+  return requestAccountJson(`${API_BASE_URL}/admin/majelis-accounts`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' }
+  });
+}
+
+export async function saveMajelisAccountApi(payload, existingId = null) {
+  const url = existingId
+    ? `${API_BASE_URL}/admin/majelis-accounts/${encodeURIComponent(existingId)}`
+    : `${API_BASE_URL}/admin/majelis-accounts`;
+  return requestAccountJson(url, {
+    method: existingId ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function deleteMajelisAccountApi(id) {
+  return requestAccountJson(`${API_BASE_URL}/admin/majelis-accounts/${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function impersonateAccountApi(targetType, targetId) {
+  return requestAccountJson(`${API_BASE_URL}/admin/impersonate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ targetType, targetId })
+  });
+}
+
+export async function resetAllAccountsApi(payload) {
+  return requestAccountJson(`${API_BASE_URL}/admin/reset-all-accounts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+// ================= SUPER ADMIN EMAIL OTP RESET & SETTINGS =================
+export async function requestSuperAdminEmailResetApi(email) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/superadmin/request-reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success) {
+      return {
+        success: false,
+        status: res.status,
+        code: json?.code,
+        retryAfterSeconds: json?.retryAfterSeconds,
+        error: json?.error || 'Gagal memproses permintaan reset kata sandi via email.'
+      };
+    }
+    return json;
+  } catch (err) {
+    return {
+      success: false,
+      offline: true,
+      error: err?.message || 'Tidak dapat terhubung ke server.'
+    };
+  }
+}
+
+export async function confirmSuperAdminEmailResetApi({ email, otp, newPassword }) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/superadmin/confirm-reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, otp, newPassword })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success) {
+      return {
+        success: false,
+        status: res.status,
+        error: json?.error || 'Verifikasi OTP atau reset kata sandi gagal.'
+      };
+    }
+    return json;
+  } catch (err) {
+    return {
+      success: false,
+      offline: true,
+      error: err?.message || 'Tidak dapat terhubung ke server.'
+    };
+  }
+}
+
+export async function fetchEmailSettingsApi() {
+  return requestAccountJson(`${API_BASE_URL}/admin/email-settings`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' }
+  });
+}
+
+export async function saveEmailSettingsApi(payload) {
+  return requestAccountJson(`${API_BASE_URL}/admin/email-settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function testEmailSettingsApi(testEmail) {
+  return requestAccountJson(`${API_BASE_URL}/admin/email-settings/test`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ testEmail })
+  });
+}
+
+

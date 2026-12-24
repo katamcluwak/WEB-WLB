@@ -39,7 +39,7 @@ export default function AgendaPage({ onNavigate }) {
               </span>
               <button
                 type="button"
-                onClick={() => setIsLiturgyModalOpen(true)}
+                onClick={() => (onNavigate ? onNavigate('liturgi') : setIsLiturgyModalOpen(true))}
                 className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-xs shadow-md transition-all active:scale-95 cursor-pointer"
               >
                 <Calendar className="w-3.5 h-3.5 text-amber-950" />

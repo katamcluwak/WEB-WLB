@@ -1,6 +1,7 @@
 // Master Default Content for Organization, Waisak, Baksos, and Video Library
 // Used for Admin editing & content management across all menus in WALUBI portal
-import { YOUTUBE_WALUBI_VIDEOS, YOUTUBE_WALUBI_CHANNEL_URL } from './youtubeVideosData.js';
+export const YOUTUBE_WALUBI_CHANNEL_URL = "https://www.youtube.com/@dppwalubi";
+export const DEFAULT_VIDEOS_LIST = [];
 
 export const DEFAULT_ORGANIZATION_CONTENT = {
   profil: {
@@ -746,17 +747,17 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
   },
   sekretariat: {
     title: "Tim Sekretariat Jenderal DPP WALUBI",
-    subtitle: "Pelaksana administrasi, pelayanan umat, dan koordinasi nasional",
+    subtitle: "",
     staff: [
-      { no: 1, name: "Hendra Harjadi", role: "Kepala Sekretariat" },
-      { no: 2, name: "Asun Gotama", role: "Sekretariat" },
-      { no: 3, name: "Sulasman Mulyono", role: "Sekretariat" },
-      { no: 4, name: "Sumandiri", role: "Sekretariat" },
-      { no: 5, name: "Dwi Purnomo", role: "Sekretariat" },
-      { no: 6, name: "Surjani Tjokro", role: "Sekretariat" },
-      { no: 7, name: "The Sim Hoat", role: "Sekretariat" },
-      { no: 8, name: "Mansyur", role: "Sekretariat" },
-      { no: 9, name: "Rusidi", role: "Sekretariat" }
+      { no: 1, name: "Hendra Harjadi", role: "Kepala Sekretariat", photo: "" },
+      { no: 2, name: "Asun Gotama", role: "Sekretariat", photo: "" },
+      { no: 3, name: "Sulasman Mulyono", role: "Sekretariat", photo: "" },
+      { no: 4, name: "Sumandiri", role: "Sekretariat", photo: "" },
+      { no: 5, name: "Dwi Purnomo", role: "Sekretariat", photo: "" },
+      { no: 6, name: "Surjani Tjokro", role: "Sekretariat", photo: "" },
+      { no: 7, name: "Rusidi", role: "Sekretariat", photo: "/images/staff/rusidi.webp" },
+      { no: 8, name: "Yoga Sunjaya", role: "Sekretariat", photo: "" },
+      { no: 9, name: "Mansyur", role: "Sekretariat", photo: "" }
     ]
   }
 };
@@ -919,6 +920,3 @@ export const DEFAULT_BAKSOS_CONTENT = {
   },
   yearlyData: []
 };
-
-export const DEFAULT_VIDEOS_LIST = YOUTUBE_WALUBI_VIDEOS;
-export { YOUTUBE_WALUBI_VIDEOS, YOUTUBE_WALUBI_CHANNEL_URL };

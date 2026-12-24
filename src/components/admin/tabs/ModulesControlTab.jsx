@@ -89,7 +89,7 @@ export default function ModulesControlTab({
             type="button"
             onClick={() => {
               enableAllModules();
-              showToast('Semua 10 modul website berhasil diaktifkan (Online)!');
+              showToast(`Semua ${totalCount} modul website berhasil diaktifkan (Online)!`);
             }}
             className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors cursor-pointer shadow-2xs"
           >
@@ -99,7 +99,7 @@ export default function ModulesControlTab({
             type="button"
             onClick={() => {
               disableAllModules();
-              showToast('Semua modul telah dinonaktifkan (Offline).');
+              showToast(`Semua ${totalCount} modul telah dinonaktifkan (Offline).`);
             }}
             className="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors cursor-pointer"
           >

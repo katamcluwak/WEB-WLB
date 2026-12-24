@@ -24,7 +24,9 @@ import {
 import { useAdmin } from '../../context/AdminContext';
 import { ALL_INDONESIA_PROVINCES } from '../../data/indonesiaMapData';
 import { uploadFile } from '../../utils/fileUploadHelper';
-import { getLeaderInitials } from '../../pages/DpdPage';
+import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
+import GoogleDriveIcon from '../common/GoogleDriveIcon';
+import { getLeaderInitials } from '../../utils/leaderInitials';
 import CaptchaBox from '../common/CaptchaBox';
 
 function InstagramIcon({ className = "w-3.5 h-3.5" }) {
@@ -438,13 +440,27 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
                       )}
                     </div>
 
-                    <input
-                      type="text"
-                      placeholder="Atau tempel URL foto online (/uploads/... atau https://...)"
-                      value={leaderPhoto}
-                      onChange={(e) => setLeaderPhoto(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs bg-white border border-gray-200 rounded-xl focus:ring-1 focus:ring-red-500 focus:outline-none"
-                    />
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-bold text-gray-500 uppercase">
+                          Tautan Foto (Google Drive / Online URL)
+                        </label>
+                        <span className="text-[10px] text-blue-600 font-semibold flex items-center gap-1">
+                          <GoogleDriveIcon className="w-3 h-3" />
+                          <span>Google Drive</span>
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Contoh: https://drive.google.com/file/d/... atau https://..."
+                        value={leaderPhoto}
+                        onChange={(e) => {
+                          const formatted = formatGoogleDriveDirectImageUrl(e.target.value);
+                          setLeaderPhoto(formatted);
+                        }}
+                        className="w-full px-3 py-1.5 text-xs bg-white border border-gray-200 rounded-xl focus:ring-1 focus:ring-red-500 focus:outline-none font-mono"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -595,7 +611,7 @@ export default function DpdSettingsModal({ isOpen, onClose, onDpdChange }) {
                             />
                           ) : (
                             <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center font-black text-xs text-gray-800 shadow-2xs border border-gray-200">
-                              {getLeaderInitials(dpd.leader)}
+                              {getLeaderInitials(dpd.leader, 'DPD')}
                             </div>
                           )}
                         </div>

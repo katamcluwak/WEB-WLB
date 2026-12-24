@@ -7,11 +7,11 @@
  */
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Globe, Sparkles, Bot, RefreshCw, CheckCircle2, XCircle,
+  Globe, Sparkles, RefreshCw, CheckCircle2, XCircle,
   Clock, Newspaper, Trash2, Eye, Calendar, ChevronRight,
   Zap, Shield, Settings, AlertTriangle, ToggleLeft, ToggleRight,
   ExternalLink, Info, Download, Play, Square, Hash, Layers,
-  Check, X as XIcon, Bell, Key, Lock, Plus, Star, Rss, BookOpen, FileText,
+  Check, X as XIcon, Bell, Plus, Star, Rss, BookOpen, FileText,
   Edit3, RotateCcw, Save
 } from 'lucide-react';
 import { useAdmin } from '../../../context/AdminContext';
@@ -27,9 +27,6 @@ import {
   rejectBuddhistNewsApi,
   deletePublishedBuddhistNewsApi,
   deletePendingBuddhistNewsApi,
-  getCaptchaApi,
-  setGeminiApiKeyApi,
-  deleteGeminiApiKeyApi,
   fetchAllRssSourcesApi,
   addCustomRssSourceApi,
   updateRssSourceApi,
@@ -260,15 +257,6 @@ export default function WartaDuniaTab({ currentUser }) {
   const [serverOnline, setServerOnline] = useState(true);
   const [lastRefresh, setLastRefresh] = useState(null);
 
-  // ── State: API Key & Captcha ──────────────────────────────────────────────
-  const [captcha, setCaptcha] = useState(null);           // { id, question }
-  const [captchaAnswer, setCaptchaAnswer] = useState('');
-  const [apiKeyInput, setApiKeyInput] = useState('');
-  const [isLoadingCaptcha, setIsLoadingCaptcha] = useState(false);
-  const [isSavingKey, setIsSavingKey] = useState(false);
-  const [isDeletingKey, setIsDeletingKey] = useState(false);
-  const [showApiKeyInput, setShowApiKeyInput] = useState(false);
-
   // ── State: RSS Sources ────────────────────────────────────────────────────
   const [allSources, setAllSources] = useState([]);
   const [isLoadingSources, setIsLoadingSources] = useState(false);
@@ -466,63 +454,6 @@ export default function WartaDuniaTab({ currentUser }) {
   useEffect(() => {
     if (activeSection === 'sources') loadSources();
   }, [activeSection, loadSources]);
-
-  // ── Captcha: muat captcha baru ────────────────────────────────────────────
-  const loadCaptcha = useCallback(async () => {
-    setIsLoadingCaptcha(true);
-    setCaptchaAnswer('');
-    try {
-      const res = await getCaptchaApi();
-      if (res.success) setCaptcha(res.data);
-      else showToast('Gagal memuat captcha.', 'error');
-    } finally {
-      setIsLoadingCaptcha(false);
-    }
-  }, []);
-
-  // Muat captcha ketika form API key ditampilkan
-  useEffect(() => {
-    if (showApiKeyInput) loadCaptcha();
-  }, [showApiKeyInput, loadCaptcha]);
-
-  // ── Simpan Gemini API Key ─────────────────────────────────────────────────
-  const handleSaveApiKey = async () => {
-    if (!apiKeyInput.trim()) return showToast('Masukkan API Key terlebih dahulu.', 'error');
-    if (!captcha?.id)        return showToast('Captcha belum dimuat. Coba lagi.', 'error');
-    if (!captchaAnswer.trim()) return showToast('Jawab captcha terlebih dahulu.', 'error');
-    setIsSavingKey(true);
-    try {
-      const res = await setGeminiApiKeyApi(apiKeyInput.trim(), captcha.id, captchaAnswer.trim());
-      if (res.success) {
-        showToast(`API Key berhasil disimpan! (${res.masked})`, 'success');
-        setApiKeyInput('');
-        setCaptchaAnswer('');
-        setCaptcha(null);
-        setShowApiKeyInput(false);
-        await loadAll(); // refresh agar geminiKeySet ter-update
-      } else {
-        showToast(res.error || 'Gagal menyimpan.', 'error');
-        loadCaptcha(); // refresh captcha setelah gagal
-      }
-    } finally {
-      setIsSavingKey(false);
-    }
-  };
-
-  // ── Hapus Gemini API Key ──────────────────────────────────────────────────
-  const handleDeleteApiKey = async () => {
-    if (!window.confirm('Hapus Gemini API Key? Terjemahan AI akan berhenti bekerja.')) return;
-    setIsDeletingKey(true);
-    try {
-      const res = await deleteGeminiApiKeyApi();
-      if (res.success) {
-        showToast('API Key berhasil dihapus.', 'warning');
-        await loadAll();
-      } else showToast(res.error || 'Gagal menghapus.', 'error');
-    } finally {
-      setIsDeletingKey(false);
-    }
-  };
 
   // ── Tambah RSS Source Kustom ──────────────────────────────────────────────
   const handleAddSource = async () => {
@@ -961,138 +892,27 @@ export default function WartaDuniaTab({ currentUser }) {
             <h3 className="font-black text-gray-900 flex items-center gap-2">
               <Settings className="w-5 h-5 text-gray-600" /> Pengaturan Sistem
             </h3>
-            <p className="text-xs text-gray-500 mt-0.5">Konfigurasi Gemini API Key, auto-scheduler, dan jumlah artikel.</p>
+            <p className="text-xs text-gray-500 mt-0.5">Konfigurasi auto-scheduler, mesin terjemahan NMT bawaan, dan batas artikel.</p>
           </div>
 
-          {/* ── Bagian: Gemini API Key ── */}
+          {/* ── Bagian: Mesin Terjemahan NMT Bawaan (Tanpa API Key Eksternal) ── */}
           <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
             <div className="p-5 flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                  schedulerStatus?.geminiKeySet ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
-                }`}>
-                  <Bot className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-emerald-100 text-emerald-700">
+                  <Globe className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="font-black text-sm text-gray-900">Gemini AI API Key</p>
-                  <p className="text-xs text-gray-500 mt-0.5 max-w-sm">
-                    Diperlukan untuk menerjemahkan berita ke Bahasa Indonesia EYD. Tanpa API Key, berita tampil dalam bahasa Inggris asli.
+                  <p className="font-black text-sm text-gray-900">Terjemahan Otomatis NMT Bawaan (Tanpa API AI)</p>
+                  <p className="text-xs text-gray-500 mt-0.5 max-w-md">
+                    Seluruh berita RSS diterjemahkan menggunakan mesin terjemahan standar (NMT) dan aturan EYD lokal tanpa memerlukan API Key pihak ketiga.
                   </p>
-                  {schedulerStatus?.geminiKeyMasked && (
-                    <p className="text-xs text-emerald-700 font-mono mt-1 bg-emerald-50 px-2 py-0.5 rounded-lg inline-block">
-                      🔑 {schedulerStatus.geminiKeyMasked}
-                    </p>
-                  )}
-                  <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
-                    className="text-xs text-blue-600 hover:underline font-semibold mt-1 inline-flex items-center gap-1">
-                    <ExternalLink className="w-3 h-3" /> Dapatkan gratis di aistudio.google.com
-                  </a>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className={`px-3 py-1 rounded-full text-xs font-black ${
-                  schedulerStatus?.geminiKeySet
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-red-100 text-red-700'
-                }`}>
-                  {schedulerStatus?.geminiKeySet ? '✓ Aktif' : '✗ Belum Diisi'}
-                </span>
-                {schedulerStatus?.geminiKeySet ? (
-                  <button
-                    onClick={handleDeleteApiKey}
-                    disabled={isDeletingKey}
-                    className="px-3 py-1.5 rounded-xl text-xs font-black bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                  >
-                    {isDeletingKey ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                    Hapus Key
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setShowApiKeyInput(v => !v)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-700 hover:bg-blue-800 text-white transition-colors flex items-center gap-1 cursor-pointer"
-                  >
-                    <Key className="w-3.5 h-3.5" />
-                    {showApiKeyInput ? 'Batal' : 'Pasang Key'}
-                  </button>
-                )}
-              </div>
+              <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-700 shrink-0">
+                ✓ Aktif Otomatis
+              </span>
             </div>
-
-            {/* Form Input API Key + Captcha */}
-            {showApiKeyInput && !schedulerStatus?.geminiKeySet && (
-              <div className="border-t border-gray-100 p-5 bg-gradient-to-br from-blue-50 to-indigo-50 space-y-4">
-                <p className="text-xs font-black text-gray-700 flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-blue-600" /> Masukkan Gemini API Key dengan Verifikasi Captcha
-                </p>
-
-                {/* Input API Key */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-600">Gemini API Key</label>
-                  <input
-                    type="password"
-                    value={apiKeyInput}
-                    onChange={e => setApiKeyInput(e.target.value)}
-                    placeholder="AIzaSy..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    autoComplete="off"
-                  />
-                  <p className="text-[10px] text-gray-400">Harus diawali dengan <code>AIza</code>. Key disimpan terenkripsi dan tidak pernah ditampilkan di frontend.</p>
-                </div>
-
-                {/* Captcha */}
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-gray-600 flex items-center gap-1">
-                    <Shield className="w-3.5 h-3.5 text-blue-600" /> Verifikasi Captcha (Keamanan)
-                  </label>
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 px-4 py-3 rounded-xl bg-white border-2 border-blue-200 text-center">
-                      {isLoadingCaptcha ? (
-                        <RefreshCw className="w-5 h-5 animate-spin text-gray-400 mx-auto" />
-                      ) : captcha ? (
-                        <p className="text-xl font-black text-blue-800 tracking-widest">{captcha.question}</p>
-                      ) : (
-                        <p className="text-xs text-gray-400">Captcha belum dimuat</p>
-                      )}
-                    </div>
-                    <button
-                      onClick={loadCaptcha}
-                      disabled={isLoadingCaptcha}
-                      className="p-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 transition-colors cursor-pointer disabled:opacity-50"
-                      title="Muat captcha baru"
-                    >
-                      <RefreshCw className={`w-4 h-4 ${isLoadingCaptcha ? 'animate-spin' : ''}`} />
-                    </button>
-                  </div>
-                  <input
-                    type="number"
-                    value={captchaAnswer}
-                    onChange={e => setCaptchaAnswer(e.target.value)}
-                    placeholder="Ketik jawaban di sini..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    onKeyDown={e => { if (e.key === 'Enter') handleSaveApiKey(); }}
-                  />
-                </div>
-
-                {/* Tombol Simpan */}
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    onClick={() => { setShowApiKeyInput(false); setApiKeyInput(''); setCaptchaAnswer(''); }}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 border border-gray-200 bg-white transition-colors cursor-pointer"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    onClick={handleSaveApiKey}
-                    disabled={isSavingKey || !captcha || !apiKeyInput.trim() || !captchaAnswer.trim()}
-                    className="flex-1 px-4 py-2 rounded-xl text-xs font-black bg-blue-700 hover:bg-blue-800 text-white transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    {isSavingKey
-                      ? <><RefreshCw className="w-3.5 h-3.5 animate-spin" />Menyimpan...</>
-                      : <><Check className="w-3.5 h-3.5" />Simpan API Key</>}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* ── Bagian: Auto-Scheduler & Pengaturan ── */}
@@ -1177,7 +997,7 @@ export default function WartaDuniaTab({ currentUser }) {
                 </div>
                 <div>
                   <p className="font-black text-sm text-gray-900">Maks. Artikel per Sinkronisasi</p>
-                  <p className="text-xs text-gray-500 mt-0.5">Batas artikel baru yang diproses dalam satu kali sinkronisasi (menghemat kuota Gemini AI).</p>
+                  <p className="text-xs text-gray-500 mt-0.5">Batas artikel baru yang diproses dalam satu kali sinkronisasi agar proses tetap cepat dan ringan.</p>
                 </div>
               </div>
               <select
@@ -1583,7 +1403,7 @@ export default function WartaDuniaTab({ currentUser }) {
           <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-800">
             <p className="font-black mb-1">ℹ️ Tentang Sumber RSS</p>
             <p className="leading-relaxed">
-              Berita diambil menggunakan protokol RSS/Atom standar. Setiap sinkronisasi memproses hingga <strong>12 artikel baru</strong> dari semua sumber (bawaan + kustom) untuk menghemat kuota Gemini AI.
+              Berita diambil menggunakan protokol RSS/Atom standar. Setiap sinkronisasi memproses hingga <strong>12 artikel baru</strong> dari semua sumber (bawaan + kustom) dan menerjemahkannya secara otomatis via NMT.
               Artikel yang sudah ada (deduplication berdasarkan judul) otomatis dilewati.
             </p>
           </div>

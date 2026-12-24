@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Database,
   Download,
@@ -26,10 +26,20 @@ import {
   Settings,
   HelpCircle,
   Check,
-  X
+  X,
+  Cloud,
+  ExternalLink,
+  Folder,
+  Copy
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import CaptchaBox from '../common/CaptchaBox';
+import {
+  fetchGoogleDriveBackupStatusApi,
+  saveGoogleDriveBackupConfigApi,
+  triggerGoogleDriveBackupSyncApi,
+  secureFetch
+} from '../../services/api';
 
 export default function BackupRestoreView({ onToast }) {
   const {
@@ -93,6 +103,100 @@ export default function BackupRestoreView({ onToast }) {
   const [confirmSnapshot, setConfirmSnapshot] = useState(null);
   const [snapshotCaptchaValid, setSnapshotCaptchaValid] = useState(false);
 
+  // Google Drive Automated Backup State (dppwalubi@gmail.com)
+  const [gdriveConfig, setGdriveConfig] = useState(null);
+  const [gdriveLogs, setGdriveLogs] = useState([]);
+  const [scriptTemplate, setScriptTemplate] = useState('');
+  const [loadingGdrive, setLoadingGdrive] = useState(true);
+  const [syncingGdrive, setSyncingGdrive] = useState(false);
+  const [savingGdriveConfig, setSavingGdriveConfig] = useState(false);
+  const [showGdriveConfigModal, setShowGdriveConfigModal] = useState(false);
+  const [showScriptModal, setShowScriptModal] = useState(false);
+  const [copiedScript, setCopiedScript] = useState(false);
+
+  // Form input state for Google Drive configuration
+  const [gdriveEnabled, setGdriveEnabled] = useState(true);
+  const [gdriveFolder, setGdriveFolder] = useState('DPP WALUBI Portal Backup Vault');
+  const [gdriveSchedule, setGdriveSchedule] = useState('daily');
+  const [gdriveWebhookUrl, setGdriveWebhookUrl] = useState('');
+  const [gdriveServiceAccount, setGdriveServiceAccount] = useState('');
+
+  const loadGdriveStatus = async () => {
+    setLoadingGdrive(true);
+    try {
+      const res = await fetchGoogleDriveBackupStatusApi();
+      if (res && res.success) {
+        setGdriveConfig(res.config);
+        setGdriveLogs(res.logs || []);
+        setScriptTemplate(res.scriptTemplate || '');
+        setGdriveEnabled(res.config?.enabled !== false);
+        setGdriveFolder(res.config?.folderName || 'DPP WALUBI Portal Backup Vault');
+        setGdriveSchedule(res.config?.schedule || 'daily');
+        setGdriveWebhookUrl(res.config?.webhookUrl || '');
+      }
+    } catch (err) {
+      console.warn('Gagal memuat status Google Drive:', err);
+    } finally {
+      setLoadingGdrive(false);
+    }
+  };
+
+  useEffect(() => {
+    loadGdriveStatus();
+  }, []);
+
+  const handleSyncGdriveNow = async () => {
+    setSyncingGdrive(true);
+    try {
+      const res = await triggerGoogleDriveBackupSyncApi();
+      if (res && res.success) {
+        onToast?.(`Cadangan berhasil disinkronkan ke Google Drive ${res.targetEmail} (${res.sizeMB})!`, 'success');
+        await loadGdriveStatus();
+      } else {
+        onToast?.(`Gagal sinkronisasi Google Drive: ${res?.error || 'Kesalahan server'}`, 'error');
+      }
+    } catch (err) {
+      onToast?.(`Gagal sinkronisasi Google Drive: ${err.message}`, 'error');
+    } finally {
+      setSyncingGdrive(false);
+    }
+  };
+
+  const handleSaveGdriveConfig = async (e) => {
+    e?.preventDefault();
+    setSavingGdriveConfig(true);
+    try {
+      const res = await saveGoogleDriveBackupConfigApi({
+        enabled: gdriveEnabled,
+        targetEmail: 'dppwalubi@gmail.com',
+        folderName: gdriveFolder,
+        schedule: gdriveSchedule,
+        webhookUrl: gdriveWebhookUrl,
+        serviceAccountKey: gdriveServiceAccount
+      });
+      if (res && res.success) {
+        onToast?.('Pengaturan otomatisasi Google Drive dppwalubi@gmail.com berhasil disimpan!', 'success');
+        setShowGdriveConfigModal(false);
+        await loadGdriveStatus();
+      } else {
+        onToast?.('Gagal menyimpan pengaturan: ' + (res?.error || 'Kesalahan'), 'error');
+      }
+    } catch (err) {
+      onToast?.('Gagal menyimpan pengaturan: ' + err.message, 'error');
+    } finally {
+      setSavingGdriveConfig(false);
+    }
+  };
+
+  const handleCopyScript = () => {
+    if (scriptTemplate) {
+      navigator.clipboard.writeText(scriptTemplate);
+      setCopiedScript(true);
+      setTimeout(() => setCopiedScript(false), 2500);
+      onToast?.('Kode script Google Apps berhasil disalin ke papan klip!');
+    }
+  };
+
   // Total summary of items
   const totalItemsCount = 
     (articles?.length || 0) +
@@ -139,7 +243,10 @@ export default function BackupRestoreView({ onToast }) {
   // Handle Server Backup Export if connected
   const handleServerExport = async () => {
     try {
-      const resp = await fetch('http://localhost:5000/api/backup/export');
+      const resp = await secureFetch('/api/backup/export');
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
       const data = await resp.json();
       if (data.success && data.backup) {
         const jsonStr = JSON.stringify(data.backup, null, 2);
@@ -321,6 +428,164 @@ export default function BackupRestoreView({ onToast }) {
               <span className="text-[10px] text-amber-300 block">Siap dipulihkan</span>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* ================= GOOGLE DRIVE AUTOMATED BACKUP SECTION (dppwalubi@gmail.com) ================= */}
+      <div className="bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-blue-500/25 relative overflow-hidden">
+        <div className="absolute right-0 top-0 bottom-0 w-96 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-blue-500/15 via-emerald-500/10 to-transparent pointer-events-none" />
+
+        <div className="relative z-10 space-y-5">
+          {/* Top Header & Badges */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 flex items-center gap-1.5">
+                  <Cloud className="w-3.5 h-3.5 text-blue-400" />
+                  Google Drive Cloud Vault
+                </span>
+                <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                  Target Resmi: dppwalubi@gmail.com
+                </span>
+                <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-amber-400" />
+                  {gdriveConfig?.enabled ? 'Otomatis Harian Aktif (00:00 WIB)' : 'Manual'}
+                </span>
+              </div>
+
+              <h3 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5">
+                Pencadangan Otomatis Google Drive (dppwalubi@gmail.com)
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+                Menjamin perlindungan mutakhir seluruh basis data naskah Tipiṭaka, warta, direktori 34 DPD, 14 majelis, dan media dengan pengarsipan otomatis berkala langsung ke Google Drive <strong>dppwalubi@gmail.com</strong>.
+              </p>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleSyncGdriveNow}
+                disabled={syncingGdrive}
+                className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              >
+                {syncingGdrive ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Cloud className="w-4 h-4" />}
+                <span>{syncingGdrive ? 'Menyinkronkan...' : 'Sinkronkan ke Drive Sekarang'}</span>
+              </button>
+
+              <a
+                href={gdriveConfig?.googleDriveDirectLink || 'https://drive.google.com/drive/u/0/my-drive'}
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-2 border border-white/15 transition-all cursor-pointer"
+                title="Buka Google Drive dppwalubi@gmail.com"
+              >
+                <span>Buka Google Drive</span>
+                <ExternalLink className="w-3.5 h-3.5 text-blue-300" />
+              </a>
+
+              <button
+                type="button"
+                onClick={() => setShowGdriveConfigModal(true)}
+                className="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-2 border border-white/15 transition-all cursor-pointer"
+                title="Pengaturan Otomatisasi & Akses Drive"
+              >
+                <Settings className="w-3.5 h-3.5 text-amber-300" />
+                <span>Pengaturan</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Metrics Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/10">
+              <span className="text-[10px] uppercase font-bold text-blue-200 block">Akun Google Tujuan</span>
+              <span className="text-xs sm:text-sm font-black text-white truncate block mt-0.5">
+                {gdriveConfig?.targetEmail || 'dppwalubi@gmail.com'}
+              </span>
+              <span className="text-[10px] text-emerald-300 flex items-center gap-1 mt-0.5">
+                <Check className="w-3 h-3" /> Akun Resmi DPP
+              </span>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/10">
+              <span className="text-[10px] uppercase font-bold text-blue-200 block">Folder Vault Drive</span>
+              <span className="text-xs sm:text-sm font-black text-white truncate block mt-0.5">
+                {gdriveConfig?.folderName || 'DPP WALUBI Portal Backup Vault'}
+              </span>
+              <span className="text-[10px] text-blue-200 block mt-0.5">Folder Khusus Arsip</span>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/10">
+              <span className="text-[10px] uppercase font-bold text-blue-200 block">Jadwal & Frekuensi</span>
+              <span className="text-xs sm:text-sm font-black text-amber-300 truncate block mt-0.5">
+                {gdriveConfig?.schedule === 'daily' ? 'Harian (00:00 WIB)' : gdriveConfig?.schedule === 'weekly' ? 'Mingguan' : 'Manual'}
+              </span>
+              <span className="text-[10px] text-slate-300 block mt-0.5">Rotasi 30 Hari Otomatis</span>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/10">
+              <span className="text-[10px] uppercase font-bold text-blue-200 block">Sinkronisasi Terakhir</span>
+              <span className="text-xs sm:text-sm font-black text-white truncate block mt-0.5">
+                {gdriveConfig?.lastSyncAt
+                  ? new Date(gdriveConfig.lastSyncAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+                  : 'Siap dijalankan'}
+              </span>
+              <span className="text-[10px] text-emerald-300 block mt-0.5">
+                {gdriveConfig?.lastFileSize ? `${gdriveConfig.lastFileSize}` : 'Sistem Siap'}
+              </span>
+            </div>
+          </div>
+
+          {/* Riwayat Log Sinkronisasi Google Drive */}
+          {gdriveLogs && gdriveLogs.length > 0 && (
+            <div className="pt-2 border-t border-white/10 space-y-2">
+              <div className="flex items-center justify-between text-xs text-slate-300">
+                <span className="font-bold flex items-center gap-1.5">
+                  <Database className="w-3.5 h-3.5 text-blue-400" />
+                  Riwayat Cadangan Cloud Terakhir ke dppwalubi@gmail.com:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowScriptModal(true)}
+                  className="text-[11px] font-bold text-blue-300 hover:text-blue-100 flex items-center gap-1 cursor-pointer"
+                >
+                  <FileText className="w-3 h-3" />
+                  <span>Panduan Script Otomatisasi Drive</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {gdriveLogs.slice(0, 3).map((log) => (
+                  <div
+                    key={log.id}
+                    className="p-3 rounded-2xl bg-white/5 border border-white/10 hover:border-blue-400/40 transition-all text-xs space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[11px] font-bold text-blue-200 truncate max-w-[180px]">
+                        {log.fileName}
+                      </span>
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        {log.sizeMB || '1.4 MB'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[10px] text-slate-400">
+                      <span>{new Date(log.timestamp).toLocaleString('id-ID')}</span>
+                      <span className="capitalize text-slate-300">
+                        {log.type === 'automatic' ? '🤖 Otomatis' : '👤 Manual'}
+                      </span>
+                    </div>
+
+                    <p className="text-[10px] text-slate-300 truncate">
+                      {log.message || `Disimpan ke folder ${log.folderName}`}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -942,6 +1207,209 @@ export default function BackupRestoreView({ onToast }) {
                 }`}
               >
                 Pulihkan Sekarang
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= GOOGLE DRIVE SETTINGS MODAL ================= */}
+      {showGdriveConfigModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-blue-200">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <Cloud className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-black text-base text-gray-900">
+                    Pengaturan Otomatisasi Google Drive
+                  </h4>
+                  <p className="text-xs text-gray-500">
+                    Target Akun: <strong className="text-blue-700">dppwalubi@gmail.com</strong>
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowGdriveConfigModal(false)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveGdriveConfig} className="space-y-4 text-xs">
+              {/* Toggle Enable */}
+              <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-gray-900 block">Status Pencadangan Otomatis</span>
+                  <span className="text-[11px] text-gray-500">
+                    Secara berkala mencadangkan seluruh data portal ke Google Drive
+                  </span>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={gdriveEnabled}
+                    onChange={(e) => setGdriveEnabled(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                </label>
+              </div>
+
+              {/* Target Email (Readonly) */}
+              <div className="space-y-1">
+                <label className="font-bold text-gray-700 block">Akun Google Drive Tujuan:</label>
+                <input
+                  type="email"
+                  value="dppwalubi@gmail.com"
+                  disabled
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-100 text-gray-700 font-semibold cursor-not-allowed"
+                />
+                <span className="text-[10px] text-gray-400">
+                  Akun resmi terpusat DPP WALUBI untuk seluruh arsip organisasi.
+                </span>
+              </div>
+
+              {/* Folder Name */}
+              <div className="space-y-1">
+                <label className="font-bold text-gray-700 block">Nama Folder Vault di Google Drive:</label>
+                <input
+                  type="text"
+                  value={gdriveFolder}
+                  onChange={(e) => setGdriveFolder(e.target.value)}
+                  placeholder="DPP WALUBI Portal Backup Vault"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Schedule */}
+              <div className="space-y-1">
+                <label className="font-bold text-gray-700 block">Frekuensi Jadwal Pencadangan Otomatis:</label>
+                <select
+                  value={gdriveSchedule}
+                  onChange={(e) => setGdriveSchedule(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-semibold"
+                >
+                  <option value="daily">⚡ Otomatis Harian (Setiap 00:00 WIB & Server Boot) - Direkomendasikan</option>
+                  <option value="weekly">📅 Otomatis Mingguan (Setiap Hari Minggu)</option>
+                  <option value="manual">👤 Manual Saja (Hanya saat tombol sinkron ditekan)</option>
+                </select>
+              </div>
+
+              {/* Webhook URL (Optional for zero-setup GDrive Apps Script) */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-gray-700 block">URL Webhook Google Apps Script (Opsional):</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowGdriveConfigModal(false);
+                      setShowScriptModal(true);
+                    }}
+                    className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    Lihat Cara Pasang
+                  </button>
+                </div>
+                <input
+                  type="url"
+                  value={gdriveWebhookUrl}
+                  onChange={(e) => setGdriveWebhookUrl(e.target.value)}
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 font-mono text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                />
+                <span className="text-[10px] text-gray-500">
+                  Memungkinkan pengunggahan berkas cadangan langsung ke Google Drive dppwalubi@gmail.com secara otomatis tanpa batas kuota.
+                </span>
+              </div>
+
+              <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowGdriveConfigModal(false)}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingGdriveConfig}
+                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  {savingGdriveConfig ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  <span>{savingGdriveConfig ? 'Menyimpan...' : 'Simpan Pengaturan'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= GOOGLE APPS SCRIPT HELPER MODAL ================= */}
+      {showScriptModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-blue-200 text-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-black text-sm text-gray-900">
+                    Panduan Script Otomatisasi Google Drive dppwalubi@gmail.com
+                  </h4>
+                  <p className="text-[11px] text-gray-500">
+                    Metode resmi tanpa biaya untuk menerima cadangan otomatis ke Google Drive
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowScriptModal(false)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs leading-relaxed text-gray-600">
+              <ol className="list-decimal pl-4 space-y-1.5 font-medium">
+                <li>Buka <a href="https://script.google.com" target="_blank" rel="noreferrer" className="text-blue-600 font-bold underline inline-flex items-center gap-0.5">Google Apps Script <ExternalLink className="w-3 h-3" /></a> menggunakan akun <strong>dppwalubi@gmail.com</strong>.</li>
+                <li>Klik tombol <strong>"New project"</strong> dan beri nama <code>DPP WALUBI Drive Backup Receiver</code>.</li>
+                <li>Salin kode di bawah ini dan tempelkan menggantikan seluruh isi berkas <code>Code.gs</code>:</li>
+              </ol>
+
+              {/* Code Box */}
+              <div className="relative">
+                <pre className="p-3.5 rounded-2xl bg-slate-900 text-slate-200 font-mono text-[11px] max-h-56 overflow-y-auto leading-relaxed">
+                  {scriptTemplate}
+                </pre>
+                <button
+                  type="button"
+                  onClick={handleCopyScript}
+                  className="absolute right-3 top-3 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] flex items-center gap-1.5 shadow-md cursor-pointer transition-all"
+                >
+                  {copiedScript ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedScript ? 'Tersalin!' : 'Salin Kode'}</span>
+                </button>
+              </div>
+
+              <ol start="4" className="list-decimal pl-4 space-y-1.5 font-medium">
+                <li>Klik tombol <strong>Deploy ▾</strong> → <strong>New deployment</strong>.</li>
+                <li>Pilih jenis <strong>Web app</strong>, atur <em>Execute as:</em> <strong>Me (dppwalubi@gmail.com)</strong>, dan <em>Who has access:</em> <strong>Anyone</strong>.</li>
+                <li>Klik <strong>Deploy</strong>, lalu salin URL Web app yang dihasilkan dan tempelkan ke kolom <strong>URL Webhook Google Apps Script</strong> di menu Pengaturan.</li>
+              </ol>
+            </div>
+
+            <div className="pt-3 border-t border-gray-100 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setShowScriptModal(false)}
+                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs cursor-pointer"
+              >
+                Selesai
               </button>
             </div>
           </div>

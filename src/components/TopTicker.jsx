@@ -42,7 +42,7 @@ export default function TopTicker({ onSelectArticle, latestArticles = [], onOpen
                   className="hover:text-amber-400 transition-colors cursor-pointer text-left font-medium inline-flex items-center gap-2"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                  <span className="truncate max-w-[420px]">{art.title}</span>
+                  <span className="truncate max-w-[260px] sm:max-w-[380px]">{art.title}</span>
                 </button>
               ))}
               {/* Duplicate for seamless infinite loop */}
@@ -53,7 +53,7 @@ export default function TopTicker({ onSelectArticle, latestArticles = [], onOpen
                   className="hover:text-amber-400 transition-colors cursor-pointer text-left font-medium inline-flex items-center gap-2"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                  <span className="truncate max-w-[420px]">{art.title}</span>
+                  <span className="truncate max-w-[260px] sm:max-w-[380px]">{art.title}</span>
                 </button>
               ))}
             </div>

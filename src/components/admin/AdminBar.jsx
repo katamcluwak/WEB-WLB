@@ -18,26 +18,29 @@ export default function AdminBar({ onOpenDashboard, onNavigateToArticle }) {
 
   const isContributor = currentUser?.role === 'Kontributor Berita';
   const isDpdUser = currentUser?.role === 'Pengurus DPD';
+  const isKcbiUser = currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI';
 
   return (
     <>
-      {/* Top Floating Admin Toolbar */}
-      <div className="bg-[#111827] text-white border-b border-red-600/50 px-3 sm:px-4 py-2 text-xs sticky top-0 z-40 shadow-md">
+      {/* Top Admin Toolbar */}
+      <div className="bg-[#111827] text-white border-b border-red-600/50 px-3 sm:px-4 py-2 text-xs relative z-40 shadow-md">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
           
           {/* Left: Role & Status */}
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
             <span className="font-bold text-gray-200">
-              {isDpdUser
+              {isKcbiUser
+                ? 'Sesi DPP KCBI Aktif'
+                : isDpdUser
                 ? `Sesi Pengurus DPD ${currentUser?.dpdProvince || ''}`
                 : isContributor
                 ? 'Sesi Kontributor Aktif'
                 : 'Mode Administrator Aktif'}
             </span>
             <span className="text-gray-500 hidden sm:inline">|</span>
-            <span className="text-gray-400 hidden sm:inline flex items-center gap-1">
-              <User className="w-3 h-3 text-red-400" />
+            <span className="text-gray-400 hidden sm:inline-flex items-center gap-1 whitespace-nowrap">
+              <User className="w-3 h-3 text-red-400 shrink-0" />
               <span>{currentUser?.name || 'Admin'}</span>
             </span>
 
@@ -80,7 +83,7 @@ export default function AdminBar({ onOpenDashboard, onNavigateToArticle }) {
           {/* Right: Quick Controls */}
           <div className="flex items-center gap-2">
             {/* Requirement: Edit Frontpage Live Toggle (for admin) */}
-            {!isDpdUser && (
+            {!isDpdUser && !isKcbiUser && (
               <button
                 onClick={() => setIsLiveEditingFrontpage(!isLiveEditingFrontpage)}
                 className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer ${
@@ -98,7 +101,7 @@ export default function AdminBar({ onOpenDashboard, onNavigateToArticle }) {
             {/* Quick Instant Article Button */}
             <button
               onClick={() => setIsQuickOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold flex items-center gap-1.5 transition-all shadow-xs hover:scale-102 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold flex items-center gap-1.5 transition-[colors,transform] shadow-xs hover:scale-102 cursor-pointer"
               title="Tambah berita baru secara instan"
             >
               <Zap className="w-3.5 h-3.5 text-amber-300 fill-current" />
@@ -128,10 +131,10 @@ export default function AdminBar({ onOpenDashboard, onNavigateToArticle }) {
         </div>
       </div>
 
-      {/* Floating Action Button on Bottom Right for Instant News Creation */}
+      {/* Floating Action Button on Bottom Left for Instant News Creation (avoids FloatingSpeedDial collision) */}
       <button
         onClick={() => setIsQuickOpen(true)}
-        className="fixed bottom-6 right-6 z-40 p-3.5 sm:px-4 sm:py-3 rounded-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold text-xs shadow-2xl hover:scale-105 transition-all flex items-center gap-2 cursor-pointer border-2 border-white/20"
+        className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 min-h-[44px] px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold text-xs shadow-2xl hover:scale-105 transition-transform flex items-center gap-2 cursor-pointer border-2 border-white/20"
         title="Tulis Berita Baru Instan"
       >
         <Zap className="w-4 h-4 text-amber-300 fill-current" />

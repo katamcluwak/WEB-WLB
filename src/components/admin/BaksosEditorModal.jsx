@@ -24,6 +24,8 @@ import { useAdmin } from '../../context/AdminContext';
 import { BAKSOS_YEARLY_DATA } from '../../data/baksosData';
 import CaptchaBox from '../common/CaptchaBox';
 
+const ID_NUMBER_FORMATTER = new Intl.NumberFormat('id-ID');
+
 export default function BaksosEditorModal({
   isOpen,
   onClose,
@@ -572,10 +574,10 @@ export default function BaksosEditorModal({
                         <tr key={row.year} className="hover:bg-gray-50">
                           <td className="px-3 py-2 font-mono font-bold text-gray-900">{row.year}</td>
                           <td className="px-3 py-2 font-mono font-bold text-red-600 text-right">
-                            {new Intl.NumberFormat('id-ID').format(row.patients)}
+                            {ID_NUMBER_FORMATTER.format(row.patients)}
                           </td>
                           <td className="px-3 py-2 font-mono text-gray-600 text-right">
-                            {new Intl.NumberFormat('id-ID').format(row.cumulative)}
+                            {ID_NUMBER_FORMATTER.format(row.cumulative)}
                           </td>
                           <td className="px-3 py-2 text-center">
                             <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold">

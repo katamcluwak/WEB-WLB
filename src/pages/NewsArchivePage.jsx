@@ -2,9 +2,12 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Search, Calendar, Eye, MessageSquare, ChevronLeft, ChevronRight, Home, ChevronDown, Filter } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import ScrollReveal from '../components/common/ScrollReveal';
+import { DEFAULT_ARTICLE_IMAGE, applyImageFallback } from '../utils/defaultImages';
+
+const EMPTY_ARTICLES = [];
 
 export default function NewsArchivePage({
-  articles = [],
+  articles = EMPTY_ARTICLES,
   initialCategory = "Semua",
   onSelectArticle,
   onNavigate
@@ -185,9 +188,7 @@ export default function NewsArchivePage({
                     src={art.image}
                     alt={art.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    onError={(e) => {
-                      e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=400&auto=format&fit=crop";
-                    }}
+                    onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
                   />
                   <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-black/75 text-white backdrop-blur-xs">
                     {art.category}

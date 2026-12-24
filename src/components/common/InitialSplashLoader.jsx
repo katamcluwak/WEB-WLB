@@ -8,6 +8,12 @@ export default function InitialSplashLoader({ minDuration = 1800, forceShow = fa
   const [isFadingOut, setIsFadingOut] = useState(false);
 
   useEffect(() => {
+    // Tampilkan animasi pembuka hanya sekali per sesi kecuali dipaksa (forceShow)
+    if (!forceShow && typeof sessionStorage !== 'undefined' && sessionStorage.getItem('walubi_splash_shown') === 'true') {
+      setShouldRender(false);
+      return;
+    }
+
     // Tampilkan animasi loading dengan gelombang seismik saat halaman dimuat
     setShouldRender(true);
 
@@ -34,17 +40,8 @@ export default function InitialSplashLoader({ minDuration = 1800, forceShow = fa
         clearInterval(progressInterval);
         clearInterval(msgInterval);
         setStatusText('Selamat datang di Portal Resmi WALUBI');
-
-        // Tunggu sejenak di 100% lalu mulai transisi fade out
-        setTimeout(() => {
-          setIsFadingOut(true);
-          sessionStorage.setItem('walubi_splash_shown', 'true');
-
-          // Unmount sepenuhnya setelah transisi animasi selesai (600ms)
-          setTimeout(() => {
-            setShouldRender(false);
-          }, 600);
-        }, 250);
+        setIsFadingOut(true);
+        sessionStorage.setItem('walubi_splash_shown', 'true');
       }
     }, 30);
 
@@ -54,13 +51,18 @@ export default function InitialSplashLoader({ minDuration = 1800, forceShow = fa
     };
   }, [minDuration, forceShow]);
 
+  useEffect(() => {
+    if (!isFadingOut) return;
+    const fadeTimer = setTimeout(() => {
+      setShouldRender(false);
+    }, 350);
+    return () => clearTimeout(fadeTimer);
+  }, [isFadingOut]);
+
   // Tombol lewati langsung
   const handleSkip = () => {
     setIsFadingOut(true);
     sessionStorage.setItem('walubi_splash_shown', 'true');
-    setTimeout(() => {
-      setShouldRender(false);
-    }, 400);
   };
 
   if (!shouldRender) return null;
@@ -70,7 +72,7 @@ export default function InitialSplashLoader({ minDuration = 1800, forceShow = fa
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-gradient-to-b from-[#070b14] via-[#0b1324] to-[#05080f] text-white select-none overflow-hidden transition-all duration-600 ease-out ${
         isFadingOut ? 'opacity-0 scale-105 pointer-events-none filter blur-sm' : 'opacity-100 scale-100'
       }`}
-      style={{ willChange: 'opacity, transform' }}
+      style={{ willChange: isFadingOut ? 'opacity, transform' : 'auto' }}
       aria-label="Memuat Portal WALUBI"
       role="status"
     >

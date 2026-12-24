@@ -17,11 +17,14 @@ import {
   Building2,
   ShieldCheck,
   Sparkles,
-  Maximize2
+  Maximize2,
+  MessageCircle
 } from 'lucide-react';
 import ArticlePhotoCollage from '../common/ArticlePhotoCollage';
 import { isBoilerplateText } from '../../context/AdminContext';
 import { sanitizeArticleHtml } from '../../utils/sanitizeHtml';
+import { getArticleFullContent } from '../../data/articlesContentData';
+import CuratorWhatsAppModal from './CuratorWhatsAppModal';
 
 /**
  * ArticlePreviewModal
@@ -42,6 +45,7 @@ export default function ArticlePreviewModal({
 }) {
   const [rejectNote, setRejectNote] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
+  const [isCuratorWaModalOpen, setIsCuratorWaModalOpen] = useState(false);
 
   if (!isOpen || !article) return null;
 
@@ -56,6 +60,8 @@ export default function ArticlePreviewModal({
   const imagesList = Array.isArray(article.images) && article.images.length > 0
     ? article.images
     : (article.image ? [article.image] : []);
+
+  const effectiveContent = article.content || getArticleFullContent(article.id) || '';
 
   const handleApproveAction = () => {
     if (onApprove) {
@@ -296,16 +302,9 @@ export default function ArticlePreviewModal({
               <ArticlePhotoCollage
                 primaryImage={article.image || imagesList[0]}
                 extraImages={imagesList}
-                htmlContent={article.content || ''}
+                htmlContent={effectiveContent}
                 articleTitle={article.title}
               />
-            </div>
-          )}
-
-          {/* Excerpt / Lead */}
-          {article.excerpt && !isBoilerplateText(article.excerpt) && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-50 to-orange-50 border-l-4 border-red-600 text-gray-800 font-semibold leading-relaxed text-sm sm:text-base italic">
-              "{article.excerpt}"
             </div>
           )}
 
@@ -325,12 +324,12 @@ export default function ArticlePreviewModal({
               Isi Lengkap Artikel
             </h3>
             <div
-              className="prose prose-sm sm:prose-base max-w-none text-gray-800 leading-relaxed font-normal space-y-4"
+              className="article-content article-body prose prose-sm sm:prose-base max-w-none text-gray-800 leading-relaxed font-normal space-y-4"
               dangerouslySetInnerHTML={{
                 __html: sanitizeArticleHtml(
-                  isBoilerplateText(article.content)
-                    ? article.content.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '')
-                    : (article.content || `<p>${article.excerpt || 'Tidak ada teks isi berita.'}</p>`)
+                  isBoilerplateText(effectiveContent)
+                    ? effectiveContent.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '')
+                    : (effectiveContent || `<p>${article.excerpt || 'Tidak ada teks isi berita.'}</p>`)
                 )
               }}
             />
@@ -369,6 +368,17 @@ export default function ArticlePreviewModal({
               className="px-4 py-2 bg-white hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
             >
               Tutup Pratinjau
+            </button>
+
+            {/* Tombol Kirim Pratayang ke WhatsApp Kurator (Rusidi, Yoga, Dwipo) */}
+            <button
+              type="button"
+              onClick={() => setIsCuratorWaModalOpen(true)}
+              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+              title="Kirim pratayang ke WhatsApp Kurator (Rusidi, Yoga, Dwipo)"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Kirim Pratayang WA</span>
             </button>
 
             {onEdit && (
@@ -410,6 +420,14 @@ export default function ArticlePreviewModal({
         </div>
 
       </div>
+
+      {/* Modal Notifikasi & Pengaturan WhatsApp Kurator */}
+      <CuratorWhatsAppModal
+        isOpen={isCuratorWaModalOpen}
+        onClose={() => setIsCuratorWaModalOpen(false)}
+        article={article}
+        initialTab="send"
+      />
     </div>
   );
 }

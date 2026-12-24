@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, RotateCcw, ExternalLink, Share2, Sparkles, CheckCircle2, Image as ImageIcon, Edit3 } from 'lucide-react';
+import { AlertTriangle, RotateCcw, ExternalLink, Share2, Sparkles, CheckCircle2, Image as ImageIcon, Edit3, ShieldCheck, Sliders, Mail } from 'lucide-react';
 import { FacebookRoundIcon, YoutubeRoundIcon, InstagramRoundIcon } from '../SocialMediaEditorModal';
 import { useAdmin, DEFAULT_FRONTPAGE_SETTINGS } from '../../../context/AdminContext';
 import SidebarBannerEditorModal from '../../common/SidebarBannerEditorModal';
@@ -9,9 +9,11 @@ export default function SettingsTab({
   setSettingsForm,
   handleSettingsSave,
   resetToDefaults,
-  showToast
+  showToast,
+  onOpenCloudflareSettings,
+  onOpenEmailRecoverySettings
 }) {
-  const { frontpageSettings } = useAdmin();
+  const { frontpageSettings, cloudflareSettings } = useAdmin();
   const [isBannerEditorOpen, setIsBannerEditorOpen] = useState(false);
   const sidebarBanner = frontpageSettings?.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner;
   const socials = settingsForm.socials || {};
@@ -353,6 +355,76 @@ export default function SettingsTab({
             </div>
           </div>
         </div>
+
+        {/* Bagian 4: Keamanan Anti-Bot Cloudflare Turnstile */}
+        <div className="p-5 rounded-2xl border border-orange-200 bg-orange-50/40 space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-orange-600" />
+                <span>Keamanan Anti-Bot Cloudflare Turnstile</span>
+              </h4>
+              <p className="text-[11px] text-gray-500 mt-0.5">
+                Status proteksi verifikasi manusia pada menu login dan formulir pesan aspirasi umat
+              </p>
+            </div>
+            {onOpenCloudflareSettings && (
+              <button
+                type="button"
+                onClick={onOpenCloudflareSettings}
+                className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>Buka Pengaturan Lengkap Cloudflare</span>
+              </button>
+            )}
+          </div>
+
+          <div className="p-3 bg-white rounded-xl border border-gray-200 flex items-center justify-between flex-wrap gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                cloudflareSettings?.enabled !== false ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-gray-100 text-gray-600'
+              }`}>
+                {cloudflareSettings?.enabled !== false ? 'Aktif (Terlindungi)' : 'Nonaktif'}
+              </span>
+              <span className="text-xs font-bold text-gray-800">
+                Mode: {cloudflareSettings?.mode === 'invisible' ? 'Smart Managed (Otomatis)' : 'Interaktif (Wajib Centang)'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] text-gray-500 font-medium">
+              <span>Cakupan: {cloudflareSettings?.protectLogin !== false ? 'Login Admin' : ''}{cloudflareSettings?.protectAspirasi !== false ? ' & Form Aspirasi' : ''}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Bagian 4b: Pintasan Pemulihan Kata Sandi Super Admin via Email */}
+        {onOpenEmailRecoverySettings && (
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-indigo-50/80 to-blue-50/50 border border-indigo-200/80 space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-white shadow-xs border border-indigo-200 flex items-center justify-center text-indigo-700">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black text-gray-900">
+                    Pemulihan Kata Sandi Super Admin via Email (OTP 6-Digit)
+                  </h4>
+                  <p className="text-xs text-gray-600 mt-0.5">
+                    Konfigurasi SMTP resmi / Gmail App Password dan Webhook Google Apps Script untuk fitur lupa sandi Super Admin
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenEmailRecoverySettings}
+                className="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Atur Email Pemulihan & SMTP</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Tombol Simpan Form Utama */}
         <div className="pt-2 flex items-center justify-between border-t border-gray-200">

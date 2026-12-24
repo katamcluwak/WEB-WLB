@@ -28,17 +28,32 @@ export default defineConfig({
       '/berita': {
         target: 'http://localhost:5000',
         changeOrigin: true,
-        secure: false
+        secure: false,
+        bypass(req) {
+          if (req.headers.accept && req.headers.accept.includes('text/html')) {
+            return '/index.html';
+          }
+        }
       },
       '/warta': {
         target: 'http://localhost:5000',
         changeOrigin: true,
-        secure: false
+        secure: false,
+        bypass(req) {
+          if (req.headers.accept && req.headers.accept.includes('text/html')) {
+            return '/index.html';
+          }
+        }
       },
       '/buku-acara-waisak': {
         target: 'http://localhost:5000',
         changeOrigin: true,
-        secure: false
+        secure: false,
+        bypass(req) {
+          if (req.headers.accept && req.headers.accept.includes('text/html')) {
+            return '/index.html';
+          }
+        }
       },
       '/sitemap.xml': {
         target: 'http://localhost:5000',
@@ -69,17 +84,32 @@ export default defineConfig({
       '/berita': {
         target: 'http://localhost:5000',
         changeOrigin: true,
-        secure: false
+        secure: false,
+        bypass(req) {
+          if (req.headers.accept && req.headers.accept.includes('text/html')) {
+            return '/index.html';
+          }
+        }
       },
       '/warta': {
         target: 'http://localhost:5000',
         changeOrigin: true,
-        secure: false
+        secure: false,
+        bypass(req) {
+          if (req.headers.accept && req.headers.accept.includes('text/html')) {
+            return '/index.html';
+          }
+        }
       },
       '/buku-acara-waisak': {
         target: 'http://localhost:5000',
         changeOrigin: true,
-        secure: false
+        secure: false,
+        bypass(req) {
+          if (req.headers.accept && req.headers.accept.includes('text/html')) {
+            return '/index.html';
+          }
+        }
       },
       '/sitemap.xml': {
         target: 'http://localhost:5000',
@@ -110,11 +140,23 @@ export default defineConfig({
           if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/scheduler')) {
             return 'vendor-react';
           }
+          if (id.includes('src/data/articlesContentData')) {
+            return 'data-articles-content';
+          }
+          if (id.includes('src/data/tipitakaCatalogData')) {
+            return 'data-tipitaka-catalog';
+          }
+          if (id.includes('src/data/tipitakaCoreTexts')) {
+            return 'data-tipitaka-core';
+          }
           if (id.includes('src/data/walubiData')) {
             return 'data-walubi';
           }
-          if (id.includes('src/data/youtubeVideosData') || id.includes('src/data/indonesiaMapData')) {
-            return 'data-media-map';
+          if (id.includes('src/data/youtubeVideosData')) {
+            return 'data-youtube-videos';
+          }
+          if (id.includes('src/data/indonesiaMapData')) {
+            return 'data-map';
           }
         }
       }

@@ -17,8 +17,9 @@ module.exports = {
     {
       name: 'walubi-portal',
       script: 'server/index.js',
-      instances: 'max',
-      exec_mode: 'cluster',
+      // Gunakan mode fork 1 instance agar FileDb, PoW challenge store, dan rate-limiter in-memory konsisten
+      instances: 1,
+      exec_mode: 'fork',
       autorestart: true,
       watch: false,
       max_memory_restart: '500M',

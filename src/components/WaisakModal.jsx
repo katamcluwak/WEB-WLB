@@ -59,6 +59,7 @@ function PdfViewer({ url, title, onClose }) {
         <iframe
           src={url}
           title={title}
+          sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
           className="w-full h-full border-0"
           style={{ minHeight: '100%' }}
         />
@@ -124,6 +125,7 @@ function DocCard({ doc }) {
             <iframe
               src={doc.url}
               title={doc.title}
+              sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
               className="w-full h-full border-0"
             />
           </div>
@@ -183,7 +185,7 @@ function DocCard({ doc }) {
 
 export default function WaisakModal({ isOpen, onClose }) {
   const { waisakContent, menuTitles } = useAdmin();
-  const [activeTab, setActiveTab] = useState('prosesi');
+  const [activeTab, setActiveTab] = useState('tema');
 
   const content = waisakContent || DEFAULT_WAISAK_CONTENT;
 
@@ -269,6 +271,16 @@ export default function WaisakModal({ isOpen, onClose }) {
         {/* Tab Buttons */}
         <div className="px-6 bg-gray-50 border-b border-gray-200 flex items-center gap-2 overflow-x-auto py-2.5">
           <button
+            onClick={() => setActiveTab('tema')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === 'tema'
+                ? 'bg-red-600 text-white shadow-xs'
+                : 'text-gray-600 hover:bg-white hover:text-gray-900'
+            }`}
+          >
+            {content.tabTitles?.tema || menuTitles?.waisakTabTema || 'Tema & Makna Waisak'}
+          </button>
+          <button
             onClick={() => setActiveTab('prosesi')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'prosesi'
@@ -287,16 +299,6 @@ export default function WaisakModal({ isOpen, onClose }) {
             }`}
           >
             {content.tabTitles?.streaming || menuTitles?.waisakTabStreaming || 'Live Streaming'}
-          </button>
-          <button
-            onClick={() => setActiveTab('tema')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'tema'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'text-gray-600 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            {content.tabTitles?.tema || menuTitles?.waisakTabTema || 'Tema & Makna Waisak'}
           </button>
 
           {/* Sub-Menu Tambahan Kustom */}
@@ -411,6 +413,7 @@ export default function WaisakModal({ isOpen, onClose }) {
                     <iframe
                       src={pdfEmbedUrl}
                       title={activeRundownPdf.title || 'Rundown Acara Waisak'}
+                      sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
                       className="w-full h-full border-0"
                       allow="autoplay; fullscreen"
                     />
@@ -435,6 +438,7 @@ export default function WaisakModal({ isOpen, onClose }) {
                 <iframe
                   src="https://www.youtube.com/embed/Hy-5ZIqyXOA?rel=0"
                   title="Waisak Nasional Live Streaming"
+                  sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
                   className="w-full h-full border-0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

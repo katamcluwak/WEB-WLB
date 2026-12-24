@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { optimizeImage, isImageMime } from './imageOptimizer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,11 +42,40 @@ class StorageAdapter {
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, '') || 'general';
 
-    const sanitizedName = fileName
+    let finalBuffer = buffer;
+    let finalMimeType = mimeType;
+    let originalSize = buffer.length;
+    let compressedSize = buffer.length;
+    let savingsPercent = 0;
+    let isOptimized = false;
+
+    // Periksa apakah berkas berupa gambar untuk kompresi otomatis WebP
+    const isImage = isImageMime(mimeType) || /\.(jpe?g|png|webp|bmp|tiff|avif)$/i.test(fileName);
+    let outputExt = path.extname(fileName).toLowerCase() || '.bin';
+
+    if (isImage && cleanCategory !== 'pdf' && cleanCategory !== 'audio') {
+      try {
+        const opt = await optimizeImage(buffer, { category: cleanCategory });
+        if (opt.isOptimized && opt.buffer) {
+          finalBuffer = opt.buffer;
+          finalMimeType = 'image/webp';
+          outputExt = '.webp';
+          compressedSize = opt.compressedSize;
+          savingsPercent = opt.savingsPercent;
+          isOptimized = true;
+          console.log(`[Storage] Gambar berhasil dioptimasi WebP (${(originalSize / 1024).toFixed(1)} KB -> ${(compressedSize / 1024).toFixed(1)} KB, hemat ${savingsPercent}%)`);
+        }
+      } catch (optErr) {
+        console.warn('[Storage] Gagal mengoptimasi gambar, menggunakan berkas asli:', optErr.message);
+      }
+    }
+
+    const baseName = fileName.replace(/\.[^/.]+$/, '');
+    const sanitizedBase = baseName
       .toLowerCase()
       .replace(/[^a-z0-9._-]/g, '_')
       .replace(/_{2,}/g, '_');
-    const uniqueFileName = `${Date.now()}_${sanitizedName}`;
+    const uniqueFileName = `${Date.now()}_${sanitizedBase}${outputExt}`;
 
     // 1. Jika driver S3/R2 aktif dan terkonfigurasi
     if (this.driver === 's3' && this.isS3Configured) {
@@ -59,7 +89,11 @@ class StorageAdapter {
           url: cloudUrl,
           key: s3Key,
           driver: 's3',
-          fileName: uniqueFileName
+          fileName: uniqueFileName,
+          originalSize,
+          compressedSize,
+          savingsPercent,
+          isOptimized
         };
       } catch (err) {
         console.warn('[Storage] Gagal mengunggah ke S3/R2, beralih ke penyimpanan lokal:', err.message);
@@ -73,7 +107,20 @@ class StorageAdapter {
     }
 
     const targetPath = path.join(categoryDir, uniqueFileName);
-    fs.writeFileSync(targetPath, buffer);
+    fs.writeFileSync(targetPath, finalBuffer);
+
+    // Cermin otomatis ke dist/uploads jika dist ada (untuk production build)
+    try {
+      const distCategoryDir = path.resolve(__dirname, '../dist/uploads', cleanCategory);
+      if (fs.existsSync(path.resolve(__dirname, '../dist'))) {
+        if (!fs.existsSync(distCategoryDir)) {
+          fs.mkdirSync(distCategoryDir, { recursive: true });
+        }
+        fs.writeFileSync(path.join(distCategoryDir, uniqueFileName), finalBuffer);
+      }
+    } catch (distErr) {
+      // Ignored
+    }
 
     const publicUrl = `/uploads/${cleanCategory}/${uniqueFileName}`;
     return {
@@ -81,7 +128,11 @@ class StorageAdapter {
       url: publicUrl,
       path: targetPath,
       driver: 'local',
-      fileName: uniqueFileName
+      fileName: uniqueFileName,
+      originalSize,
+      compressedSize,
+      savingsPercent,
+      isOptimized
     };
   }
 

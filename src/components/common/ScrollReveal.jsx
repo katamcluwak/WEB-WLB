@@ -11,29 +11,28 @@ import React, { useRef, useState, useEffect } from 'react';
 export default function ScrollReveal({
   children,
   className = '',
-  threshold = 0.12,
-  rootMargin = '0px 0px -40px 0px',
+  threshold = 0.01,
+  rootMargin = '0px 0px 80px 0px',
   direction = 'up', // 'up' | 'down' | 'left' | 'right' | 'zoom' | 'fade'
   delay = 0,
   duration = 720,
   once = true
 }) {
   const ref = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(() => (typeof IntersectionObserver === 'undefined'));
 
   useEffect(() => {
     const node = ref.current;
-    if (!node) return;
-
-    // Fallback jika browser lawas tidak mendukung IntersectionObserver
-    if (!('IntersectionObserver' in window)) {
-      setIsVisible(true);
+    if (!node || typeof IntersectionObserver === 'undefined') {
       return;
     }
 
+    const safeThreshold = Math.min(threshold, 0.02);
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        const viewportBottom = (window.innerHeight || 800) + 80;
+        const alreadyInView = entry.boundingClientRect.top <= viewportBottom && entry.boundingClientRect.bottom >= -40;
+        if (entry.isIntersecting || alreadyInView) {
           setIsVisible(true);
           if (once) {
             observer.unobserve(node);
@@ -43,7 +42,7 @@ export default function ScrollReveal({
         }
       },
       {
-        threshold,
+        threshold: safeThreshold,
         rootMargin
       }
     );
@@ -82,7 +81,7 @@ export default function ScrollReveal({
         opacity: isVisible ? 1 : 0,
         transform: getTransform(),
         transition: `opacity ${duration}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`,
-        willChange: 'opacity, transform'
+        willChange: isVisible ? 'auto' : 'opacity, transform'
       }}
       className={`scroll-reveal-box ${isVisible ? 'is-revealed' : 'is-hidden'} ${className}`}
     >

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { DEFAULT_ARTICLE_IMAGE, applyImageFallback } from '../../utils/defaultImages';
 import {
   Images,
   Maximize2,
@@ -10,21 +11,29 @@ import {
   ExternalLink
 } from 'lucide-react';
 
+const EMPTY_EXTRA_IMAGES = [];
+
 export default function ArticlePhotoCollage({
   primaryImage,
-  extraImages = [],
+  extraImages = EMPTY_EXTRA_IMAGES,
   htmlContent = '',
   articleTitle = 'Warta WALUBI'
 }) {
   // Extract all unique images
   const allImages = useMemo(() => {
+    const seen = new Set();
     const list = [];
-    if (primaryImage) list.push(primaryImage);
+    const addImage = (url) => {
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        list.push(url);
+      }
+    };
+
+    addImage(primaryImage);
 
     if (Array.isArray(extraImages)) {
-      extraImages.forEach((img) => {
-        if (img && !list.includes(img)) list.push(img);
-      });
+      extraImages.forEach(addImage);
     }
 
     // Extract images from htmlContent if present
@@ -32,14 +41,11 @@ export default function ArticlePhotoCollage({
       const imgRegex = /<img[^>]+src=["']([^"']+)["']/gi;
       let match;
       while ((match = imgRegex.exec(htmlContent)) !== null) {
-        const url = match[1];
-        if (url && !list.includes(url)) {
-          list.push(url);
-        }
+        addImage(match[1]);
       }
     }
 
-    return list.filter(Boolean);
+    return list;
   }, [primaryImage, extraImages, htmlContent]);
 
   // Lightbox state & View mode state
@@ -102,7 +108,7 @@ export default function ArticlePhotoCollage({
   if (allImages.length === 0) return null;
 
   return (
-    <div className="space-y-3.5 my-2">
+    <div className="space-y-3.5 my-2 w-full">
       {/* 1. Header Bar: Info Dokumen & Tombol Lihat Semua Foto */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-0.5 px-1">
         <div className="flex items-center gap-2">
@@ -168,10 +174,7 @@ export default function ArticlePhotoCollage({
                   alt={`${articleTitle} - Foto ${idx + 1}`}
                   loading="lazy"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                  onError={(e) => {
-                    e.target.src =
-                      'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
-                  }}
+                  onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
                 />
                 {/* Index badge */}
                 <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-lg bg-black/60 backdrop-blur-xs text-white text-[11px] font-bold shadow-xs">
@@ -203,22 +206,19 @@ export default function ArticlePhotoCollage({
         </div>
       ) : (
         /* 3. Mode Kolase Ringkas Proporsional (Harmonious Editorial Collage) */
-        <div>
+        <div className="w-full">
           {/* SINGLE PHOTO */}
           {allImages.length === 1 && (
             <div
               onClick={() => openLightbox(0)}
-              className="group relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-[16/10] max-h-[500px] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-sm hover:shadow-md transition-all border border-gray-200/80 cursor-pointer"
+              className="group relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-sm hover:shadow-md transition-all border border-gray-200/80 cursor-pointer"
             >
               <img
                 src={allImages[0]}
                 alt={articleTitle}
                 loading="lazy"
                 className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
-                onError={(e) => {
-                  e.target.src =
-                    'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
-                }}
+                onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
               />
               <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 text-xs font-semibold shadow-lg">
                 <Maximize2 className="w-3.5 h-3.5" />
@@ -229,12 +229,12 @@ export default function ArticlePhotoCollage({
 
           {/* 2 PHOTOS */}
           {allImages.length === 2 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 w-full">
               {allImages.map((img, idx) => (
                 <div
                   key={`col-2-${idx}`}
                   onClick={() => openLightbox(idx)}
-                  className="group relative aspect-[4/3] sm:aspect-[16/10] rounded-2xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
+                  className="group relative w-full aspect-[4/3] sm:aspect-[16/10] rounded-2xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
                 >
                   <img
                     src={img}
@@ -254,10 +254,10 @@ export default function ArticlePhotoCollage({
 
           {/* 3 PHOTOS: 1 Lead Top (16:10) + 2 Companion Below (16:10 / 4:3) */}
           {allImages.length === 3 && (
-            <div className="space-y-3.5">
+            <div className="space-y-3.5 w-full">
               <div
                 onClick={() => openLightbox(0)}
-                className="group relative aspect-[16/10] sm:aspect-[16/9] max-h-[440px] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
+                className="group relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
               >
                 <img
                   src={allImages[0]}
@@ -271,7 +271,7 @@ export default function ArticlePhotoCollage({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-2 gap-3.5 w-full">
                 {allImages.slice(1, 3).map((img, idx) => (
                   <div
                     key={`col-3-${idx}`}
@@ -297,10 +297,10 @@ export default function ArticlePhotoCollage({
 
           {/* 4 PHOTOS: 1 Lead Top (16:10) + 3 Companion Below (4:3) */}
           {allImages.length === 4 && (
-            <div className="space-y-3.5">
+            <div className="space-y-3.5 w-full">
               <div
                 onClick={() => openLightbox(0)}
-                className="group relative aspect-[16/10] sm:aspect-[16/9] max-h-[420px] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
+                className="group relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-xs hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
               >
                 <img
                   src={allImages[0]}
@@ -314,7 +314,7 @@ export default function ArticlePhotoCollage({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 sm:gap-3.5">
+              <div className="grid grid-cols-3 gap-3 sm:gap-3.5 w-full">
                 {allImages.slice(1, 4).map((img, idx) => (
                   <div
                     key={`col-4-${idx}`}
@@ -340,21 +340,18 @@ export default function ArticlePhotoCollage({
 
           {/* 5+ PHOTOS: 1 Proportional Lead Hero + 4 Harmonious Thumbnails Strip */}
           {allImages.length >= 5 && (
-            <div className="space-y-3.5">
+            <div className="space-y-3.5 w-full">
               {/* Main Hero Photo */}
               <div
                 onClick={() => openLightbox(0)}
-                className="group relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-[16/10] max-h-[480px] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-sm hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
+                className="group relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl sm:rounded-3xl overflow-hidden bg-gray-950 shadow-sm hover:shadow-md transition-all cursor-pointer border border-gray-200/80"
               >
                 <img
                   src={allImages[0]}
                   alt={`${articleTitle} - Foto Utama`}
                   loading="lazy"
                   className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
-                  onError={(e) => {
-                    e.target.src =
-                      'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
-                  }}
+                  onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-4">
                   <span className="text-white text-xs font-bold drop-shadow">
@@ -368,7 +365,7 @@ export default function ArticlePhotoCollage({
               </div>
 
               {/* 4 Companion Thumbnails */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5 pt-0.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5 pt-0.5 w-full">
                 {allImages.slice(1, 5).map((img, idx) => {
                   const isLastItem = idx === 3;
                   const remainingCount = allImages.length - 5;

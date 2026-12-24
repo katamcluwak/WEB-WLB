@@ -18,9 +18,10 @@ import { useAdmin } from '../context/AdminContext';
 import { DPD_ACCOUNTS } from '../data/dpdAccounts';
 import { MAJELIS_ACCOUNTS } from '../data/majelisAccounts';
 import CaptchaBox from './common/CaptchaBox';
+import CloudflareTurnstile from './common/CloudflareTurnstile';
 
 export default function AspirationModal({ isOpen, onClose }) {
-  const { addAspiration, majelisAccounts } = useAdmin();
+  const { addAspiration, majelisAccounts, cloudflareSettings } = useAdmin();
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -31,10 +32,14 @@ export default function AspirationModal({ isOpen, onClose }) {
   });
   const [captchaInput, setCaptchaInput] = useState('');
   const [isCaptchaValid, setIsCaptchaValid] = useState(false);
+  const [isCloudflareVerified, setIsCloudflareVerified] = useState(false);
+  const [challengePayload, setChallengePayload] = useState(null);
   const [captchaError, setCaptchaError] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const isCloudflareActive = cloudflareSettings?.enabled !== false && cloudflareSettings?.protectAspirasi !== false;
 
   if (!isOpen) return null;
 
@@ -52,22 +57,28 @@ export default function AspirationModal({ isOpen, onClose }) {
       return;
     }
 
-    // Security Captcha validation check
-    if (!captchaInput.trim()) {
-      setCaptchaError('Mohon ketikkan kode verifikasi keamanan di atas.');
-      return;
-    }
-
-    if (!isCaptchaValid) {
-      setCaptchaError('Kode verifikasi tidak sesuai. Silakan periksa kembali atau muat ulang kode.');
-      return;
+    // Security Verification check (Cloudflare or CaptchaBox)
+    if (isCloudflareActive) {
+      if (!isCloudflareVerified) {
+        setCaptchaError('Verifikasi bahwa Anda adalah manusia wajib dicentang.');
+        return;
+      }
+    } else {
+      if (!captchaInput.trim()) {
+        setCaptchaError('Mohon ketikkan kode verifikasi keamanan di atas.');
+        return;
+      }
+      if (!isCaptchaValid) {
+        setCaptchaError('Kode verifikasi tidak sesuai. Silakan periksa kembali atau muat ulang kode.');
+        return;
+      }
     }
 
     setCaptchaError('');
     setIsSubmitting(true);
     try {
       if (addAspiration) {
-        await addAspiration({ ...formData, hp_website: honeypot });
+        await addAspiration({ ...formData, hp_website: honeypot, challengePayload });
       }
       setIsSubmitted(true);
     } catch (err) {
@@ -82,6 +93,7 @@ export default function AspirationModal({ isOpen, onClose }) {
     setIsSubmitted(false);
     setCaptchaInput('');
     setIsCaptchaValid(false);
+    setIsCloudflareVerified(false);
     setCaptchaError('');
     setHoneypot('');
     setFormData({
@@ -295,16 +307,29 @@ export default function AspirationModal({ isOpen, onClose }) {
                 />
               </div>
 
-              {/* Keamanan Verifikasi Captcha Anti-Spam */}
-              <CaptchaBox
-                userInput={captchaInput}
-                onChange={(val) => {
-                  setCaptchaInput(val);
-                  if (captchaError) setCaptchaError('');
-                }}
-                onValidate={(isValid) => setIsCaptchaValid(isValid)}
-                error={captchaError}
-              />
+              {/* Keamanan Verifikasi Anti-Spam (Cloudflare / CaptchaBox) */}
+              {isCloudflareActive ? (
+                <CloudflareTurnstile
+                  purpose="aspirasi"
+                  onVerify={(isValid, payload = null) => {
+                    setIsCloudflareVerified(Boolean(isValid));
+                    setChallengePayload(isValid ? payload : null);
+                    if (isValid) setCaptchaError('');
+                  }}
+                  error={captchaError}
+                  mode={cloudflareSettings?.mode || 'interactive'}
+                />
+              ) : (
+                <CaptchaBox
+                  userInput={captchaInput}
+                  onChange={(val) => {
+                    setCaptchaInput(val);
+                    if (captchaError) setCaptchaError('');
+                  }}
+                  onValidate={(isValid) => setIsCaptchaValid(isValid)}
+                  error={captchaError}
+                />
+              )}
 
               {/* Buttons */}
               <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-gray-100">

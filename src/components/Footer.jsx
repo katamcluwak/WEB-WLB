@@ -3,6 +3,7 @@ import { Phone, Mail, MapPin, ExternalLink, Lock, ShieldCheck, Edit3 } from 'luc
 import { WALUBI_INFO } from '../data/walubiData';
 import { useAdmin } from '../context/AdminContext';
 import SocialMediaEditorModal from './admin/SocialMediaEditorModal';
+import PrivacyPolicyModal from './common/PrivacyPolicyModal';
 
 export default function Footer({
   onNavigate,
@@ -20,6 +21,7 @@ export default function Footer({
 }) {
   const { isAuthenticated, currentUser, isModuleEnabled, menuTitles, siteInfo } = useAdmin();
   const [isSocialModalOpen, setIsSocialModalOpen] = useState(false);
+  const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState(false);
   const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Administrator' || currentUser?.role === 'Super Administrator'));
 
   const socials = siteInfo?.socials || WALUBI_INFO.socials;
@@ -45,7 +47,7 @@ export default function Footer({
   };
 
   const handleWaisakBook = () => {
-    if (onNavigate) onNavigate('buku-acara-waisak');
+    if (onNavigate) onNavigate('waisak', { tab: 'buku' });
   };
 
   const handleVideo = () => {
@@ -70,7 +72,7 @@ export default function Footer({
 
   return (
     <footer className="bg-[#f0f2f5] border-t border-gray-200 mt-12 text-gray-700">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-24 lg:pt-16 lg:pb-20">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
           
           {/* Column 1: WALUBI Logo & Brand (lg:col-span-3) */}
@@ -95,7 +97,7 @@ export default function Footer({
                 href={socials.facebook}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-gray-600 transition-all shadow-2xs hover:scale-105"
+                className="min-w-[42px] min-h-[42px] w-[42px] h-[42px] rounded-full bg-white border border-gray-200 hover:border-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-gray-600 transition-colors shadow-2xs hover:scale-105"
                 title={`Facebook: ${socials.facebook}`}
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -106,7 +108,7 @@ export default function Footer({
                 href={socials.youtube}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center text-gray-600 transition-all shadow-2xs hover:scale-105"
+                className="min-w-[42px] min-h-[42px] w-[42px] h-[42px] rounded-full bg-white border border-gray-200 hover:border-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center text-gray-600 transition-colors shadow-2xs hover:scale-105"
                 title={`YouTube: ${socials.youtube}`}
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -117,7 +119,7 @@ export default function Footer({
                 href={socials.instagram}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white border border-gray-200 hover:border-pink-600 hover:bg-pink-600 hover:text-white flex items-center justify-center text-gray-600 transition-all shadow-2xs hover:scale-105"
+                className="min-w-[42px] min-h-[42px] w-[42px] h-[42px] rounded-full bg-white border border-gray-200 hover:border-pink-600 hover:bg-pink-600 hover:text-white flex items-center justify-center text-gray-600 transition-colors shadow-2xs hover:scale-105"
                 title={`Instagram: ${socials.instagram}`}
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -130,7 +132,7 @@ export default function Footer({
                 <button
                   type="button"
                   onClick={() => setIsSocialModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold transition-all shadow-2xs hover:scale-105 cursor-pointer ml-1"
+                  className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold transition-colors shadow-2xs hover:scale-105 cursor-pointer ml-1"
                   title="Admin: Edit Tautan Facebook, YouTube, & Instagram"
                 >
                   <Edit3 className="w-3 h-3 text-red-600" />
@@ -140,60 +142,74 @@ export default function Footer({
             </div>
           </div>
 
-          {/* Column 2: MAIN OFFICE (lg:col-span-3) */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-wider text-gray-900 border-b border-gray-200 pb-2">
-              Main Office
-            </h4>
+          {/* Column 2: MAIN OFFICE (lg:col-span-2) */}
+          <div className="lg:col-span-2 space-y-3">
+            <div className="flex items-center justify-between border-b border-gray-200 pb-2 h-7 sm:h-8">
+              <h4 className="text-xs font-black uppercase tracking-wider text-gray-900">
+                Main Office
+              </h4>
+            </div>
             <p className="text-xs text-gray-600 leading-relaxed font-medium">
               Gedung BERCA Lantai 2<br />
-              Jl. Abdul Muis No.62 Jakarta Pusat - DKI Jakarta Indonesia 10160
+              Jl. Abdul Muis No.62 Jakarta Pusat - DKI Jakarta 10160
             </p>
             <div className="space-y-2 pt-1 text-xs font-medium text-gray-600">
               <div className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-                <span>+62 21 3518 801</span>
+                <a href="tel:+62213518801" className="hover:text-blue-700 transition-colors">
+                  +62 21 3518 801
+                </a>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-                <span>dppwalubi@gmail.com</span>
+                <a href="mailto:dppwalubi@gmail.com" className="truncate hover:text-blue-700 transition-colors" title="dppwalubi@gmail.com">
+                  dppwalubi[at]gmail.com
+                </a>
+              </div>
+              <div className="flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                <a href="mailto:dpp@walubi.or.id" className="truncate hover:text-blue-700 transition-colors" title="dpp@walubi.or.id">
+                  {'dpp{at}walubi.or.id'}
+                </a>
               </div>
             </div>
           </div>
 
-          {/* Column 3: ORGANISASI (lg:col-span-3) */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-wider text-gray-900 border-b border-gray-200 pb-2">
-              Organisasi
-            </h4>
-            <ul className="space-y-2 text-xs font-medium text-gray-600">
+          {/* Column 3: ORGANISASI (lg:col-span-3) - Seragam dengan Informasi WALUBI */}
+          <div className="lg:col-span-3 space-y-3 text-left">
+            <div className="flex items-center justify-between border-b border-gray-200 pb-2 h-7 sm:h-8">
+              <h4 className="text-xs font-black uppercase tracking-wider text-gray-900">
+                Organisasi
+              </h4>
+            </div>
+            <ul className="space-y-2 text-xs font-medium text-gray-600 text-left">
               {(!isModuleEnabled || isModuleEnabled('organisasi')) && (
                 <>
                   <li>
                     <button
                       onClick={() => handleOrg('profil')}
-                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                      <span>{menuTitles?.profil || 'Tentang Walubi'}</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                      <span className="text-left truncate">{menuTitles?.profil || 'Profil & Sejarah WALUBI'}</span>
                     </button>
                   </li>
                   <li>
                     <button
                       onClick={() => handleOrg('adart')}
-                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                      <span>{menuTitles?.adart || 'AD/ART'}</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                      <span className="text-left truncate">{menuTitles?.adart || 'Anggaran Dasar & ART (AD/ART)'}</span>
                     </button>
                   </li>
                   <li>
                     <button
                       onClick={() => handleOrg('struktur')}
-                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                      <span>{menuTitles?.struktur || 'Struktur Organisasi'}</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                      <span className="text-left truncate">{menuTitles?.struktur || 'Struktur Organisasi & Pimpinan'}</span>
                     </button>
                   </li>
                 </>
@@ -202,10 +218,10 @@ export default function Footer({
                 <li>
                   <button
                     onClick={handleDpd}
-                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
+                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                    <span>{menuTitles?.dpd || 'DPD WALUBI'}</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                    <span className="text-left truncate">{menuTitles?.dpd || 'Direktori DPD WALUBI se-Indonesia'}</span>
                   </button>
                 </li>
               )}
@@ -213,177 +229,211 @@ export default function Footer({
                 <li>
                   <button
                     onClick={() => handleOrg('dewan')}
-                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
+                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                    <span>{menuTitles?.dewan || 'Dewan Walubi'}</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                    <span className="text-left truncate">{menuTitles?.dewan || 'Dewan WALUBI & Vidyaka Sabha'}</span>
                   </button>
                 </li>
               )}
             </ul>
           </div>
 
-          {/* Column 4: INFORMASI WALUBI (lg:col-span-3) */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-wider text-gray-900 border-b border-gray-200 pb-2">
-              Informasi WALUBI
-            </h4>
-            <ul className="space-y-2 text-xs font-medium text-gray-600">
-              {(!isModuleEnabled || isModuleEnabled('berita')) && (
-                <li>
-                  <button
-                    onClick={() => handleNews('Warta Walubi')}
-                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                    <span>{menuTitles?.wartaWalubi || 'Warta Walubi'}</span>
-                  </button>
-                </li>
-              )}
-              {(!isModuleEnabled || isModuleEnabled('agenda')) && (
-                <>
+          {/* Column 4: INFORMASI WALUBI (lg:col-span-4) - Tata Letak Seragam & Presisi */}
+          <div className="lg:col-span-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-gray-200 pb-2 h-7 sm:h-8">
+              <h4 className="text-xs font-black uppercase tracking-wider text-gray-900">
+                Informasi WALUBI
+              </h4>
+              <span className="text-[10px] font-bold text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
+                Navigasi Cepat
+              </span>
+            </div>
+
+            {/* Grid 2 Subkolom Ringkas & Rapi */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs font-medium text-gray-600">
+              {/* Subkolom 1: Warta, Agenda, Layanan */}
+              <ul className="space-y-2">
+                {(!isModuleEnabled || isModuleEnabled('agenda')) && (
                   <li>
                     <button
                       onClick={() => onNavigate ? onNavigate('agenda') : null}
-                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                      <span>{menuTitles?.agenda || 'Agenda Kegiatan'}</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                      <span className="truncate">{menuTitles?.agenda || 'Agenda Kegiatan'}</span>
                     </button>
                   </li>
+                )}
+                {(!isModuleEnabled || isModuleEnabled('liturgi')) && (
                   <li>
                     <button
                       onClick={() => onOpenLiturgyModal && onOpenLiturgyModal()}
-                      className="hover:text-amber-600 transition-colors flex items-center gap-2 cursor-pointer text-amber-900 font-semibold"
+                      className="hover:text-amber-600 transition-colors flex items-center gap-2 cursor-pointer text-amber-900 font-semibold text-left w-full"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                      <span>Kalender Liturgis (.ics)</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                      <span className="truncate">Kalender Liturgis (.ics)</span>
                     </button>
                   </li>
+                )}
+                {(!isModuleEnabled || isModuleEnabled('vihara')) && (
                   <li>
                     <button
-                      onClick={() => onOpenViharaModal && onOpenViharaModal()}
-                      className="hover:text-blue-600 transition-colors flex items-center gap-2 cursor-pointer text-blue-900 font-semibold"
+                      onClick={() => {
+                        if (onNavigate) onNavigate('vihara');
+                        else if (onOpenViharaModal) onOpenViharaModal();
+                      }}
+                      className="hover:text-blue-600 transition-colors flex items-center gap-2 cursor-pointer text-blue-900 font-semibold text-left w-full"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                      <span>Direktori Vihara 14 Majelis</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
+                      <span className="truncate">Direktori Vihara 14 Majelis</span>
                     </button>
                   </li>
-                </>
-              )}
-              {(!isModuleEnabled || isModuleEnabled('waisak')) && (
-                <li>
-                  <button
-                    onClick={() => onNavigate ? onNavigate('waisak') : null}
-                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                    <span>{menuTitles?.waisak || 'Waisak Borobudur'}</span>
-                  </button>
-                </li>
-              )}
-              {(!isModuleEnabled || isModuleEnabled('majalah')) && (
-                <li>
-                  <button
-                    onClick={handleMagazine}
-                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                    <span>{menuTitles?.majalah || 'TABLOID WALUBI'}</span>
-                  </button>
-                </li>
-              )}
-              {(!isModuleEnabled || isModuleEnabled('bukuWaisak')) && (
-                <li>
-                  <button
-                    onClick={handleWaisakBook}
-                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                    <span>{menuTitles?.bukuWaisak || 'Buku Acara Waisak'}</span>
-                  </button>
-                </li>
-              )}
-              {(!isModuleEnabled || isModuleEnabled('video')) && (
-                <li>
-                  <button
-                    onClick={handleVideo}
-                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                    <span>{menuTitles?.video || 'Video'}</span>
-                  </button>
-                </li>
-              )}
-              {(!isModuleEnabled || isModuleEnabled('tipitaka')) && (
-                <li>
-                  <button
-                    onClick={() => onNavigate && onNavigate('tipitaka')}
-                    className="hover:text-amber-700 transition-colors flex items-center gap-2 cursor-pointer font-bold text-amber-900"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                    <span>Kitab Suci Tipiṭaka (Pāḷi - ID)</span>
-                  </button>
-                </li>
-              )}
-              {(!isModuleEnabled || isModuleEnabled('baksos')) && (
-                <li>
-                  <button
-                    onClick={handleBaksos}
-                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                    <span>{menuTitles?.baksos || 'Bakti Sosial'}</span>
-                  </button>
-                </li>
-              )}
-              {(!isModuleEnabled || isModuleEnabled('organisasi')) && (
-                <li>
-                  <button
-                    onClick={() => handleOrg('sekretariat')}
-                    className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                    <span>{menuTitles?.sekretariat || 'Tim Sekretariat'}</span>
-                  </button>
-                </li>
-              )}
-              {(!isModuleEnabled || isModuleEnabled('aspirasi')) && (
-                <li>
-                  <button
-                    onClick={() => onOpenAspirationModal && onOpenAspirationModal()}
-                    className="hover:text-red-600 font-bold text-red-600 transition-colors flex items-center gap-2 cursor-pointer"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span>
-                    <span>{menuTitles?.aspirasi || 'Layanan Aspirasi & Kontak'}</span>
-                  </button>
-                </li>
-              )}
-            </ul>
+                )}
+                {(!isModuleEnabled || isModuleEnabled('waisak')) && (
+                  <li>
+                    <button
+                      onClick={() => onNavigate ? onNavigate('waisak') : null}
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                      <span className="truncate">{menuTitles?.waisak || 'Waisak Borobudur'}</span>
+                    </button>
+                  </li>
+                )}
+                {(!isModuleEnabled || isModuleEnabled('aspirasi')) && (
+                  <li>
+                    <button
+                      onClick={() => onOpenAspirationModal && onOpenAspirationModal()}
+                      className="hover:text-red-700 font-bold text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse shrink-0"></span>
+                      <span className="truncate">{menuTitles?.aspirasi || 'Layanan Aspirasi'}</span>
+                    </button>
+                  </li>
+                )}
+              </ul>
+
+              {/* Subkolom 2: Media, Literatur, Kesekretariatan */}
+              <ul className="space-y-2">
+                {(!isModuleEnabled || isModuleEnabled('majalah')) && (
+                  <li>
+                    <button
+                      onClick={handleMagazine}
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                      <span className="truncate">{menuTitles?.majalah || 'TABLOID WALUBI'}</span>
+                    </button>
+                  </li>
+                )}
+                {(!isModuleEnabled || isModuleEnabled('bukuWaisak')) && (
+                  <li>
+                    <button
+                      onClick={handleWaisakBook}
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                      <span className="truncate">{menuTitles?.bukuWaisak || 'Buku Acara Waisak'}</span>
+                    </button>
+                  </li>
+                )}
+                {(!isModuleEnabled || isModuleEnabled('video')) && (
+                  <li>
+                    <button
+                      onClick={handleVideo}
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                      <span className="truncate">{menuTitles?.video || 'Video Dokumentasi'}</span>
+                    </button>
+                  </li>
+                )}
+                {(!isModuleEnabled || isModuleEnabled('tipitaka')) && (
+                  <li>
+                    <button
+                      onClick={() => onNavigate && onNavigate('tipitaka')}
+                      className="hover:text-amber-700 transition-colors flex items-center gap-2 cursor-pointer font-bold text-amber-900 text-left w-full"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                      <span className="truncate">Kitab Suci Tipiṭaka</span>
+                    </button>
+                  </li>
+                )}
+                {(!isModuleEnabled || isModuleEnabled('baksos')) && (
+                  <li>
+                    <button
+                      onClick={handleBaksos}
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                      <span className="truncate">{menuTitles?.baksos || 'Bakti Sosial'}</span>
+                    </button>
+                  </li>
+                )}
+                {(!isModuleEnabled || isModuleEnabled('organisasi')) && (
+                  <li>
+                    <button
+                      onClick={() => handleOrg('sekretariat')}
+                      className="hover:text-red-600 transition-colors flex items-center gap-2 cursor-pointer text-left w-full group/btn"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 group-hover/btn:bg-red-500 transition-colors"></span>
+                      <span className="truncate">{menuTitles?.sekretariat || 'Tim Sekretariat'}</span>
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
           </div>
 
         </div>
 
         {/* Bottom Copyright & Admin Shortcut */}
-        <div className="pt-8 mt-8 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-3">
-          <p>© 2026 DPP WALUBI - Perwakilan Umat Buddha Indonesia. All Rights Reserved.</p>
+        <div
+          className={`pt-8 mt-8 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-3 sm:pr-20 2xl:pr-0 ${
+            isAuthenticated ? 'sm:pl-44 xl:pl-48 2xl:pl-0' : ''
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-center sm:text-left">
+            <p>© 2026 DPP WALUBI - Perwakilan Umat Buddha Indonesia. All Rights Reserved.</p>
+            <span className="hidden sm:inline text-gray-300">•</span>
+            <button
+              type="button"
+              onClick={() => setIsPrivacyModalOpen(true)}
+              className="text-gray-500 hover:text-blue-700 hover:underline transition-colors cursor-pointer"
+            >
+              Kebijakan Privasi (UU PDP)
+            </button>
+          </div>
           
           <div className="flex items-center gap-4">
-            <span className="font-semibold text-gray-400 hidden md:inline">Data resmi dikloning dari https://walubi.or.id/</span>
-            
-            {/* Admin entry point - hanya tampil jika admin telah login */}
-            {isAuthenticated && (
-              <button
-                onClick={handleAdmin}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 transition-colors cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Panel Admin (CMS)</span>
-              </button>
-            )}
+            {/* Admin entry point */}
+            <button
+              onClick={handleAdmin}
+              className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 transition-colors cursor-pointer"
+              title={isAuthenticated ? "Buka Panel Admin" : "Login Administrator / Pengurus"}
+            >
+              {isAuthenticated ? (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Panel Admin (CMS)</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Login Pengurus / Admin</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
       </div>
+
+      {/* Modal Kebijakan Privasi UU PDP */}
+      <PrivacyPolicyModal
+        isOpen={isPrivacyModalOpen}
+        onClose={() => setIsPrivacyModalOpen(false)}
+      />
 
       {/* Modal Editor Link Medsos Khusus Administrator */}
       {isAdmin && (

@@ -29,8 +29,9 @@ import {
   MapPin
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
-import { MAJELIS_DEFAULT_PASSWORD, MAJELIS_ACCESS_RULES } from '../../data/majelisAccounts';
+import { MAJELIS_ACCESS_RULES } from '../../data/majelisAccounts';
 import CaptchaBox from '../common/CaptchaBox';
+import CredentialRevealModal from './CredentialRevealModal';
 
 function InstagramIcon({ className = "w-3.5 h-3.5" }) {
   return (
@@ -42,13 +43,11 @@ function InstagramIcon({ className = "w-3.5 h-3.5" }) {
 
 export default function MajelisAccountManager() {
   const {
-    currentUser,
     majelisAccounts,
     updateMajelisAccount,
     resetMajelisAccountPassword,
     addMajelisAccount,
-    deleteMajelisAccount,
-    login
+    impersonateAccount
   } = useAdmin();
 
   // Search & Filter State
@@ -56,11 +55,9 @@ export default function MajelisAccountManager() {
   const [traditionFilter, setTraditionFilter] = useState('Semua');
   const [statusFilter, setStatusFilter] = useState('Semua');
 
-  // Visible Passwords Set (for eye toggle)
-  const [visiblePasswords, setVisiblePasswords] = useState({});
-
   // Feedback State
   const [copiedInfo, setCopiedInfo] = useState('');
+  const [revealedCredential, setRevealedCredential] = useState(null);
 
   // Modal State for Editing Majelis Account
   const [editingAccount, setEditingAccount] = useState(null);
@@ -74,16 +71,15 @@ export default function MajelisAccountManager() {
   const [newLeader, setNewLeader] = useState('');
   const [newSecretary, setNewSecretary] = useState('');
   const [newUsername, setNewUsername] = useState('');
-  const [newPassword, setNewPassword] = useState('majeliswalubi2026');
+  const [newPassword, setNewPassword] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newInstagram, setNewInstagram] = useState('');
   const [newAddress, setNewAddress] = useState('');
 
-  // Form State for Editing
+  // Form State for Editing (bebas plaintext password)
   const [editForm, setEditForm] = useState({
     username: '',
-    password: '',
     leader: '',
     secretary: '',
     email: '',
@@ -131,14 +127,6 @@ export default function MajelisAccountManager() {
     });
   }, [majelisAccounts, searchQuery, traditionFilter, statusFilter]);
 
-  // Toggle Password Visibility
-  const togglePasswordVisibility = (id) => {
-    setVisiblePasswords((prev) => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
-  };
-
   // Copy to clipboard helper
   const handleCopy = (text, type, id) => {
     navigator.clipboard.writeText(text);
@@ -146,15 +134,16 @@ export default function MajelisAccountManager() {
     setTimeout(() => setCopiedInfo(''), 2500);
   };
 
-  // Copy full credentials card
+  // Copy public account access info (tanpa menyertakan kata sandi plaintext)
   const handleCopyAllCredentials = (acc) => {
-    const fullText = `KREDENSIAL LOGIN PORTAL WALUBI
+    const portalUrl = typeof window !== 'undefined' ? `${window.location.origin}/admin` : '/admin';
+    const fullText = `AKSES LOGIN PORTAL WALUBI
 Lembaga: ${acc.name} (${acc.code})
 Tradisi: ${acc.tradition}
 Username: ${acc.username}
-Password: ${acc.password}
-Portal URL: http://localhost:5173/admin/login
-Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
+Portal URL: ${portalUrl}
+Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori
+(Kata sandi terenkripsi scrypt — gunakan tombol Reset Sandi bila lupa)`;
 
     navigator.clipboard.writeText(fullText);
     setCopiedInfo(`all-${acc.id}`);
@@ -166,14 +155,13 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
     setEditingAccount(acc);
     setEditForm({
       username: acc.username,
-      password: acc.password,
       leader: acc.leader || '',
       secretary: acc.secretary || '',
       email: acc.email || '',
       phone: acc.phone || '',
       address: acc.address || '',
       instagram: acc.instagram || '',
-      status: acc.status || 'Aktif',
+      status: acc.status && acc.status.toLowerCase().includes('nonaktif') ? 'Nonaktif' : 'Aktif',
       canPublishNews: acc.canPublishNews !== false,
       canEditProfile: acc.canEditProfile !== false,
       canManageAspirations: acc.canManageAspirations !== false
@@ -182,52 +170,66 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
   };
 
   // Save Edit
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingAccount) return;
 
-    updateMajelisAccount(editingAccount.id, editForm);
+    await updateMajelisAccount(editingAccount.id, editForm);
     setIsEditModalOpen(false);
     setEditingAccount(null);
   };
 
   // Handle Add New Majelis Account
-  const handleAddSubmit = (e) => {
+  const handleAddSubmit = async (e) => {
     e.preventDefault();
     if (!newCode || !newName || !newUsername) {
       alert('Singkatan, Nama Resmi, dan Username wajib diisi.');
       return;
     }
 
-    addMajelisAccount({
-      code: newCode,
-      name: newName,
-      tradition: newTradition,
-      leader: newLeader,
-      secretary: newSecretary,
-      username: newUsername,
-      password: newPassword,
-      email: newEmail,
-      phone: newPhone,
-      instagram: newInstagram,
-      address: newAddress,
-      status: 'Aktif'
-    });
+    try {
+      const result = await addMajelisAccount({
+        code: newCode,
+        name: newName,
+        tradition: newTradition,
+        leader: newLeader,
+        secretary: newSecretary,
+        username: newUsername,
+        password: newPassword.trim(),
+        email: newEmail,
+        phone: newPhone,
+        instagram: newInstagram,
+        address: newAddress,
+        status: 'Aktif'
+      });
 
-    setIsAddModalOpen(false);
-    setNewCode('');
-    setNewName('');
-    setNewUsername('');
-    setNewLeader('');
-    setNewSecretary('');
-    setNewEmail('');
-    setNewPhone('');
-    setNewInstagram('');
-    setNewAddress('');
+      setIsAddModalOpen(false);
+      setNewCode('');
+      setNewName('');
+      setNewUsername('');
+      setNewPassword('');
+      setNewLeader('');
+      setNewSecretary('');
+      setNewEmail('');
+      setNewPhone('');
+      setNewInstagram('');
+      setNewAddress('');
+
+      if (result?.temporaryPassword) {
+        setRevealedCredential({
+          label: result.account?.name || newName,
+          username: result.account?.username || newUsername,
+          role: 'Pengurus Majelis',
+          password: result.temporaryPassword
+        });
+      }
+    } catch (err) {
+      alert(err.message || 'Gagal mendaftarkan akun Majelis.');
+    }
   };
 
   // Handle Execute Reset Password with Captcha
-  const handleExecuteResetPassword = (e) => {
+  const handleExecuteResetPassword = async (e) => {
     e.preventDefault();
     if (!resetModalAccount) return;
 
@@ -236,24 +238,40 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
       return;
     }
 
-    if (!newResetPassword || newResetPassword.length < 6) {
-      alert('Kata sandi baru minimal 6 karakter.');
+    const rawPass = newResetPassword.trim();
+    if (rawPass && rawPass.length < 6) {
+      alert('Kata sandi baru minimal 6 karakter (atau kosongkan untuk acak otomatis).');
       return;
     }
 
-    resetMajelisAccountPassword(resetModalAccount.id, newResetPassword);
-    alert(`Kata sandi akun ${resetModalAccount.code} berhasil diperbarui menjadi: ${newResetPassword}`);
-    setResetModalAccount(null);
-    setNewResetPassword('');
-    setIsResetCaptchaValid(false);
-    setResetCaptchaError('');
+    try {
+      const res = await resetMajelisAccountPassword(resetModalAccount.id, rawPass || undefined);
+      const target = resetModalAccount;
+      setResetModalAccount(null);
+      setNewResetPassword('');
+      setIsResetCaptchaValid(false);
+      setResetCaptchaError('');
+      if (res?.temporaryPassword) {
+        setRevealedCredential({
+          label: `${target.name} (${target.code})`,
+          username: target.username,
+          role: 'Pengurus Majelis',
+          password: res.temporaryPassword
+        });
+      }
+    } catch (err) {
+      alert(err.message || 'Gagal me-reset kata sandi Majelis.');
+    }
   };
 
-  // Login as this Majelis (Simulation)
+  // Super Admin Impersonation Session Switch (tanpa plaintext password)
   const handleSimulateLogin = async (acc) => {
-    if (confirm(`Masuk sebagai "${acc.name}" (${acc.code})? Anda akan beralih ke sesi Pengurus Majelis dengan pembatasan hak akses sesuai aturan.`)) {
-      const cleanCode = (acc.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      await login(acc.username, acc.password || `${cleanCode}@2026`);
+    if (confirm(`Beralih sesi ke "${acc.name}" (${acc.code}) sebagai Super Administrator?`)) {
+      try {
+        await impersonateAccount('majelis', acc.id);
+      } catch (err) {
+        alert(err.message || 'Gagal beralih ke sesi Majelis.');
+      }
     }
   };
 
@@ -286,8 +304,9 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
             <span className="px-3 py-1.5 rounded-xl bg-white/10 font-bold backdrop-blur-md border border-white/10">
               Status: <strong className="text-emerald-300">100% Aktif & Terdaftar</strong>
             </span>
-            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-200 font-bold border border-emerald-400/30">
-              Master Password Fallback: <code className="font-mono text-white">majeliswalubi2026</code>
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-200 font-bold border border-emerald-400/30 flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>Keamanan: Enkripsi Hash scrypt Terlindungi</span>
             </span>
           </div>
         </div>
@@ -399,7 +418,6 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
       {/* ================= ACCOUNTS GRID ================= */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filteredAccounts.map((acc) => {
-          const isPasswordVisible = !!visiblePasswords[acc.id];
           return (
             <div
               key={acc.id}
@@ -473,27 +491,17 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
                     </div>
                   </div>
 
-                  {/* Password Row */}
+                  {/* Security Status Row (tanpa plaintext password) */}
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500 font-medium">Kata Sandi:</span>
                     <div className="flex items-center gap-1.5">
-                      <code className="font-mono font-bold text-emerald-800 bg-white px-2 py-0.5 rounded border border-gray-200">
-                        {isPasswordVisible ? acc.password : '••••••••••••'}
-                      </code>
-                      <button
-                        onClick={() => togglePasswordVisibility(acc.id)}
-                        className="p-1 text-gray-400 hover:text-gray-700 rounded hover:bg-white"
-                        title={isPasswordVisible ? "Sembunyikan Kata Sandi" : "Lihat Kata Sandi"}
-                      >
-                        {isPasswordVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      </button>
-                      <button
-                        onClick={() => handleCopy(acc.password, 'pass', acc.id)}
-                        className="p-1 text-gray-400 hover:text-gray-700 rounded hover:bg-white"
-                        title="Salin Kata Sandi"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-[10px] inline-flex items-center gap-1">
+                        <Lock className="w-3 h-3" />
+                        <span>Terenkripsi scrypt</span>
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-white border border-gray-200 text-gray-500 font-mono text-[10px]">
+                        v{acc.tokenVersion || 1}
+                      </span>
                     </div>
                   </div>
 
@@ -545,7 +553,7 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
                   type="button"
                   onClick={() => {
                     setResetModalAccount(acc);
-                    setNewResetPassword(`${acc.username.replace(/^majelis_?/, '')}@2026`);
+                    setNewResetPassword('');
                     setIsResetCaptchaValid(false);
                     setResetCaptchaError('');
                   }}
@@ -607,14 +615,15 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-gray-700 text-[11px]">Kata Sandi</label>
-                  <input
-                    type="text"
-                    required
-                    value={editForm.password}
-                    onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
-                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl font-mono text-xs font-bold text-emerald-800"
-                  />
+                  <label className="font-bold text-gray-700 text-[11px]">Status Akun Login</label>
+                  <select
+                    value={editForm.status}
+                    onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl font-bold text-xs text-gray-800"
+                  >
+                    <option value="Aktif">Aktif (Dapat Login)</option>
+                    <option value="Nonaktif">Nonaktif (Blokir Login)</option>
+                  </select>
                 </div>
               </div>
 
@@ -751,25 +760,23 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
 
             <form onSubmit={handleExecuteResetPassword} className="space-y-3.5 text-xs text-gray-700">
               <div className="space-y-1">
-                <label className="font-bold text-gray-700 text-[11px]">Kata Sandi Baru</label>
+                <label className="font-bold text-gray-700 text-[11px]">
+                  Kata Sandi Baru (Opsional — kosongkan untuk acak kuat otomatis)
+                </label>
                 <input
                   type="text"
-                  required
+                  minLength={6}
                   value={newResetPassword}
                   onChange={(e) => setNewResetPassword(e.target.value)}
-                  placeholder="Minimal 6 karakter..."
+                  placeholder="Kosongkan untuk acak otomatis (min. 6 karakter)..."
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl font-mono text-xs font-bold text-emerald-800"
                 />
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setNewResetPassword('majeliswalubi2026')}
-                  className="text-[10px] text-emerald-600 font-bold hover:underline"
-                >
-                  Gunakan Sandi Default: majeliswalubi2026
-                </button>
+                <span className="text-[10px] text-gray-500">
+                  Gunakan kombinasi huruf dan angka minimal 6 karakter demi keamanan akun majelis.
+                </span>
               </div>
 
               {/* Captcha Security */}
@@ -898,12 +905,13 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-gray-700 text-[11px]">Kata Sandi Awal</label>
+                  <label className="font-bold text-gray-700 text-[11px]">Kata Sandi Awal (Opsional)</label>
                   <input
                     type="text"
-                    required
+                    minLength={6}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Kosongkan untuk acak otomatis"
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl font-mono text-xs font-bold text-emerald-800"
                   />
                 </div>
@@ -951,6 +959,10 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori`;
         </div>
       )}
 
+      <CredentialRevealModal
+        credential={revealedCredential}
+        onClose={() => setRevealedCredential(null)}
+      />
     </div>
   );
 }

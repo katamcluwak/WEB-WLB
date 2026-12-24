@@ -19,6 +19,13 @@ import {
 } from 'lucide-react';
 import { useAdmin, calculateReadTime, extractSmartQuote, parseHashtags, generateSmartExcerpt, generate5SmartHashtags } from '../../context/AdminContext';
 import CaptchaBox from '../common/CaptchaBox';
+import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
+import { formatArticleDatePayload, getTodayDateInputValue } from '../../utils/articleDate';
+import GoogleDriveIcon from '../common/GoogleDriveIcon';
+import ArticleDatePickerField from '../common/ArticleDatePickerField';
+import { formatArticleParagraphs } from '../../utils/formatArticleContent';
+import { DEFAULT_ARTICLE_IMAGE } from '../../utils/defaultImages';
+import RichTextEditor from '../common/RichTextEditor';
 
 export default function QuickArticleModal({
   isOpen,
@@ -33,8 +40,11 @@ export default function QuickArticleModal({
 
   const isDpdUser = currentUser?.role === 'Pengurus DPD';
   const isMajelisUser = currentUser?.role === 'Pengurus Majelis';
+  const isKcbiUser = currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI';
 
-  const defaultCategory = isDpdUser
+  const defaultCategory = isKcbiUser
+    ? 'KCBI'
+    : isDpdUser
     ? 'Warta DPD Walubi'
     : isMajelisUser
     ? 'Warta Majelis'
@@ -52,7 +62,11 @@ export default function QuickArticleModal({
   const [category, setCategory] = useState(defaultCategory);
   const [selectedDpd, setSelectedDpd] = useState(defaultDpd);
   const [selectedMajelis, setSelectedMajelis] = useState(defaultMajelis);
-  const [author, setAuthor] = useState(currentUser?.name || 'Kontributor Berita WALUBI');
+  const [author, setAuthor] = useState(
+    isKcbiUser
+      ? 'DPP KCBI (Keluarga Cendekiawan Buddhis Indonesia)'
+      : (currentUser?.name || 'Kontributor Berita WALUBI')
+  );
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState('');
   const [images, setImages] = useState([]);
@@ -65,10 +79,20 @@ export default function QuickArticleModal({
   const [captchaError, setCaptchaError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [autoNotice, setAutoNotice] = useState('');
+  const [publishDate, setPublishDate] = useState(getTodayDateInputValue);
 
   // Sync initial props and role restrictions when modal opens
   useEffect(() => {
-    if (isDpdUser) {
+    if (isOpen) {
+      setPublishDate(getTodayDateInputValue());
+    }
+    if (isKcbiUser) {
+      setCategory('KCBI');
+      setSelectedDpd('');
+      setSelectedMajelis('');
+      setAuthor('DPP KCBI (Keluarga Cendekiawan Buddhis Indonesia)');
+      setHashtags(['#KCBI', '#Walubi', '#CendekiawanBuddhis', '#Dharma', '#Buddhisme']);
+    } else if (isDpdUser) {
       setCategory('Warta DPD Walubi');
       setSelectedDpd(currentUser?.dpdProvince || '');
       setAuthor(currentUser?.name || 'Pengurus DPD WALUBI');
@@ -93,8 +117,7 @@ export default function QuickArticleModal({
   }, [initialCategory, initialDpd, initialMajelis, isOpen, isDpdUser, isMajelisUser, currentUser]);
 
   // Requirement: Saat Isi Konten Berita Lengkap ditempel, otomatis buat Ringkasan & 5 Hashtag
-  const handleContentPaste = (e) => {
-    const pastedText = e.clipboardData ? e.clipboardData.getData('text') : '';
+  const handlePastedTextMetadata = (pastedText) => {
     if (pastedText && pastedText.trim().length > 30) {
       // 1. Otomatis ambil Intisari Berita (Excerpt)
       const smartExcerpt = generateSmartExcerpt(pastedText, title, category);
@@ -104,7 +127,7 @@ export default function QuickArticleModal({
       const smartTags = generate5SmartHashtags(pastedText, title, category, selectedDpd, selectedMajelis);
       setHashtags(smartTags);
 
-      setAutoNotice('✨ Berhasil mengambil Intisari Berita & 5 Hashtag dari naskah yang Anda tempel!');
+      setAutoNotice('✨ Paragraf otomatis dirapikan, Intisari Berita & 5 Hashtag dibuat dari naskah yang Anda tempel!');
       setTimeout(() => setAutoNotice(''), 4500);
     }
   };
@@ -151,7 +174,8 @@ export default function QuickArticleModal({
 
   const handleAddImageUrl = () => {
     if (imageUrlInput.trim()) {
-      setImages((prev) => [...prev, imageUrlInput.trim()]);
+      const formatted = formatGoogleDriveDirectImageUrl(imageUrlInput.trim());
+      setImages((prev) => [...prev, formatted]);
       setImageUrlInput('');
     }
   };
@@ -195,11 +219,11 @@ export default function QuickArticleModal({
     setCaptchaError('');
     setIsSubmitting(true);
 
-    const primaryImage = images[0] || 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1200&auto=format&fit=crop';
+    const primaryImage = images[0] || DEFAULT_ARTICLE_IMAGE;
 
-    const formattedContent = content
-      ? (content.startsWith('<') ? content : content.split('\n\n').map(p => `<p>${p}</p>`).join(''))
-      : `<p>${excerpt}</p>`;
+    const formattedContent = formatArticleParagraphs(content, excerpt);
+
+    const { date: formattedDate, isoDate: resolvedIsoDate } = formatArticleDatePayload(publishDate);
 
     const newArt = addArticle({
       title: title.trim(),
@@ -207,6 +231,8 @@ export default function QuickArticleModal({
       dpd: category === 'Warta DPD Walubi' ? selectedDpd : (selectedDpd || ''),
       majelis: category === 'Warta Majelis' ? selectedMajelis : (selectedMajelis || ''),
       author: author.trim() || (currentUser?.name || 'Kontributor WALUBI'),
+      date: formattedDate,
+      isoDate: resolvedIsoDate,
       excerpt: excerpt.trim() || generateSmartExcerpt(content, title.trim(), category),
       content: formattedContent,
       image: primaryImage,
@@ -298,8 +324,8 @@ export default function QuickArticleModal({
             />
           </div>
 
-          {/* Category & Author & Read Time Info */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Category & Date & Author & Read Time Info */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center justify-between">
                 <span>Kategori Berita</span>
@@ -332,6 +358,14 @@ export default function QuickArticleModal({
                 <option value="Bakti Sosial">Bakti Sosial Kemanusiaan</option>
               </select>
             </div>
+
+            <ArticleDatePickerField
+              id="quick-art-publish-date"
+              name="publishDate"
+              value={publishDate}
+              onChange={setPublishDate}
+              label="Tanggal Berita"
+            />
 
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
@@ -461,21 +495,23 @@ export default function QuickArticleModal({
                 />
               </label>
 
-              {/* Paste URL Option */}
+              {/* Paste URL or Google Drive Option */}
               <div className="flex items-center gap-2 flex-1 w-full">
                 <input
                   type="url"
-                  placeholder="Atau tempel URL gambar (https://...)"
+                  placeholder="Tempel tautan Google Drive (https://drive.google.com/...) atau URL gambar"
                   value={imageUrlInput}
                   onChange={(e) => setImageUrlInput(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-gray-200 rounded-xl"
+                  className="w-full px-3 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:border-red-500 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleAddImageUrl}
-                  className="px-3 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-bold shrink-0 cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold shrink-0 cursor-pointer flex items-center gap-1.5 border border-blue-200 transition-colors shadow-2xs"
+                  title="Tambahkan foto dari tautan Google Drive atau direct URL"
                 >
-                  Tambah URL
+                  <GoogleDriveIcon className="w-3.5 h-3.5" />
+                  <span>Tambah Foto</span>
                 </button>
               </div>
             </div>
@@ -576,20 +612,8 @@ export default function QuickArticleModal({
             </div>
           </div>
 
-          {/* Excerpt */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
-              Ringkasan Singkat (Lead / Excerpt)
-            </label>
-            <textarea
-              rows={2}
-              required
-              value={excerpt}
-              onChange={(e) => setExcerpt(e.target.value)}
-              placeholder="Tulis 1-2 kalimat ringkasan inti warta ini..."
-              className="w-full px-3.5 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white"
-            />
-          </div>
+          {/* Excerpt disembunyikan dan di-generate otomatis di latar belakang */}
+          <input type="hidden" name="excerpt" value={excerpt} />
 
           {/* Auto generation feedback notification */}
           {autoNotice && (
@@ -615,14 +639,12 @@ export default function QuickArticleModal({
                 <span>Otomatis Buat Ringkasan & 5 Hashtag</span>
               </button>
             </div>
-            <textarea
-              rows={6}
-              required
+            <RichTextEditor
               value={content}
-              onChange={(e) => setContent(e.target.value)}
-              onPaste={handleContentPaste}
-              placeholder="Tempel atau ketikkan naskah berita lengkap di sini... (Ketika ditempel, sistem otomatis membuat Ringkasan & 5 Hashtag)"
-              className="w-full px-3.5 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:bg-white font-mono leading-relaxed"
+              onChange={setContent}
+              onPasteText={handlePastedTextMetadata}
+              minHeight="220px"
+              placeholder="Tempel atau ketikkan naskah berita lengkap di sini... Tekan Enter untuk paragraf baru; teks yang ditempel otomatis tertata per paragraf."
             />
           </div>
 

@@ -1,10 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { X, Search, Filter, Calendar, Eye, MessageSquare, ChevronLeft, ChevronRight } from 'lucide-react';
+import { DEFAULT_ARTICLE_IMAGE, applyImageFallback } from '../utils/defaultImages';
+
+const EMPTY_ARTICLES = [];
 
 export default function NewsArchiveModal({
   isOpen,
   onClose,
-  articles = [],
+  articles = EMPTY_ARTICLES,
   initialCategory = "Semua",
   onSelectArticle
 }) {
@@ -12,8 +15,6 @@ export default function NewsArchiveModal({
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
-
-  if (!isOpen) return null;
 
   const categories = [
     "Semua",
@@ -40,6 +41,8 @@ export default function NewsArchiveModal({
       return matchCat && matchQuery;
     });
   }, [articles, selectedCategory, searchQuery]);
+
+  if (!isOpen) return null;
 
   const totalPages = Math.ceil(filteredArticles.length / itemsPerPage);
   const paginatedArticles = filteredArticles.slice(
@@ -138,9 +141,7 @@ export default function NewsArchiveModal({
                         src={art.image}
                         alt={art.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=400&auto=format&fit=crop";
-                        }}
+                        onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
                       />
                       <span className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold bg-black/70 text-white backdrop-blur-xs">
                         {art.category}

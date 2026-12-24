@@ -7,10 +7,10 @@ export default function SearchModal({ isOpen, onClose, articles = [], onSelectAr
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-    } else {
-      setQuery("");
+      const timer = setTimeout(() => inputRef.current?.focus(), 50);
+      return () => clearTimeout(timer);
     }
+    setQuery("");
   }, [isOpen]);
 
   if (!isOpen) return null;

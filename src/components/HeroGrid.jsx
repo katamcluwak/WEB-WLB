@@ -6,11 +6,47 @@ import LatestNewsSlider from './LatestNewsSlider';
 import SocialMediaSidebarWidget from './common/SocialMediaSidebarWidget';
 import SidebarBannerWidget from './common/SidebarBannerWidget';
 import WorldBuddhistNewsModal from './WorldBuddhistNewsModal';
-import DhammapadaQuoteWidget from './DhammapadaQuoteWidget';
 import ScrollReveal from './common/ScrollReveal';
+import { DEFAULT_ARTICLE_IMAGE } from '../utils/defaultImages';
+
+const FALLBACK_NEWS_IMAGE = DEFAULT_ARTICLE_IMAGE;
+
+function NewsCategoryBadge({ item, variant = 'secondary' }) {
+  const isFeatured = variant === 'featured';
+  const label = item.isWorldNews
+    ? `📚 Artikel Buddhis • ${item.shortSource || item.source?.split('&')[0]?.trim() || 'Media Internasional'}`
+    : (item.category || 'Warta Walubi');
+  const title = item.isWorldNews
+    ? `📚 Artikel Buddhis • Sumber Asli: ${item.source || item.shortSource}`
+    : (item.category || 'Warta Walubi');
+
+  return (
+    <div
+      className={`absolute max-w-[82%] rounded-md flex items-center shadow-xs ${
+        isFeatured
+          ? 'top-3 left-3 px-3 py-1 text-xs font-bold gap-1.5'
+          : 'top-2.5 left-2.5 px-2.5 py-1 text-[11px] font-semibold gap-1 backdrop-blur-xs'
+      } ${
+        item.isWorldNews
+          ? 'bg-blue-950/90 text-amber-300 border border-amber-400/40 backdrop-blur-xs'
+          : isFeatured
+            ? 'bg-red-700 text-white'
+            : 'bg-slate-900/75 text-white'
+      }`}
+      title={title}
+    >
+      {item.isWorldNews && (
+        <Sparkles className={`${isFeatured ? 'w-3 h-3' : 'w-2.5 h-2.5'} text-amber-400 fill-current shrink-0`} />
+      )}
+      <span className="truncate">{label}</span>
+    </div>
+  );
+}
+
+const EMPTY_ARTICLES = [];
 
 export default function HeroGrid({
-  articles = [],
+  articles = EMPTY_ARTICLES,
   featuredArticleId = null,
   agendas = null,
   onSelectArticle,
@@ -105,13 +141,16 @@ export default function HeroGrid({
     });
   }, [activeCategory, frontpageArticles, randomWorldArticles]);
 
-  // Display latest articles (grid Berita Terbaru: jika tab Artikel Buddhis, tampilkan tepat 2 berita random)
+  // Display latest articles (1 featured horizontal + 4 cards in balanced 2x2 grid)
   const latestNews = useMemo(() => {
     if (activeCategory.toLowerCase().includes('artikel buddhis') || activeCategory.toLowerCase().includes('dunia')) {
       return randomWorldArticles.slice(0, 2);
     }
-    return filteredArticles.slice(0, 6);
+    return filteredArticles.slice(0, 5);
   }, [filteredArticles, activeCategory, randomWorldArticles]);
+
+  const featuredNews = latestNews[0] || null;
+  const secondaryNews = latestNews.slice(1);
 
   // Active agendas list
   const activeAgendas = agendas || AGENDAS_DATA;
@@ -121,6 +160,15 @@ export default function HeroGrid({
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="mb-4 pb-3 border-b border-gray-200/80 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-base sm:text-xl font-black tracking-tight text-slate-900">
+          Portal Resmi DPP WALUBI — Perwakilan Umat Buddha Indonesia
+        </h1>
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-100 text-[11px] font-bold">
+          <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" />
+          <span>Informasi &amp; Warta Dharma Nasional</span>
+        </span>
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
         
         {/* ================= LEFT COLUMN (~65% width) ================= */}
@@ -159,7 +207,7 @@ export default function HeroGrid({
 
               <button
                 onClick={() => onOpenNewsArchive && onOpenNewsArchive()}
-                className="text-xs sm:text-sm font-bold text-red-600 hover:text-red-700 inline-flex items-center gap-1.5 group transition-colors cursor-pointer self-start sm:self-center"
+                className="min-h-[40px] sm:min-h-0 text-xs sm:text-sm font-bold text-red-600 hover:text-red-700 inline-flex items-center gap-1.5 group transition-colors cursor-pointer self-start sm:self-center"
               >
                 <span>Lihat Seluruh Arsip ({safeArticles.length}+)</span>
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
@@ -167,14 +215,14 @@ export default function HeroGrid({
             </div>
 
             {/* Category Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto py-3 scrollbar-none border-b border-gray-100">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:overflow-x-auto py-3 scrollbar-none border-b border-gray-100">
               {categories.map((cat) => {
                 const isActive = activeCategory === cat;
                 return (
                   <button
                     key={`cat-${cat}`}
                     onClick={() => setActiveCategory(cat)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
                         ? 'bg-red-600 text-white shadow-xs scale-102'
                         : 'bg-gray-100 hover:bg-gray-200 text-gray-700 hover:text-gray-900'
@@ -186,111 +234,154 @@ export default function HeroGrid({
               })}
             </div>
 
-            {/* Grid 6 Berita Terbaru */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-5">
-              {latestNews.map((item, idx) => {
-                const isBrandNew = idx === 0 || idx === 1;
-                return (
-                  <article
-                    key={`latest-${item.id || idx}`}
-                    onClick={() => onSelectArticle && onSelectArticle(item)}
-                    className="group flex flex-col cursor-pointer bg-white rounded-2xl p-3 hover:bg-gray-50/90 transition-all duration-300 border border-gray-100 hover:border-red-200 hover:shadow-md"
-                  >
-                    {/* Thumbnail with rounded corners and subtle shadow */}
-                    <div className="aspect-16/10 rounded-xl overflow-hidden bg-gray-100 relative mb-3 shadow-xs">
+            {/* Berita Terbaru: Featured Horizontal Card + 2-Column Editorial Grid */}
+            {featuredNews ? (
+              <div className="pt-5 space-y-5">
+                {/* Featured Lead Card */}
+                <article
+                  onClick={() => onSelectArticle && onSelectArticle(featuredNews)}
+                  className="group cursor-pointer bg-white rounded-2xl border border-gray-200/90 hover:border-red-200 shadow-xs hover:shadow-md transition-shadow duration-300 p-4 sm:p-5"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                    {/* Left Featured Thumbnail */}
+                    <div className="md:col-span-6 aspect-[16/10] md:aspect-[16/11] w-full rounded-xl overflow-hidden bg-gray-100 relative shadow-2xs">
                       <img
-                        src={item.image}
-                        alt={item.title}
+                        src={featuredNews.image}
+                        alt={featuredNews.title}
                         loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        decoding="async"
+                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                         onError={(e) => {
-                          e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=400&auto=format&fit=crop";
+                          e.target.src = FALLBACK_NEWS_IMAGE;
                         }}
                       />
-                      {/* Category Badge */}
-                      <div
-                        className={`absolute top-2 left-2 max-w-[72%] px-2 py-0.5 rounded-md text-[10px] font-bold backdrop-blur-xs flex items-center gap-1 ${
-                          item.isWorldNews
-                            ? 'bg-blue-950/90 text-amber-300 border border-amber-400/40 shadow-xs'
-                            : 'bg-black/75 text-white'
-                        }`}
-                        title={
-                          item.isWorldNews
-                            ? `📚 Artikel Buddhis • Sumber Asli: ${item.source || item.shortSource}`
-                            : (item.category || "Warta Walubi")
-                        }
-                      >
-                        {item.isWorldNews && <Sparkles className="w-2.5 h-2.5 text-amber-400 fill-current shrink-0" />}
-                        <span className="truncate">
-                          {item.isWorldNews
-                            ? `📚 Artikel Buddhis • ${item.shortSource || item.source?.split('&')[0]?.trim() || 'Media Internasional'}`
-                            : (item.category || "Warta Walubi")}
-                        </span>
+                      <NewsCategoryBadge item={featuredNews} variant="featured" />
+                    </div>
+
+                    {/* Right Featured Editorial Content */}
+                    <div className="md:col-span-6 flex flex-col justify-between py-0.5">
+                      <div>
+                        <div className="text-xs font-medium text-gray-500 mb-2 flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`font-bold ${
+                              featuredNews.isWorldNews ? 'text-blue-700' : 'text-red-700'
+                            }`}
+                          >
+                            {featuredNews.author || 'Administrator DPP WALUBI'}
+                          </span>
+                          <span className="text-gray-400">•</span>
+                          <span>{featuredNews.date}</span>
+                        </div>
+
+                        <h3
+                          className={`font-extrabold text-base sm:text-xl text-slate-900 leading-snug line-clamp-2 transition-colors ${
+                            featuredNews.isWorldNews ? 'group-hover:text-blue-700' : 'group-hover:text-red-700'
+                          }`}
+                        >
+                          {featuredNews.title}
+                        </h3>
+
+                        <p className="text-xs sm:text-sm text-gray-600 line-clamp-3 leading-relaxed mt-2.5 text-justify">
+                          {featuredNews.excerpt}
+                        </p>
                       </div>
 
-                      {/* Top Right Badge: ARTIKEL BUDDHIS for world articles, TERBARU for brand new articles */}
-                      {item.isWorldNews ? (
-                        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[9px] font-black bg-gradient-to-r from-amber-500 to-amber-600 text-gray-950 shadow-xs flex items-center gap-1">
-                          <Globe className="w-3 h-3 text-gray-950" />
-                          <span>ARTIKEL BUDDHIS</span>
-                        </div>
-                      ) : (
-                        isBrandNew && (
-                          <div className="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-black bg-red-600 text-white shadow-xs flex items-center gap-1">
-                            <Flame className="w-3 h-3 fill-current" />
-                            <span>TERBARU</span>
-                          </div>
-                        )
-                      )}
+                      <div className="pt-3.5 mt-4 border-t border-gray-100 flex items-center justify-between text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-gray-500 font-medium">
+                          <Clock className="w-3.5 h-3.5 text-gray-400" />
+                          <span>{featuredNews.readTime || '4 min read'}</span>
+                        </span>
+                        <span
+                          className={`font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1 ${
+                            featuredNews.isWorldNews ? 'text-blue-700' : 'text-red-700'
+                          }`}
+                        >
+                          <span>Baca Selengkapnya</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
                     </div>
+                  </div>
+                </article>
 
-                    {/* Metadata line (Author & Date) */}
-                    <div className="text-[11px] text-gray-400 font-medium mb-1.5 flex items-center gap-1.5">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          item.isWorldNews ? 'bg-amber-400 animate-pulse' : 'bg-red-600'
-                        }`}
-                      />
-                      <span
-                        className={`truncate max-w-[130px] ${
-                          item.isWorldNews ? 'text-blue-700 font-bold' : 'text-gray-600 font-semibold'
-                        }`}
+                {/* 2-Column Editorial Grid */}
+                {secondaryNews.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {secondaryNews.map((item, idx) => (
+                      <article
+                        key={`latest-${item.id || idx}`}
+                        onClick={() => onSelectArticle && onSelectArticle(item)}
+                        className="group flex flex-col justify-between cursor-pointer bg-white rounded-2xl p-4 transition-shadow duration-300 border border-gray-200/90 hover:border-red-200 shadow-xs hover:shadow-md"
                       >
-                        {item.author || 'Admin'}
-                      </span>
-                      <span>•</span>
-                      <span className="truncate">{item.date}</span>
-                    </div>
+                        <div>
+                          {/* Thumbnail */}
+                          <div className="aspect-[16/10] rounded-xl overflow-hidden bg-gray-100 relative mb-3.5 shadow-2xs">
+                            <img
+                              src={item.image}
+                              alt={item.title}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                              onError={(e) => {
+                                e.target.src = FALLBACK_NEWS_IMAGE;
+                              }}
+                            />
+                            <NewsCategoryBadge item={item} variant="secondary" />
+                          </div>
 
-                    {/* Title */}
-                    <h3
-                      className={`font-bold text-sm text-gray-900 leading-snug line-clamp-2 transition-colors mb-2 ${
-                        item.isWorldNews ? 'group-hover:text-blue-700' : 'group-hover:text-red-600'
-                      }`}
-                    >
-                      {item.title}
-                    </h3>
+                          {/* Metadata line */}
+                          <div className="text-xs text-gray-500 font-medium mb-1.5 flex items-center gap-1.5">
+                            <span
+                              className={`truncate max-w-[140px] font-bold ${
+                                item.isWorldNews ? 'text-blue-700' : 'text-slate-700'
+                              }`}
+                            >
+                              {item.author || 'Admin'}
+                            </span>
+                            <span className="text-gray-400">•</span>
+                            <span className="truncate">{item.date}</span>
+                          </div>
 
-                    {/* Excerpt with text-justify */}
-                    <p className="text-xs text-gray-500 line-clamp-3 leading-relaxed mb-3 flex-1 text-justify">
-                      {item.excerpt}
-                    </p>
+                          {/* Title */}
+                          <h3
+                            className={`font-extrabold text-sm sm:text-[15px] text-slate-900 leading-snug line-clamp-2 transition-colors mb-2 ${
+                              item.isWorldNews ? 'group-hover:text-blue-700' : 'group-hover:text-red-700'
+                            }`}
+                          >
+                            {item.title}
+                          </h3>
 
-                    {/* Footer: Read time & Read button */}
-                    <div className="text-[11px] font-medium text-gray-400 pt-2.5 border-t border-gray-100 flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1 text-gray-500">
-                        <Clock className="w-3 h-3 text-red-500" />
-                        <span>{item.readTime || '3 min read'}</span>
-                      </span>
-                      <span className="text-red-600 font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
-                        <span>Baca</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </span>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+                          {/* Excerpt */}
+                          <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed text-justify">
+                            {item.excerpt}
+                          </p>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="text-xs font-medium text-gray-500 pt-3 mt-4 border-t border-gray-100 flex items-center justify-between">
+                          <span className="inline-flex items-center gap-1.5 text-gray-500">
+                            <Clock className="w-3.5 h-3.5 text-gray-400" />
+                            <span>{item.readTime || '4 min read'}</span>
+                          </span>
+                          <span
+                            className={`font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1 ${
+                              item.isWorldNews ? 'text-blue-700' : 'text-red-700'
+                            }`}
+                          >
+                            <span>Baca</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="py-10 text-center text-sm text-gray-500">
+                Belum ada berita pada kategori ini.
+              </div>
+            )}
 
             {/* Bottom Archive Banner */}
             <div className="mt-6 pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left bg-gray-50/80 rounded-2xl p-4">
@@ -304,7 +395,7 @@ export default function HeroGrid({
               </div>
               <button
                 onClick={() => onOpenNewsArchive && onOpenNewsArchive()}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer"
+                className="min-h-[40px] sm:min-h-0 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors shadow-xs shrink-0 cursor-pointer"
               >
                 Buka Seluruh Arsip Berita
               </button>
@@ -313,10 +404,7 @@ export default function HeroGrid({
           </ScrollReveal>
           )}
 
-          {/* Modul Kutipan Suci Dhammapada (Rotasi 2 Jam, 26 Vagga) */}
-          <ScrollReveal direction="up" delay={50}>
-            <DhammapadaQuoteWidget onNavigate={onNavigate} />
-          </ScrollReveal>
+
 
         </div>
 
@@ -337,7 +425,7 @@ export default function HeroGrid({
                   </h3>
                   <button
                     onClick={onOpenAgendaModal}
-                    className="text-xs font-bold text-red-600 hover:text-red-700 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 inline-flex items-center px-1 text-xs font-bold text-red-600 hover:text-red-700 cursor-pointer"
                   >
                     Lihat Semua
                   </button>
@@ -375,7 +463,7 @@ export default function HeroGrid({
             <ScrollReveal direction="up" delay={120}>
               <div
                 onClick={onOpenMagazineModal}
-                className="group cursor-pointer rounded-2xl bg-white border border-gray-200 p-5 shadow-xs hover:shadow-md transition-all flex flex-col"
+                className="group cursor-pointer rounded-2xl bg-white border border-gray-200 p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col"
               >
                 {/* Header Judul Blok: Majalah Digital */}
                 <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-gray-100">
@@ -390,7 +478,7 @@ export default function HeroGrid({
                       e.stopPropagation();
                       onOpenMagazineModal();
                     }}
-                    className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-0.5 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 px-1 text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-0.5 cursor-pointer"
                   >
                     <span>Semua Edisi</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -406,9 +494,10 @@ export default function HeroGrid({
                       src={mainMagazine.cover}
                       alt={mainMagazine.title}
                       loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        e.target.src = "/images/warta-xxv.png";
+                        e.target.src = "/images/warta-xxv.webp";
                       }}
                     />
                     <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[8px] font-black bg-black/75 text-white">

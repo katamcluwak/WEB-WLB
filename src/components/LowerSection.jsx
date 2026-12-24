@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Play, Eye, MessageSquare, Heart, Bookmark, ArrowRight, Share2, X, Sparkles, ExternalLink } from 'lucide-react';
-import { ARTICLES_DATA } from '../data/walubiData';
+import { ARTICLES_DATA, FEATURED_VIDEO } from '../data/walubiData';
 import { useAdmin } from '../context/AdminContext';
-import { DEFAULT_VIDEOS_LIST } from '../data/defaultSiteContent';
+import { DEFAULT_ARTICLE_IMAGE, applyImageFallback } from '../utils/defaultImages';
 
 export default function LowerSection({
   articles = [],
@@ -20,9 +20,9 @@ export default function LowerSection({
 
   if (!showVideo && !showBerita) return null;
 
-  // Pool of official videos from Galeri Video & Siaran Resmi DPP WALUBI
-  const pool = Array.isArray(videosList) && videosList.length > 0 ? videosList : DEFAULT_VIDEOS_LIST;
-  const officialFeatured = pool.find(v => v.isFeatured) || pool[0];
+  // Video unggulan resmi DPP WALUBI (dimuat secara on-demand)
+  const pool = Array.isArray(videosList) && videosList.length > 0 ? videosList : [FEATURED_VIDEO];
+  const officialFeatured = pool.find(v => v?.isFeatured) || pool[0] || FEATURED_VIDEO;
 
   // Active Video in Pemutar Video Aktif
   const activeVideo = (video && video.id !== 'video-featured' && video.youtubeId)
@@ -31,13 +31,16 @@ export default function LowerSection({
       ? featuredVideo
       : officialFeatured;
 
-  const youtubeThumbnail = activeVideo?.youtubeId
-    ? `https://img.youtube.com/vi/${activeVideo.youtubeId}/maxresdefault.jpg`
-    : activeVideo?.thumbnail || "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=800&auto=format&fit=crop";
+  // Thumbnail YouTube yang pasti tersedia (hqdefault 480x360 dijamin selalu ada untuk seluruh video YouTube)
+  const youtubeThumbnail = (activeVideo?.thumbnail && !activeVideo.thumbnail.includes('maxresdefault.jpg'))
+    ? activeVideo.thumbnail
+    : activeVideo?.youtubeId
+      ? `https://img.youtube.com/vi/${activeVideo.youtubeId}/hqdefault.jpg`
+      : DEFAULT_ARTICLE_IMAGE;
 
   const fallbackThumbnail = activeVideo?.youtubeId
-    ? `https://img.youtube.com/vi/${activeVideo.youtubeId}/hqdefault.jpg`
-    : "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=800&auto=format&fit=crop";
+    ? `https://img.youtube.com/vi/${activeVideo.youtubeId}/sddefault.jpg`
+    : DEFAULT_ARTICLE_IMAGE;
 
   const toggleBookmark = (e, id) => {
     e.stopPropagation();
@@ -75,7 +78,7 @@ export default function LowerSection({
               </div>
               <button
                 onClick={() => onOpenVideoModal(activeVideo)}
-                className="text-sm font-semibold text-red-600 hover:text-red-700 flex items-center gap-1 group transition-colors cursor-pointer"
+                className="min-h-[40px] sm:min-h-0 px-1 text-sm font-semibold text-red-600 hover:text-red-700 flex items-center gap-1 group transition-colors cursor-pointer"
                 title="Buka Galeri Video & Siaran Resmi DPP WALUBI"
               >
                 <span>Lihat Semua</span>
@@ -122,16 +125,28 @@ export default function LowerSection({
                   <img
                     src={youtubeThumbnail}
                     alt={activeVideo.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    onLoad={(e) => {
+                      // Jika YouTube merespons dengan placeholder abu-abu 120x90 saat 404, alihkan ke hqdefault
+                      if (e.target.naturalWidth === 120 && activeVideo?.youtubeId) {
+                        e.target.src = `https://img.youtube.com/vi/${activeVideo.youtubeId}/hqdefault.jpg`;
+                      }
+                    }}
                     onError={(e) => {
-                      e.target.src = fallbackThumbnail;
+                      if (e.target.src !== fallbackThumbnail && !e.target.src.endsWith(DEFAULT_ARTICLE_IMAGE)) {
+                        e.target.src = fallbackThumbnail;
+                      } else {
+                        applyImageFallback(e, DEFAULT_ARTICLE_IMAGE);
+                      }
                     }}
                   />
                   <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition-colors"></div>
 
                   {/* Centered Circular Play Button */}
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-xs border-2 border-white/80 flex items-center justify-center text-white shadow-xl group-hover:scale-110 group-hover:bg-red-600 group-hover:border-red-600 transition-all duration-300">
+                    <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-xs border-2 border-white/80 flex items-center justify-center text-white shadow-xl group-hover:scale-110 group-hover:bg-red-600 group-hover:border-red-600 transition-transform duration-300">
                       <Play className="w-7 h-7 fill-current ml-1" />
                     </div>
                   </div>
@@ -227,7 +242,7 @@ export default function LowerSection({
               </h2>
               <button
                 onClick={() => onOpenNewsArchive()}
-                className="text-sm font-semibold text-red-600 hover:text-red-700 flex items-center gap-1 group transition-colors cursor-pointer"
+                className="min-h-[40px] sm:min-h-0 px-1 text-sm font-semibold text-red-600 hover:text-red-700 flex items-center gap-1 group transition-colors cursor-pointer"
               >
                 <span>Lihat Semua</span>
                 <span className="group-hover:translate-x-0.5 transition-transform">→</span>
@@ -242,17 +257,17 @@ export default function LowerSection({
                   <div
                     key={`warta-${art.id}`}
                     onClick={() => onSelectArticle && onSelectArticle(art)}
-                    className="group bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col sm:flex-row gap-4 items-start sm:items-center cursor-pointer"
+                    className="group bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 shadow-xs hover:shadow-md transition-shadow duration-200 flex flex-col sm:flex-row gap-4 items-start sm:items-center cursor-pointer"
                   >
                     {/* Thumbnail */}
                     <div className="relative w-full sm:w-36 h-44 sm:h-24 rounded-xl overflow-hidden shrink-0 bg-gray-100">
                       <img
                         src={art.image}
                         alt={art.title}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          e.target.src = "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=300&auto=format&fit=crop";
-                        }}
+                        onError={(e) => applyImageFallback(e, DEFAULT_ARTICLE_IMAGE)}
                       />
                       <span className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold bg-black/60 text-white backdrop-blur-xs">
                         {art.category}
@@ -277,7 +292,7 @@ export default function LowerSection({
                     {/* Bookmark Action */}
                     <button
                       onClick={(e) => toggleBookmark(e, art.id)}
-                      className={`p-2 rounded-xl transition-colors cursor-pointer shrink-0 self-end sm:self-center ${
+                      className={`min-w-[40px] min-h-[40px] inline-flex items-center justify-center p-2 rounded-xl transition-colors cursor-pointer shrink-0 self-end sm:self-center ${
                         isBookmarked
                           ? 'text-red-600 bg-red-50 hover:bg-red-100'
                           : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'

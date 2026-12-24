@@ -7,8 +7,11 @@ import {
   Calendar,
   ShieldCheck,
   CheckCircle2,
-  Key
+  Key,
+  Building2
 } from 'lucide-react';
+import { useAdmin } from '../../../context/AdminContext';
+import { matchesMajelis } from '../../../data/viharaDirectoryData';
 
 export default function OverviewTab({
   currentUser,
@@ -23,6 +26,9 @@ export default function OverviewTab({
   setIsAgendaModalOpen,
   setEditingAgenda
 }) {
+  const { viharas = [] } = useAdmin();
+  const majelisCode = currentUser?.majelisCode || currentUser?.majelisName || '';
+  const userViharasCount = viharas.filter(v => matchesMajelis(v.majelis, majelisCode)).length;
   return (
     <div className="space-y-6">
       {isPengurusMajelis ? (
@@ -91,13 +97,21 @@ export default function OverviewTab({
           </div>
 
           {/* Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
               <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Warta Majelis Terbit</span>
               <div className="text-3xl font-black text-emerald-700">
                 {articles.filter(a => a.majelis === currentUser?.majelisName || a.majelis === currentUser?.majelisCode || (a.author && (a.author.includes(currentUser?.majelisName) || a.author.includes(currentUser?.majelisCode)))).length}
               </div>
               <p className="text-[11px] text-emerald-600 font-semibold">Tersimpan di kategori Warta Majelis</p>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Vihara & Rumah Ibadah</span>
+              <div className="text-3xl font-black text-blue-700">
+                {userViharasCount}
+              </div>
+              <p className="text-[11px] text-blue-600 font-semibold">Naungan Majelis {majelisCode || 'Anda'}</p>
             </div>
 
             <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
@@ -123,7 +137,7 @@ export default function OverviewTab({
             <h3 className="font-extrabold text-base text-gray-900">
               Aksi Pengelolaan Majelis
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <button
                 onClick={() => openArticleModal()}
                 className="p-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left transition-colors cursor-pointer group"
@@ -134,10 +148,19 @@ export default function OverviewTab({
               </button>
 
               <button
-                onClick={() => setActiveTab('majelis')}
+                onClick={() => setActiveTab('viharas')}
                 className="p-4 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-left transition-colors cursor-pointer group"
               >
-                <Users className="w-5 h-5 text-blue-600 mb-2 group-hover:scale-110 transition-transform" />
+                <Building2 className="w-5 h-5 text-blue-600 mb-2 group-hover:scale-110 transition-transform" />
+                <p className="font-bold text-sm text-gray-900">Direktori Vihara Majelis</p>
+                <p className="text-xs text-gray-500 mt-0.5">Kelola & tambah rumah ibadah</p>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('majelis')}
+                className="p-4 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-left transition-colors cursor-pointer group"
+              >
+                <Users className="w-5 h-5 text-purple-600 mb-2 group-hover:scale-110 transition-transform" />
                 <p className="font-bold text-sm text-gray-900">Perbarui Profil Majelis</p>
                 <p className="text-xs text-gray-500 mt-0.5">Alamat sekretariat & kontak resmi</p>
               </button>
@@ -191,7 +214,9 @@ export default function OverviewTab({
             <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-1">
               <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Aspirasi Umat</span>
               <div className="text-3xl font-black text-rose-600">
-                {aspirations.filter(a => (a.target || '').includes(currentUser?.dpdProvince || '___none___')).length}
+                {currentUser?.dpdProvince
+                  ? aspirations.filter(a => String(a.target || '').indexOf(currentUser.dpdProvince) !== -1).length
+                  : 0}
               </div>
               <p className="text-[11px] text-gray-500 font-semibold">Pesan umat daerah</p>
             </div>

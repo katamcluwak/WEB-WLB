@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from 'react';
 import {
   ARTICLES_DATA,
   AGENDAS_DATA,
@@ -9,27 +9,52 @@ import {
   WALUBI_INFO,
   MAGAZINES_DATA
 } from '../data/walubiData';
-import { WAISAK_BOOKS_DATA } from '../data/waisakBooksData';
+import { enrichDpdListWithOfficialPhotos } from '../data/dpdLeaderPhotos';
+import { formatArticleDatePayload } from '../utils/articleDate';
+import { formatArticleParagraphs } from '../utils/formatArticleContent';
+import { DEFAULT_ARTICLE_IMAGE, DEFAULT_DHARMA_IMAGE, DEFAULT_MAGAZINE_COVER } from '../utils/defaultImages';
+import { WAISAK_BOOKS_DATA, sortWaisakBooksByYear, parseWaisakBookYear } from '../data/waisakBooksData';
 import {
   DEFAULT_ORGANIZATION_CONTENT,
   DEFAULT_WAISAK_CONTENT,
-  DEFAULT_BAKSOS_CONTENT,
-  DEFAULT_VIDEOS_LIST
+  DEFAULT_BAKSOS_CONTENT
 } from '../data/defaultSiteContent';
 import { BAKSOS_YEARLY_DATA } from '../data/baksosData';
 import { DPD_ACCOUNTS, DPD_DEFAULT_PASSWORD } from '../data/dpdAccounts';
 import { MAJELIS_ACCOUNTS, MAJELIS_DEFAULT_PASSWORD, MAJELIS_ACCESS_RULES } from '../data/majelisAccounts';
 import {
+  secureFetch,
+  emitApiSyncError,
   checkServerHealth,
   changeDpdPasswordApi,
   changeMajelisPasswordApi,
+  changeSelfPasswordApi,
+  fetchStaffAccountsApi,
+  createStaffAccountApi,
+  updateStaffAccountApi,
+  resetStaffAccountPasswordApi,
+  deleteStaffAccountApi,
+  fetchRolePermissionsApi,
+  saveRolePermissionsApi,
+  fetchDpdAccountsApi,
+  saveDpdAccountApi,
+  deleteDpdAccountApi,
+  fetchMajelisAccountsApi,
+  saveMajelisAccountApi,
+  deleteMajelisAccountApi,
+  impersonateAccountApi,
+  resetAllAccountsApi,
   submitAspirationApi,
   syncAllApi,
   fetchApiArticles,
+  fetchApiArticlesBundle,
   createApiArticle,
   updateApiArticle,
   deleteApiArticle,
   deleteApiArticlesBulk,
+  archiveOldArticlesApi,
+  archiveArticleApi,
+  restoreArticleApi,
   updateSiteModulesApi,
   updateMenuTitlesApi,
   updateAspirationStatusApi,
@@ -37,11 +62,23 @@ import {
   updateMaintenanceApi,
   fetchWorldBuddhistNewsApi,
   fetchFrontpageSettingsApi,
-  updateFrontpageSettingsApi
+  updateFrontpageSettingsApi,
+  fetchPublicTurnstileConfigApi,
+  saveAdminTurnstileConfigApi
 } from '../services/api';
+
+function stripPlaintextAccountFields(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map((acc) => {
+    if (!acc || typeof acc !== 'object') return acc;
+    const { password, tempPassword, passwordHash, ...safe } = acc;
+    return safe;
+  });
+}
 import { WORLD_BUDDHIST_ARTICLES } from '../data/worldBuddhistNewsData';
 import { BUDDHIST_HOLY_DAYS } from '../data/buddhistLiturgyData';
-import { VIHARA_DIRECTORY_DATA } from '../data/viharaDirectoryData';
+import { VIHARA_DIRECTORY_DATA, matchesMajelis } from '../data/viharaDirectoryData';
+import { DEFAULT_DPC_DATA } from '../data/dpcData';
 
 // Default sample Layanan Aspirasi & Pesan Umat
 export const DEFAULT_ASPIRATIONS = [
@@ -152,6 +189,69 @@ export const DEFAULT_SITE_MODULES = {
     category: 'Multimedia',
     enabled: true,
     description: 'Arsip video ceramah dharma, liputan warta, dan dokumentasi sejarah.'
+  },
+  tipitaka: {
+    id: 'tipitaka',
+    name: 'Kitab Suci Tipiṭaka (Pāḷi - Indonesia)',
+    category: 'Kitab Suci & Kanonika',
+    enabled: true,
+    description: 'Kanon Tipitaka lengkap tiga keranjang (Vinaya, Sutta, Abhidhamma) dwibahasa Pali-Indonesia.'
+  },
+  vihara: {
+    id: 'vihara',
+    name: 'Direktori Rumah Ibadah & Vihara Majelis',
+    category: 'Direktori Ibadah',
+    enabled: true,
+    description: 'Database terpadu Candi, Vihara, Klenteng, dan Cetiya se-Indonesia di bawah naungan 14 Majelis WALUBI.'
+  },
+  liturgi: {
+    id: 'liturgi',
+    name: 'Kalender Liturgis Buddhis (.ICS / Google)',
+    category: 'Ibadah & Liturgi',
+    enabled: true,
+    description: 'Sinkronisasi jadwal Uposatha, purnama, dan peringatan hari suci ke Google Calendar & iCal.'
+  },
+  bukuWaisak: {
+    id: 'bukuWaisak',
+    name: 'Buku Panduan & Acara Waisak Borobudur',
+    category: 'Publikasi Waisak',
+    enabled: true,
+    description: 'E-book resmi tata perayaan, prosesi, himne, dan panduan ziarah Waisak Nasional Borobudur.'
+  },
+  dhammapadaQuote: {
+    id: 'dhammapadaQuote',
+    name: 'Kutipan Suci Dhammapada Harian',
+    category: 'Kutipan Suci',
+    enabled: true,
+    description: 'Widget renungan mutiara kebajikan 423 bait Dhammapada rotasi dinamis di halaman depan.'
+  },
+  search: {
+    id: 'search',
+    name: 'Pencarian Cerdas Global',
+    category: 'Mesin Pencari Portal',
+    enabled: true,
+    description: 'Fitur pencarian pintar seluruh warta, majelis, vihara, naskah suci, dan arsip dokumen portal.'
+  },
+  topTicker: {
+    id: 'topTicker',
+    name: 'Kilas Berita Berjalan & Cuaca (Top Ticker)',
+    category: 'Top Ticker',
+    enabled: true,
+    description: 'Pita informasi kilas warta berjalan, jam digital nasional, dan penanggalan lunar Buddhis.'
+  },
+  wartaDunia: {
+    id: 'wartaDunia',
+    name: 'Warta Buddhis Dunia & RSS Feed',
+    category: 'Warta Internasional',
+    enabled: true,
+    description: 'Agregator liputan kegiatan komunitas Buddhis internasional dan sindikasi warta global.'
+  },
+  pwaInstall: {
+    id: 'pwaInstall',
+    name: 'Aplikasi Web Progresif (PWA & Offline)',
+    category: 'PWA & Fitur Offline',
+    enabled: true,
+    description: 'Banner instalasi aplikasi ke layar utama (homescreen) serta cache data offline service worker.'
   }
 };
 
@@ -210,8 +310,8 @@ export const DEFAULT_MENU_TITLES = {
   dpd: 'Direktori DPD WALUBI se-Indonesia',
   himne: 'Himne Resmi WALUBI',
   sekretariat: 'Kontak & Sekretariat',
-  majelis: '14 Majelis Anggota',
-  media: 'Media & Berita',
+  majelis: 'Majelis',
+  media: 'Media',
   beritaTerbaru: 'Berita Terbaru (Update Terkini)',
   wartaWalubi: 'Warta Walubi (Berita Utama)',
   wartaDpd: 'Warta DPD WALUBI',
@@ -219,12 +319,13 @@ export const DEFAULT_MENU_TITLES = {
   majalah: 'Majalah & Tabloid Digital',
   video: 'Video Dokumentasi',
   arsipBerita: 'Seluruh Arsip Berita',
-  agenda: 'Agenda & Kalender Kegiatan',
-  waisak: 'WAISAK 2026 BOROBUDUR',
+  agenda: 'Agenda',
+  baksos: 'Bakti Sosial',
+  tipitaka: 'Tipiṭaka',
+  waisak: 'WAISAK 2026',
   waisakTabProsesi: 'Rundown Acara',
   waisakTabStreaming: 'Live Streaming',
   waisakTabTema: 'Tema & Makna Waisak',
-  baksos: 'Bakti Sosial Kemanusiaan',
   aspirasi: 'Layanan Aspirasi Umat'
 };
 
@@ -242,6 +343,312 @@ export const DEFAULT_MAINTENANCE_SETTINGS = {
   updatedBy: 'System'
 };
 
+// Master Default Pengaturan Keamanan Anti-Bot Cloudflare Turnstile
+export const DEFAULT_CLOUDFLARE_SETTINGS = {
+  enabled: true, // On/Off switch
+  mode: 'interactive', // 'interactive' (Manual Checkbox) | 'invisible' (Smart Managed)
+  protectLogin: true, // Lindungi menu login
+  protectAspirasi: true, // Lindungi form aspirasi umat
+  siteKey: '', // Custom Cloudflare Turnstile Sitekey
+  secretKey: '', // Custom Cloudflare Secret Key
+  difficulty: 'normal', // 'normal' | 'strict'
+  updatedAt: new Date().toISOString(),
+  updatedBy: 'System'
+};
+
+// -------------------------------------------------------------
+// DEFINISI & KONFIGURASI ROLE MANAGER (RBAC) WALUBI
+// -------------------------------------------------------------
+
+export const DEFAULT_ROLE_DEFINITIONS = [
+  {
+    id: 'superadmin',
+    name: 'Super Administrator',
+    badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+    description: 'Akses penuh dan absolut ke seluruh modul, manajemen peran, konfigurasi database, dan audit eksekutif portal.',
+    isRoot: true,
+    canManageRoles: true,
+    canPublishDirectly: true,
+    canManageAllModules: true
+  },
+  {
+    id: 'admin',
+    name: 'Administrator',
+    badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    description: 'Pengelolaan operasional harian website, moderasi seluruh konten warta, status modul On/Off, dan manajemen data vihara.',
+    isRoot: false,
+    canManageRoles: false,
+    canPublishDirectly: true,
+    canManageAllModules: true
+  },
+  {
+    id: 'media',
+    name: 'Tim Media WALUBI',
+    badgeColor: 'bg-blue-100 text-blue-800 border-blue-200',
+    description: 'Publikasi warta nasional, tabloid/majalah digital, video dokumentasi, agregasi warta dunia, dan buku panduan Waisak.',
+    isRoot: false,
+    canManageRoles: false,
+    canPublishDirectly: true,
+    canManageAllModules: false
+  },
+  {
+    id: 'majelis',
+    name: 'Pengurus Majelis',
+    badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
+    description: 'Pengelolaan profil majelis, direktori vihara binaan, publikasi warta majelis, dan respon aspirasi keagamaan.',
+    isRoot: false,
+    canManageRoles: false,
+    canPublishDirectly: true,
+    canManageAllModules: false
+  },
+  {
+    id: 'dpd',
+    name: 'Pengurus DPD',
+    badgeColor: 'bg-rose-100 text-rose-800 border-rose-200',
+    description: 'Pengelolaan informasi daerah provinsi, siaran warta DPD, agenda lokal, dan koordinasi kepengurusan daerah.',
+    isRoot: false,
+    canManageRoles: false,
+    canPublishDirectly: true,
+    canManageAllModules: false
+  },
+  {
+    id: 'kontributor',
+    name: 'Kontributor Berita',
+    badgeColor: 'bg-gray-100 text-gray-800 border-gray-200',
+    description: 'Pengusulan draf warta kegiatan kebajikan umat Buddha (memerlukan kurasi dan persetujuan redaksi sebelum tayang).',
+    isRoot: false,
+    canManageRoles: false,
+    canPublishDirectly: false,
+    canManageAllModules: false
+  },
+  {
+    id: 'kcbi',
+    name: 'Pengurus KCBI',
+    badgeColor: 'bg-blue-100 text-blue-800 border-blue-200',
+    description: 'Akses khusus DPP KCBI untuk menambah warta resmi KCBI dan mengelola berita mandiri.',
+    isRoot: false,
+    canManageRoles: false,
+    canPublishDirectly: true,
+    canManageAllModules: false
+  }
+];
+
+export const DEFAULT_ROLE_PERMISSIONS = {
+  'Super Administrator': {
+    berita: true,
+    majalah: true,
+    dpd: true,
+    majelis: true,
+    aspirasi: true,
+    organisasi: true,
+    waisak: true,
+    baksos: true,
+    agenda: true,
+    video: true,
+    tipitaka: true,
+    vihara: true,
+    liturgi: true,
+    bukuWaisak: true,
+    dhammapadaQuote: true,
+    search: true,
+    topTicker: true,
+    wartaDunia: true,
+    pwaInstall: true
+  },
+  'Administrator': {
+    berita: true,
+    majalah: true,
+    dpd: true,
+    majelis: true,
+    aspirasi: true,
+    organisasi: true,
+    waisak: true,
+    baksos: true,
+    agenda: true,
+    video: true,
+    tipitaka: true,
+    vihara: true,
+    liturgi: true,
+    bukuWaisak: true,
+    dhammapadaQuote: true,
+    search: true,
+    topTicker: true,
+    wartaDunia: true,
+    pwaInstall: true
+  },
+  'Tim Media WALUBI': {
+    berita: true,
+    majalah: true,
+    dpd: false,
+    majelis: false,
+    aspirasi: false,
+    organisasi: false,
+    waisak: true,
+    baksos: false,
+    agenda: true,
+    video: true,
+    tipitaka: true,
+    vihara: false,
+    liturgi: true,
+    bukuWaisak: true,
+    dhammapadaQuote: true,
+    search: true,
+    topTicker: true,
+    wartaDunia: true,
+    pwaInstall: false
+  },
+  'Pengurus Majelis': {
+    berita: true,
+    majalah: false,
+    dpd: false,
+    majelis: true,
+    aspirasi: true,
+    organisasi: false,
+    waisak: false,
+    baksos: false,
+    agenda: true,
+    video: false,
+    tipitaka: true,
+    vihara: true,
+    liturgi: true,
+    bukuWaisak: false,
+    dhammapadaQuote: false,
+    search: true,
+    topTicker: false,
+    wartaDunia: false,
+    pwaInstall: false
+  },
+  'Pengurus DPD': {
+    berita: true,
+    majalah: false,
+    dpd: true,
+    majelis: false,
+    aspirasi: true,
+    organisasi: false,
+    waisak: false,
+    baksos: false,
+    agenda: true,
+    video: false,
+    tipitaka: false,
+    vihara: false,
+    liturgi: false,
+    bukuWaisak: false,
+    dhammapadaQuote: false,
+    search: true,
+    topTicker: false,
+    wartaDunia: false,
+    pwaInstall: false
+  },
+  'Kontributor Berita': {
+    berita: true,
+    majalah: false,
+    dpd: false,
+    majelis: false,
+    aspirasi: false,
+    organisasi: false,
+    waisak: false,
+    baksos: false,
+    agenda: false,
+    video: false,
+    tipitaka: false,
+    vihara: false,
+    liturgi: false,
+    bukuWaisak: false,
+    dhammapadaQuote: true,
+    search: true,
+    topTicker: false,
+    wartaDunia: false,
+    pwaInstall: false
+  }
+};
+
+export const DEFAULT_STAFF_USERS = [
+  {
+    id: 'usr-1',
+    name: 'Administrator DPP WALUBI',
+    username: 'admin',
+    email: 'dppwalubi@gmail.com',
+    role: 'Super Administrator',
+    scope: 'Pusat (Nasional)',
+    status: 'active',
+    avatar: '/logos/walubi-icon.png',
+    createdAt: '2024-01-01T08:00:00.000Z',
+    lastLogin: '2026-11-13T10:45:00.000Z'
+  },
+  {
+    id: 'usr-kcbi',
+    name: 'DPP KCBI (Keluarga Cendekiawan Buddhis Indonesia)',
+    username: 'kcbi',
+    email: 'sekretariat@kcbi.walubi.or.id',
+    role: 'Pengurus KCBI',
+    scope: 'Badan Otonom / Cendekiawan',
+    status: 'active',
+    avatar: '/logos/walubi-icon.png',
+    createdAt: '2026-11-30T10:52:00.000Z',
+    lastLogin: null
+  },
+  {
+    id: 'usr-2',
+    name: 'Sekretariat Eksekutif DPP',
+    username: 'sekretariat',
+    email: 'sekretariat@walubi.or.id',
+    role: 'Administrator',
+    scope: 'Sekretariat Jenderal',
+    status: 'active',
+    avatar: '',
+    createdAt: '2024-02-15T09:00:00.000Z',
+    lastLogin: '2026-11-12T16:20:00.000Z'
+  },
+  {
+    id: 'usr-3',
+    name: 'Redaksi Warta & Majalah WALUBI',
+    username: 'media_walubi',
+    email: 'media@walubi.or.id',
+    role: 'Tim Media WALUBI',
+    scope: 'Biro Humas & Publikasi',
+    status: 'active',
+    avatar: '',
+    createdAt: '2024-03-10T11:30:00.000Z',
+    lastLogin: '2026-11-13T08:15:00.000Z'
+  },
+  {
+    id: 'usr-4',
+    name: 'Koordinator Majelis Agama Buddha',
+    username: 'koordinator_majelis',
+    email: 'majelis@walubi.or.id',
+    role: 'Pengurus Majelis',
+    scope: '14 Majelis Anggota',
+    status: 'active',
+    avatar: '',
+    createdAt: '2024-04-05T14:00:00.000Z',
+    lastLogin: '2026-11-11T13:40:00.000Z'
+  },
+  {
+    id: 'usr-5',
+    name: 'Koordinator Wilayah DPD WALUBI',
+    username: 'koordinator_dpd',
+    email: 'dpd@walubi.or.id',
+    role: 'Pengurus DPD',
+    scope: '34 DPD se-Indonesia',
+    status: 'active',
+    avatar: '',
+    createdAt: '2024-05-20T10:00:00.000Z',
+    lastLogin: '2026-11-10T09:12:00.000Z'
+  },
+  {
+    id: 'usr-6',
+    name: 'Kontributor Berita Kebajikan',
+    username: 'kontributor',
+    email: 'kontributor@walubi.or.id',
+    role: 'Kontributor Berita',
+    scope: 'Liputan Daerah',
+    status: 'active',
+    avatar: '',
+    createdAt: '2024-06-01T07:45:00.000Z',
+    lastLogin: '2026-11-09T18:05:00.000Z'
+  }
+];
+
 export const DEFAULT_DPD_BROADCASTS = [
   {
     id: 'bc-1',
@@ -250,7 +657,7 @@ export const DEFAULT_DPD_BROADCASTS = [
     province: 'Jawa Tengah',
     leader: 'Tanto Soegito Harsono',
     urgency: 'Info Kegiatan',
-    image: 'https://walubi.or.id/wp-content/uploads/2026/10/DSC05755-1024x683.jpg',
+    image: DEFAULT_ARTICLE_IMAGE,
     date: 'Hari ini, 10:15 WIB',
     timestamp: Date.now() - 3600000
   },
@@ -261,7 +668,7 @@ export const DEFAULT_DPD_BROADCASTS = [
     province: 'DKI Jakarta',
     leader: 'Jono Rusli',
     urgency: 'Himbauan Resmi',
-    image: 'https://walubi.or.id/wp-content/uploads/2026/09/DSC05056.jpg',
+    image: DEFAULT_ARTICLE_IMAGE,
     date: 'Kemarin, 16:30 WIB',
     timestamp: Date.now() - 86400000
   },
@@ -270,9 +677,9 @@ export const DEFAULT_DPD_BROADCASTS = [
     title: 'Warta Kilat DPD WALUBI Sumut: Koordinasi 12 Majelis Anggota untuk Baksos Akhir Tahun',
     excerpt: 'Rapat koordinasi pimpinan majelis daerah menetapkan 5 titik sentra bakti sosial kemanusiaan dan donor darah di Kota Medan.',
     province: 'Sumatera Utara',
-    leader: 'Brilian Moktar, S.E., M.M.',
+    leader: 'Meriyawaty Amelia Prasetio',
     urgency: 'Siaran Pers',
-    image: 'https://walubi.or.id/wp-content/uploads/2026/10/DSC05755-1024x683.jpg',
+    image: DEFAULT_ARTICLE_IMAGE,
     date: '2 hari lalu',
     timestamp: Date.now() - 172800000
   }
@@ -753,8 +1160,8 @@ export function formatWorldNewsToPortalArticle(item, approvedBy = 'Administrator
     author: item.source ? `${item.source} • Artikel Buddhis Internasional` : 'Redaksi Artikel Buddhis WALUBI',
     excerpt: cleanExcerpt,
     content: cleanContent,
-    image: item.image || 'https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200',
-    images: item.image ? [item.image] : ['https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&q=80&w=1200'],
+    image: item.image || DEFAULT_DHARMA_IMAGE,
+    images: item.image ? [item.image] : [DEFAULT_DHARMA_IMAGE],
     hashtags: parseHashtags(item.hashtags || ['#ArtikelBuddhis', '#Buddhisme', '#Dharma', '#WALUBI']),
     quote: extractSmartQuote(cleanContent, cleanExcerpt, item.quote, item.title),
     readTime: autoReadTime,
@@ -863,7 +1270,7 @@ export const DEFAULT_FRONTPAGE_SETTINGS = {
   dpdSubtitle: "Informasi alamat kantor sekretariat, pimpinan majelis daerah, dan layanan umat di seluruh provinsi.",
   sidebarBanner: {
     enabled: true,
-    image: "/images/sidebar-banner-pahlawan-2026.jpg",
+    image: "/images/sidebar-banner-pahlawan-2026.webp",
     title: "Selamat Hari Pahlawan 10 November 2026",
     subtitle: "DPP WALUBI • Dr. (H.C.) Dra. S. Hartati Murdaya",
     linkUrl: "",
@@ -891,6 +1298,14 @@ export function AdminProvider({ children }) {
       return null;
     }
   });
+
+  // Role booleans (RBAC)
+  const isSuperAdmin = currentUser?.role === 'Super Administrator';
+  const isAdmin = currentUser?.role === 'Administrator' || isSuperAdmin;
+  const isPengurusMajelis = currentUser?.role === 'Pengurus Majelis';
+  const isPengurusDpd = currentUser?.role === 'Pengurus DPD';
+  const isKontributor = currentUser?.role === 'Kontributor Berita';
+  const isKcbi = currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI';
 
   // Live Frontpage Customizer Editing Mode State
   const [isLiveEditingFrontpage, setIsLiveEditingFrontpage] = useState(false);
@@ -959,9 +1374,7 @@ export function AdminProvider({ children }) {
     } catch (e) {
       console.error(e);
     }
-    const defaultFeatured = Array.isArray(DEFAULT_VIDEOS_LIST) && DEFAULT_VIDEOS_LIST.length > 0
-      ? (DEFAULT_VIDEOS_LIST.find(v => v.isFeatured) || DEFAULT_VIDEOS_LIST[0])
-      : FEATURED_VIDEO;
+    const defaultFeatured = FEATURED_VIDEO;
     return defaultFeatured;
   });
 
@@ -976,7 +1389,7 @@ export function AdminProvider({ children }) {
     return STATS_DATA;
   });
 
-  // DPD state
+  // DPD state (Diperkaya otomatis dengan foto resmi Ketua DPD se-Indonesia)
   const [dpdList, setDpdList] = useState(() => {
     try {
       const saved = localStorage.getItem('walubi_custom_dpd');
@@ -984,21 +1397,20 @@ export function AdminProvider({ children }) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length >= 20) {
           const hasPbd = parsed.some(d => (d.province || '').toLowerCase().includes('barat daya'));
+          let currentList = parsed;
           if (!hasPbd) {
             const pbd = DPD_DATA.find(d => d.province === 'Papua Barat Daya');
             if (pbd) {
-              const updated = [...parsed, pbd];
-              try { localStorage.setItem('walubi_custom_dpd', JSON.stringify(updated)); } catch (e) {}
-              return updated;
+              currentList = [...parsed, pbd];
             }
           }
-          return parsed;
+          return enrichDpdListWithOfficialPhotos(currentList);
         }
       }
     } catch (e) {
       console.error(e);
     }
-    return DPD_DATA;
+    return enrichDpdListWithOfficialPhotos(DPD_DATA);
   });
 
   // DPD User Accounts State (Managed only by Admin & Super Admin)
@@ -1006,8 +1418,15 @@ export function AdminProvider({ children }) {
     try {
       const saved = localStorage.getItem('walubi_custom_dpd_accounts');
       if (saved) {
-        const parsed = JSON.parse(saved);
+        let parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length >= 20) {
+          // Migrasi otomatis pembaharuan Ketua DPD Sumut
+          parsed = parsed.map(acc => {
+            if ((acc.province || '').toLowerCase() === 'sumatera utara' && (acc.leader?.includes('Brilian') || !acc.leader)) {
+              return { ...acc, leader: 'Meriyawaty Amelia Prasetio', address: 'Jalan Asia No 264 L, Medan, Sumatera Utara' };
+            }
+            return acc;
+          });
           const hasPbd = parsed.some(d => (d.province || '').toLowerCase().includes('barat daya'));
           if (!hasPbd) {
             const pbdAcc = DPD_ACCOUNTS.find(d => d.province === 'Papua Barat Daya');
@@ -1017,13 +1436,29 @@ export function AdminProvider({ children }) {
               return updated;
             }
           }
-          return parsed;
+          const sanitized = stripPlaintextAccountFields(parsed);
+          try { localStorage.setItem('walubi_custom_dpd_accounts', JSON.stringify(sanitized)); } catch (e) {}
+          return sanitized;
         }
       }
     } catch (e) {
       console.error(e);
     }
-    return DPD_ACCOUNTS;
+    return stripPlaintextAccountFields(DPD_ACCOUNTS);
+  });
+
+  // DPC (Dewan Pengurus Cabang Kota & Kabupaten) State
+  const [dpcList, setDpcList] = useState(() => {
+    try {
+      const saved = localStorage.getItem('walubi_custom_dpc');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return DEFAULT_DPC_DATA;
   });
 
   // DPD Instant Broadcasts state (Warta Kilat DPD)
@@ -1032,7 +1467,7 @@ export function AdminProvider({ children }) {
       const saved = localStorage.getItem('walubi_dpd_broadcasts');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {
       console.error(e);
@@ -1046,7 +1481,7 @@ export function AdminProvider({ children }) {
       const saved = localStorage.getItem('walubi_custom_majelis_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
       // Migrate / Initialize with official 14 Majelis (Update 23 Oktober 2026)
       localStorage.setItem('walubi_custom_majelis_v2', JSON.stringify(MAJELIS_DATA));
@@ -1057,20 +1492,23 @@ export function AdminProvider({ children }) {
     return MAJELIS_DATA;
   });
 
-  // 14 Majelis User Accounts State & Access Rules
+  // 14 Majelis User Accounts State & Access Rules (bebas plaintext password)
   const [majelisAccounts, setMajelisAccounts] = useState(() => {
     try {
       const saved = localStorage.getItem('walubi_custom_majelis_accounts_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length >= 14) return parsed;
+        if (Array.isArray(parsed) && parsed.length >= 14) {
+          return stripPlaintextAccountFields(parsed);
+        }
       }
-      localStorage.setItem('walubi_custom_majelis_accounts_v2', JSON.stringify(MAJELIS_ACCOUNTS));
-      localStorage.setItem('walubi_custom_majelis_accounts', JSON.stringify(MAJELIS_ACCOUNTS));
+      const cleanSeed = stripPlaintextAccountFields(MAJELIS_ACCOUNTS);
+      localStorage.setItem('walubi_custom_majelis_accounts_v2', JSON.stringify(cleanSeed));
+      localStorage.setItem('walubi_custom_majelis_accounts', JSON.stringify(cleanSeed));
     } catch (e) {
       console.error(e);
     }
-    return MAJELIS_ACCOUNTS;
+    return stripPlaintextAccountFields(MAJELIS_ACCOUNTS);
   });
 
   // Site Info state
@@ -1100,7 +1538,7 @@ export function AdminProvider({ children }) {
       const saved = localStorage.getItem('walubi_custom_aspirations');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {
       console.error(e);
@@ -1114,7 +1552,7 @@ export function AdminProvider({ children }) {
       const saved = localStorage.getItem('walubi_custom_liturgy');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {
       console.error(e);
@@ -1184,20 +1622,20 @@ export function AdminProvider({ children }) {
     return MAGAZINES_DATA;
   });
 
-  // Buku Acara Waisak Digital state
+  // Buku Acara Waisak Digital state (diurutkan otomatis dari tahun terbaru)
   const [waisakBooksList, setWaisakBooksList] = useState(() => {
     try {
       const saved = localStorage.getItem('walubi_custom_waisak_books');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
+          return sortWaisakBooksByYear(parsed, 'year-desc');
         }
       }
     } catch (e) {
       console.error(e);
     }
-    return WAISAK_BOOKS_DATA;
+    return sortWaisakBooksByYear(WAISAK_BOOKS_DATA, 'year-desc');
   });
 
   // Tentang Kami / Organisasi content state
@@ -1234,43 +1672,50 @@ export function AdminProvider({ children }) {
                 const savedLeaders = Array.isArray(parsed.struktur?.leaders) ? parsed.struktur.leaders : [];
                 if (savedLeaders.length === 0) return defaultLeaders;
                 
-                const oldKeywords = [
-                  'Memimpin dan mengkoordinasikan',
-                  'transformasi digital keumatan',
-                  'roda operasional harian',
-                  'Mendampingi Pelaksana Harian',
-                  'kesekretariatan jenderal',
-                  'perbendaharaan, anggaran keuangan',
-                  'tata kelola perbendaharaan',
-                  'program keumatan'
-                ];
+                const oldLeaderDescRegex = /Memimpin dan mengkoordinasikan|transformasi digital keumatan|roda operasional harian|Mendampingi Pelaksana Harian|kesekretariatan jenderal|perbendaharaan, anggaran keuangan|tata kelola perbendaharaan|program keumatan/;
+                const savedById = new Map();
+                const savedByName = new Map();
+                let basliLeader = null;
+                let mellyanaLeader = null;
+                for (const sl of savedLeaders) {
+                  const slName = (sl.name || '').toLowerCase();
+                  if (!basliLeader && slName.includes('basli')) basliLeader = sl;
+                  if (!mellyanaLeader && slName.includes('mellyana')) mellyanaLeader = sl;
+                  if (sl.id && !savedById.has(sl.id)) savedById.set(sl.id, sl);
+                  const trimmed = slName.trim();
+                  if (trimmed && !savedByName.has(trimmed)) savedByName.set(trimmed, sl);
+                }
+
+                const mergedIds = new Set();
+                const mergedNames = new Set();
                 const merged = defaultLeaders.map(dl => {
                   const dlName = (dl.name || '').toLowerCase();
-                  const found = savedLeaders.find(sl => {
-                    const slName = (sl.name || '').toLowerCase();
-                    // Name matching must come first to prevent stale id collisions (e.g. wabendum-1 vs wabendum-2)
-                    if (dlName.includes('basli')) return slName.includes('basli');
-                    if (dlName.includes('mellyana')) return slName.includes('mellyana');
-                    if (sl.id && sl.id === dl.id) return true;
-                    if (sl.name && sl.name.toLowerCase().trim() === dl.name.toLowerCase().trim()) return true;
-                    return false;
-                  });
-                  if (found) {
-                    const isOldDesc = oldKeywords.some(k => (found.description || '').includes(k));
-                    return {
-                      ...dl,
-                      ...found,
-                      id: dl.id,
-                      description: isOldDesc ? dl.description : (found.description || dl.description),
-                      photo: found.photo !== undefined ? found.photo : (dl.photo || '')
-                    };
-                  }
-                  return dl;
+                  // Name matching must come first to prevent stale id collisions (e.g. wabendum-1 vs wabendum-2)
+                  let found = null;
+                  if (dlName.includes('basli')) found = basliLeader;
+                  else if (dlName.includes('mellyana')) found = mellyanaLeader;
+                  else found = (dl.id ? savedById.get(dl.id) : null) || savedByName.get(dlName.trim()) || null;
+
+                  const item = found
+                    ? {
+                        ...dl,
+                        ...found,
+                        id: dl.id,
+                        description: oldLeaderDescRegex.test(found.description || '') ? dl.description : (found.description || dl.description),
+                        photo: found.photo !== undefined ? found.photo : (dl.photo || '')
+                      }
+                    : dl;
+                  if (item.id) mergedIds.add(item.id);
+                  if (item.name) mergedNames.add(item.name.toLowerCase().trim());
+                  return item;
                 });
                 const extra = savedLeaders.filter(sl => {
                   const slName = (sl.name || '').toLowerCase();
                   if (slName.includes('basli') || slName.includes('mellyana')) return false;
-                  return !merged.some(m => m.id === sl.id || (sl.name && m.name && sl.name.toLowerCase().trim() === m.name.toLowerCase().trim()));
+                  if (sl.id && mergedIds.has(sl.id)) return false;
+                  const trimmed = slName.trim();
+                  if (trimmed && mergedNames.has(trimmed)) return false;
+                  return true;
                 });
                 return [...merged, ...extra];
               })(),
@@ -1302,7 +1747,42 @@ export function AdminProvider({ children }) {
               lists: (parsed.dewan?.lists && parsed.dewan.lists.length >= 4)
                 ? parsed.dewan.lists
                 : DEFAULT_ORGANIZATION_CONTENT.dewan.lists
-            }
+            },
+            sekretariat: (() => {
+              const defSek = DEFAULT_ORGANIZATION_CONTENT.sekretariat || {};
+              let rawStaff = Array.isArray(parsed.sekretariat?.staff) && parsed.sekretariat.staff.length > 0
+                ? [...parsed.sekretariat.staff]
+                : [...(defSek.staff || [])];
+
+              // Pastikan Yoga Sunjaya selalu ada di tim sekretariat
+              const hasYoga = rawStaff.some(s => (s?.name || '').toLowerCase().includes('yoga sunjaya'));
+              if (!hasYoga) {
+                rawStaff.push({ no: rawStaff.length + 1, name: "Yoga Sunjaya", role: "Sekretariat", photo: "" });
+              }
+
+              // Pindahkan Mansyur ke nomor 9 (posisi terakhir)
+              const mansyurItem = rawStaff.find(s => (s?.name || '').toLowerCase().includes('mansyur'));
+              if (mansyurItem) {
+                rawStaff = rawStaff.filter(s => !((s?.name || '').toLowerCase().includes('mansyur')));
+                rawStaff.push(mansyurItem);
+              }
+
+              const cleanedStaff = rawStaff
+                .filter(stf => {
+                  const n = (stf?.name || '').toLowerCase();
+                  return !n.includes('sim hoat');
+                })
+                .map((stf, idx) => ({
+                  ...stf,
+                  no: idx + 1,
+                  photo: stf.photo || (stf.name?.toLowerCase().includes('rusidi') ? '/images/staff/rusidi.png' : '')
+                }));
+              return {
+                ...defSek,
+                ...(parsed.sekretariat || {}),
+                staff: cleanedStaff
+              };
+            })()
           };
         }
       }
@@ -1390,7 +1870,7 @@ export function AdminProvider({ children }) {
     } catch (e) {
       console.error(e);
     }
-    return DEFAULT_VIDEOS_LIST;
+    return [];
   });
 
   // Site Modules On/Off Feature Flags State
@@ -1407,52 +1887,51 @@ export function AdminProvider({ children }) {
     return normalizeSiteModules(DEFAULT_SITE_MODULES);
   });
 
+  const persistJson = (key, value) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const menuTitlesRef = useRef(null);
+  const videosListRef = useRef(null);
+
   const toggleSiteModule = (moduleId) => {
-    setSiteModules(prev => {
-      const currentMap = normalizeSiteModules(prev);
-      const cur = currentMap[moduleId] || DEFAULT_SITE_MODULES[moduleId];
-      if (!cur) return currentMap;
-      const updated = {
-        ...currentMap,
-        [moduleId]: {
-          ...cur,
-          enabled: !cur.enabled,
-          updatedAt: new Date().toISOString(),
-          updatedBy: currentUser?.name || 'Administrator'
-        }
-      };
-      try {
-        localStorage.setItem('walubi_site_modules', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
+    const currentMap = normalizeSiteModules(siteModules);
+    const cur = currentMap[moduleId] || DEFAULT_SITE_MODULES[moduleId];
+    if (!cur) return;
+    const updated = {
+      ...currentMap,
+      [moduleId]: {
+        ...cur,
+        enabled: !cur.enabled,
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentUser?.name || 'Administrator'
       }
-      updateSiteModulesApi(updated).catch(() => {});
-      return updated;
-    });
+    };
+    setSiteModules(updated);
+    persistJson('walubi_site_modules', updated);
+    updateSiteModulesApi(updated).catch(() => {});
   };
 
   const updateSiteModule = (moduleId, isEnabled) => {
-    setSiteModules(prev => {
-      const currentMap = normalizeSiteModules(prev);
-      const cur = currentMap[moduleId] || DEFAULT_SITE_MODULES[moduleId];
-      if (!cur) return currentMap;
-      const updated = {
-        ...currentMap,
-        [moduleId]: {
-          ...cur,
-          enabled: Boolean(isEnabled),
-          updatedAt: new Date().toISOString(),
-          updatedBy: currentUser?.name || 'Administrator'
-        }
-      };
-      try {
-        localStorage.setItem('walubi_site_modules', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
+    const currentMap = normalizeSiteModules(siteModules);
+    const cur = currentMap[moduleId] || DEFAULT_SITE_MODULES[moduleId];
+    if (!cur) return;
+    const updated = {
+      ...currentMap,
+      [moduleId]: {
+        ...cur,
+        enabled: Boolean(isEnabled),
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentUser?.name || 'Administrator'
       }
-      updateSiteModulesApi(updated).catch(() => {});
-      return updated;
-    });
+    };
+    setSiteModules(updated);
+    persistJson('walubi_site_modules', updated);
+    updateSiteModulesApi(updated).catch(() => {});
   };
 
   const isModuleEnabled = (moduleId) => {
@@ -1463,59 +1942,43 @@ export function AdminProvider({ children }) {
   };
 
   const enableAllModules = () => {
-    setSiteModules(prev => {
-      const currentMap = normalizeSiteModules(prev);
-      const updated = {};
-      Object.keys(DEFAULT_SITE_MODULES).forEach(key => {
-        const cur = currentMap[key] || DEFAULT_SITE_MODULES[key];
-        updated[key] = {
-          ...cur,
-          enabled: true,
-          updatedAt: new Date().toISOString(),
-          updatedBy: currentUser?.name || 'Administrator'
-        };
-      });
-      try {
-        localStorage.setItem('walubi_site_modules', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
-      updateSiteModulesApi(updated).catch(() => {});
-      return updated;
+    const currentMap = normalizeSiteModules(siteModules);
+    const updated = {};
+    Object.keys(DEFAULT_SITE_MODULES).forEach(key => {
+      const cur = currentMap[key] || DEFAULT_SITE_MODULES[key];
+      updated[key] = {
+        ...cur,
+        enabled: true,
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentUser?.name || 'Administrator'
+      };
     });
+    setSiteModules(updated);
+    persistJson('walubi_site_modules', updated);
+    updateSiteModulesApi(updated).catch(() => {});
   };
 
   const disableAllModules = () => {
-    setSiteModules(prev => {
-      const currentMap = normalizeSiteModules(prev);
-      const updated = {};
-      Object.keys(DEFAULT_SITE_MODULES).forEach(key => {
-        const cur = currentMap[key] || DEFAULT_SITE_MODULES[key];
-        updated[key] = {
-          ...cur,
-          enabled: false,
-          updatedAt: new Date().toISOString(),
-          updatedBy: currentUser?.name || 'Administrator'
-        };
-      });
-      try {
-        localStorage.setItem('walubi_site_modules', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
-      updateSiteModulesApi(updated).catch(() => {});
-      return updated;
+    const currentMap = normalizeSiteModules(siteModules);
+    const updated = {};
+    Object.keys(DEFAULT_SITE_MODULES).forEach(key => {
+      const cur = currentMap[key] || DEFAULT_SITE_MODULES[key];
+      updated[key] = {
+        ...cur,
+        enabled: false,
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentUser?.name || 'Administrator'
+      };
     });
+    setSiteModules(updated);
+    persistJson('walubi_site_modules', updated);
+    updateSiteModulesApi(updated).catch(() => {});
   };
 
   const resetSiteModules = () => {
     const defaults = normalizeSiteModules(DEFAULT_SITE_MODULES);
     setSiteModules(defaults);
-    try {
-      localStorage.setItem('walubi_site_modules', JSON.stringify(defaults));
-    } catch (e) {
-      console.error(e);
-    }
+    persistJson('walubi_site_modules', defaults);
     updateSiteModulesApi(defaults).catch(() => {});
   };
 
@@ -1536,50 +1999,99 @@ export function AdminProvider({ children }) {
   });
 
   const updateMaintenanceSettings = (newSettings) => {
-    setMaintenanceSettings(prev => {
-      const updated = {
-        ...prev,
-        ...newSettings,
-        updatedAt: new Date().toISOString(),
-        updatedBy: currentUser?.name || 'Administrator'
-      };
-      try {
-        localStorage.setItem('walubi_site_maintenance', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
-      updateMaintenanceApi(updated).catch(() => {});
-      return updated;
-    });
+    const updated = {
+      ...maintenanceSettings,
+      ...newSettings,
+      updatedAt: new Date().toISOString(),
+      updatedBy: currentUser?.name || 'Administrator'
+    };
+    setMaintenanceSettings(updated);
+    persistJson('walubi_site_maintenance', updated);
+    updateMaintenanceApi(updated).catch(() => {});
   };
 
   const toggleMaintenanceMode = () => {
-    setMaintenanceSettings(prev => {
-      const nextState = !prev.enabled;
-      const updated = {
-        ...prev,
-        enabled: nextState,
-        updatedAt: new Date().toISOString(),
-        updatedBy: currentUser?.name || 'Administrator'
-      };
-      try {
-        localStorage.setItem('walubi_site_maintenance', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
-      updateMaintenanceApi(updated).catch(() => {});
-      return updated;
-    });
+    const updated = {
+      ...maintenanceSettings,
+      enabled: !maintenanceSettings.enabled,
+      updatedAt: new Date().toISOString(),
+      updatedBy: currentUser?.name || 'Administrator'
+    };
+    setMaintenanceSettings(updated);
+    persistJson('walubi_site_maintenance', updated);
+    updateMaintenanceApi(updated).catch(() => {});
   };
 
   const resetMaintenanceSettings = () => {
     setMaintenanceSettings(DEFAULT_MAINTENANCE_SETTINGS);
+    persistJson('walubi_site_maintenance', DEFAULT_MAINTENANCE_SETTINGS);
+    updateMaintenanceApi(DEFAULT_MAINTENANCE_SETTINGS).catch(() => {});
+  };
+
+  // -------------------------------------------------------------
+  // PENGATURAN KEAMANAN ANTI-BOT CLOUDFLARE TURNSTILE
+  // -------------------------------------------------------------
+  const [cloudflareSettings, setCloudflareSettings] = useState(() => {
     try {
-      localStorage.setItem('walubi_site_maintenance', JSON.stringify(DEFAULT_MAINTENANCE_SETTINGS));
+      const saved = localStorage.getItem('walubi_cloudflare_settings');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          return { ...DEFAULT_CLOUDFLARE_SETTINGS, ...parsed };
+        }
+      }
     } catch (e) {
       console.error(e);
     }
-    updateMaintenanceApi(DEFAULT_MAINTENANCE_SETTINGS).catch(() => {});
+    return DEFAULT_CLOUDFLARE_SETTINGS;
+  });
+
+  const updateCloudflareSettings = (newSettings) => {
+    const updated = {
+      ...cloudflareSettings,
+      ...newSettings,
+      updatedAt: new Date().toISOString(),
+      updatedBy: currentUser?.name || 'Administrator'
+    };
+    setCloudflareSettings(updated);
+    persistJson('walubi_cloudflare_settings', updated);
+    saveAdminTurnstileConfigApi({
+      enabled: Boolean(updated.enabled),
+      mode: updated.mode || 'interactive',
+      difficulty: updated.difficulty || 'normal',
+      protectLogin: Boolean(updated.protectLogin),
+      protectAspirasi: Boolean(updated.protectAspirasi)
+    }).catch(() => {});
+  };
+
+  const toggleCloudflareEnabled = () => {
+    const updated = {
+      ...cloudflareSettings,
+      enabled: !cloudflareSettings.enabled,
+      updatedAt: new Date().toISOString(),
+      updatedBy: currentUser?.name || 'Administrator'
+    };
+    setCloudflareSettings(updated);
+    persistJson('walubi_cloudflare_settings', updated);
+    saveAdminTurnstileConfigApi({
+      enabled: Boolean(updated.enabled),
+      mode: updated.mode || 'interactive',
+      difficulty: updated.difficulty || 'normal',
+      protectLogin: Boolean(updated.protectLogin),
+      protectAspirasi: Boolean(updated.protectAspirasi)
+    }).catch(() => {});
+  };
+
+  const resetCloudflareSettings = () => {
+    setCloudflareSettings(DEFAULT_CLOUDFLARE_SETTINGS);
+    persistJson('walubi_cloudflare_settings', DEFAULT_CLOUDFLARE_SETTINGS);
+    saveAdminTurnstileConfigApi({
+      enabled: Boolean(DEFAULT_CLOUDFLARE_SETTINGS.enabled),
+      mode: DEFAULT_CLOUDFLARE_SETTINGS.mode || 'interactive',
+      difficulty: DEFAULT_CLOUDFLARE_SETTINGS.difficulty || 'normal',
+      protectLogin: Boolean(DEFAULT_CLOUDFLARE_SETTINGS.protectLogin),
+      protectAspirasi: Boolean(DEFAULT_CLOUDFLARE_SETTINGS.protectAspirasi)
+    }).catch(() => {});
   };
 
   // Menu Titles State (Bisa di-edit semua oleh Administrator)
@@ -1602,30 +2114,22 @@ export function AdminProvider({ children }) {
     return DEFAULT_MENU_TITLES;
   });
 
+  useEffect(() => {
+    menuTitlesRef.current = menuTitles;
+  }, [menuTitles]);
+
   const updateMenuTitle = (key, newTitle) => {
-    setMenuTitles(prev => {
-      const updated = { ...prev, [key]: newTitle };
-      try {
-        localStorage.setItem('walubi_custom_menu_titles', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
-      updateMenuTitlesApi(updated).catch(() => {});
-      return updated;
-    });
+    const updated = { ...menuTitles, [key]: newTitle };
+    setMenuTitles(updated);
+    persistJson('walubi_custom_menu_titles', updated);
+    updateMenuTitlesApi(updated).catch(() => {});
   };
 
   const updateAllMenuTitles = (newTitles) => {
-    setMenuTitles(prev => {
-      const updated = { ...prev, ...newTitles };
-      try {
-        localStorage.setItem('walubi_custom_menu_titles', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
-      updateMenuTitlesApi(updated).catch(() => {});
-      return updated;
-    });
+    const updated = { ...menuTitles, ...newTitles };
+    setMenuTitles(updated);
+    persistJson('walubi_custom_menu_titles', updated);
+    updateMenuTitlesApi(updated).catch(() => {});
 
     if (newTitles.waisakTabProsesi || newTitles.waisakTabStreaming || newTitles.waisakTabTema) {
       setWaisakContent(wc => ({
@@ -1647,6 +2151,199 @@ export function AdminProvider({ children }) {
       console.error(e);
     }
     updateMenuTitlesApi(DEFAULT_MENU_TITLES).catch(() => {});
+  };
+
+  // -------------------------------------------------------------
+  // ROLE MANAGER (RBAC) & MANAJEMEN AKUN STAFF PENGGUNA
+  // -------------------------------------------------------------
+  const [rolePermissions, setRolePermissions] = useState(() => {
+    try {
+      const saved = localStorage.getItem('walubi_role_permissions');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          const merged = {};
+          Object.keys(DEFAULT_ROLE_PERMISSIONS).forEach(roleKey => {
+            merged[roleKey] = {
+              ...DEFAULT_ROLE_PERMISSIONS[roleKey],
+              ...(parsed[roleKey] || {})
+            };
+          });
+          return merged;
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return DEFAULT_ROLE_PERMISSIONS;
+  });
+
+  const updateRolePermission = (roleName, moduleId, isAllowed) => {
+    const updated = {
+      ...rolePermissions,
+      [roleName]: {
+        ...(rolePermissions[roleName] || {}),
+        [moduleId]: Boolean(isAllowed)
+      }
+    };
+    setRolePermissions(updated);
+    persistJson('walubi_role_permissions', updated);
+    saveRolePermissionsApi(updated).then((res) => {
+      if (!res?.success) emitApiSyncError('Perubahan matriks hak akses belum tersimpan ke server.');
+    }).catch(() => {});
+  };
+
+  const setAllPermissionsForRole = (roleName, isAllowed) => {
+    const newRolePerms = {};
+    Object.keys(DEFAULT_SITE_MODULES).forEach(modId => {
+      newRolePerms[modId] = roleName === 'Super Administrator' ? true : Boolean(isAllowed);
+    });
+    const updated = {
+      ...rolePermissions,
+      [roleName]: newRolePerms
+    };
+    setRolePermissions(updated);
+    persistJson('walubi_role_permissions', updated);
+    saveRolePermissionsApi(updated).then((res) => {
+      if (!res?.success) emitApiSyncError('Perubahan matriks hak akses belum tersimpan ke server.');
+    }).catch(() => {});
+  };
+
+  const resetRolePermissions = () => {
+    setRolePermissions(DEFAULT_ROLE_PERMISSIONS);
+    persistJson('walubi_role_permissions', DEFAULT_ROLE_PERMISSIONS);
+    saveRolePermissionsApi(DEFAULT_ROLE_PERMISSIONS).catch(() => {});
+  };
+
+  const hasRolePermission = (roleName, moduleId) => {
+    if (!roleName) return false;
+    if (roleName === 'Super Administrator') return true;
+    const perms = rolePermissions[roleName];
+    if (!perms) return false;
+    return perms[moduleId] === true;
+  };
+
+  // Staff Users State (tanpa menyimpan plaintext tempPassword)
+  const [staffUsers, setStaffUsers] = useState(() => {
+    try {
+      const saved = localStorage.getItem('walubi_staff_users');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return stripPlaintextAccountFields(parsed);
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return stripPlaintextAccountFields(DEFAULT_STAFF_USERS);
+  });
+
+  const refreshManagedAccounts = async () => {
+    try {
+      const [staffRes, dpdRes, majRes, permRes] = await Promise.all([
+        fetchStaffAccountsApi(),
+        fetchDpdAccountsApi(),
+        fetchMajelisAccountsApi(),
+        fetchRolePermissionsApi()
+      ]);
+      if (staffRes?.success && Array.isArray(staffRes.data)) {
+        const cleanStaff = stripPlaintextAccountFields(staffRes.data);
+        setStaffUsers(cleanStaff);
+        persistJson('walubi_staff_users', cleanStaff);
+      }
+      if (dpdRes?.success && Array.isArray(dpdRes.data) && dpdRes.data.length > 0) {
+        const cleanDpd = stripPlaintextAccountFields(dpdRes.data);
+        setDpdAccounts(cleanDpd);
+        persistJson('walubi_custom_dpd_accounts', cleanDpd);
+      }
+      if (majRes?.success && Array.isArray(majRes.data) && majRes.data.length > 0) {
+        const cleanMaj = stripPlaintextAccountFields(majRes.data);
+        setMajelisAccounts(cleanMaj);
+        persistJson('walubi_custom_majelis_accounts_v2', cleanMaj);
+        persistJson('walubi_custom_majelis_accounts', cleanMaj);
+      }
+      if (permRes?.success && permRes.data && typeof permRes.data === 'object') {
+        const merged = {};
+        Object.keys(DEFAULT_ROLE_PERMISSIONS).forEach(roleKey => {
+          merged[roleKey] = {
+            ...DEFAULT_ROLE_PERMISSIONS[roleKey],
+            ...(permRes.data[roleKey] || {})
+          };
+        });
+        setRolePermissions(merged);
+        persistJson('walubi_role_permissions', merged);
+      }
+    } catch {
+      // ignore offline background sync
+    }
+  };
+
+  const addStaffUser = async (userData) => {
+    const res = await createStaffAccountApi(userData);
+    if (!res?.success || !res.data) {
+      throw new Error(res?.error || 'Gagal mendaftarkan akun staf ke server.');
+    }
+    const cleanUser = stripPlaintextAccountFields([res.data])[0];
+    setStaffUsers(prev => [cleanUser, ...prev.filter(u => u.id !== cleanUser.id)]);
+    return { user: cleanUser, temporaryPassword: res.temporaryPassword };
+  };
+
+  const updateStaffUser = async (id, fields) => {
+    const res = await updateStaffAccountApi(id, fields);
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal memperbarui akun staf di server.');
+    }
+    const cleanUpdated = res.data ? stripPlaintextAccountFields([res.data])[0] : null;
+    setStaffUsers(prev =>
+      prev.map(u => u.id === id ? (cleanUpdated || { ...u, ...fields, updatedAt: new Date().toISOString() }) : u)
+    );
+    return cleanUpdated;
+  };
+
+  const deleteStaffUser = async (id) => {
+    const target = staffUsers.find(u => u.id === id);
+    if (target?.username === 'admin' || target?.role === 'Super Administrator') {
+      throw new Error('Akun Super Administrator utama tidak dapat dihapus demi keamanan portal.');
+    }
+    const res = await deleteStaffAccountApi(id);
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal menghapus akun staf di server.');
+    }
+    setStaffUsers(prev => prev.filter(u => u.id !== id));
+    return true;
+  };
+
+  const toggleStaffUserStatus = async (id) => {
+    const target = staffUsers.find(u => u.id === id);
+    if (!target || target.username === 'admin' || target.isRoot) return target;
+    const newStatus = target.status === 'active' ? 'inactive' : 'active';
+    return updateStaffUser(id, { status: newStatus });
+  };
+
+  const resetStaffUserPassword = async (id, newPassword) => {
+    const res = await resetStaffAccountPasswordApi(id, newPassword);
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal me-reset kata sandi staf di server.');
+    }
+    const cleanUpdated = res.data ? stripPlaintextAccountFields([res.data])[0] : null;
+    setStaffUsers(prev =>
+      prev.map(u => {
+        if (u.id === id) {
+          return cleanUpdated || {
+            ...u,
+            passwordUpdatedAt: new Date().toISOString(),
+            tokenVersion: Number(u.tokenVersion || 1) + 1
+          };
+        }
+        return u;
+      })
+    );
+    return { success: true, temporaryPassword: res.temporaryPassword, user: cleanUpdated };
+  };
+
+  const resetStaffUsers = () => {
+    refreshManagedAccounts();
   };
 
   // Backup & Snapshot state
@@ -1689,6 +2386,22 @@ export function AdminProvider({ children }) {
           checkedAt: new Date().toISOString()
         });
 
+        // Verifikasi integritas sesi cookie HttpOnly ke backend saat mount
+        try {
+          if (localStorage.getItem('walubi_auth') === 'true') {
+            const meRes = await fetch('/api/auth/me', { credentials: 'include' });
+            if (meRes.status === 401 && isMounted) {
+              setIsAuthenticated(false);
+              setCurrentUser(null);
+              setIsLiveEditingFrontpage(false);
+              localStorage.removeItem('walubi_auth');
+              localStorage.removeItem('walubi_user');
+            }
+          }
+        } catch {
+          // Abaikan bila pengecekan jaringan sementara gagal
+        }
+
         // Background synchronization from central backend
         try {
           const syncData = await syncAllApi();
@@ -1699,11 +2412,11 @@ export function AdminProvider({ children }) {
                 return { ...prev, ...normalizedServer };
               });
             }
-            if (syncData.menu_titles && typeof syncData.menu_titles === 'object') {
-              setMenuTitles(prev => ({
-                ...prev,
-                ...syncData.menu_titles
-              }));
+            const serverMenuTitles = syncData.menuTitles || syncData.menu_titles;
+            if (serverMenuTitles && typeof serverMenuTitles === 'object') {
+              const mergedTitles = { ...(menuTitlesRef.current || DEFAULT_MENU_TITLES), ...serverMenuTitles };
+              setMenuTitles(mergedTitles);
+              persistJson('walubi_custom_menu_titles', mergedTitles);
             }
             if (syncData.site_maintenance && typeof syncData.site_maintenance === 'object') {
               setMaintenanceSettings(prev => ({
@@ -1734,6 +2447,23 @@ export function AdminProvider({ children }) {
         } catch (syncErr) {
           console.warn("Background sync warning (relying on local storage):", syncErr);
         }
+
+        // Sinkronisasi daftar DPC dari backend agar cache lokal tidak menyimpan data lama yang sudah dihapus
+        try {
+          const dpcRes = await fetch('/api/dpc', {
+            credentials: 'include',
+            signal: AbortSignal.timeout(4000)
+          });
+          if (dpcRes.ok) {
+            const dpcJson = await dpcRes.json();
+            if (dpcJson?.success && Array.isArray(dpcJson.data) && isMounted) {
+              setDpcList(dpcJson.data);
+              persistJson('walubi_custom_dpc', dpcJson.data);
+            }
+          }
+        } catch {
+          // Abaikan bila sinkronisasi awal DPC gagal
+        }
       } else {
         setDbConnection({
           status: 'offline',
@@ -1741,6 +2471,17 @@ export function AdminProvider({ children }) {
           checkedAt: new Date().toISOString()
         });
       }
+
+      // Sync public Turnstile/PoW challenge config from backend
+      fetchPublicTurnstileConfigApi().then((cfg) => {
+        if (cfg && typeof cfg === 'object' && isMounted) {
+          setCloudflareSettings(prev => {
+            const merged = { ...prev, ...cfg };
+            persistJson('walubi_cloudflare_settings', merged);
+            return merged;
+          });
+        }
+      }).catch(() => {});
 
       // Sync published world buddhist news into main articles state
       fetchWorldBuddhistNewsApi().then((published) => {
@@ -1750,25 +2491,23 @@ export function AdminProvider({ children }) {
       }).catch(() => {});
 
       // Sync all fresh articles from API to ensure local storage cache is always up-to-date
-      fetchApiArticles().then((apiArticles) => {
-        if (Array.isArray(apiArticles) && apiArticles.length > 0 && isMounted) {
-          setArticles(prev => {
-            const apiMap = new Map(apiArticles.map(a => [String(a.id), a]));
-            const merged = (Array.isArray(prev) ? prev : []).map(item => {
-              if (apiMap.has(String(item.id))) {
-                return { ...item, ...apiMap.get(String(item.id)) };
-              }
-              return item;
-            });
-            const existingIds = new Set(merged.map(a => String(a.id)));
-            const newFromApi = apiArticles.filter(a => !existingIds.has(String(a.id)));
-            const result = [...newFromApi, ...merged];
-            try {
-              localStorage.setItem('walubi_custom_articles', JSON.stringify(result));
-            } catch (e) {}
-            return result;
-          });
-        }
+      fetchApiArticlesBundle().then((bundle) => {
+        if (!bundle || !isMounted) return;
+        const { articles: apiArticles, hiddenArticleIds } = bundle;
+        const hiddenSet = new Set((hiddenArticleIds || []).map(String));
+        setArticles(prev => {
+          const apiMap = new Map((apiArticles || []).map(a => [String(a.id), a]));
+          const base = Array.isArray(prev) ? prev : [];
+          const filteredPrev = hiddenSet.size > 0
+            ? base.filter(item => apiMap.has(String(item.id)) || !hiddenSet.has(String(item.id)))
+            : base;
+          const merged = filteredPrev.map(item => (
+            apiMap.has(String(item.id)) ? { ...item, ...apiMap.get(String(item.id)) } : item
+          ));
+          const existingIds = new Set(merged.map(a => String(a.id)));
+          const newFromApi = (apiArticles || []).filter(a => !existingIds.has(String(a.id)));
+          return [...newFromApi, ...merged];
+        });
       }).catch(() => {});
     });
     return () => { isMounted = false; };
@@ -1827,11 +2566,19 @@ export function AdminProvider({ children }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem('walubi_custom_dpd_accounts', JSON.stringify(dpdAccounts));
+      localStorage.setItem('walubi_custom_dpd_accounts', JSON.stringify(stripPlaintextAccountFields(dpdAccounts)));
     } catch (e) {
       console.warn("Could not save dpdAccounts to localStorage", e);
     }
   }, [dpdAccounts]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('walubi_custom_dpc', JSON.stringify(dpcList));
+    } catch (e) {
+      console.warn("Could not save dpcList to localStorage", e);
+    }
+  }, [dpcList]);
 
   useEffect(() => {
     try {
@@ -1852,12 +2599,50 @@ export function AdminProvider({ children }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem('walubi_custom_majelis_accounts_v2', JSON.stringify(majelisAccounts));
-      localStorage.setItem('walubi_custom_majelis_accounts', JSON.stringify(majelisAccounts));
+      const sanitized = stripPlaintextAccountFields(majelisAccounts);
+      localStorage.setItem('walubi_custom_majelis_accounts_v2', JSON.stringify(sanitized));
+      localStorage.setItem('walubi_custom_majelis_accounts', JSON.stringify(sanitized));
     } catch (e) {
       console.warn("Could not save majelisAccounts to localStorage", e);
     }
   }, [majelisAccounts]);
+
+  useEffect(() => {
+    persistJson('walubi_staff_users', stripPlaintextAccountFields(staffUsers));
+  }, [staffUsers]);
+
+  // Sinkronisasi daftar akun & RBAC saat login sebagai Super Administrator / CMS user
+  useEffect(() => {
+    if (!isAuthenticated || !currentUser) return;
+    let isMounted = true;
+    const syncRoles = async () => {
+      if (currentUser.role === 'Super Administrator') {
+        await refreshManagedAccounts();
+        return;
+      }
+      try {
+        const permRes = await fetchRolePermissionsApi();
+        if (!isMounted) return;
+        if (permRes?.success && permRes.data && typeof permRes.data === 'object') {
+          const merged = {};
+          Object.keys(DEFAULT_ROLE_PERMISSIONS).forEach(roleKey => {
+            merged[roleKey] = {
+              ...DEFAULT_ROLE_PERMISSIONS[roleKey],
+              ...(permRes.data[roleKey] || {})
+            };
+          });
+          setRolePermissions(merged);
+          persistJson('walubi_role_permissions', merged);
+        }
+      } catch {
+        // ignore offline fallback
+      }
+    };
+    syncRoles();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, currentUser?.role]);
 
   useEffect(() => {
     try {
@@ -1893,12 +2678,13 @@ export function AdminProvider({ children }) {
 
   useEffect(() => {
     fetch('/api/waisak-books')
-      .then(res => res.json())
+      .then(res => (res.ok ? res.json() : null))
       .then(res => {
         if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
-          setWaisakBooksList(res.data);
+          const sorted = sortWaisakBooksByYear(res.data, 'year-desc');
+          setWaisakBooksList(sorted);
           try {
-            localStorage.setItem('walubi_custom_waisak_books', JSON.stringify(res.data));
+            localStorage.setItem('walubi_custom_waisak_books', JSON.stringify(sorted));
           } catch (e) {}
         }
       })
@@ -1930,6 +2716,7 @@ export function AdminProvider({ children }) {
   }, [baksosContent]);
 
   useEffect(() => {
+    videosListRef.current = videosList;
     try {
       localStorage.setItem('walubi_custom_videos_v2', JSON.stringify(videosList));
       localStorage.setItem('walubi_custom_videos', JSON.stringify(videosList));
@@ -1950,7 +2737,7 @@ export function AdminProvider({ children }) {
     setVideoSyncStatus(prev => ({ ...prev, isSyncing: true }));
     try {
       // 1. Sinkronisasi via API Server Backend (Endpoint Express)
-      const res = await fetch('/api/videos/sync', {
+      const res = await secureFetch('/api/videos/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       });
@@ -2028,21 +2815,18 @@ export function AdminProvider({ children }) {
         }
 
         if (fetchedVideos.length > 0) {
-          let updatedCount = 0;
-          setVideosList(prev => {
-            const currentList = Array.isArray(prev) ? prev : [];
-            const existingIds = new Set(currentList.map(v => v.youtubeId || v.id));
-            const newOnes = fetchedVideos.filter(v => !existingIds.has(v.youtubeId));
-            updatedCount = newOnes.length;
-            if (newOnes.length > 0) {
-              const merged = [...newOnes, ...currentList];
-              try {
-                localStorage.setItem('walubi_custom_videos_v2', JSON.stringify(merged));
-              } catch (e) {}
-              return merged;
-            }
-            return currentList;
-          });
+          const currentList = Array.isArray(videosListRef.current) ? videosListRef.current : [];
+          const existingIds = new Set(currentList.map(v => v.youtubeId || v.id));
+          const newOnes = fetchedVideos.filter(v => !existingIds.has(v.youtubeId));
+          const updatedCount = newOnes.length;
+          if (newOnes.length > 0) {
+            setVideosList(prev => {
+              const prevList = Array.isArray(prev) ? prev : [];
+              const prevIds = new Set(prevList.map(v => v.youtubeId || v.id));
+              const fresh = fetchedVideos.filter(v => !prevIds.has(v.youtubeId));
+              return fresh.length > 0 ? [...fresh, ...prevList] : prevList;
+            });
+          }
 
           const meta = {
             isSyncing: false,
@@ -2099,7 +2883,7 @@ export function AdminProvider({ children }) {
   }, [featuredArticleId]);
 
   // Auth functions - 100% Secure Server-Side JWT Authentication
-  const login = async (username, password) => {
+  const login = async (username, password, challengePayload = null) => {
     const u = (username || '').trim().toLowerCase();
     const p = (password || '').trim();
 
@@ -2111,7 +2895,11 @@ export function AdminProvider({ children }) {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: u, password: p }),
+        body: JSON.stringify({
+          username: u,
+          password: p,
+          ...(challengePayload ? { challengePayload } : {})
+        }),
         credentials: 'include'
       });
 
@@ -2121,9 +2909,19 @@ export function AdminProvider({ children }) {
         setCurrentUser(resData.user);
         localStorage.setItem('walubi_auth', 'true');
         localStorage.setItem('walubi_user', JSON.stringify(resData.user));
-        if (resData.token) {
-          localStorage.setItem('walubi_auth_token', resData.token);
-        }
+        // Refresh articles immediately after login so CMS receives archived & non-published items
+        fetchApiArticlesBundle().then((bundle) => {
+          if (!bundle?.articles) return;
+          setArticles(prev => {
+            const apiMap = new Map(bundle.articles.map(a => [String(a.id), a]));
+            const merged = (Array.isArray(prev) ? prev : []).map(item => (
+              apiMap.has(String(item.id)) ? { ...item, ...apiMap.get(String(item.id)) } : item
+            ));
+            const existingIds = new Set(merged.map(a => String(a.id)));
+            const newFromApi = bundle.articles.filter(a => !existingIds.has(String(a.id)));
+            return [...newFromApi, ...merged];
+          });
+        }).catch(() => {});
         return { success: true, user: resData.user };
       } else {
         return {
@@ -2145,39 +2943,41 @@ export function AdminProvider({ children }) {
     setIsLiveEditingFrontpage(false);
     localStorage.removeItem('walubi_auth');
     localStorage.removeItem('walubi_user');
-    localStorage.removeItem('walubi_auth_token');
     localStorage.removeItem('walubi_admin_active_tab');
     fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
   };
 
   // Frontpage Settings Live Update
   const updateFrontpageSettings = (newSettings) => {
-    setFrontpageSettings(prev => {
-      const merged = {
-        ...prev,
-        ...newSettings,
-        sidebarBanner: {
-          ...(prev?.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
-          ...(newSettings?.sidebarBanner || {})
+    const merged = {
+      ...frontpageSettings,
+      ...newSettings,
+      sidebarBanner: {
+        ...(frontpageSettings?.sidebarBanner || DEFAULT_FRONTPAGE_SETTINGS.sidebarBanner),
+        ...(newSettings?.sidebarBanner || {})
+      }
+    };
+    setFrontpageSettings(merged);
+    updateFrontpageSettingsApi(merged)
+      .then((res) => {
+        if (res === false) {
+          emitApiSyncError('Pengaturan tampilan beranda belum tersimpan ke server.');
         }
-      };
-      updateFrontpageSettingsApi(merged).catch(() => {});
-      return merged;
-    });
+      })
+      .catch(() => emitApiSyncError('Gagal menyinkronkan pengaturan beranda ke server.'));
   };
 
   // Article CRUD with Automatic Reading Time, Smart Quote & Hashtags
   const addArticle = (newArticle) => {
     const id = Date.now();
-    const dateFormatted = new Date().toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
-    });
+    const { date: dateFormatted, isoDate: resolvedIsoDate } = formatArticleDatePayload(
+      newArticle.publishDate || newArticle.isoDate || newArticle.date
+    );
 
-    const fullText = `${newArticle.content || ''} ${newArticle.excerpt || ''}`;
+    const formattedContent = formatArticleParagraphs(newArticle.content, newArticle.excerpt);
+    const fullText = `${formattedContent} ${newArticle.excerpt || ''}`;
     const autoReadTime = calculateReadTime(fullText);
-    const autoQuote = extractSmartQuote(newArticle.content, newArticle.excerpt, newArticle.quote, newArticle.title);
+    const autoQuote = extractSmartQuote(formattedContent, newArticle.excerpt, newArticle.quote, newArticle.title);
     const tags = parseHashtags(newArticle.hashtags);
     const imagesList = Array.isArray(newArticle.images) && newArticle.images.length > 0
       ? newArticle.images
@@ -2185,39 +2985,54 @@ export function AdminProvider({ children }) {
 
     // Workflow: Artikel dari DPD dan Majelis harus divalidasi oleh Admin terlebih dahulu (status: 'pending')
     const isAdminUser = currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator';
+    const isKcbiUser = currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI';
     const isContributor = currentUser?.role === 'Pengurus DPD' || currentUser?.role === 'Pengurus Majelis' || Boolean(newArticle.dpd || newArticle.majelis);
-    const initialStatus = isAdminUser ? (newArticle.status || 'published') : 'pending';
+    const initialStatus = (isAdminUser || isKcbiUser) ? (newArticle.status || 'published') : 'pending';
 
     const item = {
       id,
       slug: (newArticle.title || 'berita').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
       title: newArticle.title || 'Judul Berita',
-      excerpt: (newArticle.excerpt || '').trim() || generateSmartExcerpt(newArticle.content, newArticle.title, newArticle.category),
-      content: newArticle.content || `<p>${newArticle.excerpt || ''}</p>`,
+      excerpt: (newArticle.excerpt || '').trim() || generateSmartExcerpt(formattedContent, newArticle.title, newArticle.category),
+      content: formattedContent,
       date: dateFormatted,
-      isoDate: new Date().toISOString(),
-      author: newArticle.author || (currentUser?.name || 'Kontributor WALUBI'),
-      category: newArticle.category || 'Warta Walubi',
-      categories: [newArticle.category || 'Warta Walubi'],
-      image: newArticle.image || (imagesList[0] || 'https://walubi.or.id/wp-content/uploads/2026/09/DSC05056.jpg'),
+      isoDate: resolvedIsoDate,
+      author: isKcbiUser
+        ? (newArticle.author || 'DPP KCBI (Keluarga Cendekiawan Buddhis Indonesia)')
+        : (newArticle.author || (currentUser?.name || 'Kontributor WALUBI')),
+      category: isKcbiUser
+        ? (newArticle.category || 'KCBI')
+        : (newArticle.category || 'Warta Walubi'),
+      categories: [isKcbiUser ? (newArticle.category || 'KCBI') : (newArticle.category || 'Warta Walubi')],
+      image: newArticle.image || (imagesList[0] || DEFAULT_ARTICLE_IMAGE),
       images: imagesList,
       hashtags: tags,
       quote: autoQuote,
-      dpd: newArticle.dpd || null,
-      majelis: newArticle.majelis || null,
+      dpd: isKcbiUser ? null : (newArticle.dpd || null),
+      majelis: isKcbiUser ? null : (newArticle.majelis || null),
       views: 120,
       comments: 0,
       likes: 12,
       readTime: newArticle.readTime || autoReadTime,
       status: initialStatus, // 'published' | 'pending' | 'rejected'
-      submittedByRole: currentUser?.role || (isContributor ? 'Kontributor' : 'Administrator'),
+      submittedByRole: isKcbiUser ? 'Pengurus KCBI' : (currentUser?.role || (isContributor ? 'Kontributor' : 'Administrator')),
       submittedAt: new Date().toISOString(),
-      validatedBy: initialStatus === 'published' ? (currentUser?.name || 'Administrator') : null,
+      submittedByUsername: isKcbiUser ? 'kcbi' : (currentUser?.username || null),
+      createdBy: isKcbiUser ? 'kcbi' : (currentUser?.username || null),
+      validatedBy: initialStatus === 'published' ? (currentUser?.name || (isKcbiUser ? 'DPP KCBI' : 'Administrator')) : null,
       validatedAt: initialStatus === 'published' ? new Date().toISOString() : null
     };
 
     setArticles(prev => [item, ...prev]);
-    createApiArticle(item).catch(() => {});
+    createApiArticle(item)
+      .then((savedArticle) => {
+        if (savedArticle && savedArticle.id) {
+          setArticles(prev => prev.map(art => (art.id === id ? { ...art, ...savedArticle } : art)));
+        } else {
+          emitApiSyncError('Berita baru tersimpan lokal, namun gagal sinkron ke server.');
+        }
+      })
+      .catch(() => emitApiSyncError('Gagal mengirim berita baru ke server.'));
     return item;
   };
 
@@ -2248,32 +3063,82 @@ export function AdminProvider({ children }) {
     }).catch(() => {});
   };
 
+  const archiveOldArticles = async (years = 2) => {
+    const res = await archiveOldArticlesApi(years);
+    if (res?.success) {
+      const archivedSet = new Set((res.eligibleIds || []).map(String));
+      if (archivedSet.size > 0) {
+        const nowIso = new Date().toISOString();
+        setArticles(prev => prev.map(art => (
+          archivedSet.has(String(art.id))
+            ? { ...art, status: 'archived', archivedAt: nowIso, archivedReason: `auto_over_${years}_years` }
+            : art
+        )));
+      }
+      const bundle = await fetchApiArticlesBundle().catch(() => null);
+      if (bundle?.articles?.length) {
+        setArticles(bundle.articles);
+      }
+    }
+    return res;
+  };
+
+  const archiveSingleArticle = async (id) => {
+    const res = await archiveArticleApi(id);
+    if (res?.success && res.data) {
+      setArticles(prev => prev.map(art => (String(art.id) === String(id) ? { ...art, ...res.data } : art)));
+    }
+    return res;
+  };
+
+  const restoreArchivedArticle = async (id) => {
+    const res = await restoreArticleApi(id);
+    if (res?.success && res.data) {
+      setArticles(prev => prev.map(art => (String(art.id) === String(id) ? { ...art, ...res.data } : art)));
+    }
+    return res;
+  };
+
   const updateArticle = (id, updatedFields) => {
+    const hasCustomDate = Boolean(updatedFields.publishDate || updatedFields.isoDate || updatedFields.date);
+    const resolvedDateFields = hasCustomDate
+      ? formatArticleDatePayload(updatedFields.publishDate || updatedFields.isoDate || updatedFields.date)
+      : {};
+    const { publishDate: _ignoredPublishDate, ...restUpdatedFields } = updatedFields;
+    const formattedUpdatedContent = restUpdatedFields.content !== undefined
+      ? formatArticleParagraphs(restUpdatedFields.content, restUpdatedFields.excerpt)
+      : undefined;
+    const normalizedUpdates = {
+      ...restUpdatedFields,
+      ...(formattedUpdatedContent !== undefined ? { content: formattedUpdatedContent } : {}),
+      ...resolvedDateFields
+    };
+
     setArticles(prev => prev.map(art => {
       if (art.id === id) {
-        const fullText = `${updatedFields.content || art.content || ''} ${updatedFields.excerpt || art.excerpt || ''}`;
+        const fullText = `${normalizedUpdates.content || art.content || ''} ${normalizedUpdates.excerpt || art.excerpt || ''}`;
         const autoReadTime = calculateReadTime(fullText);
-        const autoQuote = updatedFields.quote !== undefined
-          ? updatedFields.quote
-          : (art.quote || extractSmartQuote(updatedFields.content || art.content, updatedFields.excerpt || art.excerpt));
+        const autoQuote = normalizedUpdates.quote !== undefined
+          ? normalizedUpdates.quote
+          : (art.quote || extractSmartQuote(normalizedUpdates.content || art.content, normalizedUpdates.excerpt || art.excerpt));
 
-        const tags = updatedFields.hashtags !== undefined
-          ? parseHashtags(updatedFields.hashtags)
+        const tags = normalizedUpdates.hashtags !== undefined
+          ? parseHashtags(normalizedUpdates.hashtags)
           : (art.hashtags || parseHashtags());
 
-        const imagesList = updatedFields.images !== undefined
-          ? (Array.isArray(updatedFields.images) ? updatedFields.images : [updatedFields.images])
+        const imagesList = normalizedUpdates.images !== undefined
+          ? (Array.isArray(normalizedUpdates.images) ? normalizedUpdates.images : [normalizedUpdates.images])
           : (art.images || [art.image]);
 
         return {
           ...art,
-          ...updatedFields,
-          category: updatedFields.category || art.category,
-          categories: updatedFields.category ? [updatedFields.category] : art.categories,
-          readTime: updatedFields.readTime || autoReadTime,
+          ...normalizedUpdates,
+          category: normalizedUpdates.category || art.category,
+          categories: normalizedUpdates.category ? [normalizedUpdates.category] : art.categories,
+          readTime: normalizedUpdates.readTime || autoReadTime,
           quote: autoQuote,
-          dpd: updatedFields.dpd !== undefined ? updatedFields.dpd : art.dpd,
-          majelis: updatedFields.majelis !== undefined ? updatedFields.majelis : art.majelis,
+          dpd: normalizedUpdates.dpd !== undefined ? normalizedUpdates.dpd : art.dpd,
+          majelis: normalizedUpdates.majelis !== undefined ? normalizedUpdates.majelis : art.majelis,
           hashtags: tags,
           images: imagesList
         };
@@ -2281,7 +3146,13 @@ export function AdminProvider({ children }) {
       return art;
     }));
 
-    updateApiArticle(id, updatedFields).catch(() => {});
+    updateApiArticle(id, normalizedUpdates)
+      .then((saved) => {
+        if (!saved) {
+          emitApiSyncError('Pembaruan berita tersimpan lokal, namun gagal sinkron ke server.');
+        }
+      })
+      .catch(() => emitApiSyncError('Gagal menyimpan pembaruan berita ke server.'));
   };
 
   const recordDeletedArticleIds = (ids) => {
@@ -2303,24 +3174,59 @@ export function AdminProvider({ children }) {
 
   const deleteArticle = (id) => {
     const sId = String(id);
-    setArticles(prev => {
-      const next = prev.filter(art => String(art.id) !== sId);
-      try {
-        localStorage.setItem('walubi_custom_articles', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    if (isKcbi) {
+      const target = articles.find(a => String(a.id) === sId);
+      if (target) {
+        const isOwn = (
+          target.createdBy === 'kcbi' ||
+          target.submittedBy === 'kcbi' ||
+          target.submittedByUsername === 'kcbi' ||
+          (target.author && target.author.toLowerCase().includes('kcbi')) ||
+          (target.category && target.category.toUpperCase() === 'KCBI')
+        );
+        if (!isOwn) {
+          console.warn('Akses ditolak: Akun KCBI tidak diizinkan menghapus berita milik pengguna lain.');
+          return;
+        }
+      }
+    }
+    const nextArticles = articles.filter(art => String(art.id) !== sId);
+    setArticles(nextArticles);
+    persistJson('walubi_custom_articles', nextArticles);
     if (featuredArticleId === sId) {
       setFeaturedArticleId(null);
     }
     recordDeletedArticleIds([id]);
-    deleteApiArticle(id).catch(() => {});
+    deleteApiArticle(id)
+      .then((ok) => {
+        if (ok === false) {
+          emitApiSyncError('Penghapusan berita gagal disinkronkan ke server.');
+        }
+      })
+      .catch(() => emitApiSyncError('Gagal menghapus berita di server.'));
   };
 
   const deleteArticlesBulk = (ids) => {
     if (!Array.isArray(ids) || ids.length === 0) return;
+
+    let allowedIds = ids;
+    if (isKcbi) {
+      allowedIds = ids.filter(id => {
+        const target = articles.find(a => String(a.id) === String(id));
+        if (!target) return false;
+        return (
+          target.createdBy === 'kcbi' ||
+          target.submittedBy === 'kcbi' ||
+          target.submittedByUsername === 'kcbi' ||
+          (target.author && target.author.toLowerCase().includes('kcbi')) ||
+          (target.category && target.category.toUpperCase() === 'KCBI')
+        );
+      });
+      if (allowedIds.length === 0) return;
+    }
+
     const idSet = new Set();
-    ids.forEach(id => {
+    allowedIds.forEach(id => {
       const s = String(id);
       idSet.add(s);
       if (s.startsWith('wbn-')) {
@@ -2330,22 +3236,18 @@ export function AdminProvider({ children }) {
       }
     });
 
-    setArticles(prev => {
-      const next = prev.filter(art => !idSet.has(String(art.id)));
-      try {
-        localStorage.setItem('walubi_custom_articles', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    const nextArticles = articles.filter(art => !idSet.has(String(art.id)));
+    setArticles(nextArticles);
+    persistJson('walubi_custom_articles', nextArticles);
 
     if (featuredArticleId && idSet.has(String(featuredArticleId))) {
       setFeaturedArticleId(null);
     }
 
-    recordDeletedArticleIds(ids);
+    recordDeletedArticleIds(allowedIds);
 
-    deleteApiArticlesBulk(ids).catch(() => {
-      ids.forEach(id => deleteApiArticle(id).catch(() => {}));
+    deleteApiArticlesBulk(allowedIds).catch(() => {
+      allowedIds.forEach(id => deleteApiArticle(id).catch(() => {}));
     });
   };
 
@@ -2367,19 +3269,17 @@ export function AdminProvider({ children }) {
   };
 
   const updateAgenda = (id, item) => {
-    setAgendas(prev => {
-      const updated = prev.map(ag => ag.id === id ? { ...ag, ...item } : ag);
-      const target = updated.find(ag => ag.id === id);
-      if (target) {
-        fetch('/api/agendas', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(target)
-        }).catch(() => {});
-      }
-      return updated;
-    });
+    const updated = agendas.map(ag => ag.id === id ? { ...ag, ...item } : ag);
+    const target = updated.find(ag => ag.id === id);
+    setAgendas(updated);
+    if (target) {
+      fetch('/api/agendas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(target)
+      }).catch(() => {});
+    }
   };
 
   const deleteAgenda = (id) => {
@@ -2418,10 +3318,19 @@ export function AdminProvider({ children }) {
     localStorage.removeItem('walubi_custom_liturgy');
   };
 
-  // Direktori Vihara CRUD
+  // Direktori Vihara CRUD dengan Pengamanan Ketat Hak Akses Majelis (Data Isolation)
   const addVihara = (item) => {
-    const id = item.id || `vih-${Date.now()}`;
-    const newVihara = { ...item, id };
+    const userMajelis = currentUser?.role === 'Pengurus Majelis'
+      ? (currentUser?.majelisCode || currentUser?.majelisName || '')
+      : null;
+
+    const payload = { ...item };
+    if (userMajelis) {
+      payload.majelis = userMajelis; // Paksa kunci ke majelis akun pengurus
+    }
+
+    const id = payload.id || `vih-${Date.now()}`;
+    const newVihara = { ...payload, id };
     setViharas(prev => [newVihara, ...prev]);
     fetch('/api/viharas', {
       method: 'POST',
@@ -2431,26 +3340,86 @@ export function AdminProvider({ children }) {
   };
 
   const updateVihara = (id, item) => {
-    setViharas(prev => prev.map(v => String(v.id) === String(id) ? { ...v, ...item } : v));
+    const userMajelis = currentUser?.role === 'Pengurus Majelis'
+      ? (currentUser?.majelisCode || currentUser?.majelisName || '')
+      : null;
+
+    if (userMajelis) {
+      const existing = viharas.find(v => String(v.id) === String(id));
+      if (existing && !matchesMajelis(existing.majelis, userMajelis)) {
+        console.warn(`[Akses Ditolak] Akun Majelis ${userMajelis} tidak berhak mengedit vihara milik majelis ${existing.majelis}`);
+        return false;
+      }
+    }
+
+    const payload = { ...item };
+    if (userMajelis) {
+      payload.majelis = userMajelis;
+    }
+
+    setViharas(prev => prev.map(v => String(v.id) === String(id) ? { ...v, ...payload } : v));
     fetch('/api/viharas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...item, id })
+      body: JSON.stringify({ ...payload, id })
     }).catch(() => {});
+    return true;
   };
 
   const deleteVihara = (id) => {
+    const userMajelis = currentUser?.role === 'Pengurus Majelis'
+      ? (currentUser?.majelisCode || currentUser?.majelisName || '')
+      : null;
+
+    if (userMajelis) {
+      const existing = viharas.find(v => String(v.id) === String(id));
+      if (existing && !matchesMajelis(existing.majelis, userMajelis)) {
+        console.warn(`[Akses Ditolak] Akun Majelis ${userMajelis} tidak berhak menghapus vihara milik majelis ${existing.majelis}`);
+        return false;
+      }
+    }
+
     setViharas(prev => prev.filter(v => String(v.id) !== String(id)));
     fetch(`/api/viharas/${id}`, { method: 'DELETE' }).catch(() => {});
+    return true;
   };
 
   const clearAllViharas = () => {
+    const userMajelis = currentUser?.role === 'Pengurus Majelis'
+      ? (currentUser?.majelisCode || currentUser?.majelisName || '')
+      : null;
+
+    if (userMajelis) {
+      const nextList = viharas.filter(v => !matchesMajelis(v.majelis, userMajelis));
+      setViharas(nextList);
+      persistJson('walubi_custom_viharas', nextList);
+      fetch('/api/viharas', { method: 'DELETE' }).catch(() => {});
+      return;
+    }
+
     setViharas([]);
     localStorage.setItem('walubi_custom_viharas', JSON.stringify([]));
     fetch('/api/viharas', { method: 'DELETE' }).catch(() => {});
   };
 
   const resetViharasToDefault = () => {
+    const userMajelis = currentUser?.role === 'Pengurus Majelis'
+      ? (currentUser?.majelisCode || currentUser?.majelisName || '')
+      : null;
+
+    if (userMajelis && userMajelis !== 'ZFZ Kasogatan') {
+      console.warn('Hanya Majelis ZFZ Kasogatan atau Administrator yang dapat memuat ulang 65 Data Resmi ZFZ.');
+      return;
+    }
+
+    if (userMajelis === 'ZFZ Kasogatan') {
+      const others = viharas.filter(v => !matchesMajelis(v.majelis, 'ZFZ Kasogatan'));
+      const nextList = [...VIHARA_DIRECTORY_DATA, ...others];
+      setViharas(nextList);
+      persistJson('walubi_custom_viharas', nextList);
+      return;
+    }
+
     setViharas(VIHARA_DIRECTORY_DATA);
     localStorage.removeItem('walubi_custom_viharas');
     fetch('/api/viharas', { method: 'DELETE' }).then(() => {
@@ -2462,6 +3431,60 @@ export function AdminProvider({ children }) {
         }).catch(() => {});
       });
     }).catch(() => {});
+  };
+
+  const importViharas = (newItems, shouldAppend = true) => {
+    if (!Array.isArray(newItems) || newItems.length === 0) return;
+
+    const userMajelis = currentUser?.role === 'Pengurus Majelis'
+      ? (currentUser?.majelisCode || currentUser?.majelisName || '')
+      : null;
+
+    const normalized = newItems.map((item, idx) => ({
+      id: item.id || `vih-imp-${Date.now()}-${idx}`,
+      no: item.no || idx + 1,
+      name: item.name || item.nama || 'Vihara',
+      mandarinName: item.mandarinName || item.mandarin || '',
+      tier: item.tier || item.tingkat || item.type || 'Vihara',
+      type: item.type || item.tipe || 'Vihara',
+      majelis: userMajelis || item.majelis || 'ZFZ Kasogatan',
+      areaType: item.areaType === 'Pedesaan' ? 'Pedesaan' : 'Perkotaan',
+      areaLabel: item.areaType === 'Pedesaan' ? 'Vihara Pedesaan' : 'Vihara Perkotaan',
+      leader: item.leader || item.pimpinan || item.tangzhu || '',
+      address: item.address || item.alamat || '',
+      city: item.city || item.kota || '',
+      province: item.province || item.provinsi || '',
+      phone: item.phone || item.telepon || item.telp || '',
+      whatsapp: item.whatsapp || item.wa || '',
+      fax: item.fax || '',
+      email: item.email || '',
+      note: item.note || item.catatan || item.keterangan || '',
+      schedule: item.schedule || item.jadwal || 'Kebaktian Rutin: Setiap Minggu & Hari Uposatha (Cap Go / Ce It)',
+      coordinates: item.coordinates || {
+        lat: Number(item.lat || item.latitude) || null,
+        lng: Number(item.lng || item.longitude) || null
+      },
+      image: item.image || ''
+    }));
+
+    setViharas(prev => {
+      if (userMajelis) {
+        if (shouldAppend) {
+          return [...normalized, ...prev];
+        }
+        const others = prev.filter(v => !matchesMajelis(v.majelis, userMajelis));
+        return [...normalized, ...others];
+      }
+      return shouldAppend ? [...normalized, ...prev] : normalized;
+    });
+
+    normalized.forEach(v => {
+      fetch('/api/viharas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(v)
+      }).catch(() => {});
+    });
   };
 
   // -------------------------------------------------------------
@@ -2477,13 +3500,7 @@ export function AdminProvider({ children }) {
         a => String(a.id) !== String(portalArticle.id) && 
              (!portalArticle.sourceUrl || a.sourceUrl !== portalArticle.sourceUrl)
       );
-      const next = [portalArticle, ...filtered];
-      try {
-        localStorage.setItem('walubi_custom_articles', JSON.stringify(next));
-      } catch (e) {
-        console.warn('Could not save articles to localStorage', e);
-      }
-      return next;
+      return [portalArticle, ...filtered];
     });
   };
 
@@ -2501,30 +3518,16 @@ export function AdminProvider({ children }) {
       const filtered = (Array.isArray(prev) ? prev : []).filter(
         a => !newIds.has(String(a.id)) && (!a.sourceUrl || !newUrls.has(a.sourceUrl))
       );
-      const next = [...formatted, ...filtered];
-      try {
-        localStorage.setItem('walubi_custom_articles', JSON.stringify(next));
-      } catch (e) {
-        console.warn('Could not save articles to localStorage', e);
-      }
-      return next;
+      return [...formatted, ...filtered];
     });
   };
 
   const removeWorldNewsArticle = (id) => {
     const rawId = String(id).replace(/^wbn-/, '');
     const portalArticleId = `wbn-${rawId}`;
-    setArticles(prev => {
-      const next = (Array.isArray(prev) ? prev : []).filter(
-        a => String(a.id) !== portalArticleId && String(a.id) !== String(id)
-      );
-      try {
-        localStorage.setItem('walubi_custom_articles', JSON.stringify(next));
-      } catch (e) {
-        console.warn('Could not save articles to localStorage', e);
-      }
-      return next;
-    });
+    setArticles(prev => (Array.isArray(prev) ? prev : []).filter(
+      a => String(a.id) !== portalArticleId && String(a.id) !== String(id)
+    ));
   };
 
   // Video updates
@@ -2574,109 +3577,221 @@ export function AdminProvider({ children }) {
     }
   };
 
+  // Penambahan & Penerapan Foto Resmi Semua Ketua DPD se-Indonesia Sekali Klik
+  const applyAllOfficialDpdPhotos = (customList) => {
+    const baseList = customList || dpdList;
+    const enriched = enrichDpdListWithOfficialPhotos(baseList);
+    setDpdList(enriched);
+    try {
+      localStorage.setItem('walubi_custom_dpd', JSON.stringify(enriched));
+    } catch (e) {
+      console.error(e);
+    }
+    // Sinkronkan ke backend API / database server
+    fetch('/api/dpd/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dpds: enriched, mode: 'replace' })
+    }).catch(() => {});
+    return enriched;
+  };
+
   // DPD User Accounts Management (Restricted to Admin & Super Admin Only)
-  const updateDpdAccount = (id, updatedFields) => {
-    setDpdAccounts(prev => prev.map(acc => {
-      if (acc.id === id) {
-        return { ...acc, ...updatedFields };
-      }
-      return acc;
-    }));
+  // DPD Accounts CRUD (sinkron ke server tanpa plaintext password di localStorage)
+  const updateDpdAccount = async (id, updatedFields) => {
+    const cleanFields = stripPlaintextAccountFields([updatedFields])[0];
+    setDpdAccounts(prev => prev.map(acc => acc.id === id ? { ...acc, ...cleanFields } : acc));
+    const res = await saveDpdAccountApi(cleanFields, id);
+    if (!res?.success) {
+      emitApiSyncError(res?.error || 'Pembaruan akun DPD gagal disimpan ke server.');
+      return null;
+    }
+    if (res.data) {
+      const cleanRec = stripPlaintextAccountFields([res.data])[0];
+      setDpdAccounts(prev => prev.map(acc => acc.id === id ? cleanRec : acc));
+    }
+    return res.data;
   };
 
-  const resetDpdAccountPassword = (id, newPassword = DPD_DEFAULT_PASSWORD) => {
-    setDpdAccounts(prev => prev.map(acc => {
-      if (acc.id === id) {
-        return { ...acc, password: newPassword };
-      }
-      return acc;
-    }));
+  const resetDpdAccountPassword = async (id, newPassword) => {
+    const res = await changeDpdPasswordApi(id, '', newPassword || '');
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal me-reset kata sandi akun DPD di server.');
+    }
+    const now = new Date().toISOString();
+    setDpdAccounts(prev => prev.map(acc => acc.id === id ? { ...acc, hasPassword: true, passwordUpdatedAt: now, tokenVersion: Number(acc.tokenVersion || 1) + 1 } : acc));
+    return { success: true, temporaryPassword: res.temporaryPassword || newPassword };
   };
 
-  const addDpdAccount = (newAcc) => {
-    const id = newAcc.id || newAcc.province.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const item = {
-      id,
-      province: newAcc.province,
-      location: newAcc.location || 'Ibukota Provinsi',
-      leader: newAcc.leader || 'Pimpinan DPD',
-      address: newAcc.address || '',
-      instagram: newAcc.instagram || `@walubi.${id}`,
-      username: newAcc.username || `dpd_${id}`,
-      password: newAcc.password || `${newAcc.username || `dpd_${id}`}@2026`,
-      email: newAcc.email || `dpd.${id}@walubi.or.id`,
-      status: newAcc.status || 'Aktif'
-    };
-    setDpdAccounts(prev => [...prev, item]);
-    return item;
+  const addDpdAccount = async (newAcc) => {
+    const res = await saveDpdAccountApi(newAcc);
+    if (!res?.success || !res.data) {
+      throw new Error(res?.error || 'Gagal mendaftarkan akun DPD baru ke server.');
+    }
+    const cleanItem = stripPlaintextAccountFields([res.data])[0];
+    setDpdAccounts(prev => [...prev.filter(a => a.id !== cleanItem.id), cleanItem]);
+    return { account: cleanItem, temporaryPassword: res.temporaryPassword };
   };
 
-  const deleteDpdAccount = (id) => {
+  const deleteDpdAccount = async (id) => {
+    const res = await deleteDpdAccountApi(id);
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal menghapus akun DPD di server.');
+    }
     setDpdAccounts(prev => prev.filter(acc => acc.id !== id));
+    return true;
   };
 
-  // 14 Majelis User Accounts Management & Rule Enforcement (Admin & Super Admin)
-  const updateMajelisAccount = (id, updatedFields) => {
-    setMajelisAccounts(prev => prev.map(acc => {
-      if (acc.id === id) {
-        return { ...acc, ...updatedFields };
-      }
-      return acc;
-    }));
-  };
-
-  const resetMajelisAccountPassword = (id, newPassword = MAJELIS_DEFAULT_PASSWORD) => {
-    setMajelisAccounts(prev => prev.map(acc => {
-      if (acc.id === id) {
-        return { ...acc, password: newPassword };
-      }
-      return acc;
-    }));
-  };
-
-  const addMajelisAccount = (newAcc) => {
-    const id = newAcc.id || (newAcc.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  // DPC (Dewan Pengurus Cabang Kota & Kabupaten) Methods
+  const addDpc = (newDpc) => {
+    const cleanCity = (newDpc.city || newDpc.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const id = newDpc.id || `dpc-${cleanCity || Date.now()}`;
     const item = {
+      ...newDpc,
       id,
-      code: newAcc.code || 'MAJELIS',
-      name: newAcc.name || 'Majelis Anggota WALUBI',
-      tradition: newAcc.tradition || 'Theravada',
-      logo: newAcc.logo || '/logos/walubi-icon.png',
-      leader: newAcc.leader || 'Pimpinan Majelis',
-      secretary: newAcc.secretary || '',
-      phone: newAcc.phone || '',
-      address: newAcc.address || '',
-      instagram: newAcc.instagram || `@${id}`,
-      username: newAcc.username || `majelis_${id}`,
-      password: newAcc.password || `${id}@2026`,
-      email: newAcc.email || `sekretariat@${id}.walubi.or.id`,
-      status: newAcc.status || 'Aktif',
-      canPublishNews: newAcc.canPublishNews !== false,
-      canEditProfile: newAcc.canEditProfile !== false,
-      canManageAspirations: newAcc.canManageAspirations !== false
+      name: newDpc.name || `DPC WALUBI ${newDpc.city || 'Kota'}`,
+      province: newDpc.province || 'DKI Jakarta',
+      city: newDpc.city || 'Kota',
+      type: newDpc.type || 'Kota',
+      leader: newDpc.leader || 'Ketua DPC',
+      secretary: newDpc.secretary || '',
+      phone: newDpc.phone || '',
+      email: newDpc.email || '',
+      address: newDpc.address || '',
+      period: newDpc.period || '2024–2029',
+      skNumber: newDpc.skNumber || '',
+      username: newDpc.username || `dpc_${cleanCity || Date.now()}`,
+      password: newDpc.password || `dpc_${cleanCity || 'walubi'}@2026`,
+      status: newDpc.status || 'Aktif'
     };
-    setMajelisAccounts(prev => [...prev, item]);
+    setDpcList(prev => [item, ...prev]);
+    secureFetch('/api/dpc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(item)
+    })
+      .then((res) => {
+        if (!res.ok) emitApiSyncError('Data DPC gagal disimpan ke server.');
+      })
+      .catch(() => emitApiSyncError('Gagal terhubung ke server saat menyimpan data DPC.'));
     return item;
   };
 
-  const deleteMajelisAccount = (id) => {
+  const updateDpc = (id, updatedFields) => {
+    setDpcList(prev => prev.map(d => String(d.id) === String(id) ? { ...d, ...updatedFields } : d));
+    secureFetch('/api/dpc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...updatedFields, id })
+    })
+      .then((res) => {
+        if (!res.ok) emitApiSyncError('Pembaruan data DPC gagal disimpan ke server.');
+      })
+      .catch(() => emitApiSyncError('Gagal terhubung ke server saat memperbarui data DPC.'));
+  };
+
+  const deleteDpc = (id) => {
+    setDpcList(prev => prev.filter(d => String(d.id) !== String(id)));
+    secureFetch(`/api/dpc/${id}`, { method: 'DELETE' })
+      .then((res) => {
+        if (!res.ok) emitApiSyncError('Penghapusan data DPC gagal disinkronkan ke server.');
+      })
+      .catch(() => emitApiSyncError('Gagal menghapus data DPC di server.'));
+  };
+
+  const resetDpcList = () => {
+    setDpcList(DEFAULT_DPC_DATA);
+    localStorage.removeItem('walubi_custom_dpc');
+  };
+
+  // 14 Majelis User Accounts Management (sinkron ke server tanpa plaintext password di localStorage)
+  const updateMajelisAccount = async (id, updatedFields) => {
+    const cleanFields = stripPlaintextAccountFields([updatedFields])[0];
+    setMajelisAccounts(prev => prev.map(acc => acc.id === id ? { ...acc, ...cleanFields } : acc));
+    const res = await saveMajelisAccountApi(cleanFields, id);
+    if (!res?.success) {
+      emitApiSyncError(res?.error || 'Pembaruan akun Majelis gagal disimpan ke server.');
+      return null;
+    }
+    if (res.data) {
+      const cleanRec = stripPlaintextAccountFields([res.data])[0];
+      setMajelisAccounts(prev => prev.map(acc => acc.id === id ? cleanRec : acc));
+    }
+    return res.data;
+  };
+
+  const resetMajelisAccountPassword = async (id, newPassword) => {
+    const res = await changeMajelisPasswordApi(id, '', newPassword || '');
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal me-reset kata sandi Majelis di server.');
+    }
+    const now = new Date().toISOString();
+    setMajelisAccounts(prev => prev.map(acc => acc.id === id ? { ...acc, hasPassword: true, passwordUpdatedAt: now, tokenVersion: Number(acc.tokenVersion || 1) + 1 } : acc));
+    return { success: true, temporaryPassword: res.temporaryPassword || newPassword };
+  };
+
+  const addMajelisAccount = async (newAcc) => {
+    const res = await saveMajelisAccountApi(newAcc);
+    if (!res?.success || !res.data) {
+      throw new Error(res?.error || 'Gagal mendaftarkan akun Majelis baru ke server.');
+    }
+    const cleanItem = stripPlaintextAccountFields([res.data])[0];
+    setMajelisAccounts(prev => [...prev.filter(a => a.id !== cleanItem.id), cleanItem]);
+    return { account: cleanItem, temporaryPassword: res.temporaryPassword };
+  };
+
+  const deleteMajelisAccount = async (id) => {
+    const res = await deleteMajelisAccountApi(id);
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal menghapus akun Majelis di server.');
+    }
     setMajelisAccounts(prev => prev.filter(acc => acc.id !== id));
+    return true;
   };
 
   const changeMajelisSelfPassword = async (majelisId, currentPassword, newPassword) => {
-    const acc = majelisAccounts.find(a => a.id === majelisId);
-    if (!acc) throw new Error('Akun Majelis tidak ditemukan.');
-    if (acc.password !== currentPassword && currentPassword !== MAJELIS_DEFAULT_PASSWORD) {
-      throw new Error('Kata sandi saat ini tidak cocok.');
-    }
     if (!newPassword || newPassword.length < 6) {
       throw new Error('Kata sandi baru minimal 6 karakter.');
     }
-    setMajelisAccounts(prev => prev.map(a => a.id === majelisId ? { ...a, password: newPassword } : a));
-    try {
-      await changeMajelisPasswordApi(majelisId, currentPassword, newPassword);
-    } catch (e) {}
+    const res = await changeMajelisPasswordApi(majelisId, currentPassword, newPassword);
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal memperbarui kata sandi Majelis. Periksa sandi lama Anda.');
+    }
     return true;
+  };
+
+  const changeSelfPassword = async (currentPassword, newPassword) => {
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('Kata sandi baru minimal 6 karakter.');
+    }
+    const res = await changeSelfPasswordApi(currentPassword, newPassword);
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal memperbarui kata sandi akun.');
+    }
+    return res;
+  };
+
+  const impersonateAccount = async (targetType, targetId) => {
+    const res = await impersonateAccountApi(targetType, targetId);
+    if (!res?.success || !res.user) {
+      throw new Error(res?.error || 'Gagal beralih ke sesi akun tujuan.');
+    }
+    setIsAuthenticated(true);
+    setCurrentUser(res.user);
+    setIsLiveEditingFrontpage(false);
+    localStorage.setItem('walubi_auth', 'true');
+    localStorage.setItem('walubi_user', JSON.stringify(res.user));
+    localStorage.removeItem('walubi_admin_active_tab');
+    return res;
+  };
+
+  const resetAllAccounts = async (payload) => {
+    const res = await resetAllAccountsApi(payload);
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal menjalankan reset massal akun.');
+    }
+    await refreshManagedAccounts();
+    return res;
   };
 
   // Majelis CRUD
@@ -2691,7 +3806,11 @@ export function AdminProvider({ children }) {
 
   const deleteMajelis = (id) => {
     setMajelisList(prev => prev.filter(m => m.id !== id));
-    fetch(`/api/majelis/${id}`, { method: 'DELETE' }).catch(() => {});
+    secureFetch(`/api/majelis/${id}`, { method: 'DELETE' })
+      .then((res) => {
+        if (!res.ok) emitApiSyncError('Penghapusan data Majelis gagal disinkronkan ke server.');
+      })
+      .catch(() => emitApiSyncError('Gagal menghapus data Majelis di server.'));
   };
 
   // Site info updates
@@ -2733,7 +3852,7 @@ export function AdminProvider({ children }) {
       province: data.province || currentUser?.dpdProvince || 'DPD WALUBI',
       leader: data.leader || currentUser?.leader || 'Ketua DPD WALUBI',
       urgency: data.urgency || 'Info Kegiatan',
-      image: data.image || (data.images?.[0]) || 'https://walubi.or.id/wp-content/uploads/2026/09/DSC05056.jpg',
+      image: data.image || (data.images?.[0]) || DEFAULT_ARTICLE_IMAGE,
       images: data.images || (data.image ? [data.image] : []),
       link: data.link || '',
       date: `Hari ini, ${timeFormatted}`,
@@ -2764,25 +3883,18 @@ export function AdminProvider({ children }) {
     setDpdBroadcasts(prev => prev.filter(b => b.id !== id));
   };
 
-  // Self-Service Change Password for DPD User
+  // Self-Service Change Password for DPD User (verifikasi scrypt dilakukan di server)
   const changeDpdSelfPassword = async (dpdId, currentPassword, newPassword) => {
-    const acc = dpdAccounts.find(a => a.id === dpdId);
-    if (!acc) throw new Error('Akun DPD tidak ditemukan.');
-    if (acc.password !== currentPassword) {
-      throw new Error('Kata sandi saat ini tidak cocok.');
+    if (!currentPassword) {
+      throw new Error('Kata sandi saat ini wajib diisi.');
     }
     if (!newPassword || newPassword.length < 6) {
       throw new Error('Kata sandi baru minimal 6 karakter.');
     }
 
-    // Update state
-    setDpdAccounts(prev => prev.map(a => a.id === dpdId ? { ...a, password: newPassword } : a));
-
-    // Try API
-    try {
-      await changeDpdPasswordApi(dpdId, currentPassword, newPassword);
-    } catch (e) {
-      console.warn('API update notice (saved in local state):', e);
+    const res = await changeDpdPasswordApi(dpdId, currentPassword, newPassword);
+    if (!res?.success) {
+      throw new Error(res?.error || 'Gagal memperbarui kata sandi DPD. Periksa kata sandi saat ini.');
     }
     return true;
   };
@@ -2804,9 +3916,13 @@ export function AdminProvider({ children }) {
 
     setAspirations(prev => [newAspiration, ...prev]);
 
-    // Try sending to REST API
+    // Try sending to REST API (sertakan challengePayload & honeypot bila ada)
     try {
-      await submitAspirationApi(newAspiration);
+      await submitAspirationApi({
+        ...newAspiration,
+        ...(data.hp_website ? { hp_website: data.hp_website } : {}),
+        ...(data.challengePayload ? { challengePayload: data.challengePayload } : {})
+      });
     } catch (e) {
       console.warn('Aspiration API save notice (stored locally):', e);
     }
@@ -2832,7 +3948,7 @@ export function AdminProvider({ children }) {
       month: mag.month || 'Oktober 2026',
       year: mag.year || '2026',
       edition: mag.edition || `${mag.title || 'WARTA WALUBI'} • ${mag.month || '2026'}`,
-      cover: mag.cover || 'https://walubi.or.id/wp-content/uploads/2026/10/COVER-WARTA-WALUBI-EDISI-XXV-SEPTEMBER-2026-scaled.png',
+      cover: mag.cover || DEFAULT_MAGAZINE_COVER,
       localCover: mag.localCover || '/images/warta-xxv.png',
       buttonText: mag.buttonText || 'Baca Edisi Ini',
       pdfUrl: mag.pdfUrl || 'https://1drv.ms/b/c/4fee0bcc6b0ef184/IQABidjTyc1-Spr550gZ2YYgATPgMre5KsUMRpxcVHvAwXo?e=2HweTe',
@@ -2842,29 +3958,30 @@ export function AdminProvider({ children }) {
       description: mag.description || 'Edisi digital publikasi warta majelis dan kegiatan kemanusiaan WALUBI se-Indonesia.'
     };
     setMagazinesList(prev => [newMag, ...prev]);
-    fetch('/api/magazines', {
+    secureFetch('/api/magazines', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify(newMag)
-    }).catch(() => {});
+    })
+      .then((res) => {
+        if (!res.ok) emitApiSyncError('Data majalah baru gagal disimpan ke server.');
+      })
+      .catch(() => emitApiSyncError('Gagal terhubung ke server saat menyimpan majalah.'));
     return newMag;
   };
 
   const updateMagazine = (id, fields) => {
-    setMagazinesList(prev => {
-      const updated = prev.map(m => m.id === id ? { ...m, ...fields } : m);
-      const target = updated.find(m => m.id === id);
-      if (target) {
-        fetch('/api/magazines', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(target)
-        }).catch(() => {});
-      }
-      return updated;
-    });
+    const updated = magazinesList.map(m => m.id === id ? { ...m, ...fields } : m);
+    const target = updated.find(m => m.id === id);
+    setMagazinesList(updated);
+    if (target) {
+      fetch('/api/magazines', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(target)
+      }).catch(() => {});
+    }
   };
 
   const deleteMagazine = (id) => {
@@ -2909,9 +4026,9 @@ export function AdminProvider({ children }) {
       buttonText: book.buttonText || 'Buka Buku Acara',
       platform: book.platform || 'Google Drive',
       pages: Number(book.pages) || 64,
-      badge: book.badge || 'Resmi'
+      badge: ''
     };
-    setWaisakBooksList(prev => [newBook, ...prev]);
+    setWaisakBooksList(prev => sortWaisakBooksByYear([newBook, ...prev], 'year-desc'));
     fetch('/api/waisak-books', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2921,18 +4038,16 @@ export function AdminProvider({ children }) {
   };
 
   const updateWaisakBook = (id, fields) => {
-    setWaisakBooksList(prev => {
-      const updated = prev.map(b => b.id === id ? { ...b, ...fields } : b);
-      const target = updated.find(b => b.id === id);
-      if (target) {
-        fetch('/api/waisak-books', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(target)
-        }).catch(() => {});
-      }
-      return updated;
-    });
+    const updated = waisakBooksList.map(b => b.id === id ? { ...b, ...fields } : b);
+    const target = updated.find(b => b.id === id);
+    setWaisakBooksList(sortWaisakBooksByYear(updated, 'year-desc'));
+    if (target) {
+      fetch('/api/waisak-books', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(target)
+      }).catch(() => {});
+    }
   };
 
   const deleteWaisakBook = (id) => {
@@ -2948,9 +4063,9 @@ export function AdminProvider({ children }) {
       id: `waisak-${Date.now()}`,
       title: `${source.title} (Duplikat)`,
       edition: `${source.edition || source.title} (Salinan)`,
-      badge: source.badge ? `${source.badge}` : 'Salinan'
+      badge: ''
     };
-    setWaisakBooksList(prev => [duplicated, ...prev]);
+    setWaisakBooksList(prev => sortWaisakBooksByYear([duplicated, ...prev], 'year-desc'));
     fetch('/api/waisak-books', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2960,7 +4075,8 @@ export function AdminProvider({ children }) {
   };
 
   const resetWaisakBooks = () => {
-    setWaisakBooksList(WAISAK_BOOKS_DATA);
+    const sorted = sortWaisakBooksByYear(WAISAK_BOOKS_DATA, 'year-desc');
+    setWaisakBooksList(sorted);
     localStorage.removeItem('walubi_custom_waisak_books');
   };
 
@@ -2995,7 +4111,37 @@ export function AdminProvider({ children }) {
       dewan: {
         ...DEFAULT_ORGANIZATION_CONTENT.dewan,
         ...(importedData.dewan || {})
-      }
+      },
+      sekretariat: (() => {
+        const defSek = DEFAULT_ORGANIZATION_CONTENT.sekretariat || {};
+        let rawStaff = Array.isArray(importedData.sekretariat?.staff) && importedData.sekretariat.staff.length > 0
+          ? [...importedData.sekretariat.staff]
+          : [...(defSek.staff || [])];
+        const hasYoga = rawStaff.some(s => (s?.name || '').toLowerCase().includes('yoga sunjaya'));
+        if (!hasYoga) {
+          rawStaff.push({ no: rawStaff.length + 1, name: "Yoga Sunjaya", role: "Sekretariat", photo: "" });
+        }
+        const mansyurItem = rawStaff.find(s => (s?.name || '').toLowerCase().includes('mansyur'));
+        if (mansyurItem) {
+          rawStaff = rawStaff.filter(s => !((s?.name || '').toLowerCase().includes('mansyur')));
+          rawStaff.push(mansyurItem);
+        }
+        const cleanedStaff = rawStaff
+          .filter(stf => {
+            const n = (stf?.name || '').toLowerCase();
+            return !n.includes('sim hoat');
+          })
+          .map((stf, idx) => ({
+            ...stf,
+            no: idx + 1,
+            photo: stf.photo || (stf.name?.toLowerCase().includes('rusidi') ? '/images/staff/rusidi.png' : '')
+          }));
+        return {
+          ...defSek,
+          ...(importedData.sekretariat || {}),
+          staff: cleanedStaff
+        };
+      })()
     };
     setOrganizationContent(merged);
     try {
@@ -3008,18 +4154,15 @@ export function AdminProvider({ children }) {
 
   // Waisak Nasional Content Management
   const updateWaisakContent = (data) => {
-    setWaisakContent(prev => {
-      const updated = { ...prev, ...data };
-      if (data.tabTitles) {
-        setMenuTitles(mt => ({
-          ...mt,
-          waisakTabProsesi: data.tabTitles.prosesi || mt?.waisakTabProsesi || 'Rundown Acara',
-          waisakTabStreaming: data.tabTitles.streaming || mt?.waisakTabStreaming || 'Live Streaming',
-          waisakTabTema: data.tabTitles.tema || mt?.waisakTabTema || 'Tema & Makna Waisak'
-        }));
-      }
-      return updated;
-    });
+    setWaisakContent(prev => ({ ...prev, ...data }));
+    if (data.tabTitles) {
+      setMenuTitles(mt => ({
+        ...mt,
+        waisakTabProsesi: data.tabTitles.prosesi || mt?.waisakTabProsesi || 'Rundown Acara',
+        waisakTabStreaming: data.tabTitles.streaming || mt?.waisakTabStreaming || 'Live Streaming',
+        waisakTabTema: data.tabTitles.tema || mt?.waisakTabTema || 'Tema & Makna Waisak'
+      }));
+    }
   };
 
   const addWaisakProcession = (proc) => {
@@ -3197,28 +4340,26 @@ export function AdminProvider({ children }) {
   };
 
   const updateVideoItem = (id, fields) => {
-    setVideosList(prev => {
-      const list = Array.isArray(prev) ? prev : [];
-      const updated = list.map(v => {
-        if (v.id === id) {
-          return { ...v, ...fields };
-        }
-        if (fields.isFeatured) {
-          return { ...v, isFeatured: false };
-        }
-        return v;
-      });
-      const target = updated.find(v => v.id === id);
-      if (target) {
-        fetch('/api/videos', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(target)
-        }).catch(() => {});
+    const list = Array.isArray(videosList) ? videosList : [];
+    const updated = list.map(v => {
+      if (v.id === id) {
+        return { ...v, ...fields };
       }
-      return updated;
+      if (fields.isFeatured) {
+        return { ...v, isFeatured: false };
+      }
+      return v;
     });
+    const target = updated.find(v => v.id === id);
+    setVideosList(updated);
+    if (target) {
+      fetch('/api/videos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(target)
+      }).catch(() => {});
+    }
     if (fields.isFeatured) {
       updateVideo({ id, ...fields });
     }
@@ -3277,7 +4418,7 @@ export function AdminProvider({ children }) {
     setOrganizationContent(DEFAULT_ORGANIZATION_CONTENT);
     setWaisakContent(DEFAULT_WAISAK_CONTENT);
     setBaksosContent(DEFAULT_BAKSOS_CONTENT);
-    setVideosList(DEFAULT_VIDEOS_LIST);
+    setVideosList([]);
     setMajelisList(MAJELIS_DATA);
     setMajelisAccounts(MAJELIS_ACCOUNTS);
     setSiteModules(DEFAULT_SITE_MODULES);
@@ -3430,13 +4571,14 @@ export function AdminProvider({ children }) {
     // 2b. Waisak Books
     if (Array.isArray(payload.waisakBooksList)) {
       if (mode === 'overwrite') {
-        setWaisakBooksList(payload.waisakBooksList);
-        localStorage.setItem('walubi_custom_waisak_books', JSON.stringify(payload.waisakBooksList));
-        restoredSummary.waisakBooks = payload.waisakBooksList.length;
+        const sorted = sortWaisakBooksByYear(payload.waisakBooksList, 'year-desc');
+        setWaisakBooksList(sorted);
+        localStorage.setItem('walubi_custom_waisak_books', JSON.stringify(sorted));
+        restoredSummary.waisakBooks = sorted.length;
       } else {
         const existingIds = new Set(waisakBooksList.map(b => String(b.id)));
         const newItems = payload.waisakBooksList.filter(b => !existingIds.has(String(b.id)));
-        const merged = [...waisakBooksList, ...newItems];
+        const merged = sortWaisakBooksByYear([...waisakBooksList, ...newItems], 'year-desc');
         setWaisakBooksList(merged);
         localStorage.setItem('walubi_custom_waisak_books', JSON.stringify(merged));
         restoredSummary.waisakBooks = merged.length;
@@ -3475,17 +4617,20 @@ export function AdminProvider({ children }) {
       }
     }
 
-    // 4b. Majelis Accounts
+    // 4b. Majelis Accounts (tanpa plaintext password)
     if (Array.isArray(payload.majelisAccounts)) {
-      setMajelisAccounts(payload.majelisAccounts);
-      localStorage.setItem('walubi_custom_majelis_accounts', JSON.stringify(payload.majelisAccounts));
-      restoredSummary.majelisAccounts = payload.majelisAccounts.length;
+      const cleanMaj = stripPlaintextAccountFields(payload.majelisAccounts);
+      setMajelisAccounts(cleanMaj);
+      localStorage.setItem('walubi_custom_majelis_accounts_v2', JSON.stringify(cleanMaj));
+      localStorage.setItem('walubi_custom_majelis_accounts', JSON.stringify(cleanMaj));
+      restoredSummary.majelisAccounts = cleanMaj.length;
     }
 
-    // 5. DPD Accounts & Broadcasts
+    // 5. DPD Accounts & Broadcasts (tanpa plaintext password)
     if (Array.isArray(payload.dpdAccounts)) {
-      setDpdAccounts(payload.dpdAccounts);
-      localStorage.setItem('walubi_custom_dpd_accounts', JSON.stringify(payload.dpdAccounts));
+      const cleanDpd = stripPlaintextAccountFields(payload.dpdAccounts);
+      setDpdAccounts(cleanDpd);
+      localStorage.setItem('walubi_custom_dpd_accounts', JSON.stringify(cleanDpd));
     }
     if (Array.isArray(payload.dpdBroadcasts)) {
       setDpdBroadcasts(payload.dpdBroadcasts);
@@ -3594,15 +4739,9 @@ export function AdminProvider({ children }) {
       sizeBytes: JSON.stringify(backup.data).length
     };
 
-    setLocalSnapshots(prev => {
-      const updated = [newSnapshot, ...prev].slice(0, 10);
-      try {
-        localStorage.setItem('walubi_local_snapshots', JSON.stringify(updated));
-      } catch (e) {
-        console.warn('Could not save local snapshot to localStorage', e);
-      }
-      return updated;
-    });
+    const updatedSnapshots = [newSnapshot, ...localSnapshots].slice(0, 10);
+    setLocalSnapshots(updatedSnapshots);
+    persistJson('walubi_local_snapshots', updatedSnapshots);
 
     return newSnapshot;
   };
@@ -3616,13 +4755,9 @@ export function AdminProvider({ children }) {
   };
 
   const deleteLocalSnapshot = (snapshotId) => {
-    setLocalSnapshots(prev => {
-      const updated = prev.filter(s => s.id !== snapshotId);
-      try {
-        localStorage.setItem('walubi_local_snapshots', JSON.stringify(updated));
-      } catch (e) {}
-      return updated;
-    });
+    const updated = localSnapshots.filter(s => s.id !== snapshotId);
+    setLocalSnapshots(updated);
+    persistJson('walubi_local_snapshots', updated);
   };
 
   const clearAllLocalSnapshots = () => {
@@ -3632,11 +4767,15 @@ export function AdminProvider({ children }) {
     } catch (e) {}
   };
 
-  return (
-    <AdminContext.Provider
-      value={{
+  const contextValue = useMemo(() => ({
         isAuthenticated,
         currentUser,
+        isSuperAdmin,
+        isAdmin,
+        isPengurusMajelis,
+        isPengurusDpd,
+        isKontributor,
+        isKcbi,
         login,
         logout,
         dbConnection,
@@ -3652,6 +4791,9 @@ export function AdminProvider({ children }) {
         deleteArticle,
         deleteArticlesBulk,
         validateArticle,
+        archiveOldArticles,
+        archiveSingleArticle,
+        restoreArchivedArticle,
         agendas,
         addAgenda,
         updateAgenda,
@@ -3665,11 +4807,17 @@ export function AdminProvider({ children }) {
         updateDpd,
         deleteDpd,
         importDpdList,
+        applyAllOfficialDpdPhotos,
         dpdAccounts,
         updateDpdAccount,
         resetDpdAccountPassword,
         addDpdAccount,
         deleteDpdAccount,
+        dpcList,
+        addDpc,
+        updateDpc,
+        deleteDpc,
+        resetDpcList,
         changeDpdSelfPassword,
         dpdBroadcasts,
         addDpdBroadcast,
@@ -3702,6 +4850,8 @@ export function AdminProvider({ children }) {
         deleteWaisakBook,
         duplicateWaisakBook,
         resetWaisakBooks,
+        sortWaisakBooksByYear,
+        parseWaisakBookYear,
         organizationContent,
         updateOrganizationSection,
         resetOrganizationContent,
@@ -3715,13 +4865,11 @@ export function AdminProvider({ children }) {
         disableAllModules,
         resetSiteModules,
         isModuleEnabled,
-        // Mode Pemeliharaan Seluruh Website (Website Maintenance Mode)
         maintenanceSettings,
         updateMaintenanceSettings,
         toggleMaintenanceMode,
         resetMaintenanceSettings,
         DEFAULT_MAINTENANCE_SETTINGS,
-        // Menu Titles Customization
         menuTitles,
         updateMenuTitle,
         updateAllMenuTitles,
@@ -3754,25 +4902,46 @@ export function AdminProvider({ children }) {
         siteInfo,
         updateSiteInfo,
         updateSocials,
-        // Kalender Liturgis State & Methods
         buddhistEvents,
         addBuddhistEvent,
         updateBuddhistEvent,
         deleteBuddhistEvent,
         resetBuddhistEvents,
-        // Direktori Vihara State & Methods
         viharas,
         addVihara,
         updateVihara,
         deleteVihara,
         clearAllViharas,
         resetViharasToDefault,
-        // Warta Dunia Portal Integration
+        importViharas,
         publishWorldNewsArticle,
         publishWorldNewsArticles,
         removeWorldNewsArticle,
         resetToDefaults,
-        // Backup & Restore Facilities
+        DEFAULT_ROLE_DEFINITIONS,
+        DEFAULT_ROLE_PERMISSIONS,
+        DEFAULT_STAFF_USERS,
+        rolePermissions,
+        updateRolePermission,
+        setAllPermissionsForRole,
+        resetRolePermissions,
+        hasRolePermission,
+        staffUsers,
+        addStaffUser,
+        updateStaffUser,
+        deleteStaffUser,
+        toggleStaffUserStatus,
+        resetStaffUserPassword,
+        resetStaffUsers,
+        refreshManagedAccounts,
+        changeSelfPassword,
+        impersonateAccount,
+        resetAllAccounts,
+        DEFAULT_CLOUDFLARE_SETTINGS,
+        cloudflareSettings,
+        updateCloudflareSettings,
+        toggleCloudflareEnabled,
+        resetCloudflareSettings,
         lastBackupTime,
         localSnapshots,
         exportFullBackup,
@@ -3782,8 +4951,52 @@ export function AdminProvider({ children }) {
         restoreLocalSnapshot,
         deleteLocalSnapshot,
         clearAllLocalSnapshots
-      }}
-    >
+      }), [
+        isAuthenticated,
+        currentUser,
+        isSuperAdmin,
+        isAdmin,
+        isPengurusMajelis,
+        isPengurusDpd,
+        isKontributor,
+        isKcbi,
+        dbConnection,
+        isLiveEditingFrontpage,
+        frontpageSettings,
+        articles,
+        featuredArticleId,
+        agendas,
+        featuredVideo,
+        stats,
+        dpdList,
+        dpdAccounts,
+        dpcList,
+        dpdBroadcasts,
+        aspirations,
+        majelisList,
+        majelisAccounts,
+        magazinesList,
+        waisakBooksList,
+        organizationContent,
+        siteModules,
+        maintenanceSettings,
+        menuTitles,
+        waisakContent,
+        baksosContent,
+        videosList,
+        videoSyncStatus,
+        siteInfo,
+        buddhistEvents,
+        viharas,
+        rolePermissions,
+        staffUsers,
+        cloudflareSettings,
+        lastBackupTime,
+        localSnapshots
+      ]);
+
+  return (
+    <AdminContext.Provider value={contextValue}>
       {children}
     </AdminContext.Provider>
   );

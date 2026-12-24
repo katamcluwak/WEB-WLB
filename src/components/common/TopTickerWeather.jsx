@@ -50,20 +50,19 @@ export default function TopTickerWeather() {
 
   const [isLoading, setIsLoading] = useState(false);
 
-  // Client-side fallback if backend API is not available
+  // Client-side fallback if backend API is not available (Open-Meteo supports CORS directly)
   const fetchClientDirect = useCallback(async () => {
     try {
-      const geoRes = await fetch('https://ipwho.is/', { signal: AbortSignal.timeout(4000) });
-      const geo = await geoRes.json();
-      const city = geo.city || 'Jakarta';
-      const region = geo.region || '';
-      const lat = geo.latitude || -6.2088;
-      const lon = geo.longitude || 106.8456;
+      const city = 'Jakarta';
+      const region = 'DKI Jakarta';
+      const lat = -6.2088;
+      const lon = 106.8456;
 
       const wRes = await fetch(
         `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`,
         { signal: AbortSignal.timeout(4000) }
       );
+      if (!wRes.ok) return null;
       const wData = await wRes.json();
       const temp = wData?.current?.temperature_2m != null ? Math.round(wData.current.temperature_2m) : 28;
       const code = wData?.current?.weather_code != null ? wData.current.weather_code : 2;
@@ -73,9 +72,9 @@ export default function TopTickerWeather() {
         region,
         temperature: temp,
         weatherCode: code,
-        ip: geo.ip || ''
+        ip: ''
       };
-    } catch (e) {
+    } catch {
       return null;
     }
   }, []);

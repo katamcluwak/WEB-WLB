@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, Home, ChevronRight, Eye, MessageSquare, ArrowRight } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import ScrollReveal from '../components/common/ScrollReveal';
@@ -6,6 +6,12 @@ import ScrollReveal from '../components/common/ScrollReveal';
 export default function SearchPage({ initialQuery = "", onSelectArticle, onNavigate }) {
   const { articles } = useAdmin();
   const [query, setQuery] = useState(initialQuery);
+  const searchInputRef = useRef(null);
+
+  const searchableArticles = useMemo(
+    () => (articles || []).filter((a) => !a.status || a.status === 'published'),
+    [articles]
+  );
 
   useEffect(() => {
     setQuery(initialQuery || "");
@@ -13,16 +19,20 @@ export default function SearchPage({ initialQuery = "", onSelectArticle, onNavig
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    searchInputRef.current?.focus({ preventScroll: true });
   }, []);
 
   const results = query.trim() === ""
-    ? articles.slice(0, 12)
-    : articles.filter(art => 
-        art.title.toLowerCase().includes(query.toLowerCase()) ||
-        art.excerpt.toLowerCase().includes(query.toLowerCase()) ||
-        art.category.toLowerCase().includes(query.toLowerCase()) ||
-        art.author.toLowerCase().includes(query.toLowerCase())
-      );
+    ? searchableArticles.slice(0, 12)
+    : searchableArticles.filter(art => {
+        const q = query.toLowerCase();
+        return (
+          (art.title || '').toLowerCase().includes(q) ||
+          (art.excerpt || '').toLowerCase().includes(q) ||
+          (art.category || '').toLowerCase().includes(q) ||
+          (art.author || '').toLowerCase().includes(q)
+        );
+      });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-200">
@@ -50,8 +60,8 @@ export default function SearchPage({ initialQuery = "", onSelectArticle, onNavig
           <div className="relative">
             <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
+              ref={searchInputRef}
               type="text"
-              autoFocus
               placeholder="Ketik topik atau kata kunci (misal: Borobudur, katarak, Waisak, DPD, baksos, Semarang)..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}

@@ -12,9 +12,11 @@ import {
   TrendingUp,
   Sparkles,
   Lock,
-  X
+  X,
+  MessageCircle
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
+import ReportWhatsAppModal from './ReportWhatsAppModal';
 
 export default function WebsiteReportView() {
   const { currentUser, articles, agendas, dpdList, siteInfo } = useAdmin();
@@ -26,6 +28,7 @@ export default function WebsiteReportView() {
   const [selectedMonth, setSelectedMonth] = useState('10'); // '01' to '12'
   const [selectedYear, setSelectedYear] = useState('2026');
   const [isPrintPreview, setIsPrintPreview] = useState(false);
+  const [isWaModalOpen, setIsWaModalOpen] = useState(false);
 
   const monthsList = [
     { value: '01', name: 'Januari' },
@@ -162,10 +165,19 @@ export default function WebsiteReportView() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            onClick={() => setIsWaModalOpen(true)}
+            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-all cursor-pointer hover:shadow-md"
+            title="Kirim ringkasan laporan berkala via WhatsApp ke Dewan Redaksi / Pimpinan"
+          >
+            <MessageCircle className="w-4 h-4" />
+            <span>Kirim via WhatsApp</span>
+          </button>
+
           <button
             onClick={handleExportCSV}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             title="Download file spreadsheet Excel CSV"
           >
             <FileSpreadsheet className="w-4 h-4" />
@@ -344,6 +356,14 @@ export default function WebsiteReportView() {
               <span className="font-bold text-xs">Pratinjau Cetak / PDF Laporan Resmi</span>
               <div className="flex items-center gap-2">
                 <button
+                  onClick={() => setIsWaModalOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
+                  title="Kirim ringkasan laporan ini via WhatsApp"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>Kirim WhatsApp</span>
+                </button>
+                <button
                   onClick={handlePrint}
                   className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
                 >
@@ -453,6 +473,21 @@ export default function WebsiteReportView() {
           </div>
         </div>
       )}
+
+      {/* ================= MODAL KIRIM LAPORAN VIA WHATSAPP ================= */}
+      <ReportWhatsAppModal
+        isOpen={isWaModalOpen}
+        onClose={() => setIsWaModalOpen(false)}
+        periodLabel={periodLabel}
+        reportType={reportType}
+        totalArticles={reportArticles.length}
+        totalViews={totalViews}
+        totalAgendas={agendas.length}
+        totalDpd={dpdList.length}
+        categoryStats={categoryStats}
+        articles={reportArticles}
+        currentUser={currentUser}
+      />
 
     </div>
   );

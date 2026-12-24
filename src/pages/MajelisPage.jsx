@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Users,
   ShieldCheck,
@@ -29,7 +29,6 @@ import QuickArticleModal from '../components/admin/QuickArticleModal';
 import AdminLoginModal from '../components/admin/AdminLoginModal';
 import MajelisEditorModal from '../components/admin/MajelisEditorModal';
 import ScrollReveal from '../components/common/ScrollReveal';
-import ViharaDirectoryModal from '../components/common/ViharaDirectoryModal';
 
 function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
   return (
@@ -52,40 +51,55 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
   const [tableSearch, setTableSearch] = useState('');
 
-  const [selectedMajelis, setSelectedMajelis] = useState(() => {
-    if (initialMajelisId && majelisList?.length) {
-      return majelisList.find(m => m.id === Number(initialMajelisId)) || majelisList[0];
+  const [selectedMajelisKey, setSelectedMajelisKey] = useState(initialMajelisId);
+  const [prevInitialMajelisId, setPrevInitialMajelisId] = useState(initialMajelisId);
+
+  if (initialMajelisId !== prevInitialMajelisId) {
+    setPrevInitialMajelisId(initialMajelisId);
+    setSelectedMajelisKey(initialMajelisId);
+  }
+
+  const selectedMajelis = useMemo(() => {
+    if (!majelisList?.length) return null;
+    if (selectedMajelisKey !== null && selectedMajelisKey !== undefined && selectedMajelisKey !== '') {
+      const found = majelisList.find(
+        (m) => String(m.id) === String(selectedMajelisKey) || m.code === selectedMajelisKey
+      );
+      if (found) return found;
     }
-    return majelisList?.[0] || null;
-  });
+    return majelisList[0];
+  }, [majelisList, selectedMajelisKey]);
 
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
-  const [isViharaModalOpen, setIsViharaModalOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingMajelis, setEditingMajelis] = useState(null);
   const [authNotice, setAuthNotice] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
 
-  // Keep selectedMajelis valid when majelisList updates
-  useEffect(() => {
-    if (!selectedMajelis && majelisList?.length) {
-      setSelectedMajelis(majelisList[0]);
-    }
-  }, [majelisList, selectedMajelis]);
-
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [selectedMajelis?.id]);
 
   // Filter articles specific to the selected Majelis or all majelis news
-  const relatedArticles = articles.filter(art => {
+  const relatedArticles = articles.filter((art) => {
     if (!selectedMajelis) return false;
     const isMajelisCategory = art.category === 'Warta Majelis';
-    const matchesMajelisName = art.majelis && (art.majelis === selectedMajelis.name || art.majelis.includes(selectedMajelis.code));
-    const mentionsMajelis = art.title?.toLowerCase().includes(selectedMajelis.code.toLowerCase()) ||
-                            art.excerpt?.toLowerCase().includes(selectedMajelis.code.toLowerCase()) ||
-                            art.hashtags?.some(h => h.toLowerCase().includes(selectedMajelis.code.toLowerCase().replace(/[^a-z0-9]/g, '')));
+    const codeLower = (selectedMajelis.code || '').toLowerCase();
+    const cleanCodeLower = codeLower.replace(/[^a-z0-9]/g, '');
+    const matchesMajelisName = Boolean(
+      art.majelis && (
+        art.majelis === selectedMajelis.name ||
+        (selectedMajelis.code && art.majelis.includes(selectedMajelis.code))
+      )
+    );
+    const mentionsMajelis = Boolean(
+      codeLower && (
+        art.title?.toLowerCase().includes(codeLower) ||
+        art.excerpt?.toLowerCase().includes(codeLower) ||
+        (cleanCodeLower && art.hashtags?.some((h) => h.toLowerCase().includes(cleanCodeLower)))
+      )
+    );
     return matchesMajelisName || (isMajelisCategory && mentionsMajelis);
   });
 
@@ -191,12 +205,12 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
                     title="Tambah majelis anggota baru"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>+ Tambah Majelis</span>
+                    <span>Tambah Majelis</span>
                   </button>
                 )}
 
                 <button
-                  onClick={handleOpenUpload}
+                  onClick={() => handleOpenUpload(null)}
                   className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer transform hover:-translate-y-0.5"
                 >
                   <PlusCircle className="w-4 h-4" />
@@ -209,7 +223,6 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
       )}
 
       {/* View Switcher: Kartu vs Tabel Resmi */}
-      <ScrollReveal direction="up" delay={50}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-gray-200 shadow-2xs">
         <div className="flex items-center gap-2">
           <button
@@ -256,7 +269,13 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsViharaModalOpen(true)}
+                  onClick={() => {
+                    if (onNavigate) onNavigate('vihara');
+                    else {
+                      window.history.pushState({}, '', '/vihara');
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
                   title="Buka direktori Vihara & Candi se-Indonesia binaan 14 Majelis"
                 >
@@ -273,7 +292,7 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
                 return (
                   <div
                     key={`maj-page-card-${maj.id || maj.code}`}
-                    onClick={() => setSelectedMajelis(maj)}
+                    onClick={() => setSelectedMajelisKey(maj.id ?? maj.code)}
                     className={`p-4 rounded-2xl border cursor-pointer transition-all duration-200 flex items-start gap-3.5 ${
                       isSelected
                         ? 'border-red-600 bg-red-50/50 shadow-md ring-1 ring-red-600'
@@ -322,7 +341,7 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
 
           {/* Right: Featured Majelis Detail View (lg:col-span-5) */}
           <div className="lg:col-span-5">
-            <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 space-y-6 shadow-xs sticky top-24">
+            <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 space-y-6 shadow-xs sticky top-20 lg:top-28">
               {selectedMajelis ? (
                 <div className="space-y-6">
                   <div className="flex items-center gap-4">
@@ -446,7 +465,7 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
                   {/* Upload action button for this specific Majelis */}
                   <button
                     type="button"
-                    onClick={handleOpenUpload}
+                    onClick={() => handleOpenUpload(selectedMajelis)}
                     className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-red-600 to-[#163a83] hover:from-red-700 hover:to-[#12316e] text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer transform hover:-translate-y-0.5"
                   >
                     <PlusCircle className="w-4 h-4 text-amber-300" />
@@ -617,7 +636,7 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
                         <button
                           type="button"
                           onClick={() => {
-                            setSelectedMajelis(maj);
+                            setSelectedMajelisKey(maj.id ?? maj.code);
                             setViewMode('cards');
                           }}
                           className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-[#163a83] hover:text-white font-bold text-[11px] transition-colors cursor-pointer"
@@ -651,7 +670,6 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
 
         </div>
       )}
-      </ScrollReveal>
 
       {/* 4. Dedicated Warta Khusus Majelis Section */}
       <ScrollReveal direction="up" delay={60}>
@@ -673,7 +691,7 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
           </div>
 
           <button
-            onClick={handleOpenUpload}
+            onClick={() => handleOpenUpload(null)}
             className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-xs transition-colors flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
           >
             <PlusCircle className="w-3.5 h-3.5" />
@@ -748,7 +766,7 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
               Publikasikan warta, kegiatan kebaktian, dan program sosial dari majelis agama Buddha Anda sekarang.
             </p>
             <button
-              onClick={handleOpenUpload}
+              onClick={() => handleOpenUpload(null)}
               className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors cursor-pointer"
             >
               + Terbitkan Berita Majelis Sekarang
@@ -838,12 +856,6 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
           setToastMessage(msg);
           setTimeout(() => setToastMessage(''), 5000);
         }}
-      />
-
-      {/* Vihara Directory Modal */}
-      <ViharaDirectoryModal
-        isOpen={isViharaModalOpen}
-        onClose={() => setIsViharaModalOpen(false)}
       />
 
     </div>

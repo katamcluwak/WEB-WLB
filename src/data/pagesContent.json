@@ -22,7 +22,7 @@
   "tim-sekretariat": {
     "id": 3961,
     "title": "Tim Sekretariat",
-    "content": "<table width=\"364\">\n<tbody>\n<tr>\n<td width=\"36\"><strong>No</strong></td>\n<td width=\"189\"><strong>Tim Sekretariat</strong></td>\n<td width=\"139\"><strong>Jabatan</strong></td>\n</tr>\n<tr>\n<td>1</td>\n<td>Hendra Harjadi</td>\n<td>Kepala Sekreatariat</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Asun Gotama</td>\n<td></td>\n</tr>\n<tr>\n<td>3</td>\n<td>Sulasman Mulyono</td>\n<td></td>\n</tr>\n<tr>\n<td>4</td>\n<td>Sumandiri</td>\n<td></td>\n</tr>\n<tr>\n<td>5</td>\n<td>Dwi Purnomo</td>\n<td></td>\n</tr>\n<tr>\n<td>6</td>\n<td>Surjani Tjokro</td>\n<td></td>\n</tr>\n<tr>\n<td>7</td>\n<td>The Sim Hoat</td>\n<td></td>\n</tr>\n<tr>\n<td>8</td>\n<td>Mansyur</td>\n<td></td>\n</tr>\n<tr>\n<td>9</td>\n<td>Rusidi</td>\n<td></td>\n</tr>\n</tbody>\n</table>\n"
+    "content": "<table width=\"364\">\n<tbody>\n<tr>\n<td width=\"36\"><strong>No</strong></td>\n<td width=\"189\"><strong>Tim Sekretariat</strong></td>\n<td width=\"139\"><strong>Jabatan</strong></td>\n</tr>\n<tr>\n<td>1</td>\n<td>Hendra Harjadi</td>\n<td>Kepala Sekretariat</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Asun Gotama</td>\n<td>Sekretariat</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Sulasman Mulyono</td>\n<td>Sekretariat</td>\n</tr>\n<tr>\n<td>4</td>\n<td>Sumandiri</td>\n<td>Sekretariat</td>\n</tr>\n<tr>\n<td>5</td>\n<td>Dwi Purnomo</td>\n<td>Sekretariat</td>\n</tr>\n<tr>\n<td>6</td>\n<td>Surjani Tjokro</td>\n<td>Sekretariat</td>\n</tr>\n<tr>\n<td>7</td>\n<td>Rusidi</td>\n<td>Sekretariat</td>\n</tr>\n<tr>\n<td>8</td>\n<td>Yoga Sunjaya</td>\n<td>Sekretariat</td>\n</tr>\n<tr>\n<td>9</td>\n<td>Mansyur</td>\n<td>Sekretariat</td>\n</tr>\n</tbody>\n</table>\n"
   },
   "bakti-sosial": {
     "id": 37,

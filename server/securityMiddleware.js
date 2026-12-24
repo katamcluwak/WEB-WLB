@@ -1,4 +1,5 @@
 import { verifyToken, parseCookies } from './jwtHelper.js';
+import { verifyTokenAgainstAccount } from './accountUtils.js';
 
 /**
  * In-Memory Sliding Window Rate Limiter dengan Proteksi Memory Leak & IP Spoofing
@@ -100,27 +101,29 @@ export function validateUploadFile(buffer, fileName = '') {
     return { valid: true, mime: 'application/pdf', ext: 'pdf' };
   }
 
-  // Fallback untuk file data teks/JSON jika diperlukan
-  if (ext === 'json') {
-    try {
-      JSON.parse(buffer.toString('utf8'));
-      return { valid: true, mime: 'application/json', ext: 'json' };
-    } catch {
-      return { valid: false, error: 'Format berkas JSON tidak valid.' };
-    }
-  }
-
   return { valid: false, error: 'Format berkas tidak diizinkan. Hanya menerima format JPG, PNG, WEBP, GIF, dan PDF resmi.' };
 }
 
+const ADMIN_ROLES = new Set(['Super Administrator', 'Administrator']);
+const STRICT_SUPER_ADMIN_ROLE = 'Super Administrator';
+const CMS_EDITOR_ROLES = new Set([
+  'Super Administrator',
+  'Administrator',
+  'Tim Media WALUBI',
+  'Kontributor Berita',
+  'Pengurus DPD',
+  'Pengurus Majelis',
+  'Pengurus KCBI'
+]);
+
 /**
- * Middleware: Verifikasi Ketat Token JWT Administrator untuk Rute Mutasi (POST, PUT, DELETE)
+ * Ekstrak dan verifikasi user JWT dari Cookie HttpOnly atau header Authorization Bearer
+ * Memeriksa status aktif dan tokenVersion terhadap akun tersimpan di server.
  */
-export function requireAdminAuth(req, res, next) {
+export function extractAndVerifyUser(req) {
   const cookies = parseCookies(req);
   let token = cookies['walubi_auth_token'];
 
-  // Cek juga header Authorization Bearer jika cookie belum dipasang
   if (!token && req.headers.authorization) {
     const authHeader = req.headers.authorization;
     if (authHeader.startsWith('Bearer ')) {
@@ -128,19 +131,40 @@ export function requireAdminAuth(req, res, next) {
     }
   }
 
-  if (token) {
-    const decoded = verifyToken(token);
-    if (decoded && decoded.username) {
-      const role = decoded.role || '';
-      if (role === 'Super Administrator' || role === 'Administrator' || role === 'Kontributor Berita' || role === 'Pengurus DPD' || role === 'Pengurus Majelis') {
-        req.user = decoded;
-        return next();
-      }
-      return res.status(403).json({
-        success: false,
-        error: 'Akses terlarang. Peran akun Anda tidak memiliki hak akses untuk tindakan ini.'
-      });
+  if (!token) return null;
+  const decoded = verifyToken(token);
+  if (!decoded || !decoded.username) return null;
+
+  const sessionCheck = verifyTokenAgainstAccount(decoded);
+  if (!sessionCheck.valid) {
+    return null;
+  }
+
+  return decoded;
+}
+
+export function isAdminRole(user) {
+  return Boolean(user && ADMIN_ROLES.has(user.role));
+}
+
+export function isStrictSuperAdmin(user) {
+  return Boolean(user && user.role === STRICT_SUPER_ADMIN_ROLE);
+}
+
+/**
+ * Middleware: Verifikasi Ketat Token JWT untuk Role Editor/Pengurus CMS
+ */
+export function requireAdminAuth(req, res, next) {
+  const decoded = extractAndVerifyUser(req);
+  if (decoded) {
+    if (CMS_EDITOR_ROLES.has(decoded.role || '')) {
+      req.user = decoded;
+      return next();
     }
+    return res.status(403).json({
+      success: false,
+      error: 'Akses terlarang. Peran akun Anda tidak memiliki hak akses untuk tindakan ini.'
+    });
   }
 
   return res.status(401).json({
@@ -150,31 +174,95 @@ export function requireAdminAuth(req, res, next) {
 }
 
 /**
- * Middleware: Akses DPD atau Administrator
+ * Middleware: Khusus Super Administrator / Administrator (Backup, Config, Akun, Sistem)
  */
-export function requireDpdOrAdminAuth(req, res, next) {
-  const cookies = parseCookies(req);
-  let token = cookies['walubi_auth_token'];
-
-  if (!token && req.headers.authorization) {
-    const authHeader = req.headers.authorization;
-    if (authHeader.startsWith('Bearer ')) {
-      token = authHeader.substring(7).trim();
-    }
-  }
-
-  if (!token) {
-    return res.status(401).json({
-      success: false,
-      error: 'Akses ditolak. Sesi login akun DPD atau Administrator diperlukan.'
-    });
-  }
-
-  const decoded = verifyToken(token);
+export function requireSuperAdmin(req, res, next) {
+  const decoded = extractAndVerifyUser(req);
   if (!decoded) {
     return res.status(401).json({
       success: false,
-      error: 'Token sesi telah kedaluwarsa atau tidak valid.'
+      error: 'Akses ditolak. Sesi administrator tidak ditemukan atau telah berakhir.'
+    });
+  }
+  if (!isAdminRole(decoded)) {
+    return res.status(403).json({
+      success: false,
+      error: 'Akses terlarang. Tindakan administratif ini hanya tersedia untuk Administrator Pusat.'
+    });
+  }
+  req.user = decoded;
+  return next();
+}
+
+/**
+ * Middleware: Khusus Super Administrator Mutlak (Kelola Akun, Reset Massal, RBAC, Keamanan Sistem)
+ */
+export function requireStrictSuperAdmin(req, res, next) {
+  const decoded = extractAndVerifyUser(req);
+  if (!decoded) {
+    return res.status(401).json({
+      success: false,
+      error: 'Akses ditolak. Sesi Super Administrator tidak ditemukan atau telah berakhir.'
+    });
+  }
+  if (!isStrictSuperAdmin(decoded)) {
+    return res.status(403).json({
+      success: false,
+      error: 'Akses terlarang. Tindakan administratif ini hanya tersedia untuk Super Administrator utama.'
+    });
+  }
+  req.user = decoded;
+  return next();
+}
+
+/**
+ * Middleware: Validator terpusat untuk payload JSON req.body dengan pengecekan tipe, wajib isi, batas panjang, dan enum.
+ * @param {object} body
+ * @param {Record<string, { type?: string, required?: boolean, maxLength?: number, enumValues?: any[] }>} schema
+ * @returns {{ valid: boolean, error?: string, sanitized: Record<string, any> }}
+ */
+export function validateBodyFields(body, schema) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { valid: false, error: 'Payload JSON tidak valid.', sanitized: {} };
+  }
+  const sanitized = {};
+  for (const [key, rule] of Object.entries(schema)) {
+    const val = body[key];
+    if (val === undefined || val === null || val === '') {
+      if (rule.required) {
+        return { valid: false, error: `Kolom "${key}" wajib diisi.`, sanitized: {} };
+      }
+      continue;
+    }
+    if (rule.type === 'string') {
+      if (typeof val !== 'string') {
+        return { valid: false, error: `Kolom "${key}" harus berupa teks.`, sanitized: {} };
+      }
+      if (rule.maxLength && val.length > rule.maxLength) {
+        return { valid: false, error: `Kolom "${key}" melebihi batas maksimal ${rule.maxLength} karakter.`, sanitized: {} };
+      }
+    } else if (rule.type === 'array' && !Array.isArray(val)) {
+      return { valid: false, error: `Kolom "${key}" harus berupa array.`, sanitized: {} };
+    } else if (rule.type === 'boolean' && typeof val !== 'boolean') {
+      return { valid: false, error: `Kolom "${key}" harus berupa boolean.`, sanitized: {} };
+    }
+    if (Array.isArray(rule.enumValues) && !rule.enumValues.includes(val)) {
+      return { valid: false, error: `Nilai kolom "${key}" tidak diizinkan.`, sanitized: {} };
+    }
+    sanitized[key] = val;
+  }
+  return { valid: true, sanitized };
+}
+
+/**
+ * Middleware: Akses DPD atau Administrator
+ */
+export function requireDpdOrAdminAuth(req, res, next) {
+  const decoded = extractAndVerifyUser(req);
+  if (!decoded) {
+    return res.status(401).json({
+      success: false,
+      error: 'Akses ditolak. Sesi login akun DPD atau Administrator diperlukan.'
     });
   }
 

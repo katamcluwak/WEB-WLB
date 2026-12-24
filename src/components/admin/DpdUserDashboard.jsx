@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useAdmin, generateSmartExcerpt, generate5SmartHashtags, calculateReadTime } from '../../context/AdminContext';
 import { DPD_ACCOUNTS, DPD_DEFAULT_PASSWORD } from '../../data/dpdAccounts';
+import { formatArticleParagraphs } from '../../utils/formatArticleContent';
 import ImageUploadInput from '../common/ImageUploadInput';
 import RichTextEditor from '../common/RichTextEditor';
 import CaptchaBox from '../common/CaptchaBox';
@@ -80,7 +81,7 @@ export default function DpdUserDashboard({ onExitToWebsite }) {
   const [urgency, setUrgency] = useState('Info Kegiatan');
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState('');
-  const [imagePreview, setImagePreview] = useState('https://walubi.or.id/wp-content/uploads/2026/09/DSC05056.jpg');
+  const [imagePreview, setImagePreview] = useState('');
   const [link, setLink] = useState('');
   const [instantCaptcha, setInstantCaptcha] = useState('');
   const [isInstantCaptchaValid, setIsInstantCaptchaValid] = useState(false);
@@ -178,7 +179,7 @@ export default function DpdUserDashboard({ onExitToWebsite }) {
 
     setTimeout(() => {
       const finalExcerpt = excerpt.trim() || generateSmartExcerpt(content || title, title, urgency);
-      const finalContent = content.trim() || `<p>${finalExcerpt}</p>`;
+      const finalContent = formatArticleParagraphs(content, finalExcerpt);
 
       const result = addDpdBroadcast({
         title: title.trim(),
@@ -202,6 +203,7 @@ export default function DpdUserDashboard({ onExitToWebsite }) {
       setTitle('');
       setExcerpt('');
       setContent('');
+      setImagePreview('');
       setLink('');
 
       // Auto clear notice after 6 seconds
@@ -560,29 +562,6 @@ export default function DpdUserDashboard({ onExitToWebsite }) {
                 />
               </div>
 
-              {/* Row 3: Ringkasan / Excerpt Singkat (muncul di frontpage banner & ticker) */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
-                    Intisari Berita (Ringkasan yang tampil di Halaman Depan)
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setExcerpt(generateSmartExcerpt(content || title, title, urgency))}
-                    className="text-[11px] font-bold text-amber-400 hover:text-amber-300 cursor-pointer"
-                  >
-                    ✨ Ambil Intisari Berita Otomatis
-                  </button>
-                </div>
-                <textarea
-                  rows={2}
-                  placeholder="Ringkasan singkat 1-2 kalimat yang menarik dan jelas untuk pengunjung beranda..."
-                  value={excerpt}
-                  onChange={(e) => setExcerpt(e.target.value)}
-                  className="w-full px-4 py-2.5 text-xs sm:text-sm bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-hidden focus:border-red-500"
-                />
-              </div>
-
               {/* Row 4: Isi Lengkap Warta / Artikel (WYSIWYG Rich Text Editor) */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
@@ -739,10 +718,11 @@ export default function DpdUserDashboard({ onExitToWebsite }) {
                           ID: #{art.id}
                         </span>
                         <a
-                          href={`#/berita/${art.id}`}
+                          href={`/berita/${art.id}`}
                           onClick={(e) => {
                             e.preventDefault();
-                            window.location.hash = `#/berita/${art.id}`;
+                            window.history.pushState({}, '', `/berita/${encodeURIComponent(art.id)}`);
+                            window.dispatchEvent(new PopStateEvent('popstate'));
                             if (onExitToWebsite) onExitToWebsite();
                           }}
                           className="font-bold text-red-400 hover:text-red-300 flex items-center gap-1 cursor-pointer"

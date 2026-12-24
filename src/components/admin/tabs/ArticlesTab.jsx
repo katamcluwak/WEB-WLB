@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Plus,
   Clock,
@@ -14,9 +14,17 @@ import {
   Eye,
   CheckSquare,
   AlertTriangle,
-  Layers
+  Layers,
+  MessageCircle,
+  Sliders,
+  Share2,
+  ShieldCheck,
+  Archive,
+  RotateCcw
 } from 'lucide-react';
 import ArticlePreviewModal from '../ArticlePreviewModal';
+import CuratorWhatsAppModal from '../CuratorWhatsAppModal';
+import { broadcastArticleApi } from '../../../services/api';
 
 export default function ArticlesTab({
   articles,
@@ -31,6 +39,7 @@ export default function ArticlesTab({
   publishedArticlesCount,
   pendingArticlesCount,
   rejectedArticlesCount,
+  archivedArticlesCount = 0,
   articleSearch,
   setArticleSearch,
   articleCategoryFilter,
@@ -38,6 +47,9 @@ export default function ArticlesTab({
   categoriesList,
   openArticleModal,
   validateArticle,
+  archiveOldArticles,
+  archiveSingleArticle,
+  restoreArchivedArticle,
   setHeroSpotlight,
   handleDeleteArticle,
   handleBulkDeleteArticles,
@@ -47,11 +59,67 @@ export default function ArticlesTab({
   const [selectedIds, setSelectedIds] = useState([]);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isArchivingOld, setIsArchivingOld] = useState(false);
   const [displayLimit, setDisplayLimit] = useState(50);
+  const [broadcastingId, setBroadcastingId] = useState(null);
+
+  const eligibleOverTwoYearsCount = useMemo(() => {
+    const cutoff = new Date();
+    cutoff.setFullYear(cutoff.getFullYear() - 2);
+    const cutoffMs = cutoff.getTime();
+    return (articles || []).filter((art) => {
+      const effStatus = art.status || 'published';
+      if (effStatus !== 'published' || art.skipAutoArchive === true) return false;
+      const ms = Date.parse(art.isoDate || art.createdAt || '');
+      return !Number.isNaN(ms) && ms < cutoffMs;
+    }).length;
+  }, [articles]);
+
+  const handleRunAutoArchive = async () => {
+    if (!archiveOldArticles || isArchivingOld) return;
+    if (!window.confirm(
+      eligibleOverTwoYearsCount > 0
+        ? `Pindahkan ${eligibleOverTwoYearsCount} artikel terbit berusia lebih dari 2 tahun ke Arsip Internal (disembunyikan total dari publik)?`
+        : 'Jalankan pemeriksaan pengarsipan artikel berusia lebih dari 2 tahun sekarang?'
+    )) {
+      return;
+    }
+    setIsArchivingOld(true);
+    try {
+      const res = await archiveOldArticles(2);
+      if (res?.success) {
+        showToast?.(res.message || `${res.archivedCount || 0} artikel berhasil diarsipkan.`);
+      } else {
+        showToast?.(res?.error || 'Gagal menjalankan pengarsipan artikel.', 'error');
+      }
+    } finally {
+      setIsArchivingOld(false);
+    }
+  };
+
+  // WhatsApp Curator States
+  const [curatorWaArticle, setCuratorWaArticle] = useState(null);
+  const [isCuratorWaModalOpen, setIsCuratorWaModalOpen] = useState(false);
+  const [curatorWaTab, setCuratorWaTab] = useState('send');
+
+  const isKcbi = currentUser?.username === 'kcbi' || currentUser?.role === 'Pengurus KCBI';
+
+  // Helper memeriksa kepemilikan warta DPP KCBI
+  const isOwnKcbiArticle = (art) => {
+    if (!art) return false;
+    return Boolean(
+      art.createdBy === 'kcbi' ||
+      art.submittedBy === 'kcbi' ||
+      art.submittedByUsername === 'kcbi' ||
+      (art.author && art.author.toLowerCase().includes('kcbi')) ||
+      (art.category && art.category.toUpperCase() === 'KCBI')
+    );
+  };
 
   // Helper izin penghapusan per pengguna
   const canUserDelete = (art) => {
     if (!art) return false;
+    if (isKcbi) return isOwnKcbiArticle(art);
     if (isAdmin) return true;
     if (isPengurusMajelis) {
       return (
@@ -72,8 +140,9 @@ export default function ArticlesTab({
     : filteredArticles.slice(0, Number(displayLimit));
 
   // Logika centang cepat / bulk selection
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const selectableInView = displayedArticles.filter(canUserDelete);
-  const isAllInViewSelected = selectableInView.length > 0 && selectableInView.every(a => selectedIds.includes(a.id));
+  const isAllInViewSelected = selectableInView.length > 0 && selectableInView.every(a => selectedIdSet.has(a.id));
   const isSomeInViewSelected = selectedIds.length > 0 && !isAllInViewSelected;
 
   const toggleSelectAllInView = () => {
@@ -90,9 +159,15 @@ export default function ArticlesTab({
   };
 
   const toggleSelectOne = (id) => {
-    setSelectedIds(prev =>
-      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
-    );
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return Array.from(next);
+    });
   };
 
   const selectAllFiltered = () => {
@@ -105,7 +180,7 @@ export default function ArticlesTab({
   };
 
   // Daftar objek artikel terpilih untuk pratinjau modal konfirmasi
-  const selectedArticlesList = articles.filter(a => selectedIds.includes(a.id));
+  const selectedArticlesList = articles.filter(a => selectedIdSet.has(a.id));
 
   // Eksekusi penghapusan simultan
   const handleConfirmBulkDelete = async () => {
@@ -167,6 +242,64 @@ export default function ArticlesTab({
         </div>
       )}
 
+      {/* Rule Notice for KCBI */}
+      {isKcbi && (
+        <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center gap-2.5">
+          <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+          <span>
+            <strong>Hak Akses Akun KCBI:</strong> Anda berwenang untuk menambah berita baru. Berita yang dikelola oleh pengguna lain dilindungi dan tidak dapat dihapus.
+          </span>
+        </div>
+      )}
+
+      {/* Banner Notifikasi Pratayang WhatsApp untuk Berita Perlu Kurasi Admin */}
+      {pendingArticlesCount > 0 && (
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50/90 via-teal-50/60 to-emerald-50/80 border border-emerald-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <MessageCircle className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-xs font-black text-gray-900 flex items-center gap-2">
+                <span>Pemberitahuan Pratayang Kurasi WhatsApp</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300">
+                  {pendingArticlesCount} Menunggu Kurasi
+                </span>
+              </div>
+              <p className="text-[11px] text-gray-600 mt-0.5">
+                Kurator terdaftar: <strong>Rusidi</strong> (+620818787372) • <strong>Yoga</strong> (+6285719447776) • <strong>Dwipo</strong> (+6285331383980)
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 self-end sm:self-auto flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setCuratorWaTab('settings');
+                setIsCuratorWaModalOpen(true);
+              }}
+              className="px-3 py-1.5 bg-white hover:bg-gray-50 border border-emerald-300 text-emerald-800 text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Sliders className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Pengaturan Kurator</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const firstPending = articles.find(a => a.status === 'pending');
+                setCuratorWaArticle(firstPending || null);
+                setCuratorWaTab('send');
+                setIsCuratorWaModalOpen(true);
+              }}
+              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Kirim Pratayang WA</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Status Tabs & Filters */}
       <div className="flex flex-wrap items-center gap-2 pt-1 border-b border-gray-100 pb-3">
         <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mr-1">Status:</span>
@@ -220,7 +353,53 @@ export default function ArticlesTab({
           <XCircle className="w-3.5 h-3.5" />
           <span>Ditolak / Revisi ({rejectedArticlesCount})</span>
         </button>
+        <button
+          type="button"
+          onClick={() => setArticleStatusFilter('archived')}
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            articleStatusFilter === 'archived'
+              ? 'bg-slate-800 text-white shadow-xs'
+              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          }`}
+        >
+          <Archive className="w-3.5 h-3.5" />
+          <span>Diarsipkan ({archivedArticlesCount})</span>
+        </button>
       </div>
+
+      {/* Auto-Archive Info & Manual Trigger Banner (Admin Only) */}
+      {isAdmin && !isKcbi && archiveOldArticles && (
+        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-slate-200/80 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+              <Archive className="w-4 h-4" />
+            </div>
+            <div className="text-xs">
+              <p className="font-bold text-slate-900">
+                Pengarsipan Otomatis Artikel &gt; 2 Tahun (Arsip Internal Admin)
+              </p>
+              <p className="text-slate-600 mt-0.5">
+                Artikel terbit lebih dari 2 tahun otomatis masuk ke tab <strong>Diarsipkan</strong> setiap 24 jam dan disembunyikan total dari publik.
+                {eligibleOverTwoYearsCount > 0 && (
+                  <span className="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-200">
+                    {eligibleOverTwoYearsCount} artikel siap arsip
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={isArchivingOld}
+            onClick={handleRunAutoArchive}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <Archive className="w-3.5 h-3.5" />
+            <span>{isArchivingOld ? 'Mengarsipkan...' : 'Arsipkan Artikel > 2 Tahun'}</span>
+          </button>
+        </div>
+      )}
 
       {/* Filters, Search & Limit */}
       <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
@@ -339,7 +518,7 @@ export default function ArticlesTab({
           </thead>
           <tbody className="divide-y divide-gray-100">
             {displayedArticles.map((art, idx) => {
-              const isSelected = selectedIds.includes(art.id);
+              const isSelected = selectedIdSet.has(art.id);
               const isHero = String(art.id) === String(featuredArticleId) || (!featuredArticleId && idx === 0);
               const isOwnMajelisArticle = isPengurusMajelis && (
                 art.majelis === currentUser?.majelisName ||
@@ -347,7 +526,10 @@ export default function ArticlesTab({
                 (art.author && (art.author.includes(currentUser?.majelisName) || art.author.includes(currentUser?.majelisCode)))
               );
               const isOwnDpdArticle = isPengurusDpd && art.dpd === currentUser?.dpdProvince;
-              const canEditOrDelete = isAdmin || isOwnMajelisArticle || isOwnDpdArticle;
+              const isOwnKcbi = isKcbi && isOwnKcbiArticle(art);
+              const canEditOrDelete = isKcbi
+                ? isOwnKcbi
+                : (isAdmin || isOwnMajelisArticle || isOwnDpdArticle);
               const artStatus = art.status || 'published';
 
               return (
@@ -440,6 +622,11 @@ export default function ArticlesTab({
                         <XCircle className="w-3 h-3 text-rose-600" />
                         <span>Ditolak</span>
                       </span>
+                    ) : artStatus === 'archived' ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-200 text-slate-800 border border-slate-300">
+                        <Archive className="w-3 h-3 text-slate-700" />
+                        <span>Diarsipkan</span>
+                      </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
@@ -477,19 +664,35 @@ export default function ArticlesTab({
                     <div className="flex items-center justify-end gap-1.5 flex-wrap">
                       {/* Tombol Preview Khusus untuk Artikel Pending (Sebelum Disetujui) */}
                       {artStatus === 'pending' && (
-                        <button
-                          type="button"
-                          onClick={() => setPreviewArticle(art)}
-                          className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[10px] flex items-center gap-1 shadow-2xs transition-colors cursor-pointer"
-                          title="Pratinjau lengkap artikel kontributor sebelum disetujui"
-                        >
-                          <Eye className="w-3 h-3" />
-                          <span>Preview</span>
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewArticle(art)}
+                            className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[10px] flex items-center gap-1 shadow-2xs transition-colors cursor-pointer"
+                            title="Pratinjau lengkap artikel kontributor sebelum disetujui"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>Preview</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCuratorWaArticle(art);
+                              setCuratorWaTab('send');
+                              setIsCuratorWaModalOpen(true);
+                            }}
+                            className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-[10px] flex items-center gap-1 shadow-2xs transition-colors cursor-pointer"
+                            title="Kirim pratayang ke WhatsApp Kurator (Rusidi, Yoga, Dwipo)"
+                          >
+                            <MessageCircle className="w-3 h-3" />
+                            <span>Kirim WA</span>
+                          </button>
+                        </>
                       )}
 
                       {/* Admin Approval Buttons for Pending Articles */}
-                      {isAdmin && artStatus === 'pending' && (
+                      {isAdmin && !isKcbi && artStatus === 'pending' && (
                         <>
                           <button
                             type="button"
@@ -527,6 +730,73 @@ export default function ArticlesTab({
                           title="Pratinjau Berita"
                         >
                           <Eye className="w-4 h-4" />
+                        </button>
+                      )}
+
+                      {/* Tombol Siarkan ke Medsos (Admin Only) */}
+                      {isAdmin && !isKcbi && artStatus === 'published' && (
+                        <button
+                          type="button"
+                          disabled={broadcastingId === art.id}
+                          onClick={async () => {
+                            if (!window.confirm(`Siarkan artikel "${art.title}" ke seluruh media sosial aktif (Telegram, Webhook, Meta)?`)) return;
+                            try {
+                              setBroadcastingId(art.id);
+                              showToast?.('Sedang menyiarkan artikel ke media sosial...');
+                              const res = await broadcastArticleApi(art.id);
+                              if (res.success) {
+                                showToast?.('Berhasil disiarkan ke media sosial!');
+                              } else {
+                                alert(`Gagal broadcast: ${res.message || 'Periksa konfigurasi akun medsos'}`);
+                              }
+                            } catch (err) {
+                              alert(`Error broadcast: ${err.message}`);
+                            } finally {
+                              setBroadcastingId(null);
+                            }
+                          }}
+                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            broadcastingId === art.id
+                              ? 'text-rose-400 bg-rose-50 animate-pulse'
+                              : 'text-gray-500 hover:text-rose-600 hover:bg-rose-50'
+                          }`}
+                          title="Siarkan ke Media Sosial (Telegram, Meta, Webhook)"
+                        >
+                          <Share2 className="w-4 h-4" />
+                        </button>
+                      )}
+
+                      {/* Tombol Arsipkan / Pulihkan dari Arsip (Admin Only) */}
+                      {isAdmin && !isKcbi && artStatus === 'published' && archiveSingleArticle && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await archiveSingleArticle(art.id);
+                            if (res?.success) {
+                              showToast?.(`"${art.title.slice(0, 28)}..." dipindahkan ke Arsip Internal.`);
+                            }
+                          }}
+                          className="p-1.5 text-gray-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                          title="Pindahkan ke Arsip Internal (sembunyikan dari publik)"
+                        >
+                          <Archive className="w-4 h-4" />
+                        </button>
+                      )}
+
+                      {isAdmin && !isKcbi && artStatus === 'archived' && restoreArchivedArticle && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await restoreArchivedArticle(art.id);
+                            if (res?.success) {
+                              showToast?.(`"${art.title.slice(0, 28)}..." dipulihkan ke status Terbit.`);
+                            }
+                          }}
+                          className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg font-bold text-[10px] flex items-center gap-1 transition-colors cursor-pointer"
+                          title="Pulihkan kembali ke status Terbit publik"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Pulihkan</span>
                         </button>
                       )}
 
@@ -666,6 +936,18 @@ export default function ArticlesTab({
           openArticleModal(art);
         }}
         isAdmin={isAdmin}
+      />
+
+      {/* ── MODAL PEMBERITAHUAN PRATAYANG WHATSAPP KURATOR ── */}
+      <CuratorWhatsAppModal
+        isOpen={isCuratorWaModalOpen}
+        onClose={() => {
+          setIsCuratorWaModalOpen(false);
+          setCuratorWaArticle(null);
+        }}
+        article={curatorWaArticle}
+        initialTab={curatorWaTab}
+        showToast={showToast}
       />
     </div>
   );

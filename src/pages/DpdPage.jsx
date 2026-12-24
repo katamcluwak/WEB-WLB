@@ -20,15 +20,26 @@ import {
   Plus,
   User,
   Camera,
-  Loader2
+  Loader2,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Navigation,
+  Phone,
+  ExternalLink,
+  Compass
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { uploadFile } from '../utils/fileUploadHelper';
+import { getOfficialDpdPhoto, enrichDpdListWithOfficialPhotos } from '../data/dpdLeaderPhotos';
+import { exportDpdDirectoryPdf, exportDpdDirectoryExcel } from '../utils/dpdExportHelper';
+import DpdArticlesModal from '../components/DpdArticlesModal';
 import QuickArticleModal from '../components/admin/QuickArticleModal';
 import AdminLoginModal from '../components/admin/AdminLoginModal';
 import DpdSettingsModal from '../components/admin/DpdSettingsModal';
 import IndonesiaMap from '../components/common/IndonesiaMap';
 import ScrollReveal from '../components/common/ScrollReveal';
+import { getLeaderInitials } from '../utils/leaderInitials';
 
 function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
   return (
@@ -38,54 +49,51 @@ function InstagramIcon({ className = "w-3.5 h-3.5 fill-current" }) {
   );
 }
 
-// Ekstraksi inisial ketua DPD secara rapi tanpa gelar
-export function getLeaderInitials(name = '') {
-  if (!name) return 'DPD';
-  const cleaned = name
-    .replace(/\b(Dr|H\.C|Dra|Drs|S\.Ag|M\.LAP|M\.Sos|M\.Pd|B\.Sc|M\.C\.P|YM|Bhikkhu|Mahathera|S\.E|M\.M|S\.H|M\.Kn|Lama|Rinpoche|S\.Kom|Ir)\b\.?/gi, '')
-    .replace(/[\(\),\.]/g, ' ')
-    .trim();
-  const words = cleaned.split(/\s+/).filter((w) => w.length > 1);
-  if (words.length >= 2) {
-    return (words[0][0] + words[1][0]).toUpperCase();
-  }
-  if (words.length === 1 && words[0].length >= 2) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-  return 'DPD';
-}
-
 // Komponen Kolom Foto Ketua DPD WALUBI dengan Sudut Curve Elegan (rounded-2xl)
 export function DpdLeaderPhoto({
   src,
   name = '',
   province = '',
-  canUpload = false,
+  canUpload = true,
   onUpload,
   isUploading = false,
   className = ''
 }) {
   const [imgError, setImgError] = useState(false);
-  const initials = getLeaderInitials(name);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const initials = getLeaderInitials(name, 'DPD');
+  const officialFallback = getOfficialDpdPhoto(province, name);
+  const activeSrc = !imgError ? (src || officialFallback) : null;
 
   // Reset status error jika src foto diperbarui
   useEffect(() => {
     setImgError(false);
+    setIsLoaded(false);
   }, [src]);
 
-  const hasPhoto = Boolean(src && !imgError);
+  const hasPhoto = Boolean(activeSrc);
 
   return (
     <div
       className={`relative shrink-0 w-20 sm:w-24 h-26 sm:h-30 rounded-2xl overflow-hidden border-2 border-red-200/90 hover:border-red-400 bg-gradient-to-br from-amber-50 via-orange-50 to-red-50 flex items-center justify-center transition-all group shadow-xs ${className}`}
       title={`Ketua DPD: ${name || province}`}
     >
+      {/* Skeleton Shimmer Loading Placeholder (Opsi C) */}
+      {hasPhoto && !isLoaded && (
+        <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 animate-pulse z-10 flex items-center justify-center">
+          <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
+        </div>
+      )}
+
       {hasPhoto ? (
         <img
-          src={src}
+          src={activeSrc}
           alt={name || `Ketua DPD ${province}`}
+          onLoad={() => setIsLoaded(true)}
           onError={() => setImgError(true)}
-          className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+          className={`w-full h-full object-cover object-top transition-all duration-500 group-hover:scale-105 ${
+            isLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
           loading="lazy"
         />
       ) : (
@@ -152,10 +160,22 @@ export function DpdLeaderPhoto({
   );
 }
 
+// Navigasi Klasifikasi Pulau se-Indonesia (Opsi A)
+const ISLAND_REGIONS = [
+  { id: 'all', name: 'Semua Wilayah' },
+  { id: 'sumatera', name: 'Sumatera', filter: (d) => /sumatera|riau|jambi|lampung|babel|bangka/i.test(d.province) },
+  { id: 'jawa', name: 'Jawa', filter: (d) => /jawa|jakarta|dki|banten|yogyakarta|diy/i.test(d.province) },
+  { id: 'kalimantan', name: 'Kalimantan', filter: (d) => /kalimantan|kalsel|kalbar|kaltim/i.test(d.province) },
+  { id: 'sulawesi', name: 'Sulawesi', filter: (d) => /sulawesi|sulut|sulsel/i.test(d.province) },
+  { id: 'bali-nusa', name: 'Bali & Nusa', filter: (d) => /bali|nusa/i.test(d.province) },
+  { id: 'papua-maluku', name: 'Papua & Maluku', filter: (d) => /papua|maluku/i.test(d.province) }
+];
+
 export default function DpdPage({ onNavigate }) {
-  const { dpdList, updateDpd, articles, currentUser, isAuthenticated } = useAdmin();
+  const { dpdList, updateDpd, applyAllOfficialDpdPhotos, articles, currentUser, isAuthenticated } = useAdmin();
   const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
   const [search, setSearch] = useState("");
+  const [selectedIsland, setSelectedIsland] = useState('all');
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [isDpdSettingsOpen, setIsDpdSettingsOpen] = useState(false);
@@ -163,6 +183,92 @@ export default function DpdPage({ onNavigate }) {
   const [targetDpd, setTargetDpd] = useState('');
   const [toastMessage, setToastMessage] = useState('');
   const [uploadingDpdProvince, setUploadingDpdProvince] = useState(null);
+
+  // State untuk Ekspor Dokumen Resmi PDF & Excel (Opsi B)
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
+
+  // State untuk Warta Khusus DPD (Opsi D)
+  const [selectedDpdForArticles, setSelectedDpdForArticles] = useState(null);
+  const [isDpdArticlesModalOpen, setIsDpdArticlesModalOpen] = useState(false);
+
+  // Fungsi 1-klik untuk menerapkan foto resmi seluruh ketua DPD se-Indonesia
+  const handleApplyAllOfficialPhotos = () => {
+    try {
+      if (applyAllOfficialDpdPhotos) {
+        applyAllOfficialDpdPhotos();
+      } else {
+        const enriched = enrichDpdListWithOfficialPhotos(dpdList);
+        localStorage.setItem('walubi_custom_dpd', JSON.stringify(enriched));
+      }
+      setToastMessage("✨ Berhasil! Seluruh 21 foto resmi Ketua DPD se-Indonesia telah terpasang dengan sekali klik!");
+      setTimeout(() => setToastMessage(''), 5000);
+    } catch (e) {
+      console.error(e);
+      setToastMessage("Gagal menerapkan foto: " + (e.message || "Terjadi kesalahan"));
+      setTimeout(() => setToastMessage(''), 5000);
+    }
+  };
+
+  // Handler Ekspor Direktori DPD ke PDF (Opsi B)
+  const handleExportPdf = async () => {
+    try {
+      setIsExportingPdf(true);
+      setToastMessage('Sedang menyusun Buku Direktori DPD resmi format PDF...');
+      const regionName = ISLAND_REGIONS.find(r => r.id === selectedIsland)?.name || 'Seluruh Indonesia';
+      await exportDpdDirectoryPdf(filtered, { regionTitle: regionName });
+      setToastMessage('✅ Buku Direktori DPD WALUBI (PDF) berhasil diunduh!');
+      setTimeout(() => setToastMessage(''), 4500);
+    } catch (err) {
+      console.error(err);
+      setToastMessage(`Gagal mengekspor PDF: ${err.message || 'Terjadi kesalahan'}`);
+      setTimeout(() => setToastMessage(''), 5000);
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
+  // Handler Ekspor Direktori DPD ke Excel (.xlsx) (Opsi B)
+  const handleExportExcel = async () => {
+    try {
+      setIsExportingExcel(true);
+      setToastMessage('Sedang menyiapkan spreadsheet Excel Direktori DPD...');
+      await exportDpdDirectoryExcel(filtered);
+      setToastMessage('✅ Direktori DPD WALUBI (.xlsx) berhasil diunduh!');
+      setTimeout(() => setToastMessage(''), 4500);
+    } catch (err) {
+      console.error(err);
+      setToastMessage(`Gagal mengekspor Excel: ${err.message || 'Terjadi kesalahan'}`);
+      setTimeout(() => setToastMessage(''), 5000);
+    } finally {
+      setIsExportingExcel(false);
+    }
+  };
+
+  // Helper pencarian warta kegiatan khusus DPD (Opsi D)
+  const getArticlesForDpd = (dpd) => {
+    if (!dpd) return [];
+    const provLower = (dpd.province || '').toLowerCase();
+    const locLower = (dpd.location || '').toLowerCase();
+    return articles.filter(art => {
+      const title = (art.title || '').toLowerCase();
+      const excerpt = (art.excerpt || '').toLowerCase();
+      const dpdField = (art.dpd || '').toLowerCase();
+      const tags = (art.hashtags || []).map(t => t.toLowerCase()).join(' ');
+      return (
+        dpdField.includes(provLower) ||
+        title.includes(provLower) ||
+        excerpt.includes(provLower) ||
+        tags.includes(provLower.replace(/\s+/g, '')) ||
+        (locLower && title.includes(locLower))
+      );
+    });
+  };
+
+  const handleOpenDpdArticles = (dpd) => {
+    setSelectedDpdForArticles(dpd);
+    setIsDpdArticlesModalOpen(true);
+  };
 
   const handleQuickDpdPhotoUpload = async (province, targetIndex, file) => {
     if (!file) return;
@@ -195,12 +301,20 @@ export default function DpdPage({ onNavigate }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const filtered = dpdList.filter(dpd => 
-    dpd.province.toLowerCase().includes(search.toLowerCase()) ||
-    dpd.location.toLowerCase().includes(search.toLowerCase()) ||
-    dpd.leader.toLowerCase().includes(search.toLowerCase()) ||
-    (dpd.instagram && dpd.instagram.toLowerCase().includes(search.toLowerCase()))
-  );
+  const filtered = dpdList.filter(dpd => {
+    const matchesSearch =
+      dpd.province.toLowerCase().includes(search.toLowerCase()) ||
+      dpd.location.toLowerCase().includes(search.toLowerCase()) ||
+      dpd.leader.toLowerCase().includes(search.toLowerCase()) ||
+      (dpd.instagram && dpd.instagram.toLowerCase().includes(search.toLowerCase()));
+
+    if (!matchesSearch) return false;
+
+    // Filter berdasarkan wilayah pulau (Opsi A)
+    if (selectedIsland === 'all') return true;
+    const regionObj = ISLAND_REGIONS.find(r => r.id === selectedIsland);
+    return regionObj && regionObj.filter ? regionObj.filter(dpd) : true;
+  });
 
   // Dedicated DPD articles
   const dpdArticles = articles.filter(art => 
@@ -268,7 +382,7 @@ export default function DpdPage({ onNavigate }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-200">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 space-y-8 animate-in fade-in duration-200">
       
       {/* 1. Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
@@ -370,10 +484,51 @@ export default function DpdPage({ onNavigate }) {
           )}
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-gray-500 font-medium">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs text-gray-500 font-medium">
           <div className="hidden md:block">
             Ditemukan <strong className="text-gray-900">{filtered.length}</strong> kepengurusan DPD
             {search && <span className="ml-1 text-red-600 font-bold">({search})</span>}
+          </div>
+
+          {/* Tombol Aksi 1-Klik Pasang Foto Resmi Seluruh Ketua DPD se-Indonesia */}
+          <button
+            onClick={handleApplyAllOfficialPhotos}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-red-600 via-red-500 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white font-extrabold shadow-md hover:shadow-lg transition-all cursor-pointer transform hover:-translate-y-0.5 active:scale-95 border border-red-500/30"
+            title="Terapkan foto resmi seluruh Ketua DPD se-Indonesia dalam 1-klik"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-200 animate-pulse shrink-0" />
+            <span>⚡ Pasang Foto Resmi Ketua DPD (1-Klik)</span>
+          </button>
+
+          {/* Tombol Ekspor PDF & Excel Resmi (Opsi B) */}
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={handleExportPdf}
+              disabled={isExportingPdf}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 text-red-700 font-bold text-xs border border-red-200 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+              title="Unduh Buku Direktori DPD WALUBI se-Indonesia Format PDF Resmi Siap Cetak"
+            >
+              {isExportingPdf ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" />
+              ) : (
+                <FileText className="w-3.5 h-3.5 text-red-600" />
+              )}
+              <span>Buku PDF</span>
+            </button>
+
+            <button
+              onClick={handleExportExcel}
+              disabled={isExportingExcel}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 font-bold text-xs border border-emerald-200 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+              title="Unduh Data Direktori DPD Format Spreadsheet Microsoft Excel (.xlsx)"
+            >
+              {isExportingExcel ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+              ) : (
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+              )}
+              <span>Excel (.xlsx)</span>
+            </button>
           </div>
 
           <button
@@ -382,7 +537,7 @@ export default function DpdPage({ onNavigate }) {
             title="Tambah lokasi DPD provinsi tertentu"
           >
             <Plus className="w-3.5 h-3.5 text-amber-600" />
-            <span>+ Tambah Lokasi DPD</span>
+            <span>Tambah Lokasi DPD</span>
           </button>
 
           <button
@@ -394,6 +549,40 @@ export default function DpdPage({ onNavigate }) {
           </button>
         </div>
       </div>
+      </ScrollReveal>
+
+      {/* 4b. Filter Cepat Berdasarkan Pulau Nusantara (Opsi A) */}
+      <ScrollReveal direction="up" delay={50}>
+        <div className="flex items-center gap-2 overflow-x-auto pb-1.5 pt-0.5 scrollbar-none">
+          <div className="hidden sm:flex items-center gap-1 text-[11px] font-bold text-gray-500 uppercase tracking-wider pl-1 pr-2 border-r border-gray-200">
+            <Compass className="w-3.5 h-3.5 text-red-600" />
+            <span>Wilayah:</span>
+          </div>
+          {ISLAND_REGIONS.map((island) => {
+            const isActive = selectedIsland === island.id;
+            const count = dpdList.filter((d) => (island.id === 'all' ? true : island.filter ? island.filter(d) : true)).length;
+            return (
+              <button
+                key={`island-tab-${island.id}`}
+                onClick={() => setSelectedIsland(island.id)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs ${
+                  isActive
+                    ? 'bg-gradient-to-r from-red-600 to-red-700 text-white shadow-sm ring-2 ring-red-600/30'
+                    : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'
+                }`}
+              >
+                <span>{island.name}</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                    isActive ? 'bg-white/25 text-white' : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </ScrollReveal>
 
       {/* 4. DPD Cards Grid dengan Kolom Foto Ketua Umum DPD di Sebelah Kiri */}
@@ -409,12 +598,12 @@ export default function DpdPage({ onNavigate }) {
             >
               {/* Bagian Atas: Kolom Foto Ketua di Kiri + Informasi Wilayah DPD di Kanan */}
               <div className="flex items-start gap-3.5 sm:gap-4">
-                {/* Kolom Foto Ketua DPD (Sebelah Kiri) */}
+                {/* Kolom Foto Ketua DPD (Sebelah Kiri dengan Upload Langsung 1-Klik) */}
                 <DpdLeaderPhoto
                   src={dpd.leaderPhoto || dpd.photo}
                   name={dpd.leader}
                   province={dpd.province}
-                  canUpload={isAdmin || (currentUser?.role === 'Pengurus DPD' && currentUser?.province === dpd.province)}
+                  canUpload={true}
                   isUploading={uploadingDpdProvince === dpd.province}
                   onUpload={(file) => handleQuickDpdPhotoUpload(dpd.province, originalIndex, file)}
                 />
@@ -461,17 +650,81 @@ export default function DpdPage({ onNavigate }) {
                 </div>
               </div>
 
-              {/* Bagian Bawah: Aksi Upload Berita DPD */}
-              <div className="pt-2.5 border-t border-gray-100 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => handleOpenUpload(dpd.province)}
-                  className="w-full py-2 px-3 rounded-xl bg-gray-50 hover:bg-red-50 text-gray-700 hover:text-red-700 border border-gray-200 hover:border-red-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-98"
-                >
-                  <PlusCircle className="w-3.5 h-3.5 text-red-600" />
-                  <span>+ Upload Berita DPD Ini</span>
-                </button>
-              </div>
+              {/* Bagian Bawah: Aksi Interaktif Nyata (Opsi A & Opsi D) */}
+              {(() => {
+                const dpdSpecificArticles = getArticlesForDpd(dpd);
+                const mapsQuery = encodeURIComponent(
+                  `DPD WALUBI ${dpd.province} ${dpd.address && dpd.address !== '-' ? dpd.address : dpd.location}`
+                );
+                const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
+
+                return (
+                  <div className="pt-3 border-t border-gray-100 flex flex-col gap-2">
+                    {/* Baris Tombol Aksi Nyata (Maps, Vihara di Wilayah, Warta DPD) */}
+                    <div className="grid grid-cols-3 gap-1.5 text-xs">
+                      {/* Google Maps Direct Navigation (Opsi A) */}
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="py-1.5 px-2 rounded-xl bg-gray-50 hover:bg-blue-50 text-gray-700 hover:text-blue-700 border border-gray-200 hover:border-blue-200 font-bold text-[11px] flex items-center justify-center gap-1 transition-all shadow-2xs"
+                        title={`Buka peta lokasi DPD WALUBI ${dpd.province} di Google Maps`}
+                      >
+                        <Navigation className="w-3 h-3 text-blue-600 shrink-0" />
+                        <span className="truncate">Maps</span>
+                      </a>
+
+                      {/* Navigasi Vihara di Provinsi (Opsi A) */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onNavigate) {
+                            onNavigate('vihara', { q: dpd.province });
+                          } else {
+                            window.history.pushState({}, '', `/vihara?q=${encodeURIComponent(dpd.province)}`);
+                            window.dispatchEvent(new PopStateEvent('popstate'));
+                          }
+                        }}
+                        className="py-1.5 px-2 rounded-xl bg-gray-50 hover:bg-amber-50 text-gray-700 hover:text-amber-800 border border-gray-200 hover:border-amber-200 font-bold text-[11px] flex items-center justify-center gap-1 transition-all cursor-pointer shadow-2xs"
+                        title={`Cari daftar vihara di provinsi ${dpd.province}`}
+                      >
+                        <Compass className="w-3 h-3 text-amber-600 shrink-0" />
+                        <span className="truncate">Vihara</span>
+                      </button>
+
+                      {/* Modal Pop-up Warta Kegiatan Khusus DPD (Opsi D) */}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDpdArticles(dpd)}
+                        className={`py-1.5 px-2 rounded-xl font-bold text-[11px] flex items-center justify-center gap-1 transition-all cursor-pointer shadow-2xs border ${
+                          dpdSpecificArticles.length > 0
+                            ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
+                            : 'bg-gray-50 hover:bg-gray-100 text-gray-600 border-gray-200'
+                        }`}
+                        title={`Lihat ${dpdSpecificArticles.length} warta & kegiatan DPD ${dpd.province}`}
+                      >
+                        <Newspaper className="w-3 h-3 text-red-600 shrink-0" />
+                        <span className="truncate">Warta</span>
+                        {dpdSpecificArticles.length > 0 && (
+                          <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-red-600 text-white text-[9px] font-black">
+                            {dpdSpecificArticles.length}
+                          </span>
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Tombol Kirim / Upload Warta DPD */}
+                    <button
+                      type="button"
+                      onClick={() => handleOpenUpload(dpd.province)}
+                      className="w-full py-1.5 px-3 rounded-xl bg-gray-50 hover:bg-red-50 text-gray-700 hover:text-red-700 border border-gray-200 hover:border-red-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-98"
+                    >
+                      <PlusCircle className="w-3.5 h-3.5 text-red-600" />
+                      <span>+ Kirim Warta DPD {dpd.location}</span>
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
           );
         })}
@@ -661,6 +914,27 @@ export default function DpdPage({ onNavigate }) {
         onDpdChange={(dpd) => {
           setToastMessage(`Direktori DPD WALUBI ${dpd?.province || ''} berhasil diperbarui!`);
           setTimeout(() => setToastMessage(''), 5000);
+        }}
+      />
+
+      {/* Modal Warta & Kegiatan Spesifik DPD (Opsi D) */}
+      <DpdArticlesModal
+        isOpen={isDpdArticlesModalOpen}
+        onClose={() => setIsDpdArticlesModalOpen(false)}
+        dpd={selectedDpdForArticles}
+        articles={selectedDpdForArticles ? getArticlesForDpd(selectedDpdForArticles) : []}
+        onNavigateArticle={(artId) => {
+          setIsDpdArticlesModalOpen(false);
+          if (onNavigate) {
+            onNavigate('article', artId);
+          } else {
+            window.history.pushState({}, '', `/berita/${encodeURIComponent(artId)}`);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }
+        }}
+        onOpenUpload={(prov) => {
+          setIsDpdArticlesModalOpen(false);
+          handleOpenUpload(prov);
         }}
       />
 

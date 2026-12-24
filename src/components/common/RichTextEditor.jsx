@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { sanitizeArticleHtml } from '../../utils/sanitizeHtml';
+import { formatArticleParagraphs, autoOrganizeParagraphs } from '../../utils/formatArticleContent';
 import {
   Bold,
   Italic,
@@ -19,39 +20,105 @@ import {
   Redo,
   AlignLeft,
   AlignCenter,
-  AlignJustify
+  AlignJustify,
+  Sparkles
 } from 'lucide-react';
 import { compressImage } from '../../utils/imageCompressor';
+import { formatGoogleDriveDirectImageUrl } from '../../utils/googleDrive';
+import GoogleDriveIcon from './GoogleDriveIcon';
 
 export default function RichTextEditor({
+  name,
   value = '',
   onChange,
-  placeholder = "Tulis isi berita atau warta secara lengkap...",
+  onPasteText,
+  placeholder = "Tulis isi berita atau warta secara lengkap... (Tekan Enter untuk paragraf baru)",
   minHeight = "260px"
 }) {
   const [viewMode, setViewMode] = useState('editor'); // 'editor' | 'preview' | 'html'
+  const [formatNotice, setFormatNotice] = useState('');
   const editorRef = useRef(null);
   const fileInputRef = useRef(null);
+  const lastEmittedValueRef = useRef(null);
 
-  // Sync value from props to editor DOM when value changes externally
+  // Sync value from props to editor DOM only on external value change or mode switch
   useEffect(() => {
     if (editorRef.current && viewMode === 'editor') {
-      if (editorRef.current.innerHTML !== value) {
-        editorRef.current.innerHTML = value || '';
+      if (value === lastEmittedValueRef.current) return;
+      const normalizedHtml = formatArticleParagraphs(value || '');
+      const sanitizedValue = sanitizeArticleHtml(normalizedHtml);
+      if (editorRef.current.innerHTML !== sanitizedValue) {
+        editorRef.current.innerHTML = sanitizedValue;
       }
+      lastEmittedValueRef.current = value;
     }
   }, [value, viewMode]);
 
   const handleInput = () => {
     if (editorRef.current) {
       const html = editorRef.current.innerHTML;
+      lastEmittedValueRef.current = html;
       onChange(html);
     }
+  };
+
+  const handleEditorFocus = () => {
+    try {
+      document.execCommand?.('defaultParagraphSeparator', false, 'p');
+    } catch {
+      // ignore unsupported browser command
+    }
+  };
+
+  const handleEditorPaste = (e) => {
+    const plainText = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+    if (!plainText || !plainText.trim()) return;
+
+    e.preventDefault();
+    handleEditorFocus();
+
+    const formattedHtml = sanitizeArticleHtml(autoOrganizeParagraphs(plainText));
+    const editorEl = editorRef.current;
+    if (editorEl) {
+      editorEl.focus();
+      const currentText = (editorEl.textContent || '').trim();
+      if (!currentText) {
+        editorEl.innerHTML = formattedHtml;
+      } else {
+        const inserted = document.execCommand?.('insertHTML', false, formattedHtml);
+        if (!inserted) {
+          editorEl.innerHTML += formattedHtml;
+        }
+      }
+      handleInput();
+      setFormatNotice('Paragraf otomatis dirapikan');
+      setTimeout(() => setFormatNotice(''), 3000);
+    }
+
+    if (typeof onPasteText === 'function') {
+      onPasteText(plainText);
+    }
+  };
+
+  const handleAutoFormatParagraphs = () => {
+    const currentRaw = editorRef.current && viewMode === 'editor'
+      ? editorRef.current.innerHTML
+      : (value || '');
+    if (!String(currentRaw).trim()) return;
+    const formatted = sanitizeArticleHtml(autoOrganizeParagraphs(currentRaw));
+    if (editorRef.current && viewMode === 'editor') {
+      editorRef.current.innerHTML = formatted;
+    }
+    lastEmittedValueRef.current = formatted;
+    onChange(formatted);
+    setFormatNotice('Paragraf berhasil dirapikan!');
+    setTimeout(() => setFormatNotice(''), 2500);
   };
 
   const executeCommand = (command, commandValue = null) => {
     if (editorRef.current) {
       editorRef.current.focus();
+      handleEditorFocus();
       document.execCommand(command, false, commandValue);
       handleInput();
     }
@@ -84,6 +151,9 @@ export default function RichTextEditor({
 
   return (
     <div className="border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-xs transition-all focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-100">
+      {/* Optional hidden input so standard form submissions always carry current HTML */}
+      {name && <input type="hidden" name={name} value={value || ''} />}
+
       {/* Hidden file input for inline images */}
       <input
         ref={fileInputRef}
@@ -235,6 +305,17 @@ export default function RichTextEditor({
               <Minus className="w-3.5 h-3.5" />
             </button>
           </div>
+
+          {/* 1-Click Auto Paragraph Formatter */}
+          <button
+            type="button"
+            onClick={handleAutoFormatParagraphs}
+            className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+            title="Otomatis memecah teks panjang menjadi paragraf rapi berspasi"
+          >
+            <Sparkles className="w-3 h-3 text-red-600" />
+            <span>Rapikan Paragraf</span>
+          </button>
         </div>
 
         {/* View Mode Toggle */}
@@ -277,17 +358,19 @@ export default function RichTextEditor({
         <div
           ref={editorRef}
           contentEditable
+          onFocus={handleEditorFocus}
           onInput={handleInput}
-          style={{ minHeight }}
+          onPaste={handleEditorPaste}
+          style={{ minHeight, maxHeight: '420px' }}
           data-placeholder={placeholder}
-          className="p-4 text-sm text-gray-800 focus:outline-none overflow-y-auto leading-relaxed prose max-w-none empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400 empty:before:pointer-events-none"
+          className="p-4 text-sm text-gray-800 focus:outline-none overflow-y-auto leading-relaxed article-content prose max-w-none empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400 empty:before:pointer-events-none"
         />
       )}
 
       {/* Live Reader Preview Mode */}
       {viewMode === 'preview' && (
         <div
-          style={{ minHeight }}
+          style={{ minHeight, maxHeight: '420px' }}
           className="p-4 bg-gray-50/50 overflow-y-auto"
         >
           <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-2xs">
@@ -296,8 +379,8 @@ export default function RichTextEditor({
             </span>
             {value ? (
               <div
-                className="text-sm text-gray-700 leading-relaxed space-y-3 prose max-w-none text-justify"
-                dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(value) }}
+                className="text-sm text-gray-700 leading-relaxed article-content prose max-w-none text-justify"
+                dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(formatArticleParagraphs(value)) }}
               />
             ) : (
               <p className="text-xs text-gray-400 italic">Belum ada konten untuk ditampilkan.</p>
@@ -327,7 +410,11 @@ export default function RichTextEditor({
           <span>Estimasi baca: ~{Math.max(1, Math.ceil(wordCount / 200))} menit</span>
         </div>
         <div className="text-[10px] text-gray-400 hidden sm:block">
-          Format visual otomatis tersimpan
+          {formatNotice ? (
+            <span className="text-emerald-600 font-bold">✨ {formatNotice}</span>
+          ) : (
+            <span>Enter = paragraf baru • Paste teks otomatis tertata</span>
+          )}
         </div>
       </div>
     </div>

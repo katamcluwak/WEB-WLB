@@ -21,7 +21,11 @@ import {
   ExternalLink,
   Type,
   Sun,
-  Moon
+  Moon,
+  Volume2,
+  Play,
+  Pause,
+  Square
 } from 'lucide-react';
 import { useAdmin, calculateReadTime, extractSmartQuote, parseHashtags, isBoilerplateText } from '../context/AdminContext';
 import ArticlePhotoCollage from '../components/common/ArticlePhotoCollage';
@@ -29,6 +33,8 @@ import ShareBar from '../components/common/ShareBar';
 import ScrollReveal from '../components/common/ScrollReveal';
 import { updatePageSEO } from '../utils/seo';
 import { sanitizeArticleHtml } from '../utils/sanitizeHtml';
+import { formatArticleParagraphs } from '../utils/formatArticleContent';
+import { loadArticleFullContent } from '../utils/articleContentLoader';
 
 export default function ArticlePage({
   article,
@@ -41,13 +47,53 @@ export default function ArticlePage({
   const [bookmarked, setBookmarked] = useState(false);
   const [showOriginalText, setShowOriginalText] = useState(false);
 
+  // Resolusi konten penuh secara on-demand agar initial bundle & halaman baca tetap ultra-ringan
+  const [asyncContent, setAsyncContent] = useState(() => article?.content || '');
+
+  useEffect(() => {
+    let isMounted = true;
+    if (article?.content) {
+      setAsyncContent(article.content);
+      return () => { isMounted = false; };
+    }
+    if (!article?.id) {
+      setAsyncContent('');
+      return () => { isMounted = false; };
+    }
+
+    setAsyncContent('');
+    loadArticleFullContent(article.id).then((loaded) => {
+      if (!isMounted) return;
+      if (loaded) {
+        setAsyncContent(loaded);
+      } else {
+        fetch(`/api/articles/${article.id}`)
+          .then(res => (res.ok ? res.json() : null))
+          .then(res => {
+            if (isMounted && res?.data?.content) {
+              setAsyncContent(res.data.content);
+            }
+          })
+          .catch(() => {});
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [article?.id, article?.content]);
+
+  const effectiveContent = asyncContent || article?.content || '';
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (article) {
       updatePageSEO({
         title: article.title,
         description: article.excerpt || article.quote,
-        image: article.image
+        image: article.image,
+        url: `${window.location.origin}/berita/${encodeURIComponent(article.id)}`,
+        type: 'article'
       });
     }
   }, [article?.id, article]);
@@ -55,16 +101,16 @@ export default function ArticlePage({
   // Compute automatic reading time
   const dynamicReadTime = useMemo(() => {
     if (!article) return '3 min read';
-    return calculateReadTime(`${article.content || ''} ${article.excerpt || ''}`);
-  }, [article]);
+    return calculateReadTime(`${effectiveContent || ''} ${article.excerpt || ''}`);
+  }, [article, effectiveContent]);
 
   // Compute or extract smart pull quote (mengambil intisari sejati dari artikel yang bersangkutan)
   const smartQuote = useMemo(() => {
     if (!article) return null;
-    const q = extractSmartQuote(article.content, article.excerpt, article.quote, article.title);
+    const q = extractSmartQuote(effectiveContent, article.excerpt, article.quote, article.title);
     if (!q || isBoilerplateText(q)) return null;
     return q;
-  }, [article]);
+  }, [article, effectiveContent]);
 
   // Clean and filter excerpt (buang boilerplate jika ada)
   const cleanExcerpt = useMemo(() => {
@@ -100,17 +146,79 @@ export default function ArticlePage({
     try { localStorage.setItem('walubi_article_theme', theme); } catch {}
   };
 
-  // Clean content HTML (sanitasi XSS ketat dengan DOMPurify)
+  // Text-To-Speech (TTS) Narasi Suara Berita
+  const [ttsState, setTtsState] = useState('idle'); // 'idle' | 'playing' | 'paused'
+  const isTtsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  const handleToggleTts = () => {
+    if (!isTtsSupported) {
+      alert('Perangkat atau peramban Anda belum mendukung fitur audio Text-to-Speech.');
+      return;
+    }
+
+    if (ttsState === 'playing') {
+      window.speechSynthesis.pause();
+      setTtsState('paused');
+      return;
+    }
+
+    if (ttsState === 'paused') {
+      window.speechSynthesis.resume();
+      setTtsState('playing');
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    // Ekstrak teks bersih tanpa tag HTML
+    const cleanBodyText = (cleanContentHtml || '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const textToRead = `${article.title}. ` + (cleanExcerpt ? `${cleanExcerpt}. ` : '') + cleanBodyText;
+
+    const utterance = new SpeechSynthesisUtterance(textToRead.slice(0, 4000));
+    utterance.lang = 'id-ID';
+    utterance.rate = 0.95;
+
+    const voices = window.speechSynthesis.getVoices();
+    const idVoice = voices.find(v => v.lang.includes('id') || v.lang.includes('ID'));
+    if (idVoice) utterance.voice = idVoice;
+
+    utterance.onend = () => setTtsState('idle');
+    utterance.onerror = () => setTtsState('idle');
+
+    window.speechSynthesis.speak(utterance);
+    setTtsState('playing');
+  };
+
+  const handleStopTts = () => {
+    if (isTtsSupported) {
+      window.speechSynthesis.cancel();
+    }
+    setTtsState('idle');
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [article?.id]);
+
+  // Clean content HTML (format paragraf + sanitasi XSS ketat dengan DOMPurify)
   const cleanContentHtml = useMemo(() => {
     if (!article) return '';
-    let html = article.content || (cleanExcerpt ? `<p>${cleanExcerpt}</p>` : '');
+    let html = formatArticleParagraphs(effectiveContent, cleanExcerpt);
     if (isBoilerplateText(html)) {
       html = html.replace(/<p[^>]*>.*?dalam pemberitaan resmi yang dilansir oleh media buddhis.*?<\/p>/gis, '');
       html = html.replace(/<p[^>]*>.*?warta keagamaan buddha internasional.*?<\/p>/gis, '');
       html = html.replace(/<div[^>]*>.*?diterjemahkan mesin otomatis.*?<\/div>/gis, '');
     }
     return sanitizeArticleHtml(html);
-  }, [article?.content, cleanExcerpt]);
+  }, [article, effectiveContent, cleanExcerpt]);
 
   // Extract hashtags
   const hashtagsList = useMemo(() => {
@@ -320,23 +428,14 @@ export default function ArticlePage({
       </header>
 
       {/* 3. Requirement: Susunan Kolase Foto Otomatis jika terdapat beberapa foto */}
-      <ScrollReveal direction="up" delay={50}>
+      <ScrollReveal direction="up" delay={50} className="w-full">
         <ArticlePhotoCollage
           primaryImage={article.image}
           extraImages={article.images}
-          htmlContent={article.content}
+          htmlContent={effectiveContent}
           articleTitle={article.title}
         />
       </ScrollReveal>
-
-      {/* 4. Excerpt Lead */}
-      {cleanExcerpt && (
-        <ScrollReveal direction="up" delay={60}>
-          <div className="p-6 rounded-2xl bg-gray-50 border-l-4 border-gray-400 text-base sm:text-lg font-semibold text-gray-700 leading-relaxed text-justify">
-            {cleanExcerpt}
-          </div>
-        </ScrollReveal>
-      )}
 
       {/* 5. Requirement: Quote Otomatis yang Disusun Rapi */}
       {smartQuote && (
@@ -353,13 +452,6 @@ export default function ArticlePage({
                 <blockquote className="text-base sm:text-lg lg:text-xl font-extrabold text-gray-900 italic leading-relaxed text-justify">
                   "{smartQuote}"
                 </blockquote>
-                <figcaption className="text-xs font-bold text-red-600 uppercase tracking-wider flex items-center gap-1.5">
-                  <span>
-                    {article.isWorldNews
-                      ? '— Intisari Pesan & Refleksi Artikel Buddhis'
-                      : '— Intisari Pesan & Refleksi Warta WALUBI'}
-                  </span>
-                </figcaption>
               </div>
             </div>
           </figure>
@@ -426,6 +518,61 @@ export default function ArticlePage({
             </button>
           </div>
         </div>
+
+        {/* Audio Narator (Text-to-Speech) */}
+        {isTtsSupported && (
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold text-gray-700 hidden sm:inline">Audio Warta:</span>
+            <div className="inline-flex items-center rounded-xl bg-white p-1 border border-gray-200 shadow-2xs gap-1">
+              <button
+                type="button"
+                onClick={handleToggleTts}
+                className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  ttsState === 'playing'
+                    ? 'bg-emerald-600 text-white animate-pulse'
+                    : ttsState === 'paused'
+                    ? 'bg-amber-500 text-white'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+                title={
+                  ttsState === 'playing'
+                    ? 'Jeda pembacaan audio'
+                    : ttsState === 'paused'
+                    ? 'Lanjutkan pembacaan audio'
+                    : 'Dengarkan narasi suara artikel'
+                }
+              >
+                {ttsState === 'playing' ? (
+                  <>
+                    <Pause className="w-3.5 h-3.5 fill-current" />
+                    <span>Jeda</span>
+                  </>
+                ) : ttsState === 'paused' ? (
+                  <>
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>Lanjut</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Dengarkan</span>
+                  </>
+                )}
+              </button>
+
+              {ttsState !== 'idle' && (
+                <button
+                  type="button"
+                  onClick={handleStopTts}
+                  className="p-1 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                  title="Hentikan audio"
+                >
+                  <Square className="w-3 h-3 fill-current" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 6. Main Body Text (Requirement: Buat seluruh artikel justify & Gambar Proporsional) */}
@@ -440,7 +587,7 @@ export default function ArticlePage({
           }`}
         >
           <div
-            className={`max-w-none font-normal space-y-4 text-justify ${
+            className={`article-content article-body prose prose-slate max-w-none font-normal space-y-5 text-justify ${
               fontSize === 'xlarge'
                 ? 'text-xl sm:text-2xl leading-loose'
                 : fontSize === 'large'
@@ -455,7 +602,7 @@ export default function ArticlePage({
                 );
               }
             }}
-            dangerouslySetInnerHTML={{ __html: cleanContentHtml }}
+            dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(cleanContentHtml) }}
           />
         </div>
       </ScrollReveal>

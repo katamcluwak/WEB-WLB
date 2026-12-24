@@ -10,10 +10,14 @@
     "start": "node server/index.js",
     "server": "node server/index.js",
     "prod": "npm run build && node server/index.js",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "check": "node --check server/index.js && npm test",
     "graphify": "graphify update .",
     "graphify:watch": "graphify watch .",
     "db:dump": "node scripts/generate_sql_dump.js",
-    "backup": "node scripts/backup_walubi.js"
+    "backup": "node scripts/backup_walubi.js",
+    "backup:cron": "node scripts/cron_daily_backup.js",
+    "reset-admin-password": "node scripts/reset_admin_password.js"
   },
   "dependencies": {
     "dompurify": "^3.4.17",

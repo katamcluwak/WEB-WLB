@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { Sparkles, Lock, FileText, Search, Home } from 'lucide-react';
 import { AdminProvider, useAdmin } from './context/AdminContext';
 
@@ -6,45 +6,54 @@ import { AdminProvider, useAdmin } from './context/AdminContext';
 import LoadingBar from './components/common/LoadingBar';
 import InitialSplashLoader from './components/common/InitialSplashLoader';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import lazyWithRetry from './utils/lazyWithRetry';
 
 // Layout & Core Components (Eagerly loaded for instant homepage view)
 import TopTicker from './components/TopTicker';
 import Navbar from './components/Navbar';
 import HeroGrid from './components/HeroGrid';
-import LowerSection from './components/LowerSection';
-import StatsBar from './components/StatsBar';
-import MajelisLogos from './components/MajelisLogos';
-import Footer from './components/Footer';
 import AdminBar from './components/admin/AdminBar';
 import ScrollReveal from './components/common/ScrollReveal';
 import OfflineBanner from './components/common/OfflineBanner';
+import FloatingSpeedDial from './components/common/FloatingSpeedDial';
+import LazySection from './components/common/LazySection';
 import { isAdminSubdomain } from './utils/domain';
+import { updatePageSEO } from './utils/seo';
+
+// Lazy-loaded Below-the-Fold Homepage & Global Components (Scroll-Triggered Viewport Mounting)
+const DhammapadaQuoteWidget = lazyWithRetry(() => import('./components/DhammapadaQuoteWidget'));
+const LowerSection = lazyWithRetry(() => import('./components/LowerSection'));
+const StatsBar = lazyWithRetry(() => import('./components/StatsBar'));
+const MajelisLogos = lazyWithRetry(() => import('./components/MajelisLogos'));
+const Footer = lazyWithRetry(() => import('./components/Footer'));
 
 // Lazy-loaded Admin Dashboards & Modals (Code Splitting)
-const AdminLoginModal = lazy(() => import('./components/admin/AdminLoginModal'));
-const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
-const DpdUserDashboard = lazy(() => import('./components/admin/DpdUserDashboard'));
-const LiveFrontpageCustomizer = lazy(() => import('./components/admin/LiveFrontpageCustomizer'));
-const AspirationModal = lazy(() => import('./components/AspirationModal'));
-const BuddhistLiturgyModal = lazy(() => import('./components/common/BuddhistLiturgyModal'));
-const ViharaDirectoryModal = lazy(() => import('./components/common/ViharaDirectoryModal'));
-const PwaInstallPrompt = lazy(() => import('./components/common/PwaInstallPrompt'));
+const AdminLoginModal = lazyWithRetry(() => import('./components/admin/AdminLoginModal'));
+const AdminDashboard = lazyWithRetry(() => import('./components/admin/AdminDashboard'));
+const DpdUserDashboard = lazyWithRetry(() => import('./components/admin/DpdUserDashboard'));
+const LiveFrontpageCustomizer = lazyWithRetry(() => import('./components/admin/LiveFrontpageCustomizer'));
+const AspirationModal = lazyWithRetry(() => import('./components/AspirationModal'));
+const BuddhistLiturgyModal = lazyWithRetry(() => import('./components/common/BuddhistLiturgyModal'));
+const PwaInstallPrompt = lazyWithRetry(() => import('./components/common/PwaInstallPrompt'));
 
 // Lazy-loaded Dedicated Sub-Pages (Code Splitting)
-const ArticlePage = lazy(() => import('./pages/ArticlePage'));
-const NewsArchivePage = lazy(() => import('./pages/NewsArchivePage'));
-const OrganizationPage = lazy(() => import('./pages/OrganizationPage'));
-const DpdPage = lazy(() => import('./pages/DpdPage'));
-const MajelisPage = lazy(() => import('./pages/MajelisPage'));
-const WaisakPage = lazy(() => import('./pages/WaisakPage'));
-const AgendaPage = lazy(() => import('./pages/AgendaPage'));
-const BaksosPage = lazy(() => import('./pages/BaksosPage'));
-const MagazinePage = lazy(() => import('./pages/MagazinePage'));
-const WaisakBookPage = lazy(() => import('./pages/WaisakBookPage'));
-const VideoPage = lazy(() => import('./pages/VideoPage'));
-const SearchPage = lazy(() => import('./pages/SearchPage'));
-const TipitakaPage = lazy(() => import('./pages/TipitakaPage'));
-const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
+const ArticlePage = lazyWithRetry(() => import('./pages/ArticlePage'));
+const NewsArchivePage = lazyWithRetry(() => import('./pages/NewsArchivePage'));
+const OrganizationPage = lazyWithRetry(() => import('./pages/OrganizationPage'));
+const DpdPage = lazyWithRetry(() => import('./pages/DpdPage'));
+const MajelisPage = lazyWithRetry(() => import('./pages/MajelisPage'));
+const WaisakPage = lazyWithRetry(() => import('./pages/WaisakPage'));
+const AgendaPage = lazyWithRetry(() => import('./pages/AgendaPage'));
+const BaksosPage = lazyWithRetry(() => import('./pages/BaksosPage'));
+const MagazinePage = lazyWithRetry(() => import('./pages/MagazinePage'));
+const WaisakBookPage = lazyWithRetry(() => import('./pages/WaisakBookPage'));
+const VideoPage = lazyWithRetry(() => import('./pages/VideoPage'));
+const SearchPage = lazyWithRetry(() => import('./pages/SearchPage'));
+const TipitakaPage = lazyWithRetry(() => import('./pages/TipitakaPage'));
+const ViharaPage = lazyWithRetry(() => import('./pages/ViharaPage'));
+const LiturgyPage = lazyWithRetry(() => import('./pages/LiturgyPage'));
+const AspirationPage = lazyWithRetry(() => import('./pages/AspirationPage'));
+const MaintenancePage = lazyWithRetry(() => import('./pages/MaintenancePage'));
 
 // Lightweight Page Loading with WALUBI Logo Floating on Horizontal Water Waves
 function PageLoader() {
@@ -72,9 +81,9 @@ function PageLoader() {
   );
 }
 
-// Hash parsing helper
-function parseHash(hash) {
-  const clean = (hash || '').replace(/^#\/?/, '').trim();
+// Route parsing helper (supports clean History paths and legacy #/... hash URLs)
+function parseRoutePath(rawPath) {
+  const clean = (rawPath || '').replace(/^#?\/?/, '').trim();
   if (!clean) {
     return { page: 'home', params: {} };
   }
@@ -83,17 +92,20 @@ function parseHash(hash) {
   const segments = pathPart.split('/').filter(Boolean);
   const searchParams = new URLSearchParams(queryPart || '');
 
-  // #admin or #login
+  // /admin or /login
   if (segments[0] === 'admin' || segments[0] === 'login' || segments[0] === 'masuk') {
     return { page: 'admin', params: {} };
   }
 
-  // #berita/:id or #artikel/:id
-  if (segments[0] === 'berita' || segments[0] === 'artikel') {
-    return { page: 'article', params: { id: segments[1] || null } };
+  // /berita/:id, /warta/:id, /artikel/:id, or /share/berita/:id
+  if (segments[0] === 'berita' || segments[0] === 'warta' || segments[0] === 'artikel') {
+    return { page: 'article', params: { id: segments[1] ? decodeURIComponent(segments[1]) : null } };
+  }
+  if (segments[0] === 'share' && segments[1] === 'berita') {
+    return { page: 'article', params: { id: segments[2] ? decodeURIComponent(segments[2]) : null } };
   }
 
-  // #media or #arsip-berita
+  // /media or /arsip-berita
   if (segments[0] === 'media' || segments[0] === 'arsip' || segments[0] === 'berita-semua') {
     return {
       page: 'news',
@@ -101,7 +113,7 @@ function parseHash(hash) {
     };
   }
 
-  // #tentang/:section or #organisasi/:section
+  // /tentang/:section or /organisasi/:section
   if (
     segments[0] === 'tentang' ||
     segments[0] === 'organisasi' ||
@@ -119,47 +131,50 @@ function parseHash(hash) {
     return { page: 'organization', params: { section: sec } };
   }
 
-  // #majelis or #majelis/:id
+  // /majelis or /majelis/:id
   if (segments[0] === 'majelis') {
-    return { page: 'majelis', params: { id: segments[1] || null } };
+    return { page: 'majelis', params: { id: segments[1] ? decodeURIComponent(segments[1]) : null } };
   }
 
-  // #dpd
+  // /dpd
   if (segments[0] === 'dpd') {
     return { page: 'dpd', params: {} };
   }
 
-  // #waisak
+  // /waisak
   if (segments[0] === 'waisak') {
-    return { page: 'waisak', params: {} };
+    return {
+      page: 'waisak',
+      params: { tab: searchParams.get('tab') || segments[1] || 'prosesi' }
+    };
   }
 
-  // #agenda
+  // /agenda
   if (segments[0] === 'agenda') {
     return { page: 'agenda', params: {} };
   }
 
-  // #bakti-sosial or #baksos
+  // /bakti-sosial or /baksos
   if (segments[0] === 'bakti-sosial' || segments[0] === 'baksos') {
     return { page: 'baksos', params: {} };
   }
 
-  // #majalah or #tabloid
+  // /majalah or /tabloid
   if (segments[0] === 'majalah' || segments[0] === 'tabloid') {
     return { page: 'magazine', params: {} };
   }
 
-  // #buku-acara-waisak or #buku-waisak
+  // /buku-acara-waisak or /buku-waisak
   if (segments[0] === 'buku-acara-waisak' || segments[0] === 'buku-waisak') {
-    return { page: 'buku-acara-waisak', params: {} };
+    return { page: 'waisak', params: { tab: 'buku' } };
   }
 
-  // #video
+  // /video
   if (segments[0] === 'video') {
     return { page: 'video', params: {} };
   }
 
-  // #tipitaka or #tripitaka or #kitab-suci
+  // /tipitaka or /tripitaka or /kitab-suci
   if (segments[0] === 'tipitaka' || segments[0] === 'tripitaka' || segments[0] === 'kitab-suci') {
     return {
       page: 'tipitaka',
@@ -172,12 +187,47 @@ function parseHash(hash) {
     };
   }
 
-  // #cari or #search
+  // /vihara or /direktori-vihara or /rumah-ibadah
+  if (segments[0] === 'vihara' || segments[0] === 'direktori-vihara' || segments[0] === 'rumah-ibadah') {
+    return {
+      page: 'vihara',
+      params: {
+        majelis: searchParams.get('majelis') || segments[1] || 'Semua',
+        area: searchParams.get('area') || 'Semua',
+        q: searchParams.get('q') || ''
+      }
+    };
+  }
+
+  // /liturgi or /kalender-liturgis or /hari-raya
+  if (segments[0] === 'liturgi' || segments[0] === 'kalender-liturgis' || segments[0] === 'hari-raya') {
+    return { page: 'liturgi', params: {} };
+  }
+
+  // /aspirasi or /layanan-aspirasi or /kontak-aspirasi
+  if (segments[0] === 'aspirasi' || segments[0] === 'layanan-aspirasi' || segments[0] === 'kontak-aspirasi') {
+    return { page: 'aspirasi', params: {} };
+  }
+
+  // /cari or /search
   if (segments[0] === 'cari' || segments[0] === 'search') {
     return { page: 'search', params: { query: searchParams.get('q') || '' } };
   }
 
   return { page: 'home', params: {} };
+}
+
+function parseCurrentLocation({ upgradeLegacyHash = false } = {}) {
+  if (typeof window === 'undefined') return { page: 'home', params: {} };
+  const { pathname, search, hash } = window.location;
+  if (hash && hash.startsWith('#/')) {
+    const legacyClean = hash.slice(1); // '/media', '/berita/123', etc.
+    if (upgradeLegacyHash && window.history?.replaceState) {
+      window.history.replaceState(null, '', legacyClean || '/');
+    }
+    return parseRoutePath(legacyClean);
+  }
+  return parseRoutePath(`${pathname}${search}`);
 }
 
 function ModuleDisabledNotice({ moduleName, onBack }) {
@@ -221,71 +271,86 @@ function MainApp() {
   } = useAdmin();
 
   const isAdminUser = isAuthenticated && (currentUser?.role === 'Administrator' || currentUser?.role === 'Super Administrator');
+  const [apiSyncError, setApiSyncError] = useState('');
+
+  useEffect(() => {
+    let timerId = null;
+    const handleApiSyncError = (e) => {
+      const msg = e?.detail?.message || 'Gagal menyinkronkan data dengan server.';
+      setApiSyncError(msg);
+      if (timerId) clearTimeout(timerId);
+      timerId = setTimeout(() => setApiSyncError(''), 6000);
+    };
+    window.addEventListener('walubi-api-sync-error', handleApiSyncError);
+    return () => {
+      window.removeEventListener('walubi-api-sync-error', handleApiSyncError);
+      if (timerId) clearTimeout(timerId);
+    };
+  }, []);
 
   // Filter public articles so pending/unvalidated articles are ALWAYS hidden from public views (hero, latest, archive)
   const publicArticles = useMemo(() => {
     return (articles || []).filter(a => a.status === 'published' || !a.status);
   }, [articles]);
 
-  // Route State synchronized with URL hash (jika diakses via subdomain admin, default ke halaman admin)
+  // Route State synchronized with clean browser URL (auto-upgrades legacy #/... hash URLs)
   const [route, setRoute] = useState(() => {
-    if (isAdminSubdomain() && (!window.location.hash || window.location.hash === '#/')) {
+    if (isAdminSubdomain() && (!window.location.pathname || window.location.pathname === '/') && (!window.location.hash || window.location.hash === '#/')) {
       return { page: 'admin', params: {} };
     }
-    return parseHash(window.location.hash);
+    return parseCurrentLocation({ upgradeLegacyHash: true });
   });
   const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(() => {
-    const initial = parseHash(window.location.hash);
+    const initial = parseCurrentLocation();
     return initial.page === 'admin' || (isAdminSubdomain() && !isAuthenticated);
   });
   const [isAspirationModalOpen, setIsAspirationModalOpen] = useState(false);
   const [isLiturgyModalOpen, setIsLiturgyModalOpen] = useState(false);
-  const [isViharaModalOpen, setIsViharaModalOpen] = useState(false);
   const [adminBypassMaintenance, setAdminBypassMaintenance] = useState(false);
 
-  // Central Navigation Handler
+  // Central Navigation Handler (Clean History API paths)
   const navigate = useCallback((page, params = {}) => {
-    let hash = '';
+    let targetPath = '/';
     switch (page) {
       case 'home':
-        hash = '';
+        targetPath = '/';
         break;
       case 'article':
-        hash = `#/berita/${params.id || (typeof params === 'object' ? '' : params)}`;
+        targetPath = `/berita/${encodeURIComponent(params.id || (typeof params === 'object' ? '' : params))}`;
         break;
       case 'news':
-        hash =
+        targetPath =
           params.category && params.category !== 'Semua'
-            ? `#/media?kategori=${encodeURIComponent(params.category)}`
-            : '#/media';
+            ? `/media?kategori=${encodeURIComponent(params.category)}`
+            : '/media';
         break;
       case 'organization':
-        hash = params.section ? `#/tentang/${params.section}` : '#/tentang/profil';
+        targetPath = params.section ? `/tentang/${params.section}` : '/tentang/profil';
         break;
       case 'majelis':
-        hash = params.id ? `#/majelis/${params.id}` : '#/majelis';
+        targetPath = params.id ? `/majelis/${encodeURIComponent(params.id)}` : '/majelis';
         break;
       case 'dpd':
-        hash = '#/dpd';
+        targetPath = '/dpd';
         break;
       case 'waisak':
-        hash = '#/waisak';
+        targetPath = '/waisak';
         break;
       case 'agenda':
-        hash = '#/agenda';
+        targetPath = '/agenda';
         break;
       case 'baksos':
-        hash = '#/bakti-sosial';
+        targetPath = '/bakti-sosial';
         break;
       case 'magazine':
-        hash = '#/majalah';
+        targetPath = '/majalah';
         break;
       case 'buku-acara-waisak':
       case 'waisak-book':
-        hash = '#/buku-acara-waisak';
+        targetPath = '/buku-acara-waisak';
         break;
       case 'video':
-        hash = '#/video';
+        targetPath = '/video';
         break;
       case 'tipitaka':
       case 'tripitaka':
@@ -296,39 +361,65 @@ function MainApp() {
           if (params.chapter) sp.set('chapter', params.chapter);
           if (params.verse) sp.set('verse', params.verse);
           const qs = sp.toString();
-          hash = qs ? `#/tipitaka?${qs}` : '#/tipitaka';
+          targetPath = qs ? `/tipitaka?${qs}` : '/tipitaka';
         }
         break;
+      case 'vihara':
+      case 'direktori-vihara':
+      case 'rumah-ibadah':
+        {
+          const sp = new URLSearchParams();
+          if (params.majelis && params.majelis !== 'Semua') sp.set('majelis', params.majelis);
+          if (params.area && params.area !== 'Semua') sp.set('area', params.area);
+          if (params.q) sp.set('q', params.q);
+          const qs = sp.toString();
+          targetPath = qs ? `/vihara?${qs}` : '/vihara';
+        }
+        break;
+      case 'liturgi':
+      case 'kalender-liturgis':
+      case 'hari-raya':
+        targetPath = '/liturgi';
+        break;
+      case 'aspirasi':
+      case 'layanan-aspirasi':
+      case 'kontak-aspirasi':
+        targetPath = '/aspirasi';
+        break;
       case 'search':
-        hash = params.query ? `#/cari?q=${encodeURIComponent(params.query)}` : '#/cari';
+        targetPath = params.query ? `/cari?q=${encodeURIComponent(params.query)}` : '/cari';
         break;
       case 'admin':
-        hash = '#/admin';
+        targetPath = '/admin';
         break;
       default:
-        hash = '';
+        targetPath = '/';
     }
 
-    if (window.location.hash === hash) {
-      setRoute(parseHash(hash));
-    } else {
-      window.location.hash = hash;
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+    if (currentFull !== targetPath || window.location.hash) {
+      window.history.pushState({}, '', targetPath);
     }
+    setRoute(parseRoutePath(targetPath));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  // Listen to browser hash changes
+  // Listen to browser history navigation and legacy hash changes
   useEffect(() => {
-    const handleHashChange = () => {
-      const parsed = parseHash(window.location.hash);
+    const handleRouteChange = () => {
+      const parsed = parseCurrentLocation({ upgradeLegacyHash: true });
       setRoute(parsed);
       if (parsed.page === 'admin' && !isAuthenticated) {
         setIsAdminLoginOpen(true);
       }
     };
 
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handleRouteChange);
+    window.addEventListener('hashchange', handleRouteChange);
+    return () => {
+      window.removeEventListener('popstate', handleRouteChange);
+      window.removeEventListener('hashchange', handleRouteChange);
+    };
   }, [isAuthenticated]);
 
   // Keyboard shortcut: Cmd+K / Ctrl+K opens full in-page search
@@ -352,57 +443,160 @@ function MainApp() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [navigate, isAuthenticated]);
 
-  // Update dynamic document title based on active page
+  // Update dynamic document title, meta description, OG tags & canonical per active route
   useEffect(() => {
+    const origin = window.location.origin;
     switch (route.page) {
       case 'article': {
         const art = articles.find((a) => String(a.id) === String(route.params?.id));
-        document.title = art ? `${art.title} - WALUBI` : 'Berita - WALUBI';
+        if (art) {
+          updatePageSEO({
+            title: art.title,
+            description: art.excerpt || art.quote,
+            image: art.image,
+            url: `${origin}/berita/${encodeURIComponent(art.id)}`,
+            type: 'article'
+          });
+        } else {
+          updatePageSEO({
+            title: 'Warta & Berita - WALUBI',
+            url: `${origin}${window.location.pathname}`,
+            type: 'article'
+          });
+        }
         break;
       }
       case 'news':
-        document.title = 'Warta & Berita WALUBI - Arsip Lengkap';
+        updatePageSEO({
+          title: 'Warta & Berita WALUBI - Arsip Lengkap',
+          description: 'Arsip lengkap warta nasional, kegiatan keagamaan, bakti sosial, dan siaran pers resmi DPP WALUBI.',
+          url: `${origin}/media`,
+          type: 'website'
+        });
         break;
       case 'organization':
-        document.title = 'Tentang WALUBI - Organisasi & AD/ART';
+        updatePageSEO({
+          title: 'Tentang WALUBI - Organisasi & AD/ART',
+          description: 'Profil organisasi, struktur kepengurusan DPP WALUBI, Dewan Pengawas, AD/ART, dan sekretariat resmi.',
+          url: `${origin}${window.location.pathname || '/tentang/profil'}`,
+          type: 'website'
+        });
         break;
       case 'majelis':
-        document.title = '14 Majelis Anggota - WALUBI';
+        updatePageSEO({
+          title: '14 Majelis Anggota - WALUBI',
+          description: 'Daftar resmi 14 Majelis dan Lembaga Keagamaan Buddha yang tergabung dalam wadah kebersamaan WALUBI.',
+          url: `${origin}${route.params?.id ? `/majelis/${encodeURIComponent(route.params.id)}` : '/majelis'}`,
+          type: 'website'
+        });
         break;
       case 'dpd':
-        document.title = 'Direktori DPD WALUBI se-Indonesia';
+        updatePageSEO({
+          title: 'Direktori DPD WALUBI se-Indonesia',
+          description: 'Direktori lengkap Dewan Pengurus Daerah (DPD) WALUBI di seluruh provinsi Indonesia.',
+          url: `${origin}/dpd`,
+          type: 'website'
+        });
         break;
       case 'waisak':
-        document.title = 'Waisak Nasional 2568 BE / 2026 Borobudur - WALUBI';
+        updatePageSEO({
+          title: 'Waisak Nasional 2568 BE / 2026 Borobudur - WALUBI',
+          description: 'Informasi resmi perayaan Tri Suci Waisak Nasional di Candi Agung Borobudur oleh DPP WALUBI.',
+          url: `${origin}/waisak`,
+          type: 'website'
+        });
         break;
       case 'agenda':
-        document.title = 'Kalender Agenda & Kegiatan - WALUBI';
+        updatePageSEO({
+          title: 'Kalender Agenda & Kegiatan - WALUBI',
+          description: 'Jadwal resmi agenda keagamaan, musyawarah nasional, rapat kerja, dan kegiatan sosial DPP WALUBI.',
+          url: `${origin}/agenda`,
+          type: 'website'
+        });
         break;
       case 'baksos':
-        document.title = 'Bakti Sosial Kemanusiaan - WALUBI';
+        updatePageSEO({
+          title: 'Bakti Sosial Kemanusiaan - WALUBI',
+          description: 'Program bakti sosial pengobatan gratis dan aksi kemanusiaan DPP WALUBI untuk masyarakat Indonesia.',
+          url: `${origin}/bakti-sosial`,
+          type: 'website'
+        });
         break;
       case 'magazine':
-        document.title = 'Majalah & Tabloid Digital - WALUBI';
+        updatePageSEO({
+          title: 'Majalah & Tabloid Digital - WALUBI',
+          description: 'Arsip majalah dan tabloid digital resmi DPP WALUBI yang dapat dibaca interaktif.',
+          url: `${origin}/majalah`,
+          type: 'website'
+        });
         break;
       case 'buku-acara-waisak':
       case 'waisak-book':
-        document.title = 'Buku Acara Waisak Nasional - WALUBI';
+        updatePageSEO({
+          title: 'Buku Acara Waisak Nasional - WALUBI',
+          description: 'Arsip digital dan flipbook interaktif Buku Acara Perayaan Tri Suci Waisak Nasional Borobudur.',
+          url: `${origin}/buku-acara-waisak`,
+          type: 'website'
+        });
         break;
       case 'video':
-        document.title = 'Video Dokumentasi - WALUBI';
+        updatePageSEO({
+          title: 'Video Dokumentasi - WALUBI',
+          description: 'Galeri video dokumentasi kegiatan resmi, Waisak Nasional, dan bakti sosial DPP WALUBI.',
+          url: `${origin}/video`,
+          type: 'website'
+        });
         break;
       case 'tipitaka':
       case 'tripitaka':
-        document.title = 'Kitab Suci Tipiṭaka (Pāḷi - Indonesia) - WALUBI';
+        updatePageSEO({
+          title: 'Kitab Suci Tipiṭaka (Pāḷi - Indonesia) - WALUBI',
+          description: 'Pembaca kitab suci Tipiṭaka interlinear bahasa Pāḷi dan terjemahan Indonesia oleh DPP WALUBI.',
+          url: `${origin}/tipitaka`,
+          type: 'website'
+        });
+        break;
+      case 'vihara':
+        updatePageSEO({
+          title: 'Direktori Vihara & Rumah Ibadah Buddha - WALUBI',
+          description: 'Direktori vihara dan cetiya binaan majelis anggota WALUBI di seluruh Indonesia.',
+          url: `${origin}/vihara`,
+          type: 'website'
+        });
+        break;
+      case 'liturgi':
+        updatePageSEO({
+          title: 'Kalender Liturgis & Hari Raya Buddha - WALUBI',
+          description: 'Kalender hari raya suci umat Buddha dan jadwal liturgis resmi sepanjang tahun.',
+          url: `${origin}/liturgi`,
+          type: 'website'
+        });
+        break;
+      case 'aspirasi':
+        updatePageSEO({
+          title: 'Layanan Aspirasi & Kontak Umat - WALUBI',
+          description: 'Kanal layanan aspirasi, saran, dan komunikasi resmi masyarakat dengan DPP WALUBI.',
+          url: `${origin}/aspirasi`,
+          type: 'website'
+        });
         break;
       case 'search':
-        document.title = 'Pencarian Berita & Data - WALUBI';
+        updatePageSEO({
+          title: 'Pencarian Berita & Data - WALUBI',
+          description: 'Cari berita, direktori DPD, 14 Majelis, vihara, dan arsip kegiatan resmi DPP WALUBI.',
+          url: `${origin}/cari`,
+          type: 'website'
+        });
         break;
       case 'admin':
         document.title = 'Panel Administrator (CMS) - WALUBI';
         break;
       default:
-        document.title = 'DPP WALUBI - Perwakilan Umat Buddha Indonesia';
+        updatePageSEO({
+          title: 'WALUBI - Perwakilan Umat Buddha Indonesia',
+          url: `${origin}/`,
+          type: 'website'
+        });
     }
   }, [route, articles]);
 
@@ -532,14 +726,15 @@ function MainApp() {
     );
   }
 
-  // Active article for ArticlePage
+  // Active article for ArticlePage (Option 2: non-published / archived articles only viewable by authenticated CMS users)
+  const viewableArticles = isAuthenticated ? articles : publicArticles;
   const currentArticle =
     route.page === 'article'
-      ? articles.find((a) => String(a.id) === String(route.params?.id)) || articles[0]
+      ? viewableArticles.find((a) => String(a.id) === String(route.params?.id)) || publicArticles[0] || viewableArticles[0]
       : null;
 
   return (
-    <div className="min-h-screen bg-[#fafbfc] flex flex-col selection:bg-red-500 selection:text-white relative overflow-x-hidden w-full max-w-full">
+    <div className="min-h-screen bg-[#fafbfc] flex flex-col selection:bg-red-500 selection:text-white relative overflow-x-clip w-full max-w-full">
       {/* Animasi Loading dengan Logo WALUBI saat Akses Pertama Kali */}
       <InitialSplashLoader />
 
@@ -589,11 +784,13 @@ function MainApp() {
       )}
 
       {/* 1. Top Ticker (Kilas Berita & Tanggal Digital) */}
-      <TopTicker
-        latestArticles={publicArticles}
-        onSelectArticle={(art) => navigate('article', { id: art.id })}
-        onOpenLiturgyModal={() => setIsLiturgyModalOpen(true)}
-      />
+      {(!isModuleEnabled || isModuleEnabled('topTicker')) && (
+        <TopTicker
+          latestArticles={publicArticles}
+          onSelectArticle={(art) => navigate('article', { id: art.id })}
+          onOpenLiturgyModal={() => navigate('liturgi')}
+        />
+      )}
 
       {/* 2. Main Navigation Bar */}
       <Navbar
@@ -608,9 +805,9 @@ function MainApp() {
         onOpenMagazineModal={() => navigate('magazine')}
         onOpenVideoModal={() => navigate('video')}
         onOpenBaksosModal={() => navigate('baksos')}
-        onOpenAspirationModal={() => setIsAspirationModalOpen(true)}
-        onOpenLiturgyModal={() => setIsLiturgyModalOpen(true)}
-        onOpenViharaModal={() => setIsViharaModalOpen(true)}
+        onOpenAspirationModal={() => navigate('aspirasi')}
+        onOpenLiturgyModal={() => navigate('liturgi')}
+        onOpenViharaModal={() => navigate('vihara')}
         onOpenAdminLogin={() => setIsAdminLoginOpen(true)}
         onOpenAdminDashboard={() => navigate('admin')}
       />
@@ -633,29 +830,56 @@ function MainApp() {
               onNavigate={navigate}
             />
 
-            <ScrollReveal direction="up" delay={60}>
-              <LowerSection
-                articles={publicArticles}
-                video={featuredVideo}
-                onSelectArticle={(art) => navigate('article', { id: art.id })}
-                onOpenVideoModal={() => navigate('video')}
-                onOpenNewsArchive={(cat) => navigate('news', { category: cat })}
-              />
-            </ScrollReveal>
 
-            <ScrollReveal direction="up" delay={60}>
-              <StatsBar
-                stats={stats}
-                onOpenDpdModal={() => navigate('dpd')}
-              />
-            </ScrollReveal>
+
+            {/* Blok Kutipan Suci Dhammapada (Tepat di Atas Video Dokumentasi) */}
+            {(!isModuleEnabled || isModuleEnabled('dhammapadaQuote')) && (
+              <LazySection minHeight="160px" rootMargin="300px 0px">
+                <Suspense fallback={<div className="min-h-[160px] w-full" />}>
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-1">
+                    <ScrollReveal direction="up" delay={40}>
+                      <DhammapadaQuoteWidget onNavigate={navigate} />
+                    </ScrollReveal>
+                  </div>
+                </Suspense>
+              </LazySection>
+            )}
+
+            <LazySection minHeight="450px" rootMargin="350px 0px">
+              <Suspense fallback={<div className="min-h-[450px] w-full" />}>
+                <ScrollReveal direction="up" delay={60}>
+                  <LowerSection
+                    articles={publicArticles}
+                    video={featuredVideo}
+                    onSelectArticle={(art) => navigate('article', { id: art.id })}
+                    onOpenVideoModal={() => navigate('video')}
+                    onOpenNewsArchive={(cat) => navigate('news', { category: cat })}
+                  />
+                </ScrollReveal>
+              </Suspense>
+            </LazySection>
+
+            <LazySection minHeight="220px" className="cv-auto-sm" rootMargin="300px 0px">
+              <Suspense fallback={<div className="min-h-[220px] w-full" />}>
+                <ScrollReveal direction="up" delay={60}>
+                  <StatsBar
+                    stats={stats}
+                    onOpenDpdModal={() => navigate('dpd')}
+                  />
+                </ScrollReveal>
+              </Suspense>
+            </LazySection>
 
             {isModuleEnabled && isModuleEnabled('majelis') && (
-              <ScrollReveal direction="up" delay={60}>
-                <MajelisLogos
-                  onSelectMajelis={(maj) => navigate('majelis', { id: maj?.id })}
-                />
-              </ScrollReveal>
+              <LazySection minHeight="180px" className="cv-auto-sm" rootMargin="250px 0px">
+                <Suspense fallback={<div className="min-h-[180px] w-full" />}>
+                  <ScrollReveal direction="up" delay={60}>
+                    <MajelisLogos
+                      onSelectMajelis={(maj) => navigate('majelis', { id: maj?.id })}
+                    />
+                  </ScrollReveal>
+                </Suspense>
+              </LazySection>
             )}
           </>
         )}
@@ -752,7 +976,7 @@ function MainApp() {
           {/* DEDICATED WAISAK 2026 BOROBUDUR PAGE */}
           {route.page === 'waisak' && (
             (!isModuleEnabled || isModuleEnabled('waisak')) ? (
-              <WaisakPage onNavigate={navigate} />
+              <WaisakPage onNavigate={navigate} params={route.params} />
             ) : (
               <ModuleDisabledNotice moduleName="Waisak Borobudur" onBack={() => navigate('home')} />
             )
@@ -807,11 +1031,15 @@ function MainApp() {
 
           {/* DEDICATED SEARCH PAGE */}
           {route.page === 'search' && (
-            <SearchPage
-              initialQuery={route.params?.query || ''}
-              onSelectArticle={(art) => navigate('article', { id: art.id })}
-              onNavigate={navigate}
-            />
+            (!isModuleEnabled || isModuleEnabled('search') || isAuthenticated) ? (
+              <SearchPage
+                initialQuery={route.params?.query || ''}
+                onSelectArticle={(art) => navigate('article', { id: art.id })}
+                onNavigate={navigate}
+              />
+            ) : (
+              <ModuleDisabledNotice moduleName="Pencarian Cerdas Global" onBack={() => navigate('home')} />
+            )
           )}
 
           {/* DEDICATED TIPITAKA BILINGUAL READER PAGE */}
@@ -825,32 +1053,93 @@ function MainApp() {
               <ModuleDisabledNotice moduleName="Kitab Suci Tipiṭaka (Pāḷi - Indonesia)" onBack={() => navigate('home')} />
             )
           )}
+
+          {/* DEDICATED DIREKTORI RUMAH IBADAH & VIHARA MAJELIS PAGE */}
+          {(route.page === 'vihara' || route.page === 'direktori-vihara' || route.page === 'rumah-ibadah') && (
+            (!isModuleEnabled || isModuleEnabled('vihara') || isAuthenticated) ? (
+              <ViharaPage
+                onNavigate={navigate}
+                params={route.params}
+              />
+            ) : (
+              <ModuleDisabledNotice moduleName="Direktori Rumah Ibadah & Vihara Majelis" onBack={() => navigate('home')} />
+            )
+          )}
+
+          {/* DEDICATED KALENDER LITURGIS & HARI RAYA BUDDHIS PAGE */}
+          {(route.page === 'liturgi' || route.page === 'kalender-liturgis' || route.page === 'hari-raya') && (
+            (!isModuleEnabled || isModuleEnabled('agenda') || isAuthenticated) ? (
+              <LiturgyPage onNavigate={navigate} />
+            ) : (
+              <ModuleDisabledNotice moduleName="Kalender Liturgis & Hari Raya Buddhis" onBack={() => navigate('home')} />
+            )
+          )}
+
+          {/* DEDICATED LAYANAN ASPIRASI & PERTANYAAN UMAT PAGE */}
+          {(route.page === 'aspirasi' || route.page === 'layanan-aspirasi' || route.page === 'kontak-aspirasi') && (
+            (!isModuleEnabled || isModuleEnabled('kontak') || isAuthenticated) ? (
+              <AspirationPage onNavigate={navigate} />
+            ) : (
+              <ModuleDisabledNotice moduleName="Layanan Aspirasi & Pertanyaan Umat" onBack={() => navigate('home')} />
+            )
+          )}
         </Suspense>
       </main>
 
-      {/* 4. Modern Site Footer */}
-      <Footer
-        onNavigate={navigate}
-        onOpenOrgModal={(sec) => navigate('organization', { section: sec })}
-        onOpenDpdModal={() => navigate('dpd')}
-        onOpenNewsArchive={(cat) => navigate('news', { category: cat })}
-        onOpenMagazineModal={() => navigate('magazine')}
-        onOpenVideoModal={() => navigate('video')}
-        onOpenBaksosModal={() => navigate('baksos')}
-        onOpenAspirationModal={() => setIsAspirationModalOpen(true)}
-        onOpenLiturgyModal={() => setIsLiturgyModalOpen(true)}
-        onOpenViharaModal={() => setIsViharaModalOpen(true)}
-        onOpenAdminLogin={() => setIsAdminLoginOpen(true)}
-        onOpenAdminDashboard={() => navigate('admin')}
-      />
+      {/* 4. Modern Site Footer (Scroll-Triggered Viewport Mounting) */}
+      <LazySection minHeight="380px" className="cv-auto-footer" rootMargin="450px 0px">
+        <Suspense fallback={<div className="min-h-[380px] w-full bg-[#070b14]" />}>
+          <Footer
+            onNavigate={navigate}
+            onOpenOrgModal={(sec) => navigate('organization', { section: sec })}
+            onOpenDpdModal={() => navigate('dpd')}
+            onOpenNewsArchive={(cat) => navigate('news', { category: cat })}
+            onOpenMagazineModal={() => navigate('magazine')}
+            onOpenVideoModal={() => navigate('video')}
+            onOpenBaksosModal={() => navigate('baksos')}
+            onOpenAspirationModal={() => navigate('aspirasi')}
+            onOpenLiturgyModal={() => navigate('liturgi')}
+            onOpenViharaModal={() => navigate('vihara')}
+            onOpenAdminLogin={() => setIsAdminLoginOpen(true)}
+            onOpenAdminDashboard={() => navigate('admin')}
+          />
+        </Suspense>
+      </LazySection>
+
+      {/* Global API Sync Error Banner */}
+      {apiSyncError && (
+        <div
+          role="alert"
+          className="fixed top-20 right-4 z-[9998] max-w-sm bg-rose-950 text-white px-4 py-3 rounded-2xl shadow-2xl border border-rose-500/40 flex items-start gap-3 text-xs animate-in fade-in slide-in-from-top-2 duration-200"
+        >
+          <span className="w-2 h-2 rounded-full bg-rose-400 mt-1.5 shrink-0" />
+          <div className="flex-1 font-medium leading-relaxed">{apiSyncError}</div>
+          <button
+            type="button"
+            onClick={() => setApiSyncError('')}
+            className="text-rose-200 hover:text-white font-bold cursor-pointer"
+            aria-label="Tutup peringatan sinkronisasi"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* PWA Floating Install Prompt & Offline Status Banner */}
       <OfflineBanner />
-      <Suspense fallback={null}>
-        <PwaInstallPrompt />
-      </Suspense>
+      {(!isModuleEnabled || isModuleEnabled('pwaInstall')) && (
+        <Suspense fallback={null}>
+          <PwaInstallPrompt />
+        </Suspense>
+      )}
 
-      {/* Lazy Modals: Aspirasi Umat, Kalender Liturgis, Direktori Vihara & Admin Login */}
+      {/* Floating Speed Dial: Hotline WhatsApp, Aspirasi Umat, & Scroll to Top */}
+      <FloatingSpeedDial
+        onOpenAspirationModal={() => setIsAspirationModalOpen(true)}
+        onNavigate={navigate}
+      />
+
+      {/* Lazy Modals: Aspirasi Umat, Kalender Liturgis & Admin Login */}
       <Suspense fallback={null}>
         {isAspirationModalOpen && (
           <AspirationModal
@@ -863,13 +1152,6 @@ function MainApp() {
           <BuddhistLiturgyModal
             isOpen={isLiturgyModalOpen}
             onClose={() => setIsLiturgyModalOpen(false)}
-          />
-        )}
-
-        {isViharaModalOpen && (
-          <ViharaDirectoryModal
-            isOpen={isViharaModalOpen}
-            onClose={() => setIsViharaModalOpen(false)}
           />
         )}
 

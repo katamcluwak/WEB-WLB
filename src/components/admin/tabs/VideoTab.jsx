@@ -159,6 +159,7 @@ export default function VideoTab({
             <iframe
               src={`https://www.youtube.com/embed/${videoForm.youtubeId}?rel=0`}
               title="Live Video Preview"
+              sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
               className="w-full h-full border-0"
               allowFullScreen
             ></iframe>

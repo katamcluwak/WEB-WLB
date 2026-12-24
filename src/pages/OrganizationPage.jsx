@@ -32,14 +32,22 @@ import {
   RefreshCw,
   User,
   Camera,
-  Loader2
+  Loader2,
+  Trash2,
+  Mail,
+  MapPin,
+  Clock,
+  Check
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 import { DEFAULT_ORGANIZATION_CONTENT } from '../data/defaultSiteContent';
-import { uploadFile } from '../utils/fileUploadHelper';
+import { uploadFile, readFileAsDataUrl } from '../utils/fileUploadHelper';
+import { exportBaganHierarchyPdf } from '../utils/baganPdfExport';
 import OrganizationEditorModal from '../components/admin/OrganizationEditorModal';
+import BaganPersonaliaEditorModal from '../components/admin/BaganPersonaliaEditorModal';
 import CaptchaBox from '../components/common/CaptchaBox';
 import ScrollReveal from '../components/common/ScrollReveal';
+import { getLeaderInitials } from '../utils/leaderInitials';
 
 // Helper for Majelis colored badges
 export function getMajelisBadgeClass(majelis = '') {
@@ -62,22 +70,16 @@ export function getMajelisBadgeClass(majelis = '') {
   return 'bg-gray-100 text-gray-700 border-gray-200';
 }
 
-// Ekstraksi inisial terhormat tanpa gelar akademik/keagamaan
-export function getLeaderInitials(name = '') {
-  if (!name) return 'WL';
-  const cleaned = name
-    .replace(/\b(Dr|H\.C|Dra|Drs|S\.Ag|M\.LAP|M\.Sos|M\.Pd|B\.Sc|M\.C\.P|YM|Bhikkhu|Mahathera|S\.E|M\.M|S\.H|M\.Kn|Lama|Rinpoche)\b\.?/gi, '')
-    .replace(/[\(\),\.]/g, ' ')
-    .trim();
-  const words = cleaned.split(/\s+/).filter((w) => w.length > 1);
-  if (words.length >= 2) {
-    return (words[0][0] + words[1][0]).toUpperCase();
-  }
-  if (words.length === 1 && words[0].length >= 2) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-  return 'WL';
-}
+export const AVATAR_GRADIENTS = [
+  'from-blue-600 to-indigo-700',
+  'from-emerald-600 to-teal-700',
+  'from-purple-600 to-pink-700',
+  'from-amber-600 to-orange-700',
+  'from-rose-600 to-red-700',
+  'from-cyan-600 to-blue-700',
+  'from-indigo-600 to-violet-700',
+  'from-teal-600 to-emerald-700'
+];
 
 // Komponen Kolom Foto Pengurus dengan Sudut Curve Elegan (rounded-2xl / rounded-3xl)
 export function LeaderPhoto({
@@ -184,6 +186,7 @@ export function LeaderPhoto({
           onError={() => setImgError(true)}
           className={`w-full h-full ${fitClass} transition-transform duration-500 group-hover:scale-105`}
           loading="lazy"
+          decoding="async"
         />
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center p-1 sm:p-2 text-center select-none relative">
@@ -272,8 +275,24 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
   } = useAdmin();
   const [activeTab, setActiveTab] = useState(initialSection);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [isBaganEditorOpen, setIsBaganEditorOpen] = useState(false);
+  const [baganEditorInitialTab, setBaganEditorInitialTab] = useState('pimpinan');
   const [toast, setToast] = useState('');
   const [uploadingLeaderId, setUploadingLeaderId] = useState(null);
+  const [uploadingStaffIndex, setUploadingStaffIndex] = useState(null);
+  const staffFileInputRefs = useRef({});
+
+  const handleOpenBaganEditor = (tab = 'pimpinan') => {
+    setBaganEditorInitialTab(tab);
+    setIsBaganEditorOpen(true);
+  };
+
+  const handleSaveBaganPersonalia = (updatedStruktur) => {
+    if (updateOrganizationSection) {
+      updateOrganizationSection('struktur', updatedStruktur);
+    }
+    showToast('Personalia Hierarki Bagan Struktur Organisasi berhasil diperbarui!');
+  };
 
   // View Mode: 'cards' or 'bagan' (Bagan Hierarki sebagai tampilan resmi default)
   const [viewMode, setViewMode] = useState('bagan');
@@ -334,6 +353,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
 
   const content = organizationContent || DEFAULT_ORGANIZATION_CONTENT;
 
+  const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
+
   useEffect(() => {
     setActiveTab(initialSection || 'profil');
   }, [initialSection]);
@@ -350,8 +371,6 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     { id: 'himne', label: 'Himne WALUBI', icon: Music },
     { id: 'sekretariat', label: 'Tim Sekretariat', icon: Phone }
   ];
-
-  const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Super Administrator' || currentUser?.role === 'Administrator'));
 
   const showToast = (msg) => {
     setToast(msg);
@@ -430,6 +449,116 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
       showToast(`Gagal mengunggah foto: ${err.message || 'Terjadi kesalahan'}`);
     } finally {
       setUploadingLeaderId(null);
+    }
+  };
+
+  // Upload Foto Staf Sekretariat (langsung klik ruang foto)
+  const handleUploadStaffPhoto = async (staffIndex, file) => {
+    if (!file) return;
+    try {
+      setUploadingStaffIndex(staffIndex);
+      showToast('Sedang memproses dan mengunggah foto...');
+
+      // 1. Baca sebagai dataUrl persisten
+      const dataUrl = await readFileAsDataUrl(file);
+
+      // 2. Coba unggah ke backend /api/upload
+      let finalPhotoUrl = dataUrl;
+      try {
+        const res = await uploadFile(file, 'staff');
+        if (res && res.url && res.isServerStored) {
+          finalPhotoUrl = res.url;
+        }
+      } catch (uploadErr) {
+        console.warn('Gagal unggah ke server, menggunakan dataUrl lokal:', uploadErr);
+      }
+
+      // 3. Update data sekretariat
+      const currentSek = content.sekretariat || DEFAULT_ORGANIZATION_CONTENT.sekretariat;
+      let rawStaff = Array.isArray(currentSek.staff) && currentSek.staff.length > 0
+        ? [...currentSek.staff]
+        : [...DEFAULT_ORGANIZATION_CONTENT.sekretariat.staff];
+
+      const hasYoga = rawStaff.some(s => (s?.name || '').toLowerCase().includes('yoga sunjaya'));
+      if (!hasYoga) {
+        rawStaff.push({ no: rawStaff.length + 1, name: "Yoga Sunjaya", role: "Sekretariat", photo: "" });
+      }
+
+      const mansyurItem = rawStaff.find(s => (s?.name || '').toLowerCase().includes('mansyur'));
+      if (mansyurItem) {
+        rawStaff = rawStaff.filter(s => !((s?.name || '').toLowerCase().includes('mansyur')));
+        rawStaff.push(mansyurItem);
+      }
+
+      const updatedStaff = rawStaff
+        .filter(stf => !((stf?.name || '').toLowerCase().includes('sim hoat')))
+        .map((stf, idx) => ({ ...stf, no: idx + 1 }));
+
+      if (updatedStaff[staffIndex]) {
+        updatedStaff[staffIndex] = {
+          ...updatedStaff[staffIndex],
+          photo: finalPhotoUrl
+        };
+      }
+
+      const updatedSekretariat = {
+        ...currentSek,
+        staff: updatedStaff
+      };
+
+      updateOrganizationSection('sekretariat', updatedSekretariat);
+      showToast(`Foto ${updatedStaff[staffIndex]?.name || 'Staf'} berhasil diperbarui!`);
+    } catch (err) {
+      console.error('Error uploading staff photo:', err);
+      alert('Gagal mengunggah foto: ' + err.message);
+    } finally {
+      setUploadingStaffIndex(null);
+    }
+  };
+
+  // Hapus foto staf sekretariat
+  const handleRemoveStaffPhoto = (staffIndex) => {
+    const currentSek = content.sekretariat || DEFAULT_ORGANIZATION_CONTENT.sekretariat;
+    let rawStaff = Array.isArray(currentSek.staff) && currentSek.staff.length > 0
+      ? [...currentSek.staff]
+      : [...DEFAULT_ORGANIZATION_CONTENT.sekretariat.staff];
+
+    const hasYoga = rawStaff.some(s => (s?.name || '').toLowerCase().includes('yoga sunjaya'));
+    if (!hasYoga) {
+      rawStaff.push({ no: rawStaff.length + 1, name: "Yoga Sunjaya", role: "Sekretariat", photo: "" });
+    }
+
+    const mansyurItem = rawStaff.find(s => (s?.name || '').toLowerCase().includes('mansyur'));
+    if (mansyurItem) {
+      rawStaff = rawStaff.filter(s => !((s?.name || '').toLowerCase().includes('mansyur')));
+      rawStaff.push(mansyurItem);
+    }
+
+    const updatedStaff = rawStaff
+      .filter(stf => !((stf?.name || '').toLowerCase().includes('sim hoat')))
+      .map((stf, idx) => ({ ...stf, no: idx + 1 }));
+
+    if (!updatedStaff[staffIndex]) return;
+
+    if (window.confirm(`Hapus foto profil untuk ${updatedStaff[staffIndex].name}?`)) {
+      updatedStaff[staffIndex] = {
+        ...updatedStaff[staffIndex],
+        photo: ''
+      };
+
+      updateOrganizationSection('sekretariat', {
+        ...currentSek,
+        staff: updatedStaff
+      });
+      showToast(`Foto ${updatedStaff[staffIndex].name} berhasil dihapus.`);
+    }
+  };
+
+  // Reset Tim Sekretariat ke Data Standar Resmi
+  const handleResetSekretariat = () => {
+    if (window.confirm('Kembalikan susunan Tim Sekretariat Jenderal DPP WALUBI ke data standar resmi?')) {
+      updateOrganizationSection('sekretariat', DEFAULT_ORGANIZATION_CONTENT.sekretariat);
+      showToast('Tim Sekretariat berhasil dikembalikan ke standar resmi.');
     }
   };
 
@@ -574,25 +703,49 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     'XII': 'Upacara Keagamaan Buddha'
   };
 
-  // Wasekjen 2-column split matching hierarchical bagan structure
+  // Wasekjen 2-column split matching hierarchical bagan structure (Fully dynamic from wasekjenList)
   const wasekjenCol1 = useMemo(() => {
-    return OFFICIAL_WASEKJEN_LEFT.map((ow) => {
-      const found = wasekjenList.find((w) => (w.majelis || '').toLowerCase() === ow.majelis.toLowerCase());
-      return found ? { ...ow, ...found, name: ow.name, majelis: ow.majelis } : ow;
-    });
+    if (Array.isArray(wasekjenList) && wasekjenList.length > 0) {
+      const half = Math.ceil(wasekjenList.length / 2);
+      return wasekjenList.slice(0, half);
+    }
+    return OFFICIAL_WASEKJEN_LEFT;
   }, [wasekjenList]);
 
   const wasekjenCol2 = useMemo(() => {
-    return OFFICIAL_WASEKJEN_RIGHT.map((ow) => {
-      const found = wasekjenList.find((w) => (w.majelis || '').toLowerCase() === ow.majelis.toLowerCase());
-      return found ? { ...ow, ...found, name: ow.name, majelis: ow.majelis } : ow;
-    });
+    if (Array.isArray(wasekjenList) && wasekjenList.length > 0) {
+      const half = Math.ceil(wasekjenList.length / 2);
+      return wasekjenList.slice(half);
+    }
+    return OFFICIAL_WASEKJEN_RIGHT;
   }, [wasekjenList]);
+
+  // Daftar Wakil Bendahara Umum (Dinamis dari strukturData.wabendum)
+  const wabendumList = useMemo(() => {
+    if (Array.isArray(strukturData.wabendum) && strukturData.wabendum.length > 0) {
+      return strukturData.wabendum;
+    }
+    return [
+      { id: 'wabendum-1', name: wabendum1?.name || 'Basli Kho, S.E. (PALPUNG)', majelis: 'PALPUNG' },
+      { id: 'wabendum-2', name: wabendum2?.name || 'Mellyana Handoko (PALPUNG)', majelis: 'PALPUNG' }
+    ];
+  }, [strukturData.wabendum, wabendum1, wabendum2]);
+
+  // Perangkat Organisasi (4 Dewan Puncak)
+  const perangkatOrganisasi = useMemo(() => {
+    const def = {
+      vidyakaSabha: { title: 'VIDYAKA SABHA', subtitle: 'Dewan Rohaniwan', desc: 'Unsur Pembinaan Spritual' },
+      kehormatan: { title: 'DEWAN KEHORMATAN', subtitle: 'Pertimbangan Etika', desc: 'Penasihat Kebijakan' },
+      pengawas: { title: 'DEWAN PENGAWAS', subtitle: 'Pemeriksaan Organisasi', desc: 'Pengawasan Kinerja' },
+      penyantun: { title: 'DEWAN PENYANTUN', subtitle: 'Dukungan & Pelindung', desc: 'Dukungan Moral & Material' }
+    };
+    return { ...def, ...(strukturData.perangkat || {}) };
+  }, [strukturData.perangkat]);
 
   const remainingWasekjen = useMemo(() => {
     return wasekjenList.filter(
-      (w) => !wasekjenCol1.some((c) => (c.majelis || '').toLowerCase() === (w.majelis || '').toLowerCase()) &&
-             !wasekjenCol2.some((c) => (c.majelis || '').toLowerCase() === (w.majelis || '').toLowerCase())
+      (w) => !wasekjenCol1.some((c) => (c.name || '').toLowerCase() === (w.name || '').toLowerCase()) &&
+             !wasekjenCol2.some((c) => (c.name || '').toLowerCase() === (w.name || '').toLowerCase())
     );
   }, [wasekjenList, wasekjenCol1, wasekjenCol2]);
 
@@ -803,7 +956,8 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
 
   // Unduh Hierarki Bagan Struktur Organisasi DPP WALUBI dalam bentuk PDF
   const handleDownloadPdf = async () => {
-    const element = document.getElementById('hierarki-bagan-print-area');
+    const candidates = Array.from(document.querySelectorAll('#hierarki-bagan-print-area'));
+    const element = candidates.find((el) => el.offsetParent !== null) || document.getElementById('hierarki-bagan-print-area');
     if (!element) {
       alert('Elemen bagan tidak ditemukan.');
       return;
@@ -812,50 +966,10 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
     setIsExportingPdf(true);
     showToast('Sedang memproses dokumen PDF Hierarki Bagan...');
     try {
-      const { default: html2canvas } = await import('html2canvas');
-      const { default: jsPDF } = await import('jspdf');
-
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-        windowWidth: Math.max(element.scrollWidth, 1280),
-      });
-
-      const imgData = canvas.toDataURL('image/png');
-
-      const pdf = new jsPDF({
-        orientation: 'landscape',
-        unit: 'mm',
-        format: 'a4',
-      });
-
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 8;
-      const targetWidth = pageWidth - (margin * 2);
-      const targetHeight = pageHeight - (margin * 2);
-
-      const imgWidth = canvas.width;
-      const imgHeight = canvas.height;
-      const imgRatio = imgWidth / imgHeight;
-      const targetRatio = targetWidth / targetHeight;
-
-      let finalWidth, finalHeight;
-      if (imgRatio > targetRatio) {
-        finalWidth = targetWidth;
-        finalHeight = targetWidth / imgRatio;
-      } else {
-        finalHeight = targetHeight;
-        finalWidth = targetHeight * imgRatio;
-      }
-
-      const posX = margin + (targetWidth - finalWidth) / 2;
-      const posY = margin + (targetHeight - finalHeight) / 2;
-
-      pdf.addImage(imgData, 'PNG', posX, posY, finalWidth, finalHeight, undefined, 'FAST');
-      pdf.save('Hierarki_Bagan_Struktur_Organisasi_DPP_WALUBI_2025-2030.pdf');
+      await exportBaganHierarchyPdf(
+        element,
+        'Hierarki_Bagan_Struktur_Organisasi_DPP_WALUBI_2025-2030.pdf'
+      );
       showToast('Berkas PDF Hierarki Bagan berhasil diunduh!');
     } catch (err) {
       console.error('Error generating PDF:', err);
@@ -952,7 +1066,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
 
       {/* 3. Section Tabs */}
       <ScrollReveal direction="up" delay={50}>
-        <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <div className="bg-white p-2 rounded-2xl border border-gray-200 shadow-2xs flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 sm:overflow-x-auto scrollbar-none">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -1268,6 +1382,16 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
+                    {isAdmin && (
+                      <button
+                        onClick={() => handleOpenBaganEditor('pimpinan')}
+                        className="px-3.5 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition-all active:scale-95"
+                        title="Edit personalia seluruh bagian dalam Hierarki Bagan Struktur Organisasi DPP WALUBI"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Edit Personalia Bagan</span>
+                      </button>
+                    )}
                     <button
                       onClick={() => toggleAllBranches(true)}
                       aria-label="Buka semua 12 bidang kepengurusan"
@@ -1313,133 +1437,285 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                   </div>
                 </div>
 
-                {/* Mobile UX Indicator */}
-                <div className="block sm:hidden text-[11px] text-amber-900 bg-amber-50 px-3.5 py-2 rounded-2xl border border-amber-200/80 font-medium no-print">
-                  💡 <strong>Tips Ponsel:</strong> Geser ke kanan untuk melihat bagan horizontal, atau pilih <em>Tampilan Kartu</em> di atas untuk tampilan vertikal ramah layar kecil.
-                </div>
-
-                {/* Tree Diagram Container */}
-                <div id="hierarki-bagan-print-area" className="overflow-x-auto p-4 sm:p-8 bg-gradient-to-b from-slate-50/70 via-white to-slate-50/40 rounded-3xl border border-gray-200 shadow-xs print:overflow-visible print:border-none print:shadow-none print:p-0 print:bg-white">
-                  <div className="min-w-[880px] xl:min-w-[1040px] max-w-7xl mx-auto flex flex-col items-center space-y-6">
+                {/* Tree Diagram Container - Tampil Penuh 100% Tanpa Perlu Geser Kiri-Kanan */}
+                <div id="hierarki-bagan-print-area" className="w-full p-3 sm:p-6 lg:p-8 bg-gradient-to-b from-slate-50/90 via-white to-slate-50/60 rounded-3xl border border-gray-200/90 shadow-sm print:overflow-visible print:border-none print:shadow-none print:p-0 print:bg-white">
+                  <div className="w-full max-w-6xl mx-auto flex flex-col items-center space-y-6">
 
                     {/* Official Diagram Header Banner */}
-                    <div className="text-center space-y-1 pb-1">
-                      <h3 className="text-xl sm:text-2xl font-black text-blue-900 tracking-wide uppercase">
+                    <div className="text-center space-y-2 pb-1 w-full">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 text-[11px] font-black uppercase tracking-wider shadow-2xs">
+                        <Sparkles className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                        <span>Bagan Hirarki Kepengurusan Resmi DPP WALUBI</span>
+                      </div>
+                      <h3 className="text-xl sm:text-2xl lg:text-3xl font-black text-blue-950 tracking-wide uppercase">
                         STRUKTUR ORGANISASI DPP WALUBI
                       </h3>
-                      <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                        MASA BAKTI 2025-2030 <span className="font-normal text-gray-300">|</span> Berdasarkan AD/ART dan Profil DPP WALUBI
+                      <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider">
+                        MASA BAKTI 2025–2030 <span className="font-normal text-gray-300">|</span> Berdasarkan AD/ART & Ketetapan Munas DPP WALUBI
                       </p>
+
+                      {/* Legenda Garis Struktur & Garis Komando Resmi */}
+                      <div className="pt-2 w-full max-w-3xl mx-auto">
+                        <div className="bg-white/95 rounded-2xl border border-gray-200/90 shadow-2xs p-2.5 sm:p-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] text-gray-700 font-semibold no-print">
+                          <div className="flex items-center gap-2">
+                            <span className="w-5 h-1 bg-gradient-to-r from-red-600 to-blue-600 rounded-full inline-block shadow-2xs"></span>
+                            <span className="font-black text-gray-900">Garis Komando / Instruksi</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="w-5 h-0.5 border-t-2 border-dashed border-purple-500 inline-block"></span>
+                            <span className="font-black text-purple-900">Garis Pembinaan & Pertimbangan</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="w-5 h-1 bg-gradient-to-r from-blue-500 to-emerald-500 rounded-full inline-block shadow-2xs"></span>
+                            <span className="font-black text-emerald-900">Garis Koordinasi Pelaksana</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     {/* ======================================================== */}
-                    {/* BAGIAN 1: PERANGKAT ORGANISASI WALUBI (4 KOTAK HORIZONTAL) */}
+                    {/* BAGIAN 1: PERANGKAT ORGANISASI WALUBI (4 KOTAK)           */}
                     {/* ======================================================== */}
-                    <div className="w-full space-y-2">
+                    <div className="w-full space-y-2.5">
                       <div className="text-center">
-                        <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-blue-900">
-                          PERANGKAT ORGANISASI WALUBI
-                        </h4>
-                        <p className="text-[11px] text-gray-500 font-medium">
-                          Unsur pembinaan, pertimbangan, dan pengawasan
-                        </p>
+                        <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-[10px] font-black uppercase tracking-wider inline-block">
+                          Unsur Pembinaan, Pertimbangan & Pengawasan
+                        </span>
+                        <div className="flex items-center justify-center gap-2 mt-1">
+                          <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-blue-950">
+                            PERANGKAT ORGANISASI WALUBI
+                          </h4>
+                          {isAdmin && (
+                            <button
+                              onClick={() => handleOpenBaganEditor('perangkat')}
+                              className="px-2 py-0.5 rounded-md bg-purple-100 hover:bg-purple-200 text-purple-800 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all"
+                              title="Edit Perangkat Organisasi"
+                            >
+                              <Edit3 className="w-2.5 h-2.5" />
+                              <span>Edit</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                      {/* 4 Kotak Perangkat Organisasi (Grid 2 kolom di mobile, 4 kolom di layar sedang/besar) */}
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5 w-full">
                         {/* 1. Vidyaka Sabha (Gold/Amber) */}
-                        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border-2 border-amber-400 text-center shadow-2xs hover:border-amber-500 transition-all flex items-center justify-center">
-                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-600 block py-1">
-                            VIDYAKA SABHA
+                        <div className="p-3 sm:p-4 bg-gradient-to-b from-amber-50/60 to-white rounded-2xl border-2 border-amber-400 text-center shadow-xs hover:border-amber-500 transition-all flex flex-col items-center justify-center">
+                          <span className="text-[10px] text-amber-700 font-bold uppercase tracking-widest block">
+                            {perangkatOrganisasi.vidyakaSabha.subtitle || 'Dewan Rohaniwan'}
+                          </span>
+                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-900 block mt-0.5">
+                            {perangkatOrganisasi.vidyakaSabha.title || 'VIDYAKA SABHA'}
                           </span>
                         </div>
 
                         {/* 2. Dewan Kehormatan (Purple) */}
-                        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border-2 border-purple-400 text-center shadow-2xs hover:border-purple-500 transition-all flex items-center justify-center">
-                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-purple-600 block py-1">
-                            DEWAN KEHORMATAN
+                        <div className="p-3 sm:p-4 bg-gradient-to-b from-purple-50/60 to-white rounded-2xl border-2 border-purple-400 text-center shadow-xs hover:border-purple-500 transition-all flex flex-col items-center justify-center">
+                          <span className="text-[10px] text-purple-700 font-bold uppercase tracking-widest block">
+                            {perangkatOrganisasi.kehormatan.subtitle || 'Pertimbangan Etika'}
+                          </span>
+                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-purple-900 block mt-0.5">
+                            {perangkatOrganisasi.kehormatan.title || 'DEWAN KEHORMATAN'}
                           </span>
                         </div>
 
                         {/* 3. Dewan Pengawas (Sky Blue) */}
-                        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border-2 border-sky-400 text-center shadow-2xs hover:border-sky-500 transition-all flex items-center justify-center">
-                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-sky-600 block py-1">
-                            DEWAN PENGAWAS
+                        <div className="p-3 sm:p-4 bg-gradient-to-b from-sky-50/60 to-white rounded-2xl border-2 border-sky-400 text-center shadow-xs hover:border-sky-500 transition-all flex flex-col items-center justify-center">
+                          <span className="text-[10px] text-sky-700 font-bold uppercase tracking-widest block">
+                            {perangkatOrganisasi.pengawas.subtitle || 'Pemeriksaan Organisasi'}
+                          </span>
+                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-sky-900 block mt-0.5">
+                            {perangkatOrganisasi.pengawas.title || 'DEWAN PENGAWAS'}
                           </span>
                         </div>
 
                         {/* 4. Dewan Penyantun (Rose/Pink) */}
-                        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border-2 border-rose-400 text-center shadow-2xs hover:border-rose-500 transition-all flex items-center justify-center">
-                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-rose-600 block py-1">
-                            DEWAN PENYANTUN
+                        <div className="p-3 sm:p-4 bg-gradient-to-b from-rose-50/60 to-white rounded-2xl border-2 border-rose-400 text-center shadow-xs hover:border-rose-500 transition-all flex flex-col items-center justify-center">
+                          <span className="text-[10px] text-rose-700 font-bold uppercase tracking-widest block">
+                            {perangkatOrganisasi.penyantun.subtitle || 'Dukungan & Pelindung'}
+                          </span>
+                          <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-rose-900 block mt-0.5">
+                            {perangkatOrganisasi.penyantun.title || 'DEWAN PENYANTUN'}
                           </span>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Connector Line 1 */}
-                    <div className="w-0.5 h-6 bg-rose-300"></div>
+                      {/* Garis Pembinaan & Pertimbangan (Dashed Tree Connector menuju Ketua Umum) */}
+                      {/* Desktop Tree Connector */}
+                      <div className="hidden md:block relative w-full h-10 mt-1">
+                        {/* Horizontal distribution dashed bar across 4 boxes */}
+                        <div className="absolute top-0 left-[12.5%] right-[12.5%] h-0.5 border-t-2 border-dashed border-purple-400"></div>
+
+                        {/* Junction nodes on the 4 boxes */}
+                        <div className="absolute -top-1 left-[12.5%] -translate-x-1/2 w-2 h-2 rounded-full bg-amber-500 border border-white shadow-2xs"></div>
+                        <div className="absolute -top-1 left-[37.5%] -translate-x-1/2 w-2 h-2 rounded-full bg-purple-500 border border-white shadow-2xs"></div>
+                        <div className="absolute -top-1 left-[62.5%] -translate-x-1/2 w-2 h-2 rounded-full bg-sky-500 border border-white shadow-2xs"></div>
+                        <div className="absolute -top-1 right-[12.5%] translate-x-1/2 w-2 h-2 rounded-full bg-rose-500 border border-white shadow-2xs"></div>
+
+                        {/* Center drop with label and arrow */}
+                        <div className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                          <div className="w-0.5 h-2.5 border-l-2 border-dashed border-purple-500"></div>
+                          <div className="px-2.5 py-0.5 bg-purple-50 border border-purple-300 rounded-full text-[9px] font-black text-purple-800 uppercase tracking-wider shadow-2xs whitespace-nowrap">
+                            ✦ Garis Pembinaan & Pertimbangan
+                          </div>
+                          <div className="w-0.5 h-2.5 border-l-2 border-dashed border-purple-500"></div>
+                          <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-purple-600"></div>
+                        </div>
+                      </div>
+
+                      {/* Mobile Fallback Connector */}
+                      <div className="flex md:hidden flex-col items-center my-1">
+                        <div className="w-0.5 h-2.5 border-l-2 border-dashed border-purple-500"></div>
+                        <div className="px-2 py-0.5 bg-purple-50 border border-purple-300 rounded-full text-[9px] font-black text-purple-800 uppercase tracking-wider shadow-2xs">
+                          ✦ Garis Pembinaan & Pertimbangan
+                        </div>
+                        <div className="w-0.5 h-2.5 border-l-2 border-dashed border-purple-500"></div>
+                        <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-purple-600"></div>
+                      </div>
+                    </div>
 
                     {/* ======================================================== */}
                     {/* BAGIAN 2: DEWAN PENGURUS PUSAT (DPP) WALUBI               */}
                     {/* ======================================================== */}
-                    <div className="w-full space-y-3">
+                    <div className="w-full space-y-2">
                       <div className="text-center">
-                        <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-red-600">
+                        <span className="px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-[10px] font-black uppercase tracking-wider inline-block">
+                          Pimpinan Tertinggi & Pelaksana Organisasi
+                        </span>
+                        <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-red-600 mt-1">
                           DEWAN PENGURUS PUSAT (DPP) WALUBI
                         </h4>
-                        <p className="text-[11px] text-gray-500 font-medium">
-                          Pimpinan dan pelaksana organisasi
+                      </div>
+
+                      {/* Ketua Umum (Solid Red Gradient Card dengan Aksen Resmi) */}
+                      <div className="w-full max-w-2xl mx-auto p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-700 via-[#d91d24] to-red-700 text-white text-center shadow-lg border border-red-500/50 space-y-1 relative group">
+                        {isAdmin && (
+                          <button
+                            onClick={() => handleOpenBaganEditor('pimpinan')}
+                            className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-black/20 hover:bg-black/40 text-white/90 hover:text-white transition-all cursor-pointer"
+                            title="Edit Personalia Pimpinan"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-amber-200 block drop-shadow-xs">
+                          ★ KETUA UMUM DPP WALUBI ★
+                        </span>
+                        <h4 className="font-black text-lg sm:text-2xl text-white tracking-tight drop-shadow-sm">
+                          {ketum.name || 'Dr. (H.C.) Dra. S. Hartati Murdaya'}
+                        </h4>
+                        <p className="text-[10px] sm:text-[11px] text-red-100 font-medium">
+                          Masa Bakti 2025–2030 • Pimpinan Tertinggi Organisasi
                         </p>
                       </div>
 
-                      {/* Ketua Umum (Solid Red Box) */}
-                      <div className="w-full max-w-2xl mx-auto p-4 sm:p-5 rounded-2xl bg-[#d91d24] text-white text-center shadow-md space-y-1">
-                        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-white/90 block">
-                          KETUA UMUM
-                        </span>
-                        <h4 className="font-black text-lg sm:text-2xl text-white tracking-tight">
-                          {ketum.name || 'Dr. (H.C.) Dra. S. Hartati Murdaya'}
-                        </h4>
+                      {/* Garis Komando Utama antara Ketum dan Waketum */}
+                      <div className="flex flex-col items-center my-0.5">
+                        <div className="w-2.5 h-2.5 rounded-full bg-white border-2 border-red-600 shadow-2xs -mb-0.5 z-10"></div>
+                        <div className="w-1 h-5 bg-gradient-to-b from-red-600 to-blue-600 rounded-full"></div>
+                        <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-blue-600 -mt-0.5"></div>
                       </div>
 
-                      {/* Connector Line between Ketum and Waketum */}
-                      <div className="w-0.5 h-4 bg-red-400 mx-auto"></div>
-
-                      {/* Wakil Ketua Umum (Solid Blue Box) */}
-                      <div className="w-full max-w-xl mx-auto p-3 sm:p-4 rounded-2xl bg-[#2563eb] text-white text-center shadow-md space-y-1">
-                        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-white/90 block">
-                          WAKIL KETUA UMUM
+                      {/* Wakil Ketua Umum (Solid Blue Gradient Card) */}
+                      <div className="w-full max-w-xl mx-auto p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-blue-700 via-[#2563eb] to-blue-700 text-white text-center shadow-md border border-blue-400/50 space-y-1 relative group">
+                        {isAdmin && (
+                          <button
+                            onClick={() => handleOpenBaganEditor('pimpinan')}
+                            className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-black/20 hover:bg-black/40 text-white/90 hover:text-white transition-all cursor-pointer"
+                            title="Edit Personalia Pimpinan"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-blue-100 block drop-shadow-xs">
+                          WAKIL KETUA UMUM DPP WALUBI
                         </span>
-                        <h4 className="font-bold text-sm sm:text-base text-white tracking-tight">
+                        <h4 className="font-black text-sm sm:text-base text-white tracking-tight drop-shadow-sm">
                           {waketum.name || 'Karuna Murdaya, B.Sc., M.C.P.'}
                         </h4>
+                        <p className="text-[10px] sm:text-[11px] text-blue-100 font-medium">
+                          Koordinator Bidang Strategis & Pengembangan Organisasi
+                        </p>
                       </div>
                     </div>
 
-                    {/* Connector Line from Waketum down to 3 Main Pillars */}
-                    <div className="w-0.5 h-6 bg-blue-400 mx-auto"></div>
-
                     {/* ======================================================== */}
-                    {/* 3 PILAR PELAKSANA: PELAKSANA HARIAN | SEKJEN | BENDUM    */}
+                    {/* BAGIAN 3: 3 PILAR PELAKSANA (PELAKSANA HARIAN, SEKJEN, BENDUM) */}
                     {/* ======================================================== */}
                     <div className="w-full relative">
-                      {/* Horizontal tree branch connecting Pillar 1, 2, and 3 */}
-                      <div className="hidden lg:block absolute top-0 left-[16.6%] right-[16.6%] h-0.5 bg-blue-300"></div>
+                      {/* Desktop Command Tree Bar (Layar Besar lg) */}
+                      <div className="hidden lg:block w-full mb-2">
+                        {/* Center drop from Waketum */}
+                        <div className="flex flex-col items-center">
+                          <div className="w-1 h-3.5 bg-blue-600"></div>
+                          <div className="px-3 py-1 bg-blue-50 border border-blue-300 rounded-full text-[10px] font-black text-blue-900 uppercase tracking-wider shadow-2xs flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+                            <span>Garis Komando & Koordinasi Pelaksana</span>
+                          </div>
+                          <div className="w-1 h-3 bg-blue-600"></div>
+                        </div>
 
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 w-full pt-2 items-stretch">
+                        {/* Horizontal Command Crossbar connecting 3 pillars precisely (12.5% to 87.5%) */}
+                        <div className="relative w-full h-7">
+                          {/* Horizontal Solid Beam */}
+                          <div className="absolute top-0 left-[12.5%] right-[12.5%] h-1 bg-gradient-to-r from-amber-500 via-blue-600 to-emerald-500 rounded-full shadow-xs"></div>
+
+                          {/* Drop into Pilar 1 (Pelaksana Harian at center 12.5%) */}
+                          <div className="absolute top-0 left-[12.5%] -translate-x-1/2 flex flex-col items-center">
+                            <div className="w-2.5 h-2.5 rounded-full bg-white border-2 border-amber-500 shadow-2xs -mt-1"></div>
+                            <div className="w-0.5 h-4 bg-amber-500"></div>
+                            <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-amber-500"></div>
+                          </div>
+
+                          {/* Drop into Pilar 2 (Sekretaris Jenderal at center 50%) */}
+                          <div className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                            <div className="w-2.5 h-2.5 rounded-full bg-white border-2 border-blue-600 shadow-2xs -mt-1"></div>
+                            <div className="w-0.5 h-4 bg-blue-600"></div>
+                            <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-blue-600"></div>
+                          </div>
+
+                          {/* Drop into Pilar 3 (Bendahara Umum at center 87.5%) */}
+                          <div className="absolute top-0 right-[12.5%] translate-x-1/2 flex flex-col items-center">
+                            <div className="w-2.5 h-2.5 rounded-full bg-white border-2 border-emerald-500 shadow-2xs -mt-1"></div>
+                            <div className="w-0.5 h-4 bg-emerald-500"></div>
+                            <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-emerald-500"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Mobile / Tablet Connector */}
+                      <div className="flex lg:hidden flex-col items-center my-2">
+                        <div className="w-1 h-3.5 bg-blue-600"></div>
+                        <div className="px-3 py-1 bg-blue-50 border border-blue-300 rounded-full text-[10px] font-black text-blue-900 uppercase tracking-wider shadow-2xs">
+                          ✦ Garis Komando & Koordinasi Pelaksana
+                        </div>
+                        <div className="w-1 h-3 bg-blue-600"></div>
+                        <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-blue-600"></div>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 w-full pt-1 items-stretch">
 
                         {/* ────────────────────────────────────────────────────── */}
                         {/* PILAR 1 (KIRI, col-span-3): PELAKSANA HARIAN           */}
                         {/* ────────────────────────────────────────────────────── */}
                         <div className="lg:col-span-3 flex flex-col">
-                          <div className="w-0.5 h-3 bg-blue-300 mx-auto -mt-2 mb-0 hidden lg:block"></div>
-                          <div className="bg-white rounded-2xl border-2 border-amber-300 p-4 sm:p-5 text-center shadow-2xs flex flex-col justify-between h-full space-y-4 hover:border-amber-400 transition-all">
+                          <div className="bg-white rounded-2xl border-2 border-amber-300 p-4 sm:p-5 text-center shadow-xs flex flex-col justify-between h-full space-y-4 hover:border-amber-400 hover:shadow-md transition-all relative">
+                            {isAdmin && (
+                              <button
+                                onClick={() => handleOpenBaganEditor('pimpinan')}
+                                className="absolute top-2.5 right-2.5 p-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 transition-all cursor-pointer"
+                                title="Edit Pelaksana Harian"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                              </button>
+                            )}
                             <div>
-                              <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-wider inline-block mx-auto border border-amber-200">
+                              <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-wider inline-block mx-auto border border-amber-300 shadow-2xs">
                                 PELAKSANA HARIAN
                               </span>
-                              <h4 className="font-black text-xs sm:text-sm text-gray-900 mt-4 leading-snug">
-                                {pelaksanaHarian.name || 'Bhikkhu Srivisarn Mitngam Mahathera'}
+                              <h4 className="font-black text-xs sm:text-sm text-gray-900 mt-3 leading-snug">
+                                {pelaksanaHarian.name || 'Bhikkhu Srivisarn Mitgnam Mahathera'}
                               </h4>
                             </div>
 
@@ -1451,7 +1727,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                                 {wakilPelaksanaHarian.name || 'Jeanne Widjaja'}
                               </h5>
                               <p className="text-[10px] text-gray-500 font-medium">
-                                Koordinasi lintas bidang
+                                Koordinasi lintas bidang & program kerja
                               </p>
                             </div>
                           </div>
@@ -1461,32 +1737,44 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         {/* PILAR 2 (TENGAH, col-span-6): SEKRETARIS JENDERAL      */}
                         {/* ────────────────────────────────────────────────────── */}
                         <div className="lg:col-span-6 flex flex-col">
-                          <div className="w-0.5 h-3 bg-blue-300 mx-auto -mt-2 mb-0 hidden lg:block"></div>
-                          <div className="bg-white rounded-2xl border-2 border-blue-300 p-4 sm:p-5 text-center shadow-2xs h-full flex flex-col justify-between hover:border-blue-400 transition-all">
+                          <div className="bg-white rounded-2xl border-2 border-blue-400 p-4 sm:p-5 text-center shadow-xs h-full flex flex-col justify-between hover:border-blue-500 hover:shadow-md transition-all relative">
+                            {isAdmin && (
+                              <button
+                                onClick={() => handleOpenBaganEditor('wasekjen')}
+                                className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer"
+                                title="Edit Wasekjen & Sekjen"
+                              >
+                                <Edit3 className="w-2.5 h-2.5" />
+                                <span>Edit Wasekjen</span>
+                              </button>
+                            )}
                             <div>
-                              <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-900 text-[10px] font-black uppercase tracking-wider inline-block mx-auto border border-blue-200">
+                              <span className="px-3.5 py-1 rounded-full bg-blue-100 text-blue-900 text-[10px] font-black uppercase tracking-wider inline-block mx-auto border border-blue-300 shadow-2xs">
                                 SEKRETARIS JENDERAL
                               </span>
-                              <h4 className="font-black text-xs sm:text-sm text-gray-900 mt-2.5 mb-2 leading-snug">
+                              <h4 className="font-black text-xs sm:text-sm text-gray-900 mt-2.5 mb-1.5 leading-snug">
                                 {sekjen.name || 'YM. Bhikkhu Kamsai Sumano Mahathera'}
                               </h4>
+                              <p className="text-[10px] text-gray-500 font-medium">
+                                Poros Administrasi, Tata Usaha & Komunikasi Kelembagaan
+                              </p>
                             </div>
 
-                            <div className="border-b border-blue-100 my-2"></div>
+                            <div className="border-b border-blue-100 my-2.5"></div>
 
                             <div>
-                              <span className="text-blue-700 text-[10px] font-black uppercase tracking-wider block mb-3">
-                                WAKIL SEKRETARIS JENDERAL
+                              <span className="text-blue-700 text-[10px] font-black uppercase tracking-wider block mb-2.5">
+                                14 WAKIL SEKRETARIS JENDERAL (PERWAKILAN MAJELIS)
                               </span>
 
-                              {/* 2 Sub-Kolom Daftar Wasekjen dengan Bullet Biru Sesuai Bagan */}
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-2 text-left">
+                              {/* 2 Sub-Kolom Daftar Wasekjen dengan Tampilan Rapi & Anti-Overflow */}
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-left">
                                 {/* Sub-Kolom 1 (Kiri 7 Nama) */}
                                 <div className="space-y-1.5">
                                   {wasekjenCol1.map((w, idx) => (
-                                    <div key={`w-col1-${idx}`} className="flex items-start gap-1.5 text-[10px] sm:text-[11px] leading-snug">
+                                    <div key={`w-col1-${idx}`} className="flex items-start gap-1.5 text-[10px] sm:text-[11px] leading-tight">
                                       <span className="text-blue-600 font-black shrink-0">•</span>
-                                      <div>
+                                      <div className="min-w-0">
                                         <span className="font-bold text-gray-900">{w.name}</span>
                                         <span className="text-gray-500 font-normal"> — {w.majelis}</span>
                                       </div>
@@ -1497,9 +1785,9 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                                 {/* Sub-Kolom 2 (Kanan 7 Nama) */}
                                 <div className="space-y-1.5">
                                   {wasekjenCol2.map((w, idx) => (
-                                    <div key={`w-col2-${idx}`} className="flex items-start gap-1.5 text-[10px] sm:text-[11px] leading-snug">
+                                    <div key={`w-col2-${idx}`} className="flex items-start gap-1.5 text-[10px] sm:text-[11px] leading-tight">
                                       <span className="text-blue-600 font-black shrink-0">•</span>
-                                      <div>
+                                      <div className="min-w-0">
                                         <span className="font-bold text-gray-900">{w.name}</span>
                                         <span className="text-gray-500 font-normal"> — {w.majelis}</span>
                                       </div>
@@ -1515,18 +1803,32 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                         {/* PILAR 3 (KANAN, col-span-3): BENDAHARA UMUM            */}
                         {/* ────────────────────────────────────────────────────── */}
                         <div className="lg:col-span-3 flex flex-col">
-                          <div className="w-0.5 h-3 bg-blue-300 mx-auto -mt-2 mb-0 hidden lg:block"></div>
-                          <div className="bg-white rounded-2xl border-2 border-emerald-300 p-4 sm:p-5 text-center shadow-2xs flex flex-col justify-between h-full space-y-4 hover:border-emerald-400 transition-all">
+                          <div className="bg-white rounded-2xl border-2 border-emerald-300 p-4 sm:p-5 text-center shadow-xs flex flex-col justify-between h-full space-y-4 hover:border-emerald-400 hover:shadow-md transition-all relative">
+                            {isAdmin && (
+                              <button
+                                onClick={() => handleOpenBaganEditor('wabendum')}
+                                className="absolute top-2.5 right-2.5 p-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-all cursor-pointer"
+                                title="Edit Bendahara Umum & Wakil Bendahara"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                              </button>
+                            )}
                             <div>
-                              <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase tracking-wider inline-block mx-auto border border-emerald-200">
+                              <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black uppercase tracking-wider inline-block mx-auto border border-emerald-300 shadow-2xs">
                                 BENDAHARA UMUM
                               </span>
                               <h4 className="font-black text-xs sm:text-sm text-gray-900 mt-2.5 leading-snug">
                                 {bendum.name || 'Kenneth Suhadi Purnama, S.E., M.M.'}
                               </h4>
-                              <span className="text-[10px] font-bold text-gray-700 block mt-0.5">
-                                (MAJUBUTHI)
-                              </span>
+                              {bendum.majelis ? (
+                                <span className="text-[10px] font-bold text-emerald-800 block mt-0.5">
+                                  ({bendum.majelis})
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-bold text-emerald-800 block mt-0.5">
+                                  (MAJUBUTHI)
+                                </span>
+                              )}
                             </div>
 
                             <div className="pt-3 border-t border-emerald-100 space-y-1.5">
@@ -1534,13 +1836,15 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                                 WAKIL BENDAHARA UMUM
                               </span>
                               <div className="space-y-1">
-                                <div className="font-bold text-[11px] text-gray-900 leading-tight">
-                                  Basli Kho, S.E. (PALPUNG)
-                                </div>
-                                <div className="font-bold text-[11px] text-gray-900 leading-tight">
-                                  Mellyana Handoko (PALPUNG)
-                                </div>
+                                {wabendumList.map((wb, idx) => (
+                                  <div key={wb.id || `wb-${idx}`} className="font-bold text-[11px] text-gray-900 leading-tight">
+                                    {wb.name} {wb.majelis && !wb.name.includes(wb.majelis) ? `(${wb.majelis})` : ''}
+                                  </div>
+                                ))}
                               </div>
+                              <p className="text-[10px] text-gray-500 font-medium pt-0.5">
+                                Pengelolaan Keuangan & Anggaran
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -1548,17 +1852,41 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                       </div>
                     </div>
 
-                    {/* Connector Line down to 12 Koordinator Bidang */}
-                    <div className="w-0.5 h-6 bg-emerald-400 mx-auto my-1"></div>
+                    {/* Connector Line down to 12 Koordinator Bidang (Garis Instruksi & Delegasi) */}
+                    <div className="w-full flex flex-col items-center my-1">
+                      <div className="w-2.5 h-2.5 rounded-full bg-white border-2 border-blue-600 shadow-2xs -mb-0.5 z-10"></div>
+                      <div className="w-1 h-4 bg-gradient-to-b from-blue-600 to-emerald-600"></div>
+                      <div className="px-3.5 py-1 bg-emerald-50 border border-emerald-300 rounded-full text-[10px] font-black text-emerald-800 uppercase tracking-wider shadow-2xs flex items-center gap-1.5 my-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                        <span>Garis Instruksi & Delegasi Program Kerja Bidang</span>
+                      </div>
+                      <div className="w-1 h-3.5 bg-emerald-600"></div>
+                      <div className="w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-emerald-600"></div>
+                    </div>
 
                     {/* ======================================================== */}
-                    {/* BAGIAN 3: KOORDINATOR BIDANG DPP WALUBI (4x3 GRID)      */}
+                    {/* BAGIAN 4: KOORDINATOR BIDANG DPP WALUBI (4x3 GRID)      */}
                     {/* ======================================================== */}
                     <div className="w-full space-y-3 pt-1">
                       <div className="text-center">
-                        <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-emerald-700">
-                          KOORDINATOR BIDANG DPP WALUBI
-                        </h4>
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-black uppercase tracking-wider inline-block">
+                          Pelaksana Teknis & Program Kerja Organisasi
+                        </span>
+                        <div className="flex items-center justify-center gap-2 mt-1">
+                          <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-emerald-800">
+                            KOORDINATOR BIDANG DPP WALUBI
+                          </h4>
+                          {isAdmin && (
+                            <button
+                              onClick={() => handleOpenBaganEditor('bidang')}
+                              className="px-2 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all"
+                              title="Edit Koordinator & Anggota 12 Bidang"
+                            >
+                              <Edit3 className="w-2.5 h-2.5" />
+                              <span>Edit 12 Bidang</span>
+                            </button>
+                          )}
+                        </div>
                         <p className="text-[11px] text-gray-500 font-medium">
                           12 bidang pelaksana program kerja DPP WALUBI
                         </p>
@@ -2477,39 +2805,446 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
         )}
 
         {/* SECTION: TIM SEKRETARIAT */}
-        {activeTab === 'sekretariat' && (
-          <div className="space-y-6">
-            <div className="border-b border-gray-200 pb-4">
-              <h2 className="text-2xl font-extrabold text-gray-900">
-                {content.sekretariat?.title || 'Tim Sekretariat Jenderal DPP WALUBI'}
-              </h2>
-              <p className="text-xs text-gray-500 mt-1">
-                {content.sekretariat?.subtitle || 'Pelaksana administrasi, pelayanan umat, dan koordinasi nasional'}
-              </p>
-            </div>
+        {activeTab === 'sekretariat' && (() => {
+          const rawStaff = Array.isArray(content.sekretariat?.staff) && content.sekretariat.staff.length > 0
+            ? content.sekretariat.staff
+            : DEFAULT_ORGANIZATION_CONTENT.sekretariat.staff;
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border border-gray-200 rounded-2xl overflow-hidden">
-                <thead className="bg-gray-100 font-bold text-gray-800 border-b border-gray-200">
-                  <tr>
-                    <th className="py-3.5 px-4 w-16">No</th>
-                    <th className="py-3.5 px-4">Nama Lengkap</th>
-                    <th className="py-3.5 px-4">Jabatan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {content.sekretariat?.staff?.map((stf, idx) => (
-                    <tr key={idx} className="hover:bg-red-50/40">
-                      <td className="py-3.5 px-4 font-bold">{stf.no || idx + 1}</td>
-                      <td className="py-3.5 px-4 font-bold text-gray-900">{stf.name}</td>
-                      <td className="py-3.5 px-4 text-red-600 font-semibold">{stf.role}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          // Filter out The Sim Hoat, ensure Yoga Sunjaya is present, and place Mansyur at #9
+          let rawList = Array.isArray(rawStaff) && rawStaff.length > 0 ? [...rawStaff] : [...DEFAULT_ORGANIZATION_CONTENT.sekretariat.staff];
+          const hasYoga = rawList.some(s => (s?.name || '').toLowerCase().includes('yoga sunjaya'));
+          if (!hasYoga) {
+            rawList.push({ no: rawList.length + 1, name: "Yoga Sunjaya", role: "Sekretariat", photo: "" });
+          }
+
+          const mansyurItem = rawList.find(s => (s?.name || '').toLowerCase().includes('mansyur'));
+          if (mansyurItem) {
+            rawList = rawList.filter(s => !((s?.name || '').toLowerCase().includes('mansyur')));
+            rawList.push(mansyurItem);
+          }
+
+          const cleanedStaff = rawList
+            .filter(stf => !((stf?.name || '').toLowerCase().includes('sim hoat')))
+            .map((stf, idx) => ({
+              ...stf,
+              no: idx + 1,
+              photo: stf.photo || (stf.name?.toLowerCase().includes('rusidi') ? '/images/staff/rusidi.webp' : '')
+            }));
+
+          const kepala = cleanedStaff.find(stf =>
+            (stf.role || '').toLowerCase().includes('kepala') || (stf.name || '').toLowerCase().includes('hendra harjadi')
+          ) || cleanedStaff[0] || { no: 1, name: 'Hendra Harjadi', role: 'Kepala Sekretariat', photo: '' };
+
+          const kepalaIdx = cleanedStaff.findIndex(s => s === kepala || s.name === kepala.name);
+          const anggota = cleanedStaff.filter((_, i) => i !== (kepalaIdx >= 0 ? kepalaIdx : 0));
+
+          return (
+            <div className="space-y-8 animate-fadeIn">
+              {/* 1. Modern Hero Banner (Khusus Tampilan Admin, disembunyikan untuk Antarmuka Pengguna UI) */}
+              {isAdmin && (
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-red-950 to-slate-900 text-white p-6 sm:p-8 md:p-10 shadow-2xl border border-red-900/40">
+                  <div className="absolute -top-24 -right-24 w-96 h-96 bg-red-600/20 rounded-full blur-3xl pointer-events-none" />
+                  <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-amber-600/15 rounded-full blur-3xl pointer-events-none" />
+
+                  <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="space-y-3 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-bold uppercase tracking-wider">
+                          <Shield className="w-3.5 h-3.5 text-red-400" />
+                          Kesekretariatan Jenderal
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold">
+                          <Award className="w-3.5 h-3.5 text-amber-400" />
+                          DPP WALUBI 2025–2030
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">
+                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
+                          Pelayanan Aktif
+                        </span>
+                      </div>
+
+                      <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">
+                        {content.sekretariat?.title || 'Tim Sekretariat Jenderal DPP WALUBI'}
+                      </h2>
+
+                      <div className="pt-2 flex flex-wrap items-center gap-3 text-xs text-gray-300 font-medium">
+                        <div className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">
+                          <Users className="w-4 h-4 text-amber-400" />
+                          <span><strong>{cleanedStaff.length}</strong> Personel Tim</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">
+                          <Camera className="w-4 h-4 text-sky-400" />
+                          <span>Klik foto untuk upload & perbarui gambar</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditorOpen(true)}
+                        className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg hover:shadow-red-600/30 transition-all cursor-pointer"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                        <span>Kelola Tim Sekretariat</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResetSekretariat}
+                        className="px-4 py-2 bg-white/10 hover:bg-white/20 text-gray-200 rounded-xl font-medium text-xs flex items-center justify-center gap-2 border border-white/20 transition-all cursor-pointer"
+                        title="Kembalikan susunan tim ke standar default resmi"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Reset ke Default</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 2. Featured Leadership Card: Kepala Sekretariat */}
+              <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/10 via-white to-red-500/10 border-2 border-amber-400/80 p-6 sm:p-8 shadow-lg">
+                <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 sm:gap-8">
+                  {/* Avatar Slot with Click-to-Upload: 4x6 cm Portrait */}
+                  <div className="relative group shrink-0">
+                    <input
+                      type="file"
+                      ref={(el) => (staffFileInputRefs.current[kepalaIdx >= 0 ? kepalaIdx : 0] = el)}
+                      onChange={(e) => handleUploadStaffPhoto(kepalaIdx >= 0 ? kepalaIdx : 0, e.target.files?.[0])}
+                      accept="image/*"
+                      className="hidden"
+                    />
+                    <div
+                      onClick={() => isAdmin && staffFileInputRefs.current[kepalaIdx >= 0 ? kepalaIdx : 0]?.click()}
+                      className={`w-40 sm:w-48 aspect-[4/6] rounded-3xl overflow-hidden shadow-xl border-4 border-amber-400/80 bg-gradient-to-br from-amber-100 via-orange-50 to-red-100 relative flex items-center justify-center group/avatar transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl ${
+                        isAdmin ? 'cursor-pointer' : ''
+                      }`}
+                      title={isAdmin ? "Klik untuk mengunggah atau mengganti foto Kepala Sekretariat (Ukuran 4x6 cm Portrait)" : kepala.name}
+                    >
+                      {kepala.photo ? (
+                        <img
+                          src={kepala.photo}
+                          alt={kepala.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover object-top transition-transform duration-500 group-hover/avatar:scale-105"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center text-amber-900/70 p-4 text-center">
+                          <span className="text-4xl sm:text-5xl font-black tracking-wider text-amber-700/80 mb-2">
+                            {getLeaderInitials(kepala.name)}
+                          </span>
+                          <User className="w-8 h-8 text-amber-600/60 mb-1" />
+                          <span className="text-[10px] font-bold tracking-wider text-amber-700/70 uppercase">
+                            Pasfoto 4x6
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Subtle 4x6 badge indicator */}
+                      <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/45 backdrop-blur-xs text-[10px] font-black text-amber-200 tracking-wider">
+                        4x6 cm
+                      </div>
+
+                      {/* Hover Overlay */}
+                      {isAdmin && (
+                        <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex flex-col items-center justify-center text-white opacity-0 group-hover/avatar:opacity-100 transition-opacity duration-200 p-2 text-center">
+                          <Camera className="w-7 h-7 text-amber-300 mb-1" />
+                          <span className="text-xs font-bold">Ganti Foto 4x6</span>
+                          <span className="text-[10px] text-amber-200 mt-0.5">Klik untuk upload</span>
+                        </div>
+                      )}
+
+                      {/* Loading Spinner */}
+                      {uploadingStaffIndex === (kepalaIdx >= 0 ? kepalaIdx : 0) && (
+                        <div className="absolute inset-0 bg-black/75 flex flex-col items-center justify-center text-white z-20">
+                          <Loader2 className="w-8 h-8 text-amber-400 animate-spin mb-1" />
+                          <span className="text-xs font-bold">Mengunggah...</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Quick corner camera button */}
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          staffFileInputRefs.current[kepalaIdx >= 0 ? kepalaIdx : 0]?.click();
+                        }}
+                        className="absolute -bottom-2 -right-2 p-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl shadow-lg border-2 border-white cursor-pointer transition-transform hover:scale-110"
+                        title="Klik untuk mengganti foto (Ukuran 4x6 cm)"
+                      >
+                        <Camera className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Leadership Info */}
+                  <div className="flex-1 text-center lg:text-left space-y-3">
+                    <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+                      <span className="px-3 py-1 rounded-full bg-amber-500 text-white text-xs font-extrabold uppercase tracking-wide shadow-xs flex items-center gap-1.5">
+                        <Award className="w-3.5 h-3.5" />
+                        Pimpinan Kesekretariatan
+                      </span>
+                      <span className="px-3 py-1 rounded-full bg-red-100 text-red-800 text-xs font-bold border border-red-200">
+                        No. 01
+                      </span>
+                      <span className="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold">
+                        DPP WALUBI Pusat
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
+                        {kepala.name}
+                      </h3>
+                      <p className="text-sm font-extrabold text-red-600 uppercase tracking-wide mt-1">
+                        {kepala.role || 'Kepala Sekretariat'}
+                      </p>
+                    </div>
+
+                    {isAdmin && (
+                      <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                        <button
+                          type="button"
+                          onClick={() => staffFileInputRefs.current[kepalaIdx >= 0 ? kepalaIdx : 0]?.click()}
+                          className="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs rounded-xl border border-amber-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Camera className="w-3.5 h-3.5 text-amber-700" />
+                          <span>{kepala.photo ? 'Ganti Foto 4x6 cm' : 'Upload Foto 4x6 cm'}</span>
+                        </button>
+                        {kepala.photo && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveStaffPhoto(kepalaIdx >= 0 ? kepalaIdx : 0)}
+                            className="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 font-medium text-xs rounded-xl border border-red-200 flex items-center gap-1 transition-colors cursor-pointer"
+                            title="Hapus foto saat ini"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Hapus Foto</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Grid: Anggota Tim Sekretariat (Format Pasfoto 4x6 Portrait) */}
+              <div className="space-y-4 pt-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-gray-200">
+                  <div className="flex items-center gap-2">
+                    <Users className="w-5 h-5 text-red-600" />
+                    <h3 className="text-lg font-black text-gray-900 tracking-tight">
+                      Anggota Tim Pelaksana Sekretariat ({anggota.length} Personel)
+                    </h3>
+                  </div>
+                  {isAdmin && (
+                    <span className="text-xs text-gray-500 flex items-center gap-1.5">
+                      <Camera className="w-3.5 h-3.5 text-gray-400" />
+                      Klik foto untuk mengunggah / mengganti pasfoto ukuran 4x6 cm portrait
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+                  {anggota.map((stf, idx) => {
+                    const actualIdx = cleanedStaff.findIndex(s => s === stf || s.name === stf.name);
+                    const gradientClass = AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length];
+
+                    return (
+                      <div
+                        key={stf.name + idx}
+                        className="group bg-white rounded-3xl p-5 border border-gray-200/90 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col items-center text-center relative overflow-hidden"
+                      >
+                        {/* Decorative top stripe */}
+                        <div className={`absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r ${gradientClass}`} />
+
+                        {/* Top Number & Role Badges */}
+                        <div className="w-full flex items-center justify-between pt-1">
+                          <span className="font-mono text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-lg border border-gray-200">
+                            #0{stf.no || (idx + 2)}
+                          </span>
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-700 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-full">
+                            {stf.role || 'Sekretariat'}
+                          </span>
+                        </div>
+
+                        {/* Interactive Photo Slot with Click-to-Upload: 4x6 cm Portrait */}
+                        <div className="relative my-4 group/photo">
+                          <input
+                            type="file"
+                            ref={(el) => (staffFileInputRefs.current[actualIdx] = el)}
+                            onChange={(e) => handleUploadStaffPhoto(actualIdx, e.target.files?.[0])}
+                            accept="image/*"
+                            className="hidden"
+                          />
+
+                          <div
+                            onClick={() => isAdmin && staffFileInputRefs.current[actualIdx]?.click()}
+                            className={`w-32 sm:w-36 aspect-[4/6] rounded-2xl overflow-hidden shadow-md group-hover:shadow-xl border-2 border-gray-200 group-hover:border-red-400 bg-slate-50 relative flex items-center justify-center transition-all duration-300 group-hover:scale-105 ${
+                              isAdmin ? 'cursor-pointer' : ''
+                            }`}
+                            title={isAdmin ? `Klik untuk mengunggah atau mengganti foto ${stf.name} (Ukuran 4x6 cm Portrait)` : stf.name}
+                          >
+                            {stf.photo ? (
+                              <img
+                                src={stf.photo}
+                                alt={stf.name}
+                                loading="lazy"
+                                decoding="async"
+                                className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                              />
+                            ) : (
+                              <div className={`w-full h-full bg-gradient-to-br ${gradientClass} flex flex-col items-center justify-center text-white p-3`}>
+                                <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-xs flex items-center justify-center mb-1.5">
+                                  <User className="w-5 h-5 text-white" />
+                                </div>
+                                <span className="text-2xl font-black tracking-wider text-white drop-shadow-xs">
+                                  {getLeaderInitials(stf.name)}
+                                </span>
+                                <span className="text-[10px] text-white/90 font-medium mt-1">Pasfoto 4x6</span>
+                              </div>
+                            )}
+
+                            {/* Subtle 4x6 badge indicator */}
+                            <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/40 backdrop-blur-xs text-[9px] font-bold text-white/90">
+                              4x6
+                            </div>
+
+                            {/* Hover Overlay */}
+                            {isAdmin && (
+                              <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex flex-col items-center justify-center text-white opacity-0 group-hover/photo:opacity-100 transition-opacity duration-200 p-2">
+                                <Camera className="w-6 h-6 text-amber-300 mb-1" />
+                                <span className="text-[11px] font-bold">Ganti Foto 4x6</span>
+                                <span className="text-[9px] text-gray-200">Klik di sini</span>
+                              </div>
+                            )}
+
+                            {/* Loading Spinner */}
+                            {uploadingStaffIndex === actualIdx && (
+                              <div className="absolute inset-0 bg-black/75 flex flex-col items-center justify-center text-white z-20">
+                                <Loader2 className="w-6 h-6 text-red-500 animate-spin mb-1" />
+                                <span className="text-[10px] font-bold">Mengunggah...</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Quick camera badge button */}
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                staffFileInputRefs.current[actualIdx]?.click();
+                              }}
+                              className="absolute -bottom-1 -right-1 p-1.5 bg-white hover:bg-red-50 text-gray-700 hover:text-red-600 rounded-xl shadow-md border border-gray-200 cursor-pointer transition-transform hover:scale-110"
+                              title="Unggah / ganti foto 4x6"
+                            >
+                              <Camera className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Staf Info */}
+                        <div className="space-y-1 w-full">
+                          <h4 className="text-base font-extrabold text-gray-900 group-hover:text-red-700 transition-colors leading-snug line-clamp-2">
+                            {stf.name}
+                          </h4>
+                          <p className="text-xs font-semibold text-gray-500">
+                            {stf.role || 'Sekretariat'}
+                          </p>
+                        </div>
+
+                        {/* Card Footer: Upload hint & remove */}
+                        {isAdmin && (
+                          <div className="w-full pt-3 mt-3 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                            <button
+                              type="button"
+                              onClick={() => staffFileInputRefs.current[actualIdx]?.click()}
+                              className="text-gray-400 group-hover:text-red-600 font-medium flex items-center gap-1 hover:underline cursor-pointer"
+                            >
+                              <Upload className="w-3 h-3" />
+                              <span>{stf.photo ? 'Ganti 4x6' : 'Upload 4x6'}</span>
+                            </button>
+
+                            {stf.photo && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveStaffPhoto(actualIdx)}
+                                className="text-gray-400 hover:text-red-600 p-1 rounded-md hover:bg-red-50 transition-colors cursor-pointer"
+                                title="Hapus foto staf ini"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 4. Kantor & Layanan Informasi Sekretariat */}
+              <div className="rounded-3xl bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100 border border-gray-200/90 p-6 sm:p-8 shadow-xs">
+                <div className="max-w-4xl mx-auto">
+                  <div className="flex items-center gap-2 mb-4 pb-2 border-b border-gray-200">
+                    <Building2 className="w-5 h-5 text-red-600" />
+                    <h3 className="text-base sm:text-lg font-black text-gray-900">
+                      Informasi Pelayanan Kantor Sekretariat Jenderal DPP WALUBI
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-gray-600">
+                    <div className="space-y-1.5 p-4 bg-white rounded-2xl border border-gray-200 shadow-xs">
+                      <div className="flex items-center gap-2 text-red-700 font-bold text-xs uppercase tracking-wider">
+                        <MapPin className="w-4 h-4" />
+                        <span>Alamat Kantor Pusat</span>
+                      </div>
+                      <p className="font-semibold text-gray-900 leading-snug">
+                        Gedung BERCA Lantai 2
+                      </p>
+                      <p className="text-gray-500 leading-relaxed">
+                        Jl. Abdul Muis No.62 Jakarta Pusat - DKI Jakarta 10160
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5 p-4 bg-white rounded-2xl border border-gray-200 shadow-xs">
+                      <div className="flex items-center gap-2 text-blue-700 font-bold text-xs uppercase tracking-wider">
+                        <Phone className="w-4 h-4" />
+                        <span>Kontak Resmi & Surat</span>
+                      </div>
+                      <p className="font-semibold text-gray-900">
+                        Telp: +62 21 - 3518801
+                      </p>
+                      <p className="text-gray-500">
+                        Fax: +62 21 - 3522240
+                      </p>
+                      <p className="text-red-600 font-medium pt-0.5">
+                        Email: dpp@walubi.or.id
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5 p-4 bg-white rounded-2xl border border-gray-200 shadow-xs">
+                      <div className="flex items-center gap-2 text-amber-700 font-bold text-xs uppercase tracking-wider">
+                        <Clock className="w-4 h-4" />
+                        <span>Jam Kerja Pelayanan</span>
+                      </div>
+                      <p className="font-semibold text-gray-900">
+                        Senin – Jumat: 08.00 – 14.00 WIB
+                      </p>
+                      <p className="text-gray-500 leading-relaxed">
+                        Sabtu, Minggu & Hari Libur Nasional: Tutup (Kecuali agenda khusus/kegiatan nasional WALUBI)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
       </div>
       </ScrollReveal>
@@ -2654,6 +3389,15 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
           </div>
         </div>
       )}
+
+      {/* Bagan Personalia Editor Modal */}
+      <BaganPersonaliaEditorModal
+        isOpen={isBaganEditorOpen}
+        onClose={() => setIsBaganEditorOpen(false)}
+        organizationContent={content}
+        onSave={handleSaveBaganPersonalia}
+        initialTab={baganEditorInitialTab}
+      />
 
     </div>
   );
