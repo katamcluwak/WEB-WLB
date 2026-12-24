@@ -140,7 +140,7 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
       if (res?.retryAfterSeconds) {
         setResetCooldown(Number(res.retryAfterSeconds));
       }
-      setError(res?.error || 'Gagal mengirimkan kode OTP reset via email.');
+      setError(typeof res?.error === 'string' ? res.error : res?.error?.message || 'Gagal mengirimkan kode OTP reset via email.');
     }
   };
 
@@ -183,7 +183,7 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
       setCloudflareResetKey((k) => k + 1);
       setNotice(res.message || 'Kata sandi Super Administrator berhasil direset! Silakan masuk dengan kata sandi baru Anda.');
     } else {
-      setError(res?.error || 'Verifikasi OTP gagal. Periksa kembali kode OTP Anda.');
+      setError(typeof res?.error === 'string' ? res.error : res?.error?.message || 'Verifikasi OTP gagal. Periksa kembali kode OTP Anda.');
     }
   };
 
@@ -217,7 +217,7 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
           }
         }, 600);
       } else {
-        setError(res?.error || 'Login gagal. Silakan periksa kembali kredensial Anda.');
+        setError(typeof res?.error === 'string' ? res.error : res?.error?.message || 'Login gagal. Silakan periksa kembali kredensial Anda.');
         setIsCloudflareVerified(false);
         setCloudflareResetKey(k => k + 1);
       }
