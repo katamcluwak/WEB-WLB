@@ -9,9 +9,11 @@ const __dirname = path.dirname(__filename);
 const LOCAL_UPLOADS_DIR = path.resolve(__dirname, '../public/uploads');
 
 // Pastikan direktori lokal ada
-if (!fs.existsSync(LOCAL_UPLOADS_DIR)) {
-  fs.mkdirSync(LOCAL_UPLOADS_DIR, { recursive: true });
-}
+try {
+  if (!fs.existsSync(LOCAL_UPLOADS_DIR)) {
+    fs.mkdirSync(LOCAL_UPLOADS_DIR, { recursive: true });
+  }
+} catch {}
 
 /**
  * Universal Storage Adapter

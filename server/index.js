@@ -146,9 +146,11 @@ export async function createApp({ enableSchedulers = false, emailSender = null }
 
   // Static uploads serving dengan Cache-Control 7 hari untuk efisiensi bandwidth seluler
   const uploadsDir = path.join(__dirname, '../public/uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  }
+  try {
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+  } catch {}
   app.use('/uploads', express.static(uploadsDir, {
     maxAge: '7d',
     etag: true,
@@ -156,9 +158,11 @@ export async function createApp({ enableSchedulers = false, emailSender = null }
   }));
 
   const backupsDir = path.join(__dirname, 'backups');
-  if (!fs.existsSync(backupsDir)) {
-    fs.mkdirSync(backupsDir, { recursive: true });
-  }
+  try {
+    if (!fs.existsSync(backupsDir)) {
+      fs.mkdirSync(backupsDir, { recursive: true });
+    }
+  } catch {}
 
   const newsScheduler = createNewsScheduler({ logActivity });
 
