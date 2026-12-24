@@ -2005,10 +2005,7 @@ export default function TipitakaPage({ onNavigate, params = EMPTY_PARAMS }) {
             )}
 
             {/* BOTTOM CHAPTER NAVIGATION BAR */}
-            <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-200 dark:border-zinc-800">
-              <div className="text-xs text-gray-500 font-medium">
-                Kitab Suci Tipiṭaka • Disajikan oleh Dewan Pimpinan Pusat WALUBI
-              </div>
+            <div className="pt-6 flex flex-col sm:flex-row items-center justify-end gap-4 border-t border-gray-200 dark:border-zinc-800">
               <button
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs flex items-center gap-2 cursor-pointer transition-all shadow-2xs"
