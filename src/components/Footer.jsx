@@ -3,7 +3,6 @@ import { Phone, Mail, MapPin, ExternalLink, Lock, ShieldCheck, Edit3 } from 'luc
 import { WALUBI_INFO } from '../data/walubiData';
 import { useAdmin } from '../context/AdminContext';
 import SocialMediaEditorModal from './admin/SocialMediaEditorModal';
-import PrivacyPolicyModal from './common/PrivacyPolicyModal';
 
 export default function Footer({
   onNavigate,
@@ -21,7 +20,6 @@ export default function Footer({
 }) {
   const { isAuthenticated, currentUser, isModuleEnabled, menuTitles, siteInfo } = useAdmin();
   const [isSocialModalOpen, setIsSocialModalOpen] = useState(false);
-  const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState(false);
   const isAdmin = Boolean(isAuthenticated && (currentUser?.role === 'Administrator' || currentUser?.role === 'Super Administrator'));
 
   const socials = siteInfo?.socials || WALUBI_INFO.socials;
@@ -396,14 +394,6 @@ export default function Footer({
         >
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-center sm:text-left">
             <p>© 2026 DPP WALUBI - Perwakilan Umat Buddha Indonesia. All Rights Reserved.</p>
-            <span className="hidden sm:inline text-gray-300">•</span>
-            <button
-              type="button"
-              onClick={() => setIsPrivacyModalOpen(true)}
-              className="text-gray-500 hover:text-blue-700 hover:underline transition-colors cursor-pointer"
-            >
-              Kebijakan Privasi (UU PDP)
-            </button>
           </div>
           
           <div className="flex items-center gap-4">
@@ -428,12 +418,6 @@ export default function Footer({
           </div>
         </div>
       </div>
-
-      {/* Modal Kebijakan Privasi UU PDP */}
-      <PrivacyPolicyModal
-        isOpen={isPrivacyModalOpen}
-        onClose={() => setIsPrivacyModalOpen(false)}
-      />
 
       {/* Modal Editor Link Medsos Khusus Administrator */}
       {isAdmin && (
