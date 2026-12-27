@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1798094265.7434766,
-    "seen": 1798094274.660502,
-    "ast_hash": "c5630a09cb2fa340cabfe575615ec7a7",
+    "mtime": 1798379304.4718747,
+    "seen": 1798379504.287597,
+    "ast_hash": "5ad223315a2ec02ca5ac0c6a21d86761",
     "semantic_hash": ""
   },
   "public/manifest.json": {
@@ -60,14 +60,14 @@
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1798377395.131744,
-    "seen": 1798377399.590226,
-    "ast_hash": "0c2216880e6d5d04377315da547cc628",
+    "mtime": 1798378636.4192333,
+    "seen": 1798379504.287911,
+    "ast_hash": "81cc18d39f1f0fefbdc01e75de211b2b",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
-    "mtime": 1798376796.186889,
-    "seen": 1798377399.590227,
+    "mtime": 1798378636.4199514,
+    "seen": 1798379504.287911,
     "ast_hash": "d751713988987e9331980363e24189ce",
     "semantic_hash": ""
   },
@@ -90,8 +90,8 @@
     "semantic_hash": ""
   },
   "server/data/frontpage_settings.json": {
-    "mtime": 1798376752.79224,
-    "seen": 1798377399.5902662,
+    "mtime": 1798378636.4226665,
+    "seen": 1798379504.287978,
     "ast_hash": "e123a19e543d8c7ccf06b71a42741bed",
     "semantic_hash": ""
   },
@@ -108,8 +108,8 @@
     "semantic_hash": ""
   },
   "server/data/menu_titles.json": {
-    "mtime": 1798120183.8396044,
-    "seen": 1798120453.083519,
+    "mtime": 1798377408.004664,
+    "seen": 1798379504.288013,
     "ast_hash": "7515dcfaabce9bc8199c3e2cc66a7398",
     "semantic_hash": ""
   },
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "src/components/WaisakModal.jsx": {
-    "mtime": 1798377363.3316429,
-    "seen": 1798377399.591465,
-    "ast_hash": "879ca314cb9f1cc571cd9776168fbfa9",
+    "mtime": 1798377426.930827,
+    "seen": 1798379504.289121,
+    "ast_hash": "41ceb75f7fbc10617b295f10c9de6c6f",
     "semantic_hash": ""
   },
   "src/components/WorldBuddhistNewsCard.jsx": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/WaisakEditorModal.jsx": {
-    "mtime": 1798377355.5061302,
-    "seen": 1798377399.5920792,
-    "ast_hash": "1383b437e37ab993442eb90f5ac53802",
+    "mtime": 1798377426.9346223,
+    "seen": 1798379504.2897239,
+    "ast_hash": "377d3021eb86e347c620360478574322",
     "semantic_hash": ""
   },
   "src/components/admin/WebsiteReportView.jsx": {
@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/tabs/VideoTab.jsx": {
-    "mtime": 1798377355.5229232,
-    "seen": 1798377399.592443,
-    "ast_hash": "43bbfe3439815672265deacb32fbeada",
+    "mtime": 1798377426.9355347,
+    "seen": 1798379504.290058,
+    "ast_hash": "3150cc074fbcf7712746880f3438dacb",
     "semantic_hash": ""
   },
   "src/components/admin/tabs/WaisakTab.jsx": {
@@ -624,9 +624,9 @@
     "semantic_hash": ""
   },
   "src/components/magazine/MagazineFlipbookModal.jsx": {
-    "mtime": 1798377355.537623,
-    "seen": 1798377399.593005,
-    "ast_hash": "68ca45bce496230f7b93aae9d653720a",
+    "mtime": 1798377426.936179,
+    "seen": 1798379504.290605,
+    "ast_hash": "7040a74a5eb21b06d20b7ae0b3129695",
     "semantic_hash": ""
   },
   "src/context/AdminContext.jsx": {
@@ -756,9 +756,9 @@
     "semantic_hash": ""
   },
   "src/pages/WaisakPage.jsx": {
-    "mtime": 1798377363.356277,
-    "seen": 1798377399.5935428,
-    "ast_hash": "0fbb77288516b85aaa6d810eed2a7874",
+    "mtime": 1798377426.938794,
+    "seen": 1798379504.291116,
+    "ast_hash": "e36f57fb2da2e2c82d490257ce5c6ccc",
     "semantic_hash": ""
   },
   "src/services/api.js": {
@@ -1314,8 +1314,8 @@
     "semantic_hash": ""
   },
   "src/pages/TipitakaPage.jsx": {
-    "mtime": 1798121861.1479602,
-    "seen": 1798123230.786153,
+    "mtime": 1798378636.423365,
+    "seen": 1798379504.291085,
     "ast_hash": "4a2fa9b65d02bf5696bd1409ba18ec21",
     "semantic_hash": ""
   },
@@ -1326,14 +1326,14 @@
     "semantic_hash": ""
   },
   "server/data/tipitaka_settings.json": {
-    "mtime": 1798377393.871563,
-    "seen": 1798377399.590529,
+    "mtime": 1798378636.4229193,
+    "seen": 1798379504.288217,
     "ast_hash": "69571366959097505bdf3fc005a792c1",
     "semantic_hash": ""
   },
   "src/components/admin/tabs/TipitakaTab.jsx": {
-    "mtime": 1798121765.711673,
-    "seen": 1798123230.7681448,
+    "mtime": 1798378636.4231176,
+    "seen": 1798379504.290057,
     "ast_hash": "f36c7fbd32df71b1afd94268ba0d1f77",
     "semantic_hash": ""
   },
@@ -1440,8 +1440,8 @@
     "semantic_hash": ""
   },
   "server/data/gdrive_backups_log.json": {
-    "mtime": 1798375465.4916308,
-    "seen": 1798377399.590267,
+    "mtime": 1798378636.4228253,
+    "seen": 1798379504.2879791,
     "ast_hash": "0edceea8b352540e3a89f2da32f27b0d",
     "semantic_hash": ""
   },
@@ -1704,9 +1704,9 @@
     "semantic_hash": ""
   },
   "src/pages/ViharaPage.jsx": {
-    "mtime": 1798377355.558389,
-    "seen": 1798377399.593527,
-    "ast_hash": "153145988d25e79589f8ba2aa9ffba10",
+    "mtime": 1798377426.938064,
+    "seen": 1798379504.291101,
+    "ast_hash": "cce5fb09342e98acd377d737296c4e31",
     "semantic_hash": ""
   },
   "src/utils/articleContentLoader.js": {
@@ -1907,28 +1907,16 @@
     "ast_hash": "5abc265add4cf48bcb352f4d728abe00",
     "semantic_hash": ""
   },
-  "vercel.json": {
-    "mtime": 1798092448.9229705,
-    "seen": 1798092455.060724,
-    "ast_hash": "d24c80aa022fc716bb375269e34e7b41",
-    "semantic_hash": ""
-  },
-  "api/[...path].js": {
-    "mtime": 1798093097.5274644,
-    "seen": 1798093101.5655758,
-    "ast_hash": "63312adc767421576801b36b10ed0212",
-    "semantic_hash": ""
-  },
   ".github/workflows/deploy-gh-pages.yml": {
-    "mtime": 1798122938.1739702,
-    "seen": 1798123230.6389918,
+    "mtime": 1798378636.4134748,
+    "seen": 1798379504.287483,
     "ast_hash": "db719e4b74a2804e7da98f0255eca9bb",
     "semantic_hash": ""
   },
   "package-lock.json": {
-    "mtime": 1798083724.0827713,
-    "seen": 1798084635.508387,
-    "ast_hash": "416a6d171911a2c2c93c4e30a1d97ce7",
+    "mtime": 1798379043.9347117,
+    "seen": 1798379504.292255,
+    "ast_hash": "6762e44669e30ebcb04f782de905f91e",
     "semantic_hash": ""
   },
   "server/package-lock.json": {
