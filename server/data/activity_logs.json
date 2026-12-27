@@ -1,5 +1,161 @@
 [
   {
+    "id": 1798377408005,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "ip": "127.0.0.1",
+    "user_agent": "System",
+    "created_at": "2026-12-27T13:16:48.005Z"
+  },
+  {
+    "id": 1798376796187,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_AGENDA",
+    "entity_type": "AGENDA",
+    "entity_id": "5",
+    "details": "Menghapus agenda ID: 5",
+    "ip": "127.0.0.1",
+    "user_agent": "System",
+    "created_at": "2026-12-27T13:06:36.187Z"
+  },
+  {
+    "id": 1798376789350,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_AGENDA",
+    "entity_type": "AGENDA",
+    "entity_id": "3",
+    "details": "Menghapus agenda ID: 3",
+    "ip": "127.0.0.1",
+    "user_agent": "System",
+    "created_at": "2026-12-27T13:06:29.350Z"
+  },
+  {
+    "id": 1798376787740,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_AGENDA",
+    "entity_type": "AGENDA",
+    "entity_id": "2",
+    "details": "Menghapus agenda ID: 2",
+    "ip": "127.0.0.1",
+    "user_agent": "System",
+    "created_at": "2026-12-27T13:06:27.740Z"
+  },
+  {
+    "id": 1798376785587,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "DELETE_AGENDA",
+    "entity_type": "AGENDA",
+    "entity_id": "1",
+    "details": "Menghapus agenda ID: 1",
+    "ip": "127.0.0.1",
+    "user_agent": "System",
+    "created_at": "2026-12-27T13:06:25.587Z"
+  },
+  {
+    "id": 1798376752792,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "ip": "127.0.0.1",
+    "user_agent": "System",
+    "created_at": "2026-12-27T13:05:52.792Z"
+  },
+  {
+    "id": 1798376752786,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_FRONTPAGE",
+    "entity_type": "SETTINGS",
+    "entity_id": "FRONTPAGE",
+    "details": "Memperbarui tampilan beranda",
+    "ip": "127.0.0.1",
+    "user_agent": "System",
+    "created_at": "2026-12-27T13:05:52.786Z"
+  },
+  {
+    "id": 1798376482896,
+    "user_id": 1,
+    "username": "Administrator DPP WALUBI",
+    "action": "CREATE_ARTICLE",
+    "entity_type": "ARTICLE",
+    "entity_id": "1798376482828",
+    "details": "Membuat berita baru: WALUBI Bersama DPC Srikandi Jaga Desa Kabupaten Bogor Salurkan 250 Paket Bantuan Sosial di Cibinong",
+    "ip": "127.0.0.1",
+    "user_agent": "System",
+    "created_at": "2026-12-27T13:01:22.896Z"
+  },
+  {
+    "id": 1798375724672,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "ip": "::1",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "created_at": "2026-12-27T12:48:44.672Z"
+  },
+  {
+    "id": 1798375694354,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "ip": "::1",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.167 Safari/537.36 Antigravity/2.43.1",
+    "created_at": "2026-12-27T12:48:14.354Z"
+  },
+  {
+    "id": 1798120903238,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "ip": "::1",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.167 Safari/537.36 Antigravity/2.43.0",
+    "created_at": "2026-12-24T14:01:43.238Z"
+  },
+  {
+    "id": 1798120183840,
+    "user_id": 1,
+    "username": "Admin",
+    "action": "UPDATE_MENU_TITLES",
+    "entity_type": "SETTINGS",
+    "entity_id": "MENUS",
+    "details": "Mengubah judul label menu navigasi",
+    "ip": "127.0.0.1",
+    "user_agent": "System",
+    "created_at": "2026-12-24T13:49:43.840Z"
+  },
+  {
+    "id": 1798119789944,
+    "user_id": 1,
+    "username": "admin",
+    "action": "LOGIN",
+    "entity_type": "USER",
+    "entity_id": "1",
+    "details": "Login Super Administrator terverifikasi",
+    "ip": "::1",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.167 Safari/537.36 Antigravity/2.43.0",
+    "created_at": "2026-12-24T13:43:09.944Z"
+  },
+  {
     "id": 1797837145150,
     "user_id": 1,
     "username": "admin",
@@ -5008,135 +5164,5 @@
     "entity_id": "MENUS",
     "details": "Mengubah judul label menu navigasi",
     "created_at": "2026-11-03T10:40:39.190Z"
-  },
-  {
-    "id": 1793543720180,
-    "user_id": 1,
-    "username": "AutoScheduler",
-    "action": "FETCH_WORLD_BUDDHIST_NEWS",
-    "entity_type": "NEWS",
-    "entity_id": "GLOBAL",
-    "details": "2 berita baru masuk antrian persetujuan admin",
-    "created_at": "2026-11-01T14:35:20.180Z"
-  },
-  {
-    "id": 1793450894102,
-    "user_id": 1,
-    "username": "AutoScheduler",
-    "action": "FETCH_WORLD_BUDDHIST_NEWS",
-    "entity_type": "NEWS",
-    "entity_id": "GLOBAL",
-    "details": "2 berita baru masuk antrian persetujuan admin",
-    "created_at": "2026-10-31T12:48:14.102Z"
-  },
-  {
-    "id": 1793361923713,
-    "user_id": 1,
-    "username": "AutoScheduler",
-    "action": "FETCH_WORLD_BUDDHIST_NEWS",
-    "entity_type": "NEWS",
-    "entity_id": "GLOBAL",
-    "details": "3 berita baru masuk antrian persetujuan admin",
-    "created_at": "2026-10-30T12:05:23.713Z"
-  },
-  {
-    "id": 1793317882776,
-    "user_id": 1,
-    "username": "AutoScheduler",
-    "action": "FETCH_WORLD_BUDDHIST_NEWS",
-    "entity_type": "NEWS",
-    "entity_id": "GLOBAL",
-    "details": "1 berita baru masuk antrian persetujuan admin",
-    "created_at": "2026-10-29T23:51:22.776Z"
-  },
-  {
-    "id": 1793294275123,
-    "user_id": 1,
-    "username": "AutoScheduler",
-    "action": "FETCH_WORLD_BUDDHIST_NEWS",
-    "entity_type": "NEWS",
-    "entity_id": "GLOBAL",
-    "details": "1 berita baru masuk antrian persetujuan admin",
-    "created_at": "2026-10-29T17:17:55.123Z"
-  },
-  {
-    "id": 1793209656475,
-    "user_id": 1,
-    "username": "AutoScheduler",
-    "action": "FETCH_WORLD_BUDDHIST_NEWS",
-    "entity_type": "NEWS",
-    "entity_id": "GLOBAL",
-    "details": "1 berita baru masuk antrian persetujuan admin",
-    "created_at": "2026-10-28T17:47:36.475Z"
-  },
-  {
-    "id": 1793166165098,
-    "user_id": 1,
-    "username": "Admin",
-    "action": "UPDATE_MAINTENANCE_MODE",
-    "entity_type": "SETTINGS",
-    "entity_id": "MAINTENANCE",
-    "details": "Mengubah status maintenance: NONAKTIF",
-    "created_at": "2026-10-28T05:42:45.098Z"
-  },
-  {
-    "id": 1793164002366,
-    "user_id": 1,
-    "username": "Admin",
-    "action": "UPDATE_SITE_MODULES",
-    "entity_type": "SETTINGS",
-    "entity_id": "MODULES",
-    "details": "Mengubah konfigurasi On/Off modul",
-    "created_at": "2026-10-28T05:06:42.366Z"
-  },
-  {
-    "id": 1793163524976,
-    "user_id": 1,
-    "username": "Admin",
-    "action": "UPDATE_MAINTENANCE_MODE",
-    "entity_type": "SETTINGS",
-    "entity_id": "MAINTENANCE",
-    "details": "Mengubah status maintenance: AKTIF",
-    "created_at": "2026-10-28T04:58:44.976Z"
-  },
-  {
-    "id": 1793163517891,
-    "user_id": 1,
-    "username": "Admin",
-    "action": "UPDATE_SITE_MODULES",
-    "entity_type": "SETTINGS",
-    "entity_id": "MODULES",
-    "details": "Mengubah konfigurasi On/Off modul",
-    "created_at": "2026-10-28T04:58:37.891Z"
-  },
-  {
-    "id": 1793163416358,
-    "user_id": 1,
-    "username": "Brilian Moktar, S.E., M.M. (DPD WALUBI Sumatera Utara)",
-    "action": "CREATE_ARTICLE",
-    "entity_type": "ARTICLE",
-    "entity_id": "1793163416319",
-    "details": "Membuat berita baru: AMANAH DAYA NUSANTARA",
-    "created_at": "2026-10-28T04:56:56.358Z"
-  },
-  {
-    "id": 1793157422606,
-    "user_id": 1,
-    "username": "Admin",
-    "action": "ADD_RSS_SOURCE",
-    "entity_type": "SETTINGS",
-    "entity_id": "custom-1793157422606",
-    "details": "Sumber RSS ditambahkan: Buddhist Channel",
-    "created_at": "2026-10-28T03:17:02.606Z"
-  },
-  {
-    "id": 1793108450236,
-    "user_id": 1,
-    "username": "AutoScheduler",
-    "action": "FETCH_WORLD_BUDDHIST_NEWS",
-    "entity_type": "NEWS",
-    "entity_id": "GLOBAL",
-    "details": "3 berita baru masuk antrian persetujuan admin",
-    "created_at": "2026-10-27T13:40:50.236Z"
   }
 ]

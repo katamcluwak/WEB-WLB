@@ -3,7 +3,7 @@
   "defaultFontSize": "sm",
   "defaultTheme": "sepia",
   "announcementEnabled": true,
-  "announcementText": "Selamat membaca Kitab Suci Tipiṭaka Pāḷi Chaṭṭha Saṅgāyana (Dwi-Bahasa Pāḷi - Indonesia) DPP WALUBI.",
+  "announcementText": "Halaman Kitab Suci Tipiṭaka Pāḷi masih dalam pengembangan",
   "engine": "Google Neural Machine Translation (NMT)",
   "paliGlossaryEnabled": true,
   "autoPrecachePopular": true,

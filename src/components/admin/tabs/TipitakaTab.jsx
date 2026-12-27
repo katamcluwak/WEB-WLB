@@ -90,7 +90,7 @@ export default function TipitakaTab({ currentUser, onNavigate }) {
   const [theme, setTheme] = useState('sepia');
   const [announcementEnabled, setAnnouncementEnabled] = useState(true);
   const [announcementText, setAnnouncementText] = useState(
-    'Selamat membaca Kitab Suci Tipiṭaka Pāḷi (Chaṭṭha Saṅgāyana) dwi-bahasa resmi DPP WALUBI.'
+    'Halaman Kitab Suci Tipiṭaka Pāḷi masih dalam pengembangan'
   );
 
   // -------------------------------------------------------------
