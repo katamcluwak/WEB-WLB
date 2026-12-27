@@ -1,17 +1,17 @@
 # Graph Report - WEB-WLB  (2026-12-27)
 
 ## Corpus Check
-- 289 files · ~1,147,504 words
+- 290 files · ~1,147,670 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 3, .example 2, .conf 1)
 
 ## Summary
-- 1523 nodes · 4257 edges · 80 communities (62 shown, 18 thin omitted)
+- 1553 nodes · 4288 edges · 75 communities (62 shown, 13 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 117 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7e2791ff`
+- Built from commit: `a7dad310`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,13 +20,13 @@
 - securityMiddleware.js
 - ViharaPage.jsx
 - AdminLoginModal.jsx
-- QuickArticleModal.jsx
+- jekyll-gh-pages.yml
 - ref_url
-- updatePageSEO
+- ArticlePage.jsx
 - 2. Struktur Tabel & Skema Relasi
 - socialShareService.js
 - fetch_all_data.py
-- uploadFile
+- articleArchive.test.js
 - server/package.json
 - manifest.json
 - sw.js
@@ -42,24 +42,24 @@
 - walubi-db
 - 📘 PANDUAN DEPLOYMENT & GO-LIVE PRODUKSI
 - buddhistNewsFetcher.js
-- DpdPage.jsx
+- BaksosPage.jsx
 - TipitakaPage.jsx
 - deploy-gh-pages.yml
 - enrich_authentic_buddhist_articles.js
 - DhammapadaQuoteWidget.jsx
 - SettingsTab.jsx
 - ErrorBoundary
-- fileDb.js
+- readCollection
 - WartaDuniaTab.jsx
 - tipitakaRoutes.js
-- ScrollReveal
+- DpdPage.jsx
 - tipitakaTranslator.js
 - articlesRoutes.js
 - 🇮🇩 PANDUAN DEPLOY PRODUKSI - PORTAL RESMI DPP WALUBI (walubi.or.id)
 - scripts
 - steps
 - test_pali_nmt.cjs
-- index.js
+- baganPdfExport.js
 - ref_path
 - api.integration.test.js
 - EmailRecoverySettingsPanel.jsx
@@ -70,30 +70,25 @@
 - api.js
 - devDependencies
 - adminTabGuard.js
-- readCollection
+- RoleManagerTab.jsx
 - LiturgyPage.jsx
-- CuratorWhatsAppModal.jsx
+- TopTicker.jsx
 - 2. Pendekatan yang Dipilih (Approaches & Keputusan)
 - curatorWaHelper.js
 - ref_path
 - dependencies
-- lucide-react
+- VideoPage.jsx
 - generateTipitakaCore.js
-- 2. Arsitektur & Alur Data
-- dompurify
+- mediaCleanupHelper.js
+- SearchPage.jsx
 - test_fetch_all.js
 - MajelisLogos.jsx
 - PwaInstallPrompt.jsx
-- dotenv@^16.4.5
+- jspdf
 - isAdminSubdomain
 - nodemailer@^10.6.8
 - page-flip@^2.0.7
 - sharp@^0.35.5
-- express@^4.19.2
-- @google/generative-ai@^0.24.1
-- node-fetch@^3.3.2
-- react-pageflip
-- xml2js@^0.6.2
 
 ## God Nodes (most connected - your core abstractions)
 1. `useAdmin()` - 146 edges
@@ -110,47 +105,47 @@
 ## Surprising Connections (you probably didn't know these)
 - `B. Bug Aktif` --references--> `createFullBackup()`  [INFERRED]
   docs/superpowers/specs/2026-12-18-full-remediation-design.md → scripts/backup_walubi.js
-- `Task 1: Layanan Pengarsipan Artikel Backend & Scheduler (`server/articleArchiveService.js`, `server/index.js`)` --references--> `runArticleAutoArchive()`  [INFERRED]
-  docs/superpowers/plans/2026-12-21-article-auto-archive.md → server/articleArchiveService.js
 - `A. Layanan Pengarsipan Backend (`server/articleArchiveService.js`)` --references--> `runArticleAutoArchive()`  [INFERRED]
   docs/superpowers/specs/2026-12-21-article-auto-archive-design.md → server/articleArchiveService.js
 - `A. Backend Email Service (`server/emailService.js`)` --references--> `getJwtSecret()`  [INFERRED]
   docs/superpowers/specs/2026-12-21-superadmin-email-reset-design.md → server/jwtHelper.js
-- `Task 1: Test Harness Setup & Active Bug Fixes` --references--> `resolveValidAdminTab()`  [INFERRED]
-  docs/superpowers/plans/2026-12-19-full-remediation-plan.md → src/components/admin/adminTabGuard.js
+- `1.5 Add Semantic `<h1>` Headings on Homepage and `TipitakaPage`` --references--> `TipitakaPage()`  [INFERRED]
+  ACTION-PLAN.md → src/pages/TipitakaPage.jsx
+- `Task 1: Layanan Pengarsipan Artikel Backend & Scheduler (`server/articleArchiveService.js`, `server/index.js`)` --references--> `runArticleAutoArchive()`  [INFERRED]
+  docs/superpowers/plans/2026-12-21-article-auto-archive.md → server/articleArchiveService.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (80 total, 18 thin omitted)
+## Communities (75 total, 13 thin omitted)
 
 ### Community 0 - "emailService.js"
 Cohesion: 0.15
 Nodes (21): Task 2: Super Admin Email OTP Reset & Admin Email Settings Endpoints (`server/routes/authRoutes.js`), ALLOWED_MODES, buildSuperAdminOtpEmail(), decryptSecret(), defaultSmtpTransportFactory(), deriveAesKey(), encryptSecret(), getAppsScriptEmailTemplate() (+13 more)
 
 ### Community 1 - "securityMiddleware.js"
-Cohesion: 0.14
-Nodes (21): Global Constraints, Pengarsipan Otomatis Artikel Berita (> 2 Tahun) Implementation Plan, Review Focus, Task 1: Layanan Pengarsipan Artikel Backend & Scheduler (`server/articleArchiveService.js`, `server/index.js`), Task 2: Penegakan Visibilitas Publik Opsi 2 & Endpoint Manajemen Arsip (`server/routes/articlesRoutes.js`), Global Constraints, Reset Kata Sandi Super Administrator via Autentikasi Email Implementation Plan, Review Focus (+13 more)
+Cohesion: 0.13
+Nodes (23): Global Constraints, Task 2: Penegakan Visibilitas Publik Opsi 2 & Endpoint Manajemen Arsip (`server/routes/articlesRoutes.js`), Global Constraints, Reset Kata Sandi Super Administrator via Autentikasi Email Implementation Plan, Review Focus, Task 1: Backend Dual-Transport Email Service & Dependency (`server/emailService.js`), B. Penegakan Visibilitas Publik & Endpoint Admin (`server/routes/articlesRoutes.js`), 3. Arsitektur & Komponen (+15 more)
 
 ### Community 2 - "ViharaPage.jsx"
-Cohesion: 0.25
-Nodes (13): xlsx, OverviewTab(), ViharasTab(), ViharaImportModal(), ViharaDirectoryModal(), calculateDistanceKm(), getGoogleMapsNavigationUrl(), matchesMajelis() (+5 more)
+Cohesion: 0.23
+Nodes (14): xlsx, OverviewTab(), ViharasTab(), ViharaImportModal(), ViharaDirectoryModal(), calculateDistanceKm(), getGoogleMapsNavigationUrl(), matchesMajelis() (+6 more)
 
 ### Community 3 - "AdminLoginModal.jsx"
-Cohesion: 0.24
-Nodes (12): AdminLoginModal(), AspirationModal(), CloudflareTurnstile, DPD_ACCOUNTS, DPD_DEFAULT_PASSWORD, MAJELIS_ACCESS_RULES, MAJELIS_ACCOUNTS, MAJELIS_DEFAULT_PASSWORD (+4 more)
+Cohesion: 0.16
+Nodes (18): AdminLoginModal(), AspirationModal(), CloudflareTurnstile, DPD_ACCOUNTS, MAJELIS_ACCESS_RULES, MAJELIS_ACCOUNTS, MAJELIS_DEFAULT_PASSWORD, AspirationPage() (+10 more)
 
-### Community 4 - "QuickArticleModal.jsx"
-Cohesion: 0.10
-Nodes (42): Task 6: Frontend Modularization & Bundle Size Optimization, ArticleEditorModal(), ArticlePreviewModal(), DpdUserDashboard(), InstagramIcon(), QuickArticleModal(), ArticleDatePickerField(), ArticlePhotoCollage() (+34 more)
+### Community 4 - "jekyll-gh-pages.yml"
+Cohesion: 0.07
+Nodes (29): runs-on, steps, concurrency, cancel-in-progress, group, environment, needs, runs-on (+21 more)
 
 ### Community 5 - "ref_url"
-Cohesion: 0.16
-Nodes (12): BACKUP_DIR, createFullBackup(), __dirname, __filename, ROOT_DIR, BACKUP_DIR, __dirname, __filename (+4 more)
-
-### Community 6 - "updatePageSEO"
 Cohesion: 0.12
-Nodes (16): 1.1 Eliminate `#/` Hash Routing for Public Crawlable Pages, 1.2 Fix SSR Article & Waisak Routes (`server/index.js`), 1.3 Fix `/sitemap.xml` Fragment URLs (`server/index.js`), 1.4 Fix Missing & Conflicting Canonical Tags, 1.5 Add Semantic `<h1>` Headings on Homepage and `TipitakaPage`, 1. Immediate Blockers (Critical — Fix Immediately), 2. Quick Wins (High Impact, Low Effort — Fix Within 1 Week), 3. Strategic Improvements (1 Month+) (+8 more)
+Nodes (14): BACKUP_DIR, __dirname, __filename, ROOT_DIR, BACKUP_DIR, __dirname, __filename, log() (+6 more)
+
+### Community 6 - "ArticlePage.jsx"
+Cohesion: 0.06
+Nodes (45): 1.1 Eliminate `#/` Hash Routing for Public Crawlable Pages, 1.2 Fix SSR Article & Waisak Routes (`server/index.js`), 1.3 Fix `/sitemap.xml` Fragment URLs (`server/index.js`), 1.4 Fix Missing & Conflicting Canonical Tags, 1.5 Add Semantic `<h1>` Headings on Homepage and `TipitakaPage`, 1. Immediate Blockers (Critical — Fix Immediately), 2. Quick Wins (High Impact, Low Effort — Fix Within 1 Week), 3. Strategic Improvements (1 Month+) (+37 more)
 
 ### Community 7 - "2. Struktur Tabel & Skema Relasi"
 Cohesion: 0.10
@@ -164,9 +159,9 @@ Nodes (18): broadcastArticleToSocialMedia(), DEFAULT_CONFIG, __dirname, escapeHt
 Cohesion: 0.18
 Nodes (8): fetch_json(), download_file(), fetch_json(), fetch_url(), clean_html(), strip_tags(), main(), resolve_authentic_image()
 
-### Community 10 - "uploadFile"
-Cohesion: 0.19
-Nodes (20): DpdEditorModal(), DpdSettingsModal(), InstagramIcon(), LiveFrontpageCustomizer(), compressImageFile(), OrganizationEditorModal(), GoogleDriveIcon(), ImageUploadInput() (+12 more)
+### Community 10 - "articleArchive.test.js"
+Cohesion: 0.18
+Nodes (14): Pengarsipan Otomatis Artikel Berita (> 2 Tahun) Implementation Plan, Review Focus, Task 1: Layanan Pengarsipan Artikel Backend & Scheduler (`server/articleArchiveService.js`, `server/index.js`), DEFAULT_ARCHIVE_YEARS, getArchiveCutoffDate(), ID_MONTHS_MAP, isArticleEligibleForAutoArchive(), parseFlexibleArticleDate() (+6 more)
 
 ### Community 11 - "server/package.json"
 Cohesion: 0.08
@@ -181,16 +176,16 @@ Cohesion: 0.13
 Nodes (13): allArticles, articlesFile, BANNED_LIST, CLEAN_ARTICLES, __dirname, __filename, jsDataFile, news (+5 more)
 
 ### Community 16 - "App.jsx"
-Cohesion: 0.10
-Nodes (34): AdminDashboard, AdminLoginModal, ArticlePage, AspirationModal, AspirationPage, BaksosPage, DpdPage, DpdUserDashboard (+26 more)
+Cohesion: 0.11
+Nodes (32): AdminDashboard, AdminLoginModal, ArticlePage, AspirationModal, AspirationPage, BaksosPage, DpdPage, DpdUserDashboard (+24 more)
 
 ### Community 17 - "api.js"
-Cohesion: 0.12
-Nodes (25): Task 5: Frontend Local Challenge & Turnstile Config Sync, BackupRestoreView(), SocialShareTab(), changeDpdPasswordApi(), changeMajelisPasswordApi(), createApiArticle(), deleteApiArticle(), deleteRssSourceApi (+17 more)
+Cohesion: 0.10
+Nodes (32): Task 5: Frontend Local Challenge & Turnstile Config Sync, BackupRestoreView(), SocialShareTab(), broadcastArticleApi(), changeMajelisPasswordApi(), createApiArticle(), deleteApiArticle(), deleteApiArticlesBulk() (+24 more)
 
 ### Community 18 - "react"
-Cohesion: 0.10
-Nodes (25): react, AdminDashboard(), resolveValidAdminTab(), AgendaEditorModal(), CredentialRevealModal(), DpdAccountManager(), InstagramIcon(), DpdImportModal() (+17 more)
+Cohesion: 0.11
+Nodes (23): Task 1: Test Harness Setup & Active Bug Fixes, react, AdminDashboard(), resolveValidAdminTab(), AgendaEditorModal(), DpdImportModal(), AgendasTab(), AspirationsTab() (+15 more)
 
 ### Community 19 - "authRoutes.js"
 Cohesion: 0.14
@@ -201,8 +196,8 @@ Cohesion: 0.17
 Nodes (10): COLLECTION_METADATA, destPath, fs, path, PITAKA_LIST, POPULAR_RECOMMENDED_TEXTS, STRATA_LIST, TIPITAKA_BOOKS (+2 more)
 
 ### Community 21 - "mediaBackupRoutes.js"
-Cohesion: 0.12
-Nodes (26): appendGoogleDriveLog(), BACKUP_DIR, DATA_DIR, __dirname, executeGoogleDriveBackup(), __filename, GDRIVE_LOG_PATH, getGoogleAppsScriptTemplate() (+18 more)
+Cohesion: 0.13
+Nodes (25): createFullBackup(), getAllSnapshot(), appendGoogleDriveLog(), BACKUP_DIR, DATA_DIR, __dirname, executeGoogleDriveBackup(), __filename (+17 more)
 
 ### Community 22 - "enrich_remaining_articles.js"
 Cohesion: 0.17
@@ -218,11 +213,11 @@ Nodes (30): 1. Arsitektur Sistem & Spesifikasi, 2.1 Perbarui Sistem Operasi & Pa
 
 ### Community 26 - "buddhistNewsFetcher.js"
 Cohesion: 0.18
-Nodes (17): AUTHENTIC_SOURCE_IMAGES, BUDDHIST_RSS_SOURCES, CATEGORY_KEYWORDS, detectCategory(), extractImageUrl(), extractLink(), fetchRealOgImage(), fetchRssFeed() (+9 more)
+Nodes (18): AUTHENTIC_SOURCE_IMAGES, BUDDHIST_RSS_SOURCES, CATEGORY_KEYWORDS, detectCategory(), extractImageUrl(), extractLink(), fetchAndTranslateBuddhistNews(), fetchRealOgImage() (+10 more)
 
-### Community 28 - "DpdPage.jsx"
-Cohesion: 0.05
-Nodes (54): BaganPersonaliaEditorModal(), DpdTab(), BaksosChartsSection(), ID_NUMBER_FORMATTER, AnimatedCounter(), parseStatValue(), EMPTY_DPD_LIST, IndonesiaMap() (+46 more)
+### Community 28 - "BaksosPage.jsx"
+Cohesion: 0.10
+Nodes (28): BaksosEditorModal(), ID_NUMBER_FORMATTER, BaksosChartsSection(), ID_NUMBER_FORMATTER, AnimatedCounter(), parseStatValue(), EMPTY_DPD_LIST, IndonesiaMap() (+20 more)
 
 ### Community 29 - "TipitakaPage.jsx"
 Cohesion: 0.16
@@ -241,16 +236,16 @@ Cohesion: 0.28
 Nodes (4): DhammapadaQuoteWidget, ALL_DHAMMAPADA_VERSES, BUDDHIST_FLAG_THEMES, TIPITAKA_CORE_TEXTS
 
 ### Community 33 - "SettingsTab.jsx"
-Cohesion: 0.47
-Nodes (7): FacebookRoundIcon(), InstagramRoundIcon(), SocialMediaEditorModal(), YoutubeRoundIcon(), SettingsTab(), Footer(), WALUBI_INFO
+Cohesion: 0.26
+Nodes (12): LiveFrontpageCustomizer(), FacebookRoundIcon(), InstagramRoundIcon(), SocialMediaEditorModal(), YoutubeRoundIcon(), SettingsTab(), SidebarBannerEditorModal(), SidebarBannerWidget() (+4 more)
 
 ### Community 34 - "ErrorBoundary"
 Cohesion: 0.22
 Nodes (4): App(), ErrorBoundary, isChunkLoadError(), lazyWithRetry()
 
-### Community 35 - "fileDb.js"
-Cohesion: 0.13
-Nodes (24): Task 2: Serialized FileDB Write-Lock & Live MySQL `site_settings` Sync, C. Database, Konkurensi & Performa Backend, hydrateCollectionsFromMysql(), migrateJsonToMysql(), normalizeArticleIdForMysql(), saveArticles(), syncCollectionToMysql(), SYNCED_COLLECTION_SET (+16 more)
+### Community 35 - "readCollection"
+Cohesion: 0.11
+Nodes (36): Global Constraints, Portal WALUBI (`WEB-WLB`) Full Remediation Implementation Plan, Review Focus, Task 2: Serialized FileDB Write-Lock & Live MySQL `site_settings` Sync, Task 4: Modularize `server/index.js` into Express Routers (`server/routes/*`), Task 7: Root Repository Cleanup (`archive/`), Knowledge Graph Update & End-to-End Browser Verification, C. Database, Konkurensi & Performa Backend, D. Modularisasi Kode (Backend & Frontend) (+28 more)
 
 ### Community 36 - "WartaDuniaTab.jsx"
 Cohesion: 0.13
@@ -260,17 +255,17 @@ Nodes (29): ArticleCard(), formatDateTime(), timeAgo(), Toast(), WartaDuniaTab()
 Cohesion: 0.26
 Nodes (15): createTipitakaRoutes(), handleTranslateBatch(), handleTranslateSegment(), DEFAULT_SERVER_DIR, DEFAULT_TIPITAKA_SETTINGS, __dirname, __filename, getActor() (+7 more)
 
-### Community 38 - "ScrollReveal"
-Cohesion: 0.14
-Nodes (28): MagazineEditorModal(), MagazinesTab(), WaisakBooksTab(), WaisakBookEditorModal(), WaisakEditorModal(), failedPdfCoverUrls, PdfCoverImage(), ScrollReveal() (+20 more)
+### Community 38 - "DpdPage.jsx"
+Cohesion: 0.05
+Nodes (93): Task 6: Frontend Modularization & Bundle Size Optimization, pdfjs-dist, AdminBar(), ArticleEditorModal(), BaganPersonaliaEditorModal(), DpdEditorModal(), DpdSettingsModal(), InstagramIcon() (+85 more)
 
 ### Community 39 - "tipitakaTranslator.js"
 Cohesion: 0.09
 Nodes (12): cacheDir, fs, main(), path, __dirname, __filename, PALI_CANONICAL_WORDS, PALI_TERMS_DICT (+4 more)
 
 ### Community 40 - "articlesRoutes.js"
-Cohesion: 0.11
-Nodes (33): archiveSingleArticle(), DEFAULT_ARCHIVE_YEARS, getArchiveCutoffDate(), ID_MONTHS_MAP, isArticleEligibleForAutoArchive(), parseFlexibleArticleDate(), resolveArticleDateMs(), restoreArchivedArticle() (+25 more)
+Cohesion: 0.13
+Nodes (30): archiveSingleArticle(), restoreArchivedArticle(), syncArticleStatusesToMysql(), pool, testConnection(), __dirname, __filename, ROOT_DIR (+22 more)
 
 ### Community 41 - "🇮🇩 PANDUAN DEPLOY PRODUKSI - PORTAL RESMI DPP WALUBI (walubi.or.id)"
 Cohesion: 0.18
@@ -284,61 +279,61 @@ Nodes (15): scripts, backup, backup:cron, build, check, db:dump, dev, graphify (
 Cohesion: 0.11
 Nodes (17): jobs, verify, name, on, pull_request, push, branches, branches (+9 more)
 
-### Community 45 - "index.js"
-Cohesion: 0.13
-Nodes (20): Global Constraints, Portal WALUBI (`WEB-WLB`) Full Remediation Implementation Plan, Review Focus, Task 1: Test Harness Setup & Active Bug Fixes, Task 3: Security Challenge (HMAC + PoW), Strict CSP & Async Gzip Middleware, Task 4: Modularize `server/index.js` into Express Routers (`server/routes/*`), Task 7: Root Repository Cleanup (`archive/`), Knowledge Graph Update & End-to-End Browser Verification, D. Modularisasi Kode (Backend & Frontend) (+12 more)
+### Community 45 - "baganPdfExport.js"
+Cohesion: 0.29
+Nodes (9): html2canvas@^1.4.1, html2canvas, exportBaganHierarchyPdf(), createCanvasColorResolver(), hasModernColorFn(), replaceModernColorFunctions(), runWithSanitizedComputedColors(), sanitizeClonedDocumentForHtml2Canvas() (+1 more)
 
 ### Community 46 - "ref_path"
 Cohesion: 0.19
 Nodes (8): CATEGORY_DIMENSIONS, isImageMime(), optimizeImage(), SUPPORTED_IMAGE_MIMES, __dirname, __filename, LOCAL_UPLOADS_DIR, storageAdapter
 
 ### Community 47 - "api.integration.test.js"
-Cohesion: 0.07
-Nodes (31): getJwtSecret(), createChallenge(), hasLeadingZeroBits(), pendingChallenges, purgeExpiredChallenges(), signChallengePayload(), solvePowForTest(), verifyChallenge() (+23 more)
+Cohesion: 0.06
+Nodes (35): Task 3: Security Challenge (HMAC + PoW), Strict CSP & Async Gzip Middleware, BUNDLED_DATA_DIR, cache, __dirname, __filename, flushCollectionWrites(), writeHooks, writeQueues (+27 more)
 
 ### Community 48 - "EmailRecoverySettingsPanel.jsx"
 Cohesion: 0.73
 Nodes (5): Task 3: Frontend API Client, Modal Reset di Login, & Panel Konfigurasi Email Admin, EmailRecoverySettingsPanel(), fetchEmailSettingsApi(), saveEmailSettingsApi(), testEmailSettingsApi()
 
 ### Community 49 - "update_org_bagan.js"
-Cohesion: 0.08
-Nodes (19): credsFilePath, __dirname, __filename, main(), content, __dirname, endIndex, __filename (+11 more)
+Cohesion: 0.13
+Nodes (11): credsFilePath, __dirname, __filename, main(), content, __dirname, endIndex, __filename (+3 more)
 
 ### Community 50 - "walubiData.js"
-Cohesion: 0.05
-Nodes (48): agendaValues, articleValues, aspirationsPath, dpdValues, escapeSql(), magValues, modulesPath, outPath (+40 more)
+Cohesion: 0.07
+Nodes (38): agendaValues, articleValues, aspirationsPath, dpdValues, escapeSql(), magValues, modulesPath, outPath (+30 more)
 
 ### Community 51 - "useAdmin"
-Cohesion: 0.22
-Nodes (13): ActionBanners(), GlobalMaintenanceControlCard(), MaintenancePage, MenuTitlesEditorModal(), SiteModulesModal(), Navbar(), DocCard(), PdfViewer() (+5 more)
+Cohesion: 0.21
+Nodes (13): lucide-react, ActionBanners(), GlobalMaintenanceControlCard(), MaintenancePage, MajelisEditorModal(), MenuTitlesEditorModal(), SiteModulesModal(), Navbar() (+5 more)
 
 ### Community 52 - "Desain Fitur Reset Kata Sandi Super Administrator via Autentikasi Email"
-Cohesion: 0.22
-Nodes (8): 1. Tujuan & Batasan, 2. Pendekatan yang Dipilih (Approaches), 3. Arsitektur & Komponen, 4. Verifikasi & Pengujian, A. Backend Email Service (`server/emailService.js`), B. Alur OTP & Endpoint Reset Super Admin (`server/routes/authRoutes.js`), C. Antarmuka Pengguna (Frontend), Desain Fitur Reset Kata Sandi Super Administrator via Autentikasi Email
+Cohesion: 0.40
+Nodes (4): 1. Tujuan & Batasan, 2. Pendekatan yang Dipilih (Approaches), 4. Verifikasi & Pengujian, Desain Fitur Reset Kata Sandi Super Administrator via Autentikasi Email
 
 ### Community 53 - "api.js"
-Cohesion: 0.09
-Nodes (47): Task 3: Pembersihan Publik & Tab Arsip CMS Admin (`App.jsx`, `SearchPage.jsx`, `api.js`, `AdminContext.jsx`, `AdminDashboard.jsx`, `ArticlesTab.jsx`), AdminContext, AdminProvider(), BOILERPLATE_QUOTE_PATTERNS, DEFAULT_ASPIRATIONS, DEFAULT_CLOUDFLARE_SETTINGS, DEFAULT_DPD_BROADCASTS, DEFAULT_MENU_TITLES (+39 more)
+Cohesion: 0.10
+Nodes (46): Task 3: Pembersihan Publik & Tab Arsip CMS Admin (`App.jsx`, `SearchPage.jsx`, `api.js`, `AdminContext.jsx`, `AdminDashboard.jsx`, `ArticlesTab.jsx`), C. Frontend (`src/App.jsx`, `src/pages/SearchPage.jsx`, `src/services/api.js`, `src/context/AdminContext.jsx`, `src/components/admin/`), AdminContext, AdminProvider(), BOILERPLATE_QUOTE_PATTERNS, DEFAULT_ASPIRATIONS, DEFAULT_DPD_BROADCASTS, DEFAULT_MENU_TITLES (+38 more)
 
 ### Community 54 - "devDependencies"
-Cohesion: 0.16
-Nodes (13): devDependencies, tailwindcss@^4.0.0, @tailwindcss/vite@^4.0.0, vite@^6.0.0, @vitejs/plugin-react@^4.3.4, name, private, type (+5 more)
+Cohesion: 0.12
+Nodes (17): cors@^2.8.5, react-pageflip@^2.0.3, devDependencies, tailwindcss@^4.0.0, @tailwindcss/vite@^4.0.0, vite@^6.0.0, @vitejs/plugin-react@^4.3.4, cors (+9 more)
 
 ### Community 55 - "adminTabGuard.js"
 Cohesion: 0.25
 Nodes (7): CONTRIBUTOR_TABS, DPD_TABS, KCBI_TABS, MAJELIS_TABS, MEDIA_TABS, OPS_ADMIN_TABS, SUPER_ADMIN_ONLY_TABS
 
-### Community 56 - "readCollection"
-Cohesion: 0.22
-Nodes (16): fetchAndTranslateBuddhistNews(), inspectRssFeed(), getArticles(), readCollection(), extractSmartQuote(), isBoilerplateQuote(), isBoilerplateText(), buildWbnPortalArticle() (+8 more)
+### Community 56 - "RoleManagerTab.jsx"
+Cohesion: 0.27
+Nodes (7): CredentialRevealModal(), DpdAccountManager(), InstagramIcon(), MajelisAccountManager(), MassAccountResetPanel(), RoleManagerTab(), DEFAULT_SITE_MODULES
 
 ### Community 57 - "LiturgyPage.jsx"
 Cohesion: 0.23
 Nodes (13): RFC-5545, AgendaPage, BuddhistLiturgyModal, LiturgyPage, BuddhistLiturgyModal(), BUDDHIST_HOLY_DAYS, downloadIcsFile(), formatIcsDateTime() (+5 more)
 
-### Community 58 - "CuratorWhatsAppModal.jsx"
-Cohesion: 0.22
-Nodes (13): CuratorWhatsAppModal(), DEFAULT_CURATORS, DEFAULT_TEMPLATE, DEFAULT_REPORT_RECIPIENTS, EMPTY_LIST, ReportWhatsAppModal(), loadConfig(), ArticlesTab() (+5 more)
+### Community 58 - "TopTicker.jsx"
+Cohesion: 0.26
+Nodes (9): INDO_DAYS, INDO_MONTHS, LUNAR_HOKKIEN_MONTHS, LUNAR_HOKKIEN_SHORT, TopTickerCalendar(), getWeatherInfo(), TopTickerWeather(), TopTicker() (+1 more)
 
 ### Community 59 - "2. Pendekatan yang Dipilih (Approaches & Keputusan)"
 Cohesion: 0.22
@@ -353,20 +348,20 @@ Cohesion: 0.17
 Nodes (10): fetchChildren(), fs, path, run(), coreTextsPath, __dirname, existingCode, __filename (+2 more)
 
 ### Community 62 - "dependencies"
-Cohesion: 0.13
-Nodes (15): dependencies, cors@^2.8.5, html2canvas@^1.4.1, jspdf@^4.2.1, lucide-react@^1.16.0, mysql2@^3.9.7, pdfjs-dist@^6.4.299, react@^18.3.1 (+7 more)
+Cohesion: 0.10
+Nodes (21): dependencies, dompurify@^3.4.17, dotenv@^16.4.5, express@^4.19.2, @google/generative-ai@^0.24.1, lucide-react@^1.16.0, mysql2@^3.9.7, node-fetch@^3.3.2 (+13 more)
 
-### Community 63 - "lucide-react"
-Cohesion: 0.21
-Nodes (12): lucide-react, react-dom, BaksosEditorModal(), ID_NUMBER_FORMATTER, MajelisEditorModal(), VideoEditorModal(), CaptchaBox(), YOUTUBE_WALUBI_CHANNEL_URL (+4 more)
+### Community 63 - "VideoPage.jsx"
+Cohesion: 0.48
+Nodes (4): VideoEditorModal(), YOUTUBE_WALUBI_CHANNEL_URL, YOUTUBE_WALUBI_VIDEOS, VideoPage()
 
 ### Community 64 - "generateTipitakaCore.js"
-Cohesion: 0.32
-Nodes (6): __dirname, fetchJson(), __filename, refineIndonesianText(), run(), VAGGAS
+Cohesion: 0.31
+Nodes (7): translateTextNMT(), __dirname, fetchJson(), __filename, refineIndonesianText(), run(), VAGGAS
 
-### Community 65 - "2. Arsitektur & Alur Data"
-Cohesion: 0.29
-Nodes (6): 1. Tujuan & Batasan, 2. Arsitektur & Alur Data, 3. Verifikasi, A. Layanan Pengarsipan Backend (`server/articleArchiveService.js`), C. Frontend (`src/App.jsx`, `src/pages/SearchPage.jsx`, `src/services/api.js`, `src/context/AdminContext.jsx`, `src/components/admin/`), Desain Modul Pengarsipan Otomatis Artikel Berita (> 2 Tahun) — Arsip Internal Admin
+### Community 65 - "mediaCleanupHelper.js"
+Cohesion: 0.25
+Nodes (8): cleanupOrphanedUploads(), DATA_DIR, __dirname, __filename, ROOT_DIR, scanOrphanedUploads(), walkDir(), UPLOADS_DIR
 
 ### Community 67 - "test_fetch_all.js"
 Cohesion: 0.29
@@ -374,23 +369,23 @@ Nodes (7): __dirname, __filename, newsPath, rawData, rootDir, run(), fetchFullAr
 
 ## Knowledge Gaps
 - **1 isolated node(s):** `RFC-5545`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 477 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 493 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `react` to `ViharaPage.jsx`, `AdminLoginModal.jsx`, `QuickArticleModal.jsx`, `uploadFile`, `App.jsx`, `api.js`, `DpdPage.jsx`, `TipitakaPage.jsx`, `DhammapadaQuoteWidget.jsx`, `SettingsTab.jsx`, `ErrorBoundary`, `WartaDuniaTab.jsx`, `ScrollReveal`, `EmailRecoverySettingsPanel.jsx`, `walubiData.js`, `useAdmin`, `api.js`, `devDependencies`, `LiturgyPage.jsx`, `CuratorWhatsAppModal.jsx`, `dependencies`, `lucide-react`, `MajelisLogos.jsx`, `PwaInstallPrompt.jsx`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `ViharaPage.jsx`, `AdminLoginModal.jsx`, `ArticlePage.jsx`, `App.jsx`, `api.js`, `BaksosPage.jsx`, `TipitakaPage.jsx`, `DhammapadaQuoteWidget.jsx`, `SettingsTab.jsx`, `ErrorBoundary`, `WartaDuniaTab.jsx`, `DpdPage.jsx`, `EmailRecoverySettingsPanel.jsx`, `walubiData.js`, `useAdmin`, `api.js`, `devDependencies`, `RoleManagerTab.jsx`, `LiturgyPage.jsx`, `TopTicker.jsx`, `dependencies`, `VideoPage.jsx`, `SearchPage.jsx`, `MajelisLogos.jsx`, `PwaInstallPrompt.jsx`?**
+  _High betweenness centrality (0.109) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `secureFetch()` (e.g. with `Task 3: Pembersihan Publik & Tab Arsip CMS Admin (`App.jsx`, `SearchPage.jsx`, `api.js`, `AdminContext.jsx`, `AdminDashboard.jsx`, `ArticlesTab.jsx`)` and `C. Frontend (`src/App.jsx`, `src/pages/SearchPage.jsx`, `src/services/api.js`, `src/context/AdminContext.jsx`, `src/components/admin/`)`) actually correct?**
   _`secureFetch()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `RFC-5545` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `securityMiddleware.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.14333333333333334 - nodes in this community are weakly interconnected._
-- **Why does `useAdmin()` connect `useAdmin` to `SettingsTab.jsx`, `ViharaPage.jsx`, `AdminLoginModal.jsx`, `QuickArticleModal.jsx`, `WartaDuniaTab.jsx`, `ScrollReveal`, `uploadFile`, `index.js`, `App.jsx`, `api.js`, `react`, `walubiData.js`, `api.js`, `LiturgyPage.jsx`, `DpdPage.jsx`, `TipitakaPage.jsx`, `lucide-react`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
-- **Should `QuickArticleModal.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.1038961038961039 - nodes in this community are weakly interconnected._
-- **Why does `lucide-react` connect `lucide-react` to `ViharaPage.jsx`, `AdminLoginModal.jsx`, `QuickArticleModal.jsx`, `uploadFile`, `App.jsx`, `api.js`, `react`, `DpdPage.jsx`, `TipitakaPage.jsx`, `DhammapadaQuoteWidget.jsx`, `SettingsTab.jsx`, `ErrorBoundary`, `WartaDuniaTab.jsx`, `ScrollReveal`, `EmailRecoverySettingsPanel.jsx`, `walubiData.js`, `useAdmin`, `devDependencies`, `LiturgyPage.jsx`, `CuratorWhatsAppModal.jsx`, `dependencies`, `PwaInstallPrompt.jsx`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+  _Cohesion score 0.13230769230769232 - nodes in this community are weakly interconnected._
+- **Why does `useAdmin()` connect `useAdmin` to `ViharaPage.jsx`, `AdminLoginModal.jsx`, `ArticlePage.jsx`, `App.jsx`, `api.js`, `react`, `BaksosPage.jsx`, `TipitakaPage.jsx`, `SettingsTab.jsx`, `readCollection`, `WartaDuniaTab.jsx`, `DpdPage.jsx`, `walubiData.js`, `api.js`, `RoleManagerTab.jsx`, `LiturgyPage.jsx`, `TopTicker.jsx`, `VideoPage.jsx`, `SearchPage.jsx`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
+- **Should `jekyll-gh-pages.yml` be split into smaller, more focused modules?**
+  _Cohesion score 0.07126436781609195 - nodes in this community are weakly interconnected._
+- **Why does `lucide-react` connect `useAdmin` to `ViharaPage.jsx`, `AdminLoginModal.jsx`, `ArticlePage.jsx`, `App.jsx`, `api.js`, `react`, `BaksosPage.jsx`, `TipitakaPage.jsx`, `DhammapadaQuoteWidget.jsx`, `SettingsTab.jsx`, `ErrorBoundary`, `WartaDuniaTab.jsx`, `DpdPage.jsx`, `EmailRecoverySettingsPanel.jsx`, `walubiData.js`, `devDependencies`, `RoleManagerTab.jsx`, `LiturgyPage.jsx`, `TopTicker.jsx`, `dependencies`, `VideoPage.jsx`, `SearchPage.jsx`, `PwaInstallPrompt.jsx`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
