@@ -802,16 +802,6 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
               </p>
             </div>
 
-            <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-left text-[11px] text-amber-900 space-y-1">
-              <span className="font-bold flex items-center gap-1 text-amber-950">
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-                <span>Petunjuk Login Pengurus Majelis:</span>
-              </span>
-              <p>
-                Pilih tab <strong>14 Majelis</strong> pada jendela login, atau masukkan username majelis Anda (contoh: <code className="bg-white px-1 py-0.5 rounded text-amber-800 font-bold">majubuthi</code> dengan password default <code className="bg-white px-1 py-0.5 rounded text-amber-800 font-bold">majelis2026</code>).
-              </p>
-            </div>
-
             <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
               <button
                 type="button"

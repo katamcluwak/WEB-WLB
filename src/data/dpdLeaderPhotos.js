@@ -7,7 +7,7 @@ export const OFFICIAL_DPD_DATA = [
     location: "Medan",
     address: "Jalan Asia No 264 L, Medan, Sumatera Utara",
     instagram: "@walubi.sumut",
-    leader: "Meriyawaty Amelia Prasetio",
+    leader: "Meriyawaty Amelia Prasetio, S.Ag.",
     photo: "/uploads/dpd/sumut_meriyawaty.webp",
     leaderPhoto: "/uploads/dpd/sumut_meriyawaty.webp",
     status: "Aktif (12 Majelis Anggota)"
@@ -57,7 +57,7 @@ export const OFFICIAL_DPD_DATA = [
     location: "Bandar Lampung",
     address: "Jl. Jenderal Gatot Subroto No. 10, Pahoman, Bandar Lampung 35213",
     instagram: "@walubi.lampung",
-    leader: "Christian Candra, S.H., S.S.",
+    leader: "Christian Candra, S.H., S.Sos., M.M.",
     photo: "/uploads/dpd/lampung_christian.webp",
     leaderPhoto: "/uploads/dpd/lampung_christian.webp",
     status: "Aktif (Sosial & Dharma)"
@@ -77,7 +77,7 @@ export const OFFICIAL_DPD_DATA = [
     location: "Jakarta",
     address: "Gedung BERCA Lt. 2, Jl. Abdul Muis No. 62, Jakarta Pusat 10160",
     instagram: "@walubi.dkijakarta",
-    leader: "Esther Setiawati Santoso, S.H.",
+    leader: "Esther Setiawati Santoso, S.H., M.Kn.",
     photo: "/uploads/dpd/dki_esther.webp",
     leaderPhoto: "/uploads/dpd/dki_esther.webp",
     status: "Aktif (Sekretariat Pusat & Daerah)"
@@ -87,7 +87,7 @@ export const OFFICIAL_DPD_DATA = [
     location: "Bandung",
     address: "Jln Kacapiring No 8 Bandung, Jawa Barat",
     instagram: "@walubi.jabar",
-    leader: "DR. Handojo Ojong, SE, SH, MH.",
+    leader: "DR.Handojo Ojong, SE, SH,MH.",
     photo: "/uploads/dpd/jabar_handojo.webp",
     leaderPhoto: "/uploads/dpd/jabar_handojo.webp",
     status: "Aktif (Bakti Kesehatan & Pendidikan)"
@@ -127,7 +127,7 @@ export const OFFICIAL_DPD_DATA = [
     location: "Denpasar",
     address: "Jl. Gunung Agung No. 102, Denpasar, Bali",
     instagram: "@walubi.bali",
-    leader: "Made Suryawan",
+    leader: "Pande Made Utari",
     photo: "/uploads/dpd/bali_suryawan.webp",
     leaderPhoto: "/uploads/dpd/bali_suryawan.webp",
     status: "Aktif (Kerukunan Kearifan Lokal)"
@@ -137,7 +137,7 @@ export const OFFICIAL_DPD_DATA = [
     location: "Pontianak",
     address: "Jl. Gajah Mada No. 145, Pontianak, Kalimantan Barat",
     instagram: "@walubi.kalbar",
-    leader: "Susanto Muliawan",
+    leader: "Rolink Kurniadi Darmara",
     photo: "/uploads/dpd/kalbar_muliawan.webp",
     leaderPhoto: "/uploads/dpd/kalbar_muliawan.webp",
     status: "Aktif (Kalbar & Pedalaman)"
@@ -177,7 +177,7 @@ export const OFFICIAL_DPD_DATA = [
     location: "Banjarmasin",
     address: "Jl. Veteran No. 112, Sungai Bilu, Banjarmasin Timur, Kalsel",
     instagram: "@walubi.kalsel",
-    leader: "Dr. Gunawan Santoso",
+    leader: "Drs. Ec. Zulkilie Tedja",
     photo: "/uploads/dpd/kalsel_gunawan.webp",
     leaderPhoto: "/uploads/dpd/kalsel_gunawan.webp",
     status: "Aktif (Bina Umat Kalsel)"
@@ -187,7 +187,7 @@ export const OFFICIAL_DPD_DATA = [
     location: "Manado",
     address: "Jl. Sam Ratulangi No. 168, Wenang, Kota Manado, Sulawesi Utara",
     instagram: "@walubi.sulut",
-    leader: "Hendra Kusuma",
+    leader: "Tien Siamando",
     photo: "/uploads/dpd/sulut_hendra.webp",
     leaderPhoto: "/uploads/dpd/sulut_hendra.webp",
     status: "Aktif (Sulut & Nusa Utara)"
@@ -197,7 +197,7 @@ export const OFFICIAL_DPD_DATA = [
     location: "Makassar",
     address: "Jl. Sulawesi No. 89, Makassar, Sulawesi Selatan",
     instagram: "@walubi.sulsel",
-    leader: "Henry Sumitro",
+    leader: "Henry Sumitomo",
     photo: "/uploads/dpd/sulsel_henry.webp",
     leaderPhoto: "/uploads/dpd/sulsel_henry.webp",
     status: "Aktif (Sulawesi & Indonesia Timur)"
@@ -207,7 +207,7 @@ export const OFFICIAL_DPD_DATA = [
     location: "Kota Sorong",
     address: "Jl. Jenderal Sudirman No. 88, Kota Sorong, Papua Barat Daya 98411",
     instagram: "@walubi.papuabaratdaya",
-    leader: "Suriyanto Wijaya, S.E.",
+    leader: "Rendy Angga Panorama",
     photo: "/uploads/dpd/pbd_suriyanto.webp",
     leaderPhoto: "/uploads/dpd/pbd_suriyanto.webp",
     status: "Aktif (Papua Barat Daya & Raja Ampat)"

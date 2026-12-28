@@ -1,5 +1,17 @@
 [
   {
+    "id": 1798423032912,
+    "user_id": 1,
+    "username": "AutoScheduler",
+    "action": "FETCH_WORLD_BUDDHIST_NEWS",
+    "entity_type": "NEWS",
+    "entity_id": "GLOBAL",
+    "details": "5 berita baru masuk antrian persetujuan admin",
+    "ip": "127.0.0.1",
+    "user_agent": "System",
+    "created_at": "2026-12-28T01:57:12.912Z"
+  },
+  {
     "id": 1798377408005,
     "user_id": 1,
     "username": "Admin",
@@ -5154,15 +5166,5 @@
     "entity_id": "GLOBAL",
     "details": "5 berita baru masuk antrian persetujuan admin",
     "created_at": "2026-11-03T15:07:15.854Z"
-  },
-  {
-    "id": 1793702439190,
-    "user_id": 1,
-    "username": "Admin",
-    "action": "UPDATE_MENU_TITLES",
-    "entity_type": "SETTINGS",
-    "entity_id": "MENUS",
-    "details": "Mengubah judul label menu navigasi",
-    "created_at": "2026-11-03T10:40:39.190Z"
   }
 ]

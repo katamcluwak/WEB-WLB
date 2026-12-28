@@ -862,16 +862,6 @@ export default function DpdPage({ onNavigate }) {
               </p>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-left text-[11px] text-slate-700 space-y-1">
-              <span className="font-bold flex items-center gap-1 text-slate-900">
-                <ShieldCheck className="w-3.5 h-3.5 text-red-600" />
-                <span>Petunjuk Login Pengurus DPD:</span>
-              </span>
-              <p>
-                Gunakan kredensial resmi DPD Anda (contoh: username <code className="bg-slate-200 px-1 py-0.5 rounded text-red-700 font-bold">dpd_sumut</code> dengan password default <code className="bg-slate-200 px-1 py-0.5 rounded text-red-700 font-bold">dpdwalubi2026</code>).
-              </p>
-            </div>
-
             <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
               <button
                 type="button"

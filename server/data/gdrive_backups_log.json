@@ -1,5 +1,21 @@
 [
   {
+    "id": "gdrive-bk-1798423013344",
+    "fileName": "walubi-backup-2026-12-28T01-56-51.tar.gz",
+    "sizeMB": "10.04 MB",
+    "targetEmail": "dppwalubi@gmail.com",
+    "folderName": "DPP WALUBI Portal Backup Vault",
+    "folderId": null,
+    "remoteFileId": null,
+    "status": "success",
+    "type": "automatic",
+    "triggeredBy": "Scheduler Harian",
+    "timestamp": "2026-12-28T01:56:51.765Z",
+    "durationMs": 1579,
+    "driveUrl": "https://drive.google.com/drive/u/0/search?q=walubi-backup-2026-12-28T01-56-51.tar.gz",
+    "message": "Cadangan berhasil disinkronkan ke Google Drive dppwalubi@gmail.com"
+  },
+  {
     "id": "gdrive-bk-1798375465491",
     "fileName": "walubi-backup-2026-12-27T12-44-25.tar.gz",
     "sizeMB": "10.04 MB",

@@ -264,27 +264,27 @@ CREATE TABLE `dpd` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `dpd` (`province`, `code`, `location`, `leader`, `office_address`, `instagram`, `status`) VALUES
-('Sumatera Utara', '', 'Medan', 'Meriyawaty Amelia Prasetio', 'Jalan Asia No 264 L, Medan, Sumatera Utara', '@walubi.sumut', 'active'),
+('Sumatera Utara', '', 'Medan', 'Meriyawaty Amelia Prasetio, S.Ag.', 'Jalan Asia No 264 L, Medan, Sumatera Utara', '@walubi.sumut', 'active'),
 ('Riau', '', 'Pekanbaru', 'Mariyana', 'Jalan tanjung datuk no 238 pekanbaru Riau', '@walubi.riau', 'active'),
 ('Kepulauan Riau', '', 'Tanjung Pinang', 'Bun Tje', 'Jl. RH Filsahbillilah No: 60 bt:5 atas (depan cafe pondok santai) Kel. Dompak, Kec. Bukit Bestari, Tanjung Pinang', '@walubi.kepri', 'active'),
 ('Jambi', '', 'Jambi', 'Usdi', 'Komplek Ruko Abadi, JL. Jenderal Gatot Subroto No. 92 - 98 Blok C, Sungai Asam, Kec. Pasar Jambi, Kota Jambi', '@walubi.jambi', 'active'),
 ('Sumatera Selatan', '', 'Palembang', 'Tjik Harun, S.E., S.H., M.H.', 'Jalan Veteran No 652 Kelurahan Kepandean Baru, Palembang', '@walubi.sumsel', 'active'),
-('Lampung', '', 'Bandar Lampung', 'Christian Candra, S.H., S.S.', 'Jl. Jenderal Gatot Subroto No. 10, Pahoman, Bandar Lampung 35213', '@walubi.lampung', 'active'),
+('Lampung', '', 'Bandar Lampung', 'Christian Candra, S.H., S.Sos., M.M.', 'Jl. Jenderal Gatot Subroto No. 10, Pahoman, Bandar Lampung 35213', '@walubi.lampung', 'active'),
 ('Banten', '', 'Kota Tangerang', 'Ricky Tansil, S.Kom., M.Pd.', 'Vihara Vimalakirti Tangerang JL. Imam Bonjol, Gang Kavling Sawah No. 8, RT. 002 / RW. 003, Kel. Bojong Jaya, Kec. Karawaci, Kota Tangerang, Banten 15115', '@walubi.banten', 'active'),
-('DKI Jakarta', '', 'Jakarta', 'Esther Setiawati Santoso, S.H.', 'Gedung BERCA Lt. 2, Jl. Abdul Muis No. 62, Jakarta Pusat 10160', '@walubi.dkijakarta', 'active'),
-('Jawa Barat', '', 'Bandung', 'DR. Handojo Ojong, SE, SH, MH.', 'Jln Kacapiring No 8 Bandung, Jawa Barat', '@walubi.jabar', 'active'),
+('DKI Jakarta', '', 'Jakarta', 'Esther Setiawati Santoso, S.H., M.Kn.', 'Gedung BERCA Lt. 2, Jl. Abdul Muis No. 62, Jakarta Pusat 10160', '@walubi.dkijakarta', 'active'),
+('Jawa Barat', '', 'Bandung', 'DR.Handojo Ojong, SE, SH,MH.', 'Jln Kacapiring No 8 Bandung, Jawa Barat', '@walubi.jabar', 'active'),
 ('Jawa Tengah', '', 'Semarang', 'Tanto Soegito Harsono', 'Jl. Plampitan No.56, Kranggan, Kec. Semarang Tengah, Kota Semarang, Jawa Tengah', '@walubi.jateng', 'active'),
 ('D.I. Yogyakarta', '', 'Yogyakarta', 'I Ketut Tada, S.Sos., S.Ag.', 'Sekretariat DPD WALUBI DIY Dusun Karang Rt 01 Rw 26 Kalitirto Berbah Sleman, D.I. Yogyakarta', '@walubi.diy', 'active'),
 ('Jawa Timur', '', 'Surabaya', 'Gito Sugiharto', 'Grand City Mall Level 2 Unit No 45, Jalan Gubeng Pojok No 1, Surabaya 60272', '@walubi.jatim', 'active'),
-('Bali', '', 'Denpasar', 'Made Suryawan', 'Jl. Gunung Agung No. 102, Denpasar, Bali', '@walubi.bali', 'active'),
-('Kalimantan Barat', '', 'Pontianak', 'Susanto Muliawan', 'Jl. Gajah Mada No. 145, Pontianak, Kalimantan Barat', '@walubi.kalbar', 'active'),
+('Bali', '', 'Denpasar', 'Pande Made Utari', 'Jl. Gunung Agung No. 102, Denpasar, Bali', '@walubi.bali', 'active'),
+('Kalimantan Barat', '', 'Pontianak', 'Rolink Kurniadi Darmara', 'Jl. Gajah Mada No. 145, Pontianak, Kalimantan Barat', '@walubi.kalbar', 'active'),
 ('Kalimantan Timur', '', 'Samarinda & IKN', 'Pandita Pandu Wijaya', 'Jl. Mulawarman No. 55, Samarinda, Kalimantan Timur', '@walubi.kaltim', 'active'),
 ('Sumatera Barat', '', 'Padang', 'Drs. Iwan Setiawan', 'Jl. Niaga No. 42, Pondok, Padang Selatan, Sumatera Barat', '@walubi.sumbar', 'active'),
 ('Bangka Belitung', '', 'Pangkalpinang', 'Kwan Siang Lie', 'Jl. Sudirman No. 80, Gabek, Pangkalpinang, Bangka Belitung', '@walubi.babel', 'active'),
-('Kalimantan Selatan', '', 'Banjarmasin', 'Dr. Gunawan Santoso', 'Jl. Veteran No. 112, Sungai Bilu, Banjarmasin Timur, Kalsel', '@walubi.kalsel', 'active'),
-('Sulawesi Utara', '', 'Manado', 'Hendra Kusuma', 'Jl. Sam Ratulangi No. 168, Wenang, Kota Manado, Sulawesi Utara', '@walubi.sulut', 'active'),
-('Sulawesi Selatan', '', 'Makassar', 'Henry Sumitro', 'Jl. Sulawesi No. 89, Makassar, Sulawesi Selatan', '@walubi.sulsel', 'active'),
-('Papua Barat Daya', '', 'Kota Sorong', 'Suriyanto Wijaya, S.E.', 'Jl. Jenderal Sudirman No. 88, Kota Sorong, Papua Barat Daya 98411', '@walubi.papuabaratdaya', 'active');
+('Kalimantan Selatan', '', 'Banjarmasin', 'Drs. Ec. Zulkilie Tedja', 'Jl. Veteran No. 112, Sungai Bilu, Banjarmasin Timur, Kalsel', '@walubi.kalsel', 'active'),
+('Sulawesi Utara', '', 'Manado', 'Tien Siamando', 'Jl. Sam Ratulangi No. 168, Wenang, Kota Manado, Sulawesi Utara', '@walubi.sulut', 'active'),
+('Sulawesi Selatan', '', 'Makassar', 'Henry Sumitomo', 'Jl. Sulawesi No. 89, Makassar, Sulawesi Selatan', '@walubi.sulsel', 'active'),
+('Papua Barat Daya', '', 'Kota Sorong', 'Rendy Angga Panorama', 'Jl. Jenderal Sudirman No. 88, Kota Sorong, Papua Barat Daya 98411', '@walubi.papuabaratdaya', 'active');
 
 -- ---------------------------------------------------------------------
 -- 6. TABEL: majelis, majelis_officials, majelis_vihara, majelis_programs
