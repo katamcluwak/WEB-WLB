@@ -41,11 +41,11 @@ export default function MaintenancePage({ onOpenAdminLogin, isPreview = false, p
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 p-0.5 shadow-lg shadow-amber-500/20 shrink-0">
               <div className="w-full h-full bg-gray-950 rounded-[14px] flex items-center justify-center overflow-hidden p-1">
                 <img
-                  src="/logos/walubi-icon.png"
+                  src=".webp"
                   alt="DPP WALUBI Logo"
                   className="w-9 h-9 object-contain"
                   onError={(e) => {
-                    e.currentTarget.src = '/logos/walubi-logo.png';
+                    e.currentTarget.src = '.webp';
                   }}
                 />
               </div>

@@ -77,11 +77,11 @@ export default function Footer({
           <div className="lg:col-span-3 flex flex-col items-center sm:items-start text-center sm:text-left space-y-4">
             <div className="w-40 flex items-center justify-center">
               <img
-                src="/logos/walubi-logo.png"
+                src=".webp"
                 alt="WALUBI"
                 className="w-full h-auto object-contain max-h-24"
                 onError={(e) => {
-                  e.target.src = "/logos/walubi-icon.png";
+                  e.target.src = ".webp";
                 }}
               />
             </div>

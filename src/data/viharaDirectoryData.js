@@ -32,7 +32,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.2485,
       "lng": 106.5872
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-02",
@@ -58,7 +58,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.9785,
       "lng": 110.4123
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-03",
@@ -84,7 +84,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.2885,
       "lng": 112.7663
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-04",
@@ -110,7 +110,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 0.9085,
       "lng": 108.9863
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-05",
@@ -136,7 +136,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.9785,
       "lng": 112.6123
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-06",
@@ -162,7 +162,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -1.6185,
       "lng": 103.6123
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-07",
@@ -188,7 +188,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -0.0485,
       "lng": 109.3423
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-08",
@@ -214,7 +214,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -2.9885,
       "lng": 104.7578
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-09",
@@ -240,7 +240,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -8.6585,
       "lng": 115.2163
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-10",
@@ -266,7 +266,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -3.2985,
       "lng": 102.8623
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-11",
@@ -292,7 +292,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -8.3585,
       "lng": 114.6223
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-12",
@@ -318,7 +318,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -5.4485,
       "lng": 105.2723
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-13",
@@ -344,7 +344,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -3.4385,
       "lng": 104.2323
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-14",
@@ -370,7 +370,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 3.5985,
       "lng": 98.6623
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-15",
@@ -396,7 +396,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.4285,
       "lng": 108.7623
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-16",
@@ -422,7 +422,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 3.3285,
       "lng": 117.5823
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-17",
@@ -448,7 +448,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 3.5885,
       "lng": 98.6823
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-18",
@@ -474,7 +474,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.1485,
       "lng": 106.7223
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-19",
@@ -500,7 +500,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -5.1485,
       "lng": 119.4323
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-20",
@@ -526,7 +526,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.1185,
       "lng": 106.7823
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-21",
@@ -552,7 +552,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.8885,
       "lng": 109.6723
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-22",
@@ -578,7 +578,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.6021,
       "lng": 106.7995
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-23",
@@ -604,7 +604,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.5785,
       "lng": 110.8223
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-24",
@@ -630,7 +630,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.9885,
       "lng": 112.6323
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-25",
@@ -656,7 +656,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.9895,
       "lng": 112.6345
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-26",
@@ -682,7 +682,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.2485,
       "lng": 112.7823
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-27",
@@ -708,7 +708,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -0.5085,
       "lng": 117.1423
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-28",
@@ -734,7 +734,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 2.9585,
       "lng": 99.0623
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-29",
@@ -760,7 +760,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.1485,
       "lng": 106.8223
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-30",
@@ -786,7 +786,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.1585,
       "lng": 106.8923
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-31",
@@ -812,7 +812,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 1.4885,
       "lng": 124.8523
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-32",
@@ -838,7 +838,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.2485,
       "lng": 110.2223
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-33",
@@ -864,7 +864,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.1195,
       "lng": 106.7845
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-34",
@@ -890,7 +890,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.4685,
       "lng": 112.4323
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-35",
@@ -916,7 +916,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.8985,
       "lng": 107.5723
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-36",
@@ -942,7 +942,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 1.4875,
       "lng": 124.8545
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-37",
@@ -968,7 +968,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 0.5285,
       "lng": 101.4423
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-38",
@@ -994,7 +994,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -6.3085,
       "lng": 107.3023
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-39",
@@ -1020,7 +1020,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 3.5185,
       "lng": 98.7823
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-40",
@@ -1046,7 +1046,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.5685,
       "lng": 109.0223
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-41",
@@ -1072,7 +1072,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.6485,
       "lng": 109.1523
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-42",
@@ -1098,7 +1098,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.6585,
       "lng": 109.1623
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-43",
@@ -1124,7 +1124,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.6385,
       "lng": 109.2823
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-44",
@@ -1150,7 +1150,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.6325,
       "lng": 109.2845
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-45",
@@ -1176,7 +1176,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.6285,
       "lng": 109.2912
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-46",
@@ -1202,7 +1202,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.6185,
       "lng": 109.2423
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-47",
@@ -1228,7 +1228,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.3185,
       "lng": 109.7723
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-48",
@@ -1254,7 +1254,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.4185,
       "lng": 109.8423
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-49",
@@ -1280,7 +1280,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.2685,
       "lng": 109.9123
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-50",
@@ -1306,7 +1306,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.2525,
       "lng": 110.2245
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-51",
@@ -1332,7 +1332,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.2285,
       "lng": 110.5123
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-52",
@@ -1358,7 +1358,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.2985,
       "lng": 110.3423
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-53",
@@ -1384,7 +1384,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.3025,
       "lng": 110.3465
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-54",
@@ -1410,7 +1410,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.3185,
       "lng": 110.3323
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-55",
@@ -1436,7 +1436,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.2185,
       "lng": 110.3123
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-56",
@@ -1462,7 +1462,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -7.3185,
       "lng": 110.4923
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-57",
@@ -1488,7 +1488,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -4.8985,
       "lng": 105.3723
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-58",
@@ -1514,7 +1514,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -4.8925,
       "lng": 105.3765
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-59",
@@ -1540,7 +1540,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -4.8885,
       "lng": 105.3812
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-60",
@@ -1566,7 +1566,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 0.3885,
       "lng": 109.6823
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-61",
@@ -1592,7 +1592,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 0.3925,
       "lng": 109.6865
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-62",
@@ -1618,7 +1618,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -8.0185,
       "lng": 112.5623
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-63",
@@ -1644,7 +1644,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 0.2885,
       "lng": 109.5123
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-64",
@@ -1670,7 +1670,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": -3.7885,
       "lng": 102.2623
     },
-    "image": "/images/baksos/baksos-1.jpg"
+    "image": ".webp"
   },
   {
     "id": "zfz-65",
@@ -1696,7 +1696,7 @@ export const VIHARA_DIRECTORY_DATA = [
       "lat": 0.3955,
       "lng": 109.6912
     },
-    "image": "/images/baksos/baksos-2.jpg"
+    "image": ".webp"
   }
 ];
 

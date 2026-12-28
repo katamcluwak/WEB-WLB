@@ -243,7 +243,7 @@ export default function LiveFrontpageCustomizer() {
                     })}
                     label="Materi Gambar Poster (Rasio 4:5)"
                     helpText="Unggah gambar poster portrait (rasio 4:5) atau masukkan URL gambar."
-                    placeholder="/images/sidebar-banner-pahlawan-2026.jpg"
+                    placeholder=".webp"
                   />
 
                   <div className="space-y-1">

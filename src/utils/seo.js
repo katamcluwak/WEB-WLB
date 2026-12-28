@@ -15,7 +15,7 @@ export function updatePageSEO({
   const defaultTitle = 'WALUBI - Perwakilan Umat Buddha Indonesia';
   const defaultDesc = 'Portal Resmi DPP WALUBI (Perwakilan Umat Buddha Indonesia) — Warta nasional, direktori 20 DPD & 14 Majelis, direktori vihara, majalah digital, Tipiṭaka, dan informasi Waisak.';
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://walubi.or.id';
-  const defaultImage = `${origin}/logos/walubi-icon.png`;
+  const defaultImage = `${origin}.webp`;
   const fullTitle = title
     ? (title.toLowerCase().includes('walubi') ? title : `${title} | WALUBI`)
     : defaultTitle;

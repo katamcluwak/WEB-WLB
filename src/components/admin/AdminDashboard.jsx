@@ -804,7 +804,7 @@ export default function AdminDashboard({ onExitToWebsite, onNavigate }) {
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 flex items-center justify-center shrink-0">
               <img
-                src="/logos/walubi-icon.png"
+                src=".webp"
                 alt="Logo WALUBI"
                 className="w-11 h-11 object-contain drop-shadow-xs"
               />

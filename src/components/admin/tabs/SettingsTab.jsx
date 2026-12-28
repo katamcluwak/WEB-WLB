@@ -333,7 +333,7 @@ export default function SettingsTab({
           <div className="p-3 bg-white rounded-xl border border-gray-200 flex items-center gap-3">
             <div className="w-12 h-15 rounded-lg overflow-hidden bg-gray-100 shrink-0 border border-gray-200 shadow-2xs">
               <img
-                src={sidebarBanner.image || '/images/sidebar-banner-pahlawan-2026.jpg'}
+                src={sidebarBanner.image || '.webp'}
                 alt="Banner Sidebar"
                 className="w-full h-full object-cover"
               />

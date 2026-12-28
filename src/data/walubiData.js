@@ -11,8 +11,8 @@ export const WALUBI_INFO = {
   fax: "+62 21 3518 803",
   email: "dppwalubi@gmail.com",
   altEmail: "dpp@walubi.or.id",
-  logo: "/logos/walubi-logo.png",
-  icon: "/logos/walubi-icon.png",
+  logo: ".webp",
+  icon: ".webp",
   founded: "1978",
   activeBE: "2568 BE / 2026",
   socials: {
@@ -93,7 +93,7 @@ export const FEATURED_VIDEO = {
   views: "1.420",
   comments: 48,
   likes: 156,
-  thumbnail: "https://walubi.or.id/wp-content/uploads/2026/09/DSC05056.jpg"
+  thumbnail: "https://walubi.or.id/wp-content.webp"
 };
 
 export const MAGAZINES_DATA = [
@@ -103,7 +103,7 @@ export const MAGAZINES_DATA = [
     month: "September 2026",
     year: "2026",
     edition: "Edisi XXV • September 2026",
-    cover: "https://walubi.or.id/wp-content/uploads/2026/10/COVER-WARTA-WALUBI-EDISI-XXV-SEPTEMBER-2026-scaled.png",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxv.webp",
     buttonText: "Edisi Terbaru XXV",
     pdfUrl: "https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=sharing",
@@ -118,7 +118,7 @@ export const MAGAZINES_DATA = [
     month: "Agustus 2026",
     year: "2026",
     edition: "Edisi XXIV • Agustus 2026",
-    cover: "https://walubi.or.id/wp-content/uploads/2026/08/COVERWARTA-WALUBI-XXIV-AGUSTUS-2026.png",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxiv.webp",
     buttonText: "Edisi XXIV",
     pdfUrl: "https://drive.google.com/file/d/1ukWJMEC90taM8n9Y50fKzw7TTna6eUNE/view?usp=sharing",
@@ -133,7 +133,7 @@ export const MAGAZINES_DATA = [
     month: "Juli 2026",
     year: "2026",
     edition: "Edisi XXIII • Juli 2026",
-    cover: "https://walubi.or.id/wp-content/uploads/2026/08/COVER-WARTA-WALUBI-XXIII-JULI-2026.png",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxiv.webp",
     buttonText: "Edisi XXIII",
     pdfUrl: "https://drive.google.com/file/d/17_Sf-GUqIL7v9TUI0HzayFGd78EUUVVl/view?usp=drive_link",
@@ -148,7 +148,7 @@ export const MAGAZINES_DATA = [
     month: "Juni 2026",
     year: "2026",
     edition: "Edisi XXII • Juni 2026",
-    cover: "https://walubi.or.id/wp-content/uploads/2026/08/COVER-WARTA-WALUBI-XXII-JUNI-2026.png",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxiv.webp",
     buttonText: "Edisi XXII",
     pdfUrl: "https://drive.google.com/file/d/19gqTTVDeG8TDw2KrlYf-hLnMQsMQiddg/view?usp=drive_link",
@@ -163,7 +163,7 @@ export const MAGAZINES_DATA = [
     month: "Mei 2026",
     year: "2026",
     edition: "Edisi XXI • Mei 2026",
-    cover: "https://walubi.or.id/wp-content/uploads/2026/08/COVER-WARTA-WALUBI-XXI-MEI-2026.png",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxv.webp",
     buttonText: "Edisi XXI Spesial Waisak",
     pdfUrl: "https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=drive_link",
@@ -178,7 +178,7 @@ export const MAGAZINES_DATA = [
     month: "April 2026",
     year: "2026",
     edition: "Edisi XX • April 2026",
-    cover: "https://walubi.or.id/wp-content/uploads/2026/05/Cover-WARTA-WALUBI-XX-APRIL-2026-scaled.png",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxiv.webp",
     buttonText: "Edisi XX",
     pdfUrl: "https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=sharing",
@@ -193,7 +193,7 @@ export const MAGAZINES_DATA = [
     month: "Maret 2026",
     year: "2026",
     edition: "Edisi XIX • Maret 2026",
-    cover: "https://walubi.or.id/wp-content/uploads/2026/05/Cover-WARTA-WALUBI-XIX-MARET-2026-scaled.png",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxv.webp",
     buttonText: "Edisi XIX",
     pdfUrl: "https://drive.google.com/file/d/1ukWJMEC90taM8n9Y50fKzw7TTna6eUNE/view?usp=sharing",
@@ -208,7 +208,7 @@ export const MAGAZINES_DATA = [
     month: "Februari 2026",
     year: "2026",
     edition: "Edisi XVIII • Februari 2026",
-    cover: "https://walubi.or.id/wp-content/uploads/2026/03/Cover-WARTA-WALUBI-XVIII-FEBRUARI-2026-scaled.jpg",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxiv.webp",
     buttonText: "Edisi XVIII",
     pdfUrl: "https://drive.google.com/file/d/1LJOuvf2gbLVtk5YkRsgO9nBv-c_71c6p/view?usp=drive_link",
@@ -223,7 +223,7 @@ export const MAGAZINES_DATA = [
     month: "Januari 2026",
     year: "2026",
     edition: "Edisi XVII • Januari 2026",
-    cover: "https://walubi.or.id/wp-content/uploads/2026/02/Cover-WARTA-WALUBI-XVII-JANUARI-2026-scaled.jpg",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxv.webp",
     buttonText: "Edisi XVII",
     pdfUrl: "https://drive.google.com/file/d/1ukWJMEC90taM8n9Y50fKzw7TTna6eUNE/view?usp=sharing",
@@ -238,7 +238,7 @@ export const MAGAZINES_DATA = [
     month: "Desember 2025",
     year: "2025",
     edition: "Edisi XII • 2025",
-    cover: "https://walubi.or.id/wp-content/uploads/2025/12/Cover-Warta-Walubi-Edisi-XII-2025-scaled.jpg",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxiv.webp",
     buttonText: "Edisi XII",
     pdfUrl: "https://drive.google.com/file/d/1I_Z9WilpJYO6m0d6SJI1VqS9Lm6Jglpz/view?usp=drive_link",
@@ -253,7 +253,7 @@ export const MAGAZINES_DATA = [
     month: "Januari 2025",
     year: "2025",
     edition: "Edisi XI • 2025",
-    cover: "https://walubi.or.id/wp-content/uploads/2025/01/Cover-Warta-Walubi-Edisi-XI-Januari-2025-scaled.jpg",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxv.webp",
     buttonText: "Edisi XI",
     pdfUrl: "https://drive.google.com/file/d/1ITgcP7wP05yMYA67hGx4LyYZTJKbJ2RH/view?usp=drive_link",
@@ -268,7 +268,7 @@ export const MAGAZINES_DATA = [
     month: "November 2024",
     year: "2024",
     edition: "Edisi X • 2024",
-    cover: "https://walubi.or.id/wp-content/uploads/2024/11/Cover-Warta-Walubi-Edisi-X-November-2024-scaled.jpg",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxiv.webp",
     buttonText: "Edisi X",
     pdfUrl: "https://drive.google.com/file/d/1IUPjjq_8iY-ZpxkJzfNgBy7hHFWot_ot/view?usp=drive_link",
@@ -283,7 +283,7 @@ export const MAGAZINES_DATA = [
     month: "Oktober 2024",
     year: "2024",
     edition: "Edisi IX • 2024",
-    cover: "https://walubi.or.id/wp-content/uploads/2024/10/Cover-Warta-Walubi-Edisi-IX-Oktober-2024-scaled.jpg",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxv.webp",
     buttonText: "Edisi IX",
     pdfUrl: "https://drive.google.com/file/d/1IcGWthMOZxWKtImsepKrrqFjGEdFs9wq/view?usp=drive_link",
@@ -298,7 +298,7 @@ export const MAGAZINES_DATA = [
     month: "Agustus 2024",
     year: "2024",
     edition: "Edisi VIII • 2024",
-    cover: "https://walubi.or.id/wp-content/uploads/2024/10/Cov-VIII.png",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxiv.webp",
     buttonText: "Edisi VIII",
     pdfUrl: "https://drive.google.com/file/d/17_Sf-GUqIL7v9TUI0HzayFGd78EUUVVl/view?usp=drive_link",
@@ -313,7 +313,7 @@ export const MAGAZINES_DATA = [
     month: "November 2023",
     year: "2023",
     edition: "Edisi November • 2023",
-    cover: "https://walubi.or.id/wp-content/uploads/2023/12/COVER-WW-NOVEMBER-2023.jpg",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxiv.webp",
     buttonText: "Edisi 2023",
     pdfUrl: "https://drive.google.com/file/d/1ISB_DsuGNo9BuEN10_3w7dD_vFGL1AKk/view?usp=drive_link",
@@ -328,7 +328,7 @@ export const MAGAZINES_DATA = [
     month: "Oktober 2023",
     year: "2023",
     edition: "Edisi Oktober • 2023",
-    cover: "https://walubi.or.id/wp-content/uploads/2023/11/WW-OKTOBER-2023.png",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxv.webp",
     buttonText: "Edisi 2023",
     pdfUrl: "https://drive.google.com/file/d/1ITWB7PXgp0BcGdk2_YofUBrdS8vJcd6w/view?usp=drive_link",
@@ -343,7 +343,7 @@ export const MAGAZINES_DATA = [
     month: "September 2023",
     year: "2023",
     edition: "Edisi September • 2023",
-    cover: "https://walubi.or.id/wp-content/uploads/2023/10/Cover-WW-SEPTEMBER-2023.jpg",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxiv.webp",
     buttonText: "Edisi 2023",
     pdfUrl: "https://drive.google.com/file/d/1I94UhCfAA5cpPlrq0EHb9IXmv71LaEwB/view?usp=drive_link",
@@ -358,7 +358,7 @@ export const MAGAZINES_DATA = [
     month: "Agustus 2023",
     year: "2023",
     edition: "Edisi Agustus • 2023",
-    cover: "https://walubi.or.id/wp-content/uploads/2023/09/Agustus-2023.png",
+    cover: "https://walubi.or.id/wp-content.webp",
     localCover: "/images/warta-xxv.webp",
     buttonText: "Edisi 2023",
     pdfUrl: "https://drive.google.com/file/d/1IVJVPDcYQhavOADGdpPE7ANP9z6l23uW/view?usp=drive_link",
@@ -393,7 +393,7 @@ export const MAJELIS_DATA = [
     "leader": "Bhikkhu Khanit Sannano",
     "contact": "0812-1222-2689",
     "phone": "0812-1222-2689",
-    "logo": "/logos/01-majubuthi.png",
+    "logo": ".webp",
     "instagram": "@majubuthi.pusat",
     "description": "Wadah pembinaan dan pelayanan umat Buddha Theravada di Indonesia yang berpedoman pada Kitab Suci Tipitaka Pali, menjunjung tinggi nilai-nilai Dhamma dan sila."
   },
@@ -405,7 +405,7 @@ export const MAJELIS_DATA = [
     "leader": "Chandra Husin",
     "contact": "-",
     "phone": "-",
-    "logo": "/logos/06-martrisia.png",
+    "logo": ".webp",
     "instagram": "@martrisia.indonesia",
     "description": "Wadah pembinaan rohaniawan dan umat Tridharma (Buddha, Tao, Khonghucu) yang harmonis mengakar dalam tradisi dan budaya nusantara."
   },
@@ -417,7 +417,7 @@ export const MAJELIS_DATA = [
     "leader": "Ridwan Liong",
     "contact": "0811-825-788",
     "phone": "0811-825-788",
-    "logo": "/logos/10-madhatantri.png",
+    "logo": ".webp",
     "instagram": "@madhatantri",
     "description": "Majelis yang membina umat Tantrayana Satya Buddha di berbagai penjuru Indonesia dengan pendekatan meditasi dan disiplin spiritual."
   },
@@ -429,7 +429,7 @@ export const MAJELIS_DATA = [
     "leader": "Bhiksu Samantha Kusala",
     "contact": "0817-0009-444",
     "phone": "0817-0009-444",
-    "logo": "/logos/03-mahabudhi.png",
+    "logo": ".webp",
     "instagram": "@mahabudhi.id",
     "description": "Organisasi keagamaan Buddha Mahayana yang aktif dalam pembabaran Dharma, pendidikan buddhis, dan karya sosial kemanusiaan lintas daerah."
   },
@@ -441,7 +441,7 @@ export const MAJELIS_DATA = [
     "leader": "Serling Tulku Yongdzin Rinpoche",
     "contact": "UP. Lama Rama Santoso Lim +62 816-1999-118",
     "phone": "+62 816-1999-118",
-    "logo": "/logos/04-muni.png",
+    "logo": ".webp",
     "instagram": "@muni.vajrayana",
     "description": "Majelis silsilah Nyingma tertua dalam tradisi Vajrayana, berfokus pada pelestarian ajaran Dzogchen dan praktik kebajikan mendalam."
   },
@@ -453,7 +453,7 @@ export const MAJELIS_DATA = [
     "leader": "Bhiksu Dutavira Mahastavira",
     "contact": "0821-2503-8889",
     "phone": "0821-2503-8889",
-    "logo": "/logos/05-majabumi-ts.png",
+    "logo": ".webp",
     "instagram": "@majabumi.ts",
     "description": "Majelis berlandaskan ajaran Sukhavati (Tanah Suci Amitabha Buddha), mengajarkan praktik pelafalan nama Buddha dengan penuh keyakinan dan tekad luhur."
   },
@@ -465,7 +465,7 @@ export const MAJELIS_DATA = [
     "leader": "Lili Jayadi (Sekretaris)",
     "contact": "0888-2133-377",
     "phone": "0888-2133-377",
-    "logo": "/logos/02-majubumi.png",
+    "logo": ".webp",
     "instagram": "@majubumi.indonesia",
     "description": "Majelis yang menaungi vihara dan umat tradisi Mahayana di Indonesia dengan semangat Bodhisattva untuk menolong semua makhluk hidup."
   },
@@ -477,7 +477,7 @@ export const MAJELIS_DATA = [
     "leader": "Yandi Chow",
     "contact": "0812-5751-266",
     "phone": "0812-5751-266",
-    "logo": "/logos/07-mapanbumi.png",
+    "logo": ".webp",
     "instagram": "@mapanbumi.official",
     "description": "Majelis pembina umat dan pandita Maitreya yang menyebarkan kasih semesta, vegetarianisme, dan perdamaian bagi seluruh umat manusia."
   },
@@ -489,7 +489,7 @@ export const MAJELIS_DATA = [
     "leader": "Suhadi Sendjaja",
     "contact": "0813-1709-8817",
     "phone": "0813-1709-8817",
-    "logo": "/logos/08-pbdnsi.png",
+    "logo": ".webp",
     "instagram": "@pbdnsi.official",
     "description": "Parisadha pembinaan umat berlandaskan ajaran Nam-Myoho-Renge-Kyo dari Sutra Teratai, menegakkan perdamaian dunia dan kebahagiaan mutlak."
   },
@@ -501,7 +501,7 @@ export const MAJELIS_DATA = [
     "leader": "Winarni Harsono",
     "contact": "0813-8122-1668",
     "phone": "0813-8122-1668",
-    "logo": "/logos/09-zfz-kasogatan.png",
+    "logo": ".webp",
     "instagram": "@zfz.kasogatan",
     "description": "Perpaduan kearifan leluhur Kasogatan nusantara dan tradisi Zhenfo Zong dalam memupuk kebajikan spiritual dan bakti nusantara."
   },
@@ -513,7 +513,7 @@ export const MAJELIS_DATA = [
     "leader": "Agus Jaya",
     "contact": "0819-9626-7899",
     "phone": "0819-9626-7899",
-    "logo": "/logos/12-mbmi.png",
+    "logo": ".webp",
     "instagram": "@mbmi.mahanikaya",
     "description": "Majelis persaudaraan Mahanikaya Indonesia yang setia membina vihara-vihara pelosok dan pengabdian sosial masyarakat."
   },
@@ -525,7 +525,7 @@ export const MAJELIS_DATA = [
     "leader": "Pandita Hasan",
     "contact": "0811-192-287 Up Rudy Sumanto",
     "phone": "0811-192-287",
-    "logo": "/logos/13-guangji.png",
+    "logo": ".webp",
     "instagram": "@guangji.indonesia",
     "description": "Majelis tradisi Guang Ji yang berpusat pada kebajikan universal, pengobatan gratis, dan pendidikan moral budi pekerti."
   },
@@ -537,7 +537,7 @@ export const MAJELIS_DATA = [
     "leader": "Prajna Murdaya",
     "contact": "0811-8827-777",
     "phone": "0811-8827-777",
-    "logo": "/logos/14-palpung.png",
+    "logo": ".webp",
     "instagram": "@palpung.indonesia",
     "description": "Pusat transmisi dan praktik silsilah Palpung Kagyu di Indonesia di bawah bimbingan Guru Vajradhara His Holiness Chamgon Kenting Tai Situpa."
   },
@@ -549,7 +549,7 @@ export const MAJELIS_DATA = [
     "leader": "Rudy Sumanto",
     "contact": "0811-192-287",
     "phone": "0811-192-287",
-    "logo": "/logos/11-lkbi.png",
+    "logo": ".webp",
     "instagram": "@lkbi.indonesia",
     "description": "Lembaga keagamaan yang aktif memperkokoh kerukunan inter dan antar umat beragama serta pembinaan generasi muda Buddhis."
   }
@@ -572,7 +572,7 @@ export const ARTICLES_DATA = [
       "Warta DPD Walubi",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/10/DSC05725-1-1-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1010,
     "comments": 35,
     "likes": 85,
@@ -591,7 +591,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/10/PHDI06.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 976,
     "comments": 31,
     "likes": 201,
@@ -610,7 +610,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/09/WhatsApp-Image-2026-09-17-at-13.03.01-scaled.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 938,
     "comments": 53,
     "likes": 163,
@@ -629,7 +629,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/09/DSC05056.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 920,
     "comments": 35,
     "likes": 145,
@@ -648,7 +648,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/09/WhatsApp-Image-2026-09-16-at-12.10.55-2.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 910,
     "comments": 25,
     "likes": 135,
@@ -667,7 +667,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/09/WhatsApp-Image-2026-09-16-at-14.42.43-2.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 898,
     "comments": 43,
     "likes": 123,
@@ -686,7 +686,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/09/DMEDIA-8459.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 881,
     "comments": 26,
     "likes": 106,
@@ -705,7 +705,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/09/WhatsApp-Image-2026-09-03-at-15.17.21-scaled.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 866,
     "comments": 41,
     "likes": 91,
@@ -724,7 +724,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/08/DSC04550-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1438,
     "comments": 43,
     "likes": 213,
@@ -743,7 +743,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/08/21-2026-Pusat-Pendidikan-Buddhis-Fo-Guang-Shan-Indonesia-Upacara-Kelulusan-01-44-05.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1385,
     "comments": 50,
     "likes": 160,
@@ -762,7 +762,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/08/image-4.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1360,
     "comments": 25,
     "likes": 135,
@@ -781,7 +781,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/07/D-MEDIA-258-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1339,
     "comments": 34,
     "likes": 114,
@@ -800,7 +800,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/07/DSC04157.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1324,
     "comments": 49,
     "likes": 99,
@@ -838,7 +838,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/07/05.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1298,
     "comments": 53,
     "likes": 223,
@@ -858,7 +858,7 @@ export const ARTICLES_DATA = [
       "Warta DPD Walubi",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/07/Harun.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1251,
     "comments": 36,
     "likes": 176,
@@ -877,7 +877,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/07/pkub2.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1213,
     "comments": 28,
     "likes": 138,
@@ -897,7 +897,7 @@ export const ARTICLES_DATA = [
       "Warta DPD Walubi",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/07/DSC03683-compressed-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1226,
     "comments": 41,
     "likes": 151,
@@ -916,7 +916,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-01-at-12.40.57.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1201,
     "comments": 46,
     "likes": 126,
@@ -935,7 +935,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/07/Degradasi-Lahan2.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1218,
     "comments": 33,
     "likes": 143,
@@ -954,7 +954,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/06/Bhayangkara01.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1156,
     "comments": 31,
     "likes": 81,
@@ -973,7 +973,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/06/WhatsApp-Image-2026-06-30-at-14.21.29-2.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1123,
     "comments": 28,
     "likes": 198,
@@ -992,7 +992,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/06/DSC03467-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1141,
     "comments": 46,
     "likes": 216,
@@ -1012,7 +1012,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/IMG_8058-1-1-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1072,
     "comments": 37,
     "likes": 147,
@@ -1053,7 +1053,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/DSC02314-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 985,
     "comments": 40,
     "likes": 210,
@@ -1073,7 +1073,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/IMG_2945-e1779988380319.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 969,
     "comments": 54,
     "likes": 194,
@@ -1093,7 +1093,7 @@ export const ARTICLES_DATA = [
       "Artikel Dharma",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/IMG_2944.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 925,
     "comments": 40,
     "likes": 150,
@@ -1114,7 +1114,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/Ibu-web.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 915,
     "comments": 30,
     "likes": 140,
@@ -1134,7 +1134,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Majelis"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/Dhammavicayo-posting-web-1.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 892,
     "comments": 37,
     "likes": 117,
@@ -1154,7 +1154,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/IMG_9079-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 874,
     "comments": 49,
     "likes": 99,
@@ -1174,7 +1174,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/IMG_9077-1-scaled-e1779689048878.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1430,
     "comments": 35,
     "likes": 205,
@@ -1193,7 +1193,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/DSC00515.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1422,
     "comments": 27,
     "likes": 197,
@@ -1213,7 +1213,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/IMG_9788-1.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1306,
     "comments": 31,
     "likes": 81,
@@ -1232,7 +1232,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Waisak"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/WhatsApp-Image-2026-05-07-at-11.49.01-1-819x1024.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1276,
     "comments": 31,
     "likes": 201,
@@ -1251,7 +1251,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/05/WhatsApp-Image-2026-04-28-at-10.29.49.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1263,
     "comments": 48,
     "likes": 188,
@@ -1270,7 +1270,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/04/WhatsApp-Image-2026-04-27-at-13.11.54.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1241,
     "comments": 26,
     "likes": 166,
@@ -1289,7 +1289,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/04/WhatsApp-Image-2026-04-20-at-12.34.30.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1229,
     "comments": 44,
     "likes": 154,
@@ -1308,7 +1308,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/04/DSC_0568-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1219,
     "comments": 34,
     "likes": 144,
@@ -1327,7 +1327,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/04/WhatsApp-Image-2026-04-08-at-14.18.36-scaled.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1165,
     "comments": 40,
     "likes": 90,
@@ -1346,7 +1346,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/04/WhatsApp-Image-2026-04-02-at-00.02.12.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1158,
     "comments": 33,
     "likes": 83,
@@ -1365,7 +1365,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/04/DSC08486.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1106,
     "comments": 41,
     "likes": 181,
@@ -1384,7 +1384,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/03/IMG_1454-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1107,
     "comments": 42,
     "likes": 182,
@@ -1403,7 +1403,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/03/WhatsApp-Image-2026-02-28-at-20.21.40-scaled.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1092,
     "comments": 27,
     "likes": 167,
@@ -1422,7 +1422,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/DSC000151.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1061,
     "comments": 26,
     "likes": 136,
@@ -1441,7 +1441,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Artikel Dharma"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/membangun-1.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1045,
     "comments": 40,
     "likes": 120,
@@ -1460,7 +1460,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Majelis"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/vbdl2.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 946,
     "comments": 31,
     "likes": 171,
@@ -1479,7 +1479,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/WhatsApp-Image-2026-02-18-at-16.56.57-1600x800-1.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 976,
     "comments": 31,
     "likes": 201,
@@ -1498,7 +1498,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/sumsel4.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 937,
     "comments": 52,
     "likes": 162,
@@ -1517,7 +1517,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/1000425984-e1771176961472.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 933,
     "comments": 48,
     "likes": 158,
@@ -1536,7 +1536,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/WhatsApp-Image-2026-02-08-at-10.49.38-1.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 855,
     "comments": 30,
     "likes": 80,
@@ -1555,7 +1555,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/627049319_17910385776325320_3675758800766109824_n-2-1.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 921,
     "comments": 36,
     "likes": 146,
@@ -1574,7 +1574,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/WhatsApp-Image-2026-02-07-at-13.19.16-1.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1441,
     "comments": 46,
     "likes": 216,
@@ -1593,7 +1593,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/IMG_9748-4.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1398,
     "comments": 33,
     "likes": 173,
@@ -1612,7 +1612,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/WhatsApp-Image-2026-02-09-at-06.39.25.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 914,
     "comments": 29,
     "likes": 139,
@@ -1631,7 +1631,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/Tamiang1.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 865,
     "comments": 40,
     "likes": 90,
@@ -1650,7 +1650,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/ChatGPT-Image-6-Feb-2026-10.53.25.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1360,
     "comments": 25,
     "likes": 135,
@@ -1669,7 +1669,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/IMG-20260205-WA0012.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1337,
     "comments": 32,
     "likes": 112,
@@ -1688,7 +1688,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/WhatsApp-Image-2026-02-02-at-22.44.25.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 870,
     "comments": 45,
     "likes": 95,
@@ -1707,7 +1707,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/625038124_17909296464325320_4973241281281412874_n.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 882,
     "comments": 27,
     "likes": 107,
@@ -1726,7 +1726,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/image-7.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1329,
     "comments": 54,
     "likes": 104,
@@ -1745,7 +1745,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/image.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1302,
     "comments": 27,
     "likes": 77,
@@ -1764,7 +1764,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/vq198bfy5xrmt0cw4eat93vkpw.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1312,
     "comments": 37,
     "likes": 87,
@@ -1783,7 +1783,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2026/02/image-6.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1318,
     "comments": 43,
     "likes": 93,
@@ -1802,7 +1802,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/07/DSC00096-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1110,
     "comments": 45,
     "likes": 185,
@@ -1821,7 +1821,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/07/IMG_6297-2-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1092,
     "comments": 27,
     "likes": 167,
@@ -1840,7 +1840,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/06/WhatsApp-Image-2025-06-12-at-17.41.25_df01c50e-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1082,
     "comments": 47,
     "likes": 157,
@@ -1859,7 +1859,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/05/67ee2c01-dc70-4195-80ae-78e48e715879.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1066,
     "comments": 31,
     "likes": 141,
@@ -1878,7 +1878,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/05/WhatsApp-Image-2025-05-19-at-10.13.57_11d2aee5-1.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1057,
     "comments": 52,
     "likes": 132,
@@ -1897,7 +1897,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/05/Murdaya-Poo.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1036,
     "comments": 31,
     "likes": 111,
@@ -1917,7 +1917,7 @@ export const ARTICLES_DATA = [
       "Warta DPD Walubi",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/05/WhatsApp-Image-2025-05-04-at-11.45.00.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1018,
     "comments": 43,
     "likes": 93,
@@ -1936,7 +1936,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/05/WhatsApp-Image-2025-05-04-at-10.42.03-scaled.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1003,
     "comments": 28,
     "likes": 78,
@@ -1955,7 +1955,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/05/WhatsApp-Image-2025-04-25-at-14.20.48_529e2216.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 991,
     "comments": 46,
     "likes": 216,
@@ -1974,7 +1974,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/04/ucapan-7-1.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 979,
     "comments": 34,
     "likes": 204,
@@ -1993,7 +1993,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/03/WhatsApp-Image-2025-03-22-at-21.16.28_2fd427ff.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 933,
     "comments": 48,
     "likes": 158,
@@ -2012,7 +2012,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/03/WhatsApp-Image-2025-03-22-at-16.56.24_75dca39c.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 928,
     "comments": 43,
     "likes": 153,
@@ -2031,7 +2031,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/03/IMG-20250323-WA0057-1.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 937,
     "comments": 52,
     "likes": 162,
@@ -2050,7 +2050,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/03/WhatsApp-Image-2025-03-20-at-11.59.25_e1ebf8f2-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 924,
     "comments": 39,
     "likes": 149,
@@ -2069,7 +2069,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/03/tasik01.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 898,
     "comments": 43,
     "likes": 123,
@@ -2088,7 +2088,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/03/WhatsApp-Image-2025-03-15-at-15.06.20_0dc34346.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 893,
     "comments": 38,
     "likes": 118,
@@ -2107,7 +2107,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/03/IMG-20250314-WA0132.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 885,
     "comments": 30,
     "likes": 110,
@@ -2126,7 +2126,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/03/Audiensi-Menag-PanWaisak2025-19-scaled.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 862,
     "comments": 37,
     "likes": 87,
@@ -2145,7 +2145,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/03/aster05.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1445,
     "comments": 50,
     "likes": 220,
@@ -2221,7 +2221,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/02/WhatsApp-Image-2025-02-27-at-00.29.56.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1323,
     "comments": 48,
     "likes": 98,
@@ -2240,7 +2240,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Artikel Dharma"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/02/ai-generated-buddhist-monk-in-meditation-beside-a-lake-in-the-jungle-photo.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1154,
     "comments": 29,
     "likes": 79,
@@ -2278,7 +2278,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/02/sulutIPTI-dan-PSMTI01.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1278,
     "comments": 33,
     "likes": 203,
@@ -2297,7 +2297,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/02/jatim02.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1068,
     "comments": 33,
     "likes": 143,
@@ -2317,7 +2317,7 @@ export const ARTICLES_DATA = [
       "Wacana",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/02/cm09.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1140,
     "comments": 45,
     "likes": 215,
@@ -2336,7 +2336,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/02/audkeb05.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1270,
     "comments": 25,
     "likes": 195,
@@ -2355,7 +2355,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/02/baksospasarkemis01.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1076,
     "comments": 41,
     "likes": 151,
@@ -2374,7 +2374,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/01/WhatsApp-Image-2025-01-18-at-12.19.21_3aea2c83.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 946,
     "comments": 31,
     "likes": 171,
@@ -2393,7 +2393,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/01/WhatsApp-Image-2025-01-20-at-23.18.10_6016e2b1.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 942,
     "comments": 27,
     "likes": 167,
@@ -2412,7 +2412,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/01/prabumulih03.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 927,
     "comments": 42,
     "likes": 152,
@@ -2431,7 +2431,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2025/01/8fd426cf-1dd1-4d43-82dd-7be433b5258c.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 920,
     "comments": 35,
     "likes": 145,
@@ -2469,7 +2469,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/12/WhatsApp-Image-2024-12-11-at-21.50.05_4a13a7e8-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 886,
     "comments": 31,
     "likes": 111,
@@ -2488,7 +2488,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/12/IMG-20241210-WA0055.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 880,
     "comments": 25,
     "likes": 105,
@@ -2507,7 +2507,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/11/WhatsApp-Image-2024-11-19-at-09.48.32_fcc206e8.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 872,
     "comments": 47,
     "likes": 97,
@@ -2546,7 +2546,7 @@ export const ARTICLES_DATA = [
       "Warta DPD Walubi",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/11/EXTRAKULIKULER-1068x601-1.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1407,
     "comments": 42,
     "likes": 182,
@@ -2565,7 +2565,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/11/6V9A3779-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1419,
     "comments": 54,
     "likes": 194,
@@ -2584,7 +2584,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/10/IMG_20241031_161441.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1390,
     "comments": 25,
     "likes": 165,
@@ -2604,7 +2604,7 @@ export const ARTICLES_DATA = [
       "Warta DPD Walubi",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/10/IMG-20241008-WA0086.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1355,
     "comments": 50,
     "likes": 130,
@@ -2624,7 +2624,7 @@ export const ARTICLES_DATA = [
       "Warta DPD Walubi",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/10/IMG-20241008-WA0100-1.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1362,
     "comments": 27,
     "likes": 137,
@@ -2643,7 +2643,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Artikel Dharma"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/10/bc5c2e79-8179-4233-9338-497fc633ef14.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1344,
     "comments": 39,
     "likes": 119,
@@ -2663,7 +2663,7 @@ export const ARTICLES_DATA = [
       "Warta Majelis",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/10/IMG-20240930-WA0074.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1336,
     "comments": 31,
     "likes": 111,
@@ -2683,7 +2683,7 @@ export const ARTICLES_DATA = [
       "Warta DPD Walubi",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/10/IMG-20240930-WA0026-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1331,
     "comments": 26,
     "likes": 106,
@@ -2702,7 +2702,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Artikel Dharma"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/09/OIG2.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1323,
     "comments": 48,
     "likes": 98,
@@ -2722,7 +2722,7 @@ export const ARTICLES_DATA = [
       "Artikel Dharma",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/09/1_mz4-bGnszq7YSH_pPOYzIw.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1318,
     "comments": 43,
     "likes": 93,
@@ -2741,7 +2741,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/09/IMG-20240922-WA0093.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1284,
     "comments": 39,
     "likes": 209,
@@ -2780,7 +2780,7 @@ export const ARTICLES_DATA = [
       "Warta DPD Walubi",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/09/Pontianak06.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1296,
     "comments": 51,
     "likes": 221,
@@ -2800,7 +2800,7 @@ export const ARTICLES_DATA = [
       "Artikel Dharma",
       "Wacana"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/09/87dfe837-ac4c-476b-b230-6c29a1dbcc41.jpeg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1251,
     "comments": 36,
     "likes": 176,
@@ -2820,7 +2820,7 @@ export const ARTICLES_DATA = [
       "Warta Majelis",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/09/IMG-20240915-WA0231-780x470-1.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1248,
     "comments": 33,
     "likes": 173,
@@ -2840,7 +2840,7 @@ export const ARTICLES_DATA = [
       "Warta DPD Walubi",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/08/WhatsApp-Image-2024-08-07-at-17.03.05_cbbaa601.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1228,
     "comments": 43,
     "likes": 153,
@@ -2859,7 +2859,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/07/WhatsApp-Image-2024-07-24-at-12.45.07_09cf92e3-scaled.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1219,
     "comments": 34,
     "likes": 144,
@@ -2878,7 +2878,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/07/SHM.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1215,
     "comments": 30,
     "likes": 140,
@@ -2897,7 +2897,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/07/WhatsApp-Image-2024-07-20-at-15.12.53_65e17b63.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1207,
     "comments": 52,
     "likes": 132,
@@ -2917,7 +2917,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/05/WhatsApp-Image-2024-05-28-at-12.15.48_60ff1963.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1196,
     "comments": 41,
     "likes": 121,
@@ -2937,7 +2937,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/05/9B6490B9-23B2-4D24-B814-B69CADE32616-31082-00001D7077794A61.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1166,
     "comments": 41,
     "likes": 91,
@@ -2957,7 +2957,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/05/25.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1159,
     "comments": 34,
     "likes": 84,
@@ -2977,7 +2977,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/04/22.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1144,
     "comments": 49,
     "likes": 219,
@@ -2997,7 +2997,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/04/20.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1136,
     "comments": 41,
     "likes": 211,
@@ -3017,7 +3017,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/04/16.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1127,
     "comments": 32,
     "likes": 202,
@@ -3037,7 +3037,7 @@ export const ARTICLES_DATA = [
       "KCBI",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/04/1.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1111,
     "comments": 46,
     "likes": 186,
@@ -3056,7 +3056,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Majelis"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/03/Berita-2024.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1107,
     "comments": 42,
     "likes": 182,
@@ -3075,7 +3075,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/02/37.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1099,
     "comments": 34,
     "likes": 174,
@@ -3094,7 +3094,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/02/34.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1093,
     "comments": 28,
     "likes": 168,
@@ -3114,7 +3114,7 @@ export const ARTICLES_DATA = [
       "Waisak",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/02/29.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1086,
     "comments": 51,
     "likes": 161,
@@ -3134,7 +3134,7 @@ export const ARTICLES_DATA = [
       "Warta Majelis",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/01/46.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1040,
     "comments": 35,
     "likes": 115,
@@ -3153,7 +3153,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/01/42.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1034,
     "comments": 29,
     "likes": 109,
@@ -3172,7 +3172,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/01/38.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1032,
     "comments": 27,
     "likes": 107,
@@ -3191,7 +3191,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/01/1-1.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 1447,
     "comments": 52,
     "likes": 222,
@@ -3210,7 +3210,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta DPD Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2024/01/1.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 985,
     "comments": 40,
     "likes": 210,
@@ -3230,7 +3230,7 @@ export const ARTICLES_DATA = [
       "Warta Majelis",
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2023/12/Thudong-pabbajjasamanera-MBMI-01.png",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 973,
     "comments": 28,
     "likes": 198,
@@ -3249,7 +3249,7 @@ export const ARTICLES_DATA = [
     "categories": [
       "Warta Walubi"
     ],
-    "image": "https://walubi.or.id/wp-content/uploads/2023/12/Berita-2023-1-3.jpg",
+    "image": "https://walubi.or.id/wp-content.webp",
     "views": 969,
     "comments": 54,
     "likes": 194,

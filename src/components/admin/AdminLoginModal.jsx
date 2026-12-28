@@ -246,7 +246,7 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
 
           <div className="w-16 h-16 rounded-2xl bg-white p-2.5 mx-auto mb-3 shadow-lg flex items-center justify-center">
             <img
-              src="/logos/walubi-icon.png"
+              src=".webp"
               alt="WALUBI"
               className="w-full h-full object-contain"
             />
