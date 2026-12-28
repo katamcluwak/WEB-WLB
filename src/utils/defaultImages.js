@@ -1,5 +1,5 @@
-export const DEFAULT_ARTICLE_IMAGE = '/images/default-article-cover.webp';
-export const DEFAULT_DHARMA_IMAGE = '/images/default-dharma-cover.webp';
+export const DEFAULT_ARTICLE_IMAGE = '/images/default-article-cover.png';
+export const DEFAULT_DHARMA_IMAGE = '/images/default-dharma-cover.png';
 export const DEFAULT_MAGAZINE_COVER = '/images/warta-xxv.webp';
 
 /**

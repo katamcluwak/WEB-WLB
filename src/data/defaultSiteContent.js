@@ -204,14 +204,14 @@ export const DEFAULT_ORGANIZATION_CONTENT = {
         id: "ketum",
         role: "Ketua Umum",
         name: "Dr. (H.C.) Dra. S. Hartati Murdaya",
-        photo: "/images/leaders/hartati-murdaya.webp",
+        photo: "/images/leaders/hartati-murdaya.png",
         description: "Memimpin kebijakan organisasi, kemitraan pemerintah, dan hubungan internasional."
       },
       {
         id: "waketum",
         role: "Wakil Ketua Umum",
         name: "Karuna Murdaya, B.Sc., M.C.P.",
-        photo: "/images/leaders/karuna-murdaya.webp",
+        photo: "/images/leaders/karuna-murdaya.jpg",
         description: "Mengkoordinasikan program strategis dan transformasi keumatan."
       },
       {

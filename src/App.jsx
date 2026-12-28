@@ -66,10 +66,10 @@ function PageLoader() {
         {/* Transparent floating WALUBI logo without white box */}
         <div className="water-float-logo relative z-10 w-16 h-16 flex items-center justify-center">
           <img
-            src="/logos/walubi-icon.webp"
+            src="/logos/walubi-icon.png"
             alt="WALUBI"
             className="w-full h-full object-contain drop-shadow-[0_8px_20px_rgba(0,240,255,0.6)] drop-shadow-[0_2px_8px_rgba(251,191,36,0.35)] select-none pointer-events-none"
-            onError={(e) => { e.target.src = '/logos/walubi-logo.webp'; }}
+            onError={(e) => { e.target.src = '/logos/walubi-logo.png'; }}
           />
         </div>
       </div>

@@ -84,7 +84,7 @@ export default function Navbar({
           >
             <div className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center shrink-0">
               <img
-                src="/logos/walubi-icon.webp"
+                src="/logos/walubi-icon.png"
                 alt="Logo WALUBI"
                 className="w-9 h-9 sm:w-10 sm:h-10 object-contain group-hover:scale-105 transition-transform drop-shadow-xs"
                 onError={(e) => {

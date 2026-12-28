@@ -48,7 +48,7 @@ export default function MajelisEditorModal({
       setCode('');
       setName('');
       setTradition('Theravada');
-      setLogo('/logos/walubi-icon.webp');
+      setLogo('/logos/walubi-icon.png');
       setInstagram('@majelis.');
       setLeader('');
       setContact('');
@@ -78,7 +78,7 @@ export default function MajelisEditorModal({
       code: code.trim() || name.trim().split(' ').map(w => w[0]).join(''),
       name: name.trim(),
       tradition,
-      logo: logo.trim() || '/logos/walubi-icon.webp',
+      logo: logo.trim() || '/logos/walubi-icon.png',
       instagram: instagram.trim(),
       leader: leader.trim(),
       contact: contact.trim(),
@@ -227,7 +227,7 @@ export default function MajelisEditorModal({
                 type="text"
                 value={logo}
                 onChange={(e) => setLogo(e.target.value)}
-                placeholder="/logos/01-majubuthi.webp atau https://..."
+                placeholder="/logos/01-majubuthi.png atau https://..."
                 className="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl font-mono text-[11px]"
               />
               {logo && (

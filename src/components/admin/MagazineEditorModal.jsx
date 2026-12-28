@@ -191,8 +191,8 @@ export default function MagazineEditorModal({
     month: month.trim(),
     year: String(year),
     edition: edition.trim() || `${title} • ${month}`,
-    cover: cover.trim() || '/images/warta-xxv.webp',
-    localCover: '/images/warta-xxv.webp',
+    cover: cover.trim() || '/images/warta-xxv.png',
+    localCover: '/images/warta-xxv.png',
     pdfUrl: pdfUrl.trim(),
     platform,
     pages: Number(pages) || 36,
@@ -234,8 +234,8 @@ export default function MagazineEditorModal({
       month: month.trim(),
       year: String(year),
       edition: edition.trim() || `${title} • ${month}`,
-      cover: finalCover || '/images/warta-xxv.webp',
-      localCover: '/images/warta-xxv.webp',
+      cover: finalCover || '/images/warta-xxv.png',
+      localCover: '/images/warta-xxv.png',
       pdfUrl: pdfUrl.trim(),
       platform,
       pages: Number(pages) || 36,
@@ -527,7 +527,7 @@ export default function MagazineEditorModal({
                     alt="Sampul Majalah Real"
                     className="w-full h-full object-cover"
                     onError={(e) => {
-                      e.target.src = "/images/warta-xxv.webp";
+                      e.target.src = "/images/warta-xxv.png";
                     }}
                   />
                 ) : (

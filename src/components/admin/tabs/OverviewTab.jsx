@@ -41,7 +41,7 @@ export default function OverviewTab({
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-2xl bg-white p-2 shrink-0 shadow-md flex items-center justify-center">
                   <img
-                    src={currentUser?.avatar || '/logos/walubi-icon.webp'}
+                    src={currentUser?.avatar || '/logos/walubi-icon.png'}
                     alt="Logo"
                     className="w-full h-full object-contain"
                   />
