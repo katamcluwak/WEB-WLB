@@ -432,7 +432,7 @@ Hak Akses: Publikasi Warta Majelis ${acc.code} & Edit Profil Direktori
                         src={acc.logo}
                         alt={acc.code}
                         className="w-full h-full object-contain"
-                        onError={(e) => { e.target.src = '.webp'; }}
+                        onError={(e) => { e.target.src = '/logos/walubi-icon.webp'; }}
                       />
                     </div>
                     <div>

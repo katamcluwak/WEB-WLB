@@ -239,7 +239,7 @@ export default function OrganizationEditorModal({
         .map((stf, idx) => ({
           ...stf,
           no: idx + 1,
-          photo: stf.photo || (stf.name?.toLowerCase().includes('rusidi') ? '.webp' : '')
+          photo: stf.photo || (stf.name?.toLowerCase().includes('rusidi') ? '/images/staff/rusidi.webp' : '')
         }));
       setSekretariatData({
         title: sek.title || '',
@@ -681,7 +681,7 @@ export default function OrganizationEditorModal({
                                 type="button"
                                 onClick={() => {
                                   const copy = [...strukturData.leaders];
-                                  copy[idx].photo = '.webp';
+                                  copy[idx].photo = '/images/leaders/hartati-murdaya.webp';
                                   setStrukturData({ ...strukturData, leaders: copy });
                                 }}
                                 className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-all"

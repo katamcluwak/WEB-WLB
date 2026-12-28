@@ -527,7 +527,7 @@ export default function MajelisPage({ initialMajelisId = null, onNavigate }) {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-2xl bg-white border border-gray-200 p-2 shadow-sm flex items-center justify-center shrink-0">
-                  <img src=".webp" alt="WALUBI" className="w-full h-full object-contain" />
+                  <img src="/logos/walubi-logo.webp" alt="WALUBI" className="w-full h-full object-contain" />
                 </div>
                 <div>
                   <span className="text-xs font-black tracking-widest text-[#163a83] uppercase">

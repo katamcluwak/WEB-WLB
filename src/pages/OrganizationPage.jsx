@@ -2021,7 +2021,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                     {/* Ketua Umum */}
                     <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-red-50 via-orange-50 to-amber-50 border-2 border-red-200 shadow-sm relative overflow-hidden flex items-start gap-4 sm:gap-5">
                       <LeaderPhoto
-                        src={ketum.photo || '.webp'}
+                        src={ketum.photo || '/images/leaders/hartati-murdaya.webp'}
                         name={ketum.name || 'Dr. (H.C.) Dra. S. Hartati Murdaya'}
                         role={ketum.role || 'Ketua Umum'}
                         theme="red"
@@ -2048,7 +2048,7 @@ export default function OrganizationPage({ initialSection = 'profil', onNavigate
                     {/* Wakil Ketua Umum */}
                     <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200 shadow-sm relative overflow-hidden flex items-start gap-4 sm:gap-5">
                       <LeaderPhoto
-                        src={waketum.photo || '.webp'}
+                        src={waketum.photo || '/images/leaders/karuna-murdaya.webp'}
                         name={waketum.name || 'Karuna Murdaya, B.Sc., M.C.P.'}
                         role={waketum.role || 'Wakil Ketua Umum'}
                         theme="blue"

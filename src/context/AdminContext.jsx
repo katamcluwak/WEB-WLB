@@ -571,7 +571,7 @@ export const DEFAULT_STAFF_USERS = [
     role: 'Super Administrator',
     scope: 'Pusat (Nasional)',
     status: 'active',
-    avatar: '.webp',
+    avatar: '/logos/walubi-icon.webp',
     createdAt: '2024-01-01T08:00:00.000Z',
     lastLogin: '2026-11-13T10:45:00.000Z'
   },
@@ -583,7 +583,7 @@ export const DEFAULT_STAFF_USERS = [
     role: 'Pengurus KCBI',
     scope: 'Badan Otonom / Cendekiawan',
     status: 'active',
-    avatar: '.webp',
+    avatar: '/logos/walubi-icon.webp',
     createdAt: '2026-11-30T10:52:00.000Z',
     lastLogin: null
   },
@@ -1775,7 +1775,7 @@ export function AdminProvider({ children }) {
                 .map((stf, idx) => ({
                   ...stf,
                   no: idx + 1,
-                  photo: stf.photo || (stf.name?.toLowerCase().includes('rusidi') ? '.webp' : '')
+                  photo: stf.photo || (stf.name?.toLowerCase().includes('rusidi') ? '/images/staff/rusidi.webp' : '')
                 }));
               return {
                 ...defSek,
@@ -3949,7 +3949,7 @@ export function AdminProvider({ children }) {
       year: mag.year || '2026',
       edition: mag.edition || `${mag.title || 'WARTA WALUBI'} • ${mag.month || '2026'}`,
       cover: mag.cover || DEFAULT_MAGAZINE_COVER,
-      localCover: mag.localCover || '.webp',
+      localCover: mag.localCover || '/images/warta-xxv.webp',
       buttonText: mag.buttonText || 'Baca Edisi Ini',
       pdfUrl: mag.pdfUrl || 'https://1drv.ms/b/c/4fee0bcc6b0ef184/IQABidjTyc1-Spr550gZ2YYgATPgMre5KsUMRpxcVHvAwXo?e=2HweTe',
       platform: mag.platform || 'OneDrive',
@@ -4134,7 +4134,7 @@ export function AdminProvider({ children }) {
           .map((stf, idx) => ({
             ...stf,
             no: idx + 1,
-            photo: stf.photo || (stf.name?.toLowerCase().includes('rusidi') ? '.webp' : '')
+            photo: stf.photo || (stf.name?.toLowerCase().includes('rusidi') ? '/images/staff/rusidi.webp' : '')
           }));
         return {
           ...defSek,

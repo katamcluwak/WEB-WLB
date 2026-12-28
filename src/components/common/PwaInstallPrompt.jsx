@@ -70,10 +70,10 @@ export default function PwaInstallPrompt() {
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-white p-1.5 shadow-md shrink-0 flex items-center justify-center">
               <img
-                src=".webp"
+                src="/logos/walubi-icon.webp"
                 alt="WALUBI"
                 className="w-full h-full object-contain"
-                onError={(e) => { e.target.src = '.webp'; }}
+                onError={(e) => { e.target.src = '/logos/walubi-logo.webp'; }}
               />
             </div>
             <div className="min-w-0">

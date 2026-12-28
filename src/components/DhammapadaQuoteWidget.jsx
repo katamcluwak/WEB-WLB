@@ -215,7 +215,7 @@ export default function DhammapadaQuoteWidget({ onNavigate }) {
       {/* Ornamen Latar Belakang Roda Dhamma (Dharmachakra Emas Transparan 15% Berputar Lembut) */}
       <div className="absolute -right-8 -top-8 w-52 h-52 sm:w-64 sm:h-64 opacity-15 pointer-events-none select-none flex items-center justify-center overflow-hidden">
         <img
-          src=".webp"
+          src="/images/dharma-wheel-gold.webp"
           alt="Roda Dhamma"
           className="w-full h-full object-contain animate-[spin_120s_linear_infinite]"
         />

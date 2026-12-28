@@ -271,7 +271,7 @@ export default function DpdUserDashboard({ onExitToWebsite }) {
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-amber-500 p-0.5 shadow-md">
             <div className="w-full h-full bg-slate-950 rounded-[10px] p-1.5 flex items-center justify-center">
               <img
-                src=".webp"
+                src="/logos/walubi-icon.webp"
                 alt="WALUBI"
                 className="w-full h-full object-contain"
               />
@@ -686,11 +686,11 @@ export default function DpdUserDashboard({ onExitToWebsite }) {
                     {/* Thumbnail */}
                     <div className="w-24 h-24 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 shrink-0">
                       <img
-                        src={art.image || (art.images?.[0]) || '.webp'}
+                        src={art.image || (art.images?.[0]) || '/logos/walubi-icon.webp'}
                         alt={art.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         onError={(e) => {
-                          e.target.src = '.webp';
+                          e.target.src = '/logos/walubi-icon.webp';
                         }}
                       />
                     </div>
@@ -782,7 +782,7 @@ export default function DpdUserDashboard({ onExitToWebsite }) {
                     <div className="flex items-start gap-3 min-w-0">
                       <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 shrink-0">
                         <img
-                          src={bc.image || '.webp'}
+                          src={bc.image || '/logos/walubi-icon.webp'}
                           alt={bc.title}
                           className="w-full h-full object-cover"
                         />

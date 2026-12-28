@@ -121,11 +121,11 @@ export default function InitialSplashLoader({ minDuration = 1800, forceShow = fa
           {/* Central Logo - TRANSPARAN MURNI TANPA BACKGROUND PUTIH */}
           <div className="water-float-logo relative z-20 flex items-center justify-center -translate-y-2 transition-transform duration-300">
             <img
-              src=".webp"
+              src="/logos/walubi-icon.webp"
               alt="Logo DPP WALUBI"
               className="w-28 h-28 sm:w-32 sm:h-32 object-contain drop-shadow-[0_10px_25px_rgba(0,240,255,0.65)] drop-shadow-[0_2px_12px_rgba(251,191,36,0.4)] relative z-10 select-none pointer-events-none"
               onError={(e) => {
-                e.target.src = '.webp';
+                e.target.src = '/logos/walubi-logo.webp';
               }}
             />
           </div>

@@ -383,7 +383,7 @@ export default function WebsiteReportView() {
             <div className="overflow-y-auto p-8 sm:p-12 space-y-6 text-gray-900 font-sans print:p-0">
               {/* Kop Surat Resmi */}
               <div className="border-b-2 border-gray-900 pb-4 flex items-center gap-5">
-                <img src=".webp" alt="WALUBI" className="w-16 h-16 object-contain" />
+                <img src="/logos/walubi-icon.webp" alt="WALUBI" className="w-16 h-16 object-contain" />
                 <div className="space-y-0.5">
                   <h2 className="text-xl font-black tracking-tight text-[#163a83] uppercase">
                     DEWAN PENGURUS PUSAT PERWAKILAN UMAT BUDDHA INDONESIA (WALUBI)

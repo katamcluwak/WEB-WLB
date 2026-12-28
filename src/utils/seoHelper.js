@@ -7,7 +7,7 @@
 export function setDynamicOpenGraph({
   title = 'WALUBI - Perwakilan Umat Buddha Indonesia',
   description = 'Portal Resmi DPP WALUBI - Wadah Kebersamaan Organisasi Umat Buddha Indonesia',
-  image = '.webp',
+  image = '/logos/walubi-icon.webp',
   url = typeof window !== 'undefined' ? window.location.href : '',
   type = 'website'
 } = {}) {
