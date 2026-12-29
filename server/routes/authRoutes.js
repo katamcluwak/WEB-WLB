@@ -250,7 +250,8 @@ export function createAuthRoutes(ctx) {
 
     if (ADMIN_USER_ALIASES.includes(u)) {
       const adminRecord = adminCreds['admin'] || {};
-      const isMatch = Boolean(adminRecord.passwordHash) && verifyPassword(p, adminRecord.passwordHash);
+      const effectiveHash = String(process.env.ADMIN_PASSWORD_HASH || '').trim() || adminRecord.passwordHash;
+      const isMatch = Boolean(effectiveHash) && verifyPassword(p, effectiveHash);
       if (isMatch) {
         const tokenVersion = Number(adminRecord.tokenVersion || 1);
         const now = new Date().toISOString();
