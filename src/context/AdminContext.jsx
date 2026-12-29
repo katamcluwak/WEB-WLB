@@ -778,13 +778,14 @@ export function extractSmartQuote(content = '', fallback = '', existingQuote = '
     .replace(/\b(Dra|Dr|Drs|Ir|Prof|Bpk|Ibu|S\.E|M\.M|S\.H|M\.H|S\.Ag|M\.Ag|dr)\./gi, '$1___DOT___')
     .replace(/([.!?])\s+/g, '$1\n');
 
+  const datelineRegex = /^[A-Za-z\s.]+,\s*\d{1,2}\s+[A-Za-z]+\s+\d{4}\s*[–—-]/;
   const sentences = preprocessed
     .split('\n')
     .map(s => s.replace(/___DOT___/g, '.').trim())
     .filter(s => {
       const len = s.length;
       const wc = s.split(/\s+/).length;
-      return len >= 45 && len <= 280 && wc >= 7 && wc <= 42 && !isBoilerplateQuote(s);
+      return len >= 45 && len <= 280 && wc >= 7 && wc <= 42 && !isBoilerplateQuote(s) && !datelineRegex.test(s);
     });
 
   // 4. Prioritas 1: Kalimat yang memuat intisari spiritual mendalam & kebajikan luhur
@@ -815,7 +816,10 @@ export function extractSmartQuote(content = '', fallback = '', existingQuote = '
     }
   }
 
-  // 6. Fallback ke kalimat pertama dari isi berita yang berbobot
+  // 6. Fallback ke kalimat intisari dari isi berita (hindari paragraf pembuka jika ada kalimat lanjutan)
+  if (sentences.length > 1) {
+    return sentences[1].replace(/^[-–—\s]+/, '').replace(/;$/, '.');
+  }
   if (sentences.length > 0) {
     return sentences[0].replace(/^[-–—\s]+/, '').replace(/;$/, '.');
   }
