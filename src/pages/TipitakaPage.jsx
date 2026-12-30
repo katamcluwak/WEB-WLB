@@ -401,19 +401,9 @@ export default function TipitakaPage({ onNavigate, params = EMPTY_PARAMS }) {
     }
   };
 
-  // Books list for current pitaka
+  // Books list: Dhammapada Offline only
   const availableBooks = useMemo(() => {
-    let list = TIPITAKA_BOOKS[activePitaka];
-    if (!list || list.length === 0) {
-      for (const k of Object.keys(TIPITAKA_BOOKS)) {
-        const found = TIPITAKA_BOOKS[k]?.find((b) => b.id === activePitaka);
-        if (found) {
-          list = [found];
-          break;
-        }
-      }
-    }
-    if (!list) list = [];
+    const list = (TIPITAKA_BOOKS['sp'] || []).filter((b) => b.id === 'kn-dhp');
     if (!bookFilterQuery.trim()) return list;
     const q = bookFilterQuery.toLowerCase();
     return list.filter(

@@ -1,17 +1,17 @@
-# Graph Report - WEB-WLB  (2026-12-28)
+# Graph Report - WEB-WLB  (2026-12-29)
 
 ## Corpus Check
-- 290 files · ~1,153,717 words
+- 291 files · ~1,395,939 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 3, .example 2, .conf 1)
 
 ## Summary
-- 1553 nodes · 4223 edges · 82 communities (68 shown, 14 thin omitted)
+- 1553 nodes · 4222 edges · 82 communities (68 shown, 14 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 117 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `aba28d31`
+- Built from commit: `9b17fe5b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -104,8 +104,8 @@
 4. `secureFetch()` - 61 edges
 5. `AdminProvider()` - 57 edges
 6. `AdminDashboard()` - 52 edges
-7. `MainApp()` - 49 edges
-8. `readCollection()` - 49 edges
+7. `readCollection()` - 49 edges
+8. `MainApp()` - 49 edges
 9. `writeCollection()` - 37 edges
 10. `createAuthRoutes()` - 33 edges
 
@@ -407,16 +407,16 @@ Nodes (3): DocCard(), PdfViewer(), WaisakModal()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `ViharaPage.jsx`, `AdminLoginModal.jsx`, `ArticlePage.jsx`, `App.jsx`, `api.js`, `BaksosPage.jsx`, `TipitakaPage.jsx`, `DhammapadaQuoteWidget.jsx`, `SettingsTab.jsx`, `ErrorBoundary`, `WartaDuniaTab.jsx`, `QuickArticleModal.jsx`, `EmailRecoverySettingsPanel.jsx`, `walubiData.js`, `SiteModulesModal.jsx`, `api.js`, `devDependencies`, `RoleManagerTab.jsx`, `LiturgyPage.jsx`, `TopTicker.jsx`, `dependencies`, `VideoPage.jsx`, `ScrollReveal`, `MajelisLogos.jsx`, `PwaInstallPrompt.jsx`, `CaptchaBox`, `OrganizationPage.jsx`, `DpdPage.jsx`, `MajelisPage.jsx`, `WaisakModal.jsx`, `LazySection.jsx`, `LoadingBar.jsx`?**
-  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+  _High betweenness centrality (0.115) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `secureFetch()` (e.g. with `Task 3: Pembersihan Publik & Tab Arsip CMS Admin (`App.jsx`, `SearchPage.jsx`, `api.js`, `AdminContext.jsx`, `AdminDashboard.jsx`, `ArticlesTab.jsx`)` and `C. Frontend (`src/App.jsx`, `src/pages/SearchPage.jsx`, `src/services/api.js`, `src/context/AdminContext.jsx`, `src/components/admin/`)`) actually correct?**
   _`secureFetch()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `RFC-5545` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `emailService.js` be split into smaller, more focused modules?**
   _Cohesion score 0.1339031339031339 - nodes in this community are weakly interconnected._
-- **Why does `useAdmin()` connect `SettingsTab.jsx` to `ViharaPage.jsx`, `AdminLoginModal.jsx`, `ArticlePage.jsx`, `App.jsx`, `api.js`, `react`, `BaksosPage.jsx`, `TipitakaPage.jsx`, `readCollection`, `WartaDuniaTab.jsx`, `QuickArticleModal.jsx`, `walubiData.js`, `SiteModulesModal.jsx`, `api.js`, `RoleManagerTab.jsx`, `LiturgyPage.jsx`, `TopTicker.jsx`, `VideoPage.jsx`, `ScrollReveal`, `CaptchaBox`, `OrganizationPage.jsx`, `DpdPage.jsx`, `MajelisPage.jsx`, `WaisakModal.jsx`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Why does `lucide-react` connect `react` to `ViharaPage.jsx`, `AdminLoginModal.jsx`, `ArticlePage.jsx`, `App.jsx`, `api.js`, `BaksosPage.jsx`, `TipitakaPage.jsx`, `DhammapadaQuoteWidget.jsx`, `SettingsTab.jsx`, `ErrorBoundary`, `WartaDuniaTab.jsx`, `QuickArticleModal.jsx`, `EmailRecoverySettingsPanel.jsx`, `walubiData.js`, `SiteModulesModal.jsx`, `devDependencies`, `RoleManagerTab.jsx`, `LiturgyPage.jsx`, `TopTicker.jsx`, `dependencies`, `VideoPage.jsx`, `ScrollReveal`, `PwaInstallPrompt.jsx`, `CaptchaBox`, `OrganizationPage.jsx`, `DpdPage.jsx`, `MajelisPage.jsx`, `WaisakModal.jsx`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Should `AdminLoginModal.jsx` be split into smaller, more focused modules?**
   _Cohesion score 0.12903225806451613 - nodes in this community are weakly interconnected._
-- **Why does `lucide-react` connect `react` to `ViharaPage.jsx`, `AdminLoginModal.jsx`, `ArticlePage.jsx`, `App.jsx`, `api.js`, `BaksosPage.jsx`, `TipitakaPage.jsx`, `DhammapadaQuoteWidget.jsx`, `SettingsTab.jsx`, `ErrorBoundary`, `WartaDuniaTab.jsx`, `QuickArticleModal.jsx`, `EmailRecoverySettingsPanel.jsx`, `walubiData.js`, `SiteModulesModal.jsx`, `devDependencies`, `RoleManagerTab.jsx`, `LiturgyPage.jsx`, `TopTicker.jsx`, `dependencies`, `VideoPage.jsx`, `ScrollReveal`, `PwaInstallPrompt.jsx`, `CaptchaBox`, `OrganizationPage.jsx`, `DpdPage.jsx`, `MajelisPage.jsx`, `WaisakModal.jsx`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Why does `useAdmin()` connect `SettingsTab.jsx` to `ViharaPage.jsx`, `AdminLoginModal.jsx`, `ArticlePage.jsx`, `App.jsx`, `api.js`, `react`, `BaksosPage.jsx`, `TipitakaPage.jsx`, `readCollection`, `WartaDuniaTab.jsx`, `QuickArticleModal.jsx`, `walubiData.js`, `SiteModulesModal.jsx`, `api.js`, `RoleManagerTab.jsx`, `LiturgyPage.jsx`, `TopTicker.jsx`, `VideoPage.jsx`, `ScrollReveal`, `CaptchaBox`, `OrganizationPage.jsx`, `DpdPage.jsx`, `MajelisPage.jsx`, `WaisakModal.jsx`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._

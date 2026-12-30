@@ -15,8 +15,7 @@ SET time_zone = "+07:00";
 -- ---------------------------------------------------------------------
 -- 1. PEMBUATAN DATABASE
 -- ---------------------------------------------------------------------
-CREATE DATABASE IF NOT EXISTS `walubi_db` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `walubi_db`;
+
 
 -- ---------------------------------------------------------------------
 -- 2. TABEL: users (Pengguna Admin & Kontributor)
