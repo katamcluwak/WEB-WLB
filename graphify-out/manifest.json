@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "server/data/activity_logs.json": {
-    "mtime": 1798556536.6810513,
-    "seen": 1798559413.337762,
-    "ast_hash": "74a98309f4212f040b54a15d69816646",
+    "mtime": 1798602947.2019916,
+    "seen": 1798603072.317649,
+    "ast_hash": "4ca9a27b69de4baf2db7b40930c20576",
     "semantic_hash": ""
   },
   "server/data/agendas.json": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "server/data/world_buddhist_news_pending.json": {
-    "mtime": 1798556536.6537502,
-    "seen": 1798559413.337916,
-    "ast_hash": "a26fce7a647d9c3aee1624be21b2012f",
+    "mtime": 1798601918.0191338,
+    "seen": 1798603072.3181171,
+    "ast_hash": "5d0b6be86eb51ce4425319c3e3a6ecc5",
     "semantic_hash": ""
   },
   "server/db.js": {
@@ -846,8 +846,8 @@
     "semantic_hash": ""
   },
   "database/walubi_database.sql": {
-    "mtime": 1798510090.6252065,
-    "seen": 1798559413.337708,
+    "mtime": 1798601907.597872,
+    "seen": 1798603072.317266,
     "ast_hash": "545252af295528cd6f3452b410d44479",
     "semantic_hash": ""
   },
@@ -1308,9 +1308,9 @@
     "semantic_hash": ""
   },
   "server/data/gdrive_backups_log.json": {
-    "mtime": 1798510094.5398068,
-    "seen": 1798559413.3377762,
-    "ast_hash": "16901bea907c09da543f1878e177b9d7",
+    "mtime": 1798601909.4088125,
+    "seen": 1798603072.317764,
+    "ast_hash": "558f8ad652fe54a81cf9ba034c8fc04a",
     "semantic_hash": ""
   },
   "server/data/tipitaka_custom_revisions/anya-vism-0.json": {
@@ -1790,7 +1790,7 @@
   "database/walubi_full_export.sql": {
     "mtime": 1798464925.4315934,
     "seen": 1798559413.3377101,
-    "ast_hash": "82f8a16b893c234e1f84fd1c4aa81f47",
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "public/images/leaders/hartati-murdaya.png": {
