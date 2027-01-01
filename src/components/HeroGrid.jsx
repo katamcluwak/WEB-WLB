@@ -164,10 +164,6 @@ export default function HeroGrid({
         <h1 className="text-base sm:text-xl font-black tracking-tight text-slate-900">
           Portal Resmi DPP WALUBI — Perwakilan Umat Buddha Indonesia
         </h1>
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-100 text-[11px] font-bold">
-          <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" />
-          <span>Informasi &amp; Warta Dharma Nasional</span>
-        </span>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
         
