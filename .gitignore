@@ -28,3 +28,8 @@ server/data/superadmin_password_resets.json
 *.pem
 *.key
 *.cert
+
+# Runtime logs & queues (prevent git pull conflicts on cPanel)
+server/data/activity_logs.json
+server/data/gdrive_backups_log.json
+server/data/world_buddhist_news_pending.json
